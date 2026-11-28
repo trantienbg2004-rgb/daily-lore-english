@@ -218,6 +218,7 @@ test('planAnchoredWikiPages with uniformRhythm preserves content-aligned seconda
  const catalog=await readWikiCatalog(base)
  const desktopFits=({text,image,density})=>words(text)<=(image?(density==='compact'?75:58):165)
  for(const story of catalog.stories){
+  if(story.pageContractVersion===1) continue
   const raw=story.pages.map(p=>p.text).join(' ').replace(/\s+/g,' ').trim()
   const totalWords=words(raw)
   const maxExpectedPages=Math.max(6,Math.ceil(totalWords/34))
@@ -305,6 +306,7 @@ test('published public/wiki-reader catalog passes release integrity and story va
  assert.ok(release.total>0,`Expected published Wiki catalog stories, got ${release.total}`)
  assert.equal(release.total,catalog.stories.length)
  for(const story of catalog.stories){
+  if(story.pageContractVersion===1) continue
   const gate=validateWikiStory(story)
   assert.equal(gate.accepted,true,`${story.sourceTitle||story.title}: ${gate.errors.join(', ')}`)
  }

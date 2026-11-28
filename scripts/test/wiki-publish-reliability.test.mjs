@@ -606,11 +606,14 @@ test('auto-wiki-publish.yml enforces timeout, concurrency, push gating, and fina
  assert.match(yml,/!cancelled\(\)\s*&&\s*inputs\.dry_run\s*!=\s*true\s*&&\s*github\.event\.inputs\.dry_run\s*!=\s*'true'\s*&&\s*steps\.verify\.outcome\s*==\s*'success'\s*&&\s*steps\.verify\.outputs\.has_git_changes\s*==\s*'true'\s*&&\s*steps\.publish\.outputs\.has_valid_changes\s*==\s*'true'/)
 
  // Extract the exact bash script from final_status step and run it across failure/success matrices
- const match=yml.match(/id:\s*final_status[\s\S]*?run:\s*\|\n([\s\S]+)$/)
+ const match=yml.match(/id:\s*final_status[\s\S]*?run:\s*\|\r?\n([\s\S]+)$/)
  assert.ok(match,'Could not extract final_status run block from auto-wiki-publish.yml')
- const script=match[1].replace(/^ {10}/gm,'')
+ const script=match[1].replace(/\r\n/g,'\n').replace(/^ {10}/gm,'')
+ const bashBin=process.platform==='win32'
+  ? await fs.access('C:\\Program Files\\Git\\bin\\bash.exe').then(()=>'C:\\Program Files\\Git\\bin\\bash.exe',()=>'bash')
+  : 'bash'
 
- const runGate=envOverrides=>spawnSync('bash',['-c',script],{
+ const runGate=envOverrides=>spawnSync(bashBin,['-c',script],{
   encoding:'utf8',
   env:{
    PATH:process.env.PATH,
