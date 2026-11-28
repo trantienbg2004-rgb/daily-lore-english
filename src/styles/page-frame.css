@@ -316,6 +316,8 @@
   display: flex;
   flex-direction: column;
   flex: 1 1 0;
+  width: 100%;
+  max-width: 100%;
   min-height: 0;
   margin-inline: 0;
   padding: 0;
