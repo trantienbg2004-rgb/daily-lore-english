@@ -567,7 +567,8 @@ function layoutPages(item, reader, badImages = new Set()) {
         viewportHeight: window.innerHeight || bounds.height,
         hasPhoto: Boolean(candidate.image),
         alreadyOverflowing: true,
-        testFit: nextFit => measure({...candidate, microFit: nextFit}).fits,
+        // Lock body font-size and line-height across all pages; only photoMaxPx may adjust.
+        testFit: nextFit => (!nextFit || (!nextFit.bodyPx && !nextFit.lineHeight)) && measure({...candidate, microFit: nextFit}).fits,
       })
       applySurfaceMicroFit(surface, null)
       return result
