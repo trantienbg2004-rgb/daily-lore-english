@@ -589,12 +589,8 @@ function layoutPages(item, reader, badImages = new Set()) {
     })
     // Failed/corrupt thumbnails may not reserve visual space. Reflow their
     // article text immediately, without altering the original source pages.
-    // Versioned editorial cards retain the published A/B/C page and photo map.
-    // Older articles continue using their previous lossless layout until rewritten.
-    if (item?.contentType === 'wiki' && item?.readerLayoutVersion === 3) {
-      const editorial = planEditorialWikiPages({...item,_sourcePages:cleanSources}, fits, {fitPage})
-      if (editorial) return editorial
-    }
+    // Pack wiki articles adaptively to the current viewport while keeping
+    // images anchored to their semantic sections.
     const plan = () => item?.contentType === 'news'
       ? balancePhotoCoverPage(cleanSources, fits)
       : item?.contentType === 'wiki'

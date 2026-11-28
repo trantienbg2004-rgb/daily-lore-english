@@ -4235,7 +4235,7 @@
   text-align: left;
   font-family: var(--font-head);
   font-weight: 700;
-  font-size: clamp(19px, 4.8vw, 22px);
+  font-size: clamp(22px, 5.6vw, 26px);
   line-height: 1.2;
   letter-spacing: -0.015em;
   color: #121212;
@@ -4253,7 +4253,7 @@
   .app-shell.lore-editorial-v5 .reader-gesture .post-head.article-heading.article-heading-continued h1,
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .post-head.article-heading h1,
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .post-head.article-heading h1.lore-headline-long {
-    font-size: 22px;
+    font-size: 26px;
   }
 }
 
@@ -4277,10 +4277,12 @@
   display: none;
 }
 
-/* 2. Flush-Left Natural-Aspect Image Container & Top-Right Zoom Anchor */
+/* 2. Image Container: landscape photos fill full width, portrait stay natural */
 .app-shell.lore-editorial-v5 .reader-gesture .article-media:not(.article-media-empty),
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media:not(.article-media-empty) {
-  --saga-photo-max-h: clamp(175px, 31dvh, 280px);
+  /* Landscape uses a taller slot so the image fills the width naturally;
+     portrait is capped by the same height and renders at natural ratio. */
+  --saga-photo-max-h: clamp(190px, 38dvh, 310px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -4294,7 +4296,7 @@
 @media (max-height: 700px) {
   .app-shell.lore-editorial-v5 .reader-gesture .article-media:not(.article-media-empty),
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media:not(.article-media-empty) {
-    --saga-photo-max-h: clamp(160px, 36dvh, 240px);
+    --saga-photo-max-h: clamp(160px, 40dvh, 260px);
   }
 }
 
@@ -4307,14 +4309,14 @@
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media .photo-figure.lore-photo-figure,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media .photo-figure.lore-photo-figure.hero-media {
   position: relative;
-  display: inline-flex;
-  flex-direction: row;
-  align-items: flex-start;
-  justify-content: flex-start;
+  display: block;
   align-self: flex-start;
+  /* Landscape: at --saga-photo-max-h the natural 16:9 width exceeds the
+     container, so max-width:100% kicks in and the image fills the full width.
+     Portrait: narrow images stay at their natural width flush-left. */
   width: fit-content;
-  height: auto;
   max-width: 100%;
+  height: auto;
   max-height: var(--saga-fit-photo-max-h, var(--saga-photo-max-h));
   margin: 0;
   padding: 0;
@@ -4379,6 +4381,10 @@
   overflow: visible;
   padding: 4px 0 8px;
   text-align: left;
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture:not(.layout-measure-fixture) .page-surface.saga-page--text-only:not(.saga-page--dense) .reading-card.reading-card-no-photo {
+  margin-block: auto;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture .reading-card .article-text,
