@@ -193,7 +193,10 @@ export function photoFit(naturalW, naturalH, slotW, slotH, tolerance = PAGE_CONT
 /** Evidence IDs that leaked into reader text, e.g. "(P14, P16)". Found on 3/612 pages. */
 const CITATION_MARKERS = /\s*[([](?:P\d{1,3}(?:\s*[,;]\s*)?)+[)\]]/g
 export function stripCitationMarkers(text) {
-  return String(text || '').replace(CITATION_MARKERS, '')
+  // Strip citation markers then collapse any " ." or " ," orphan left behind (e.g. "...use (P8)." → "...use.")
+  return String(text || '')
+    .replace(CITATION_MARKERS, '')
+    .replace(/\s+([.,;!?])/g, '$1')
 }
 
 /** Split stored page text into paragraphs the same way the reader does. */
