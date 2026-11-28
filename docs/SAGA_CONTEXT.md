@@ -43,6 +43,20 @@ Nguồn hiện tại: Global Voices và VOA Learning English có thể vào bư�
 3. Bảo vệ các cổng chống nội dung bịa: yêu cầu chứng cứ nguồn, kiểm tra số liệu, bản quyền và bản thảo ba Level. Kiểm tra tự động không chứng minh hoàn toàn tính đúng của mọi câu; cần xem xét chất lượng biên tập các bài mẫu trước khi mở rộng tự động.
 4. Duy trì kiểm thử phân trang linh hoạt, tính toàn vẹn văn bản, không lore, cử chỉ, từ vựng và ảnh có giấy phép. Sau mỗi thay đổi lớn, cập nhật mục này bằng số liệu và trạng thái Git mới; không ghi con số quét RSS như một bảo đảm lâu dài.
 
+## Trạng thái mới nhất — 2026-11-29
+
+- Merge commit `22ad2a33` vào `main`: **Level B layout** đã lên `main`, 353/353 kiểm thử đạt, `npm run build` đạt.
+- **Thay đổi layout** (3 file: `src/App.css`, `src/App.jsx`, `src/styles/page-frame.css`):
+  - Tiêu đề lớn hơn: `clamp(22px, 5.6vw, 26px)` (cả legacy `App.css` và `page-frame.css`).
+  - Ảnh landscape chiếm full column width; ảnh portrait giữ nguyên kích thước tự nhiên flush-left. Thực hiện bằng `display: block` thay `inline-flex` trên `.photo-figure`.
+  - Chiều cao slot ảnh tăng: `clamp(190px, 38dvh, 310px)` (legacy) và `clamp(150px, 36dvh, 275px)` (PageFrame).
+  - Text-only pages không có ảnh được canh giữa dọc bằng `margin-block: auto`.
+  - Body text: `text-align: justify` cho layout legacy (`.article-text`); `text-align: left` cho PageFrame (`.saga-frame__body`) để tránh word-spacing rivers.
+  - Bỏ early-return `readerLayoutVersion === 3` trong `App.jsx`: tất cả wiki articles nay dùng `planAnchoredWikiPages` với `adaptiveComfort: true`, tránh các trang 2–3 dòng.
+- **Font size đồng bộ toàn bộ**: không thu nhỏ per-page, `computeBoundedMicroFit` chỉ được phép thu `photoMaxPx`, không được thu `bodyPx` hay `lineHeight`.
+- Nhánh `fix/reader-layout-b` đã merge và có thể xóa. Branch `fix/saga-page-contract-v1` vẫn tồn tại chưa merge.
+- Chưa push lên `origin/main`, chưa triển khai Cloudflare — cần người dùng phê duyệt để push.
+
 ## Trạng thái mới nhất — 2026-10-17
 
 - PR #2 đã merge vào `main` tại `b55087c`. Website production đã nhận bản sửa nút Level và ảnh có giấy phép của bài Telenor/Myanmar. Thử trực tiếp khung điện thoại 390×844 trên `saga.id.vn`: ô Level nhận chạm, ảnh tải đủ 800 px và hiển thị trong Reader.
