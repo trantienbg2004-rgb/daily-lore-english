@@ -25,6 +25,7 @@ import { loadLemmaMap, loadPhraseMap, lookupDictionaryTerm, resolveStaticPhrase,
 import { createArticleReaderController, splitPageIntoSentences } from './lib/readerAudio.js'
 import FullArticleModal from './components/FullArticleModal.jsx'
 import PageFrame from './components/PageFrame.jsx'
+import { stripCitationMarkers } from './lib/pageContract.js'
 import {
   normalizeSavedWord,
   countWordStates,
@@ -2139,8 +2140,9 @@ function App() {
     }
     // Body paragraphs (word buttons + sentences), shared by the old layout and PageFrame.
     const renderParagraphs = () => {
-      const paraBlocks = splitParagraphs(itemPage.text)
-      const blocks = paraBlocks.length ? paraBlocks : [itemPage.text || '']
+      const cleanText = stripCitationMarkers(itemPage.text || '')
+      const paraBlocks = splitParagraphs(cleanText)
+      const blocks = paraBlocks.length ? paraBlocks : [cleanText]
       let runningSentenceIdx = 0
       return blocks.map((blockText, pIdx) => {
         const blockSentences = splitPageIntoSentences(blockText)
