@@ -6,7 +6,7 @@
   "targetPerTopic": 15,
   "targetMet": false,
   "total": 47,
-  "chunks": 99,
+  "chunks": 114,
   "withVerifiedPhoto": 47,
   "verifiedImageCount": 117,
   "byTopic": {
@@ -21,9 +21,9 @@
     "History & Geography": 3,
     "Sports": 11
   },
-  "contentHash": "71045a89110541da2b681c8896f0f04b17f66fbd552bded063b823a775dd62c8",
-  "catalogIndex": "catalog-index-71045a891105.json",
+  "contentHash": "a90f3ec2e20baaff63281d0f3dcb400dd09229facbe4a6bccac4ccfdc627c410",
+  "catalogIndex": "catalog-index-a90f3ec2e20b.json",
   "catalogIndexVersion": 3,
-  "updatedAt": "2026-11-28T16:18:15.159Z",
+  "updatedAt": "2026-11-28T18:17:57.986Z",
   "licenseNotice": "Wikipedia text adaptations: CC BY-SA 4.0; each embedded image has separate credit and rights."
 }
