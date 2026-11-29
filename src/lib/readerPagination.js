@@ -908,6 +908,12 @@ export function planParagraphAwareWikiPages(item, fits, {
       ranges.push({start, end: atoms.length - 1})
     }
     secondaryAnchors = secondaryAnchors.map(a => ({...a, startPara: ranges[a.startPara]?.start ?? 0, endPara: ranges[a.endPara]?.end ?? 0}))
+    const totalWords = atoms.reduce((sum, a) => sum + a.words, 0)
+    const maxSecondary = Math.max(1, Math.floor(totalWords / 42) - (coverImage ? 1 : 0))
+    if (secondaryAnchors.length > maxSecondary) {
+      const step = secondaryAnchors.length / maxSecondary
+      secondaryAnchors = Array.from({length: maxSecondary}, (_, i) => secondaryAnchors[Math.min(secondaryAnchors.length - 1, Math.floor(i * step))])
+    }
     paragraphs = atoms
   }
   const joinParagraphs = slice => slice.reduce((out, p, i) => out + (i ? (adaptiveComfort && p.originalIndex === slice[i - 1].originalIndex ? ' ' : '\n\n') : '') + p.text, '')
