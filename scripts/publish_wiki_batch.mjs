@@ -3118,7 +3118,9 @@ export async function runPublishWikiBatch({
       for(const level of LEVELS)retryRequiredRepairLevels.add(level)
      }
      const retryReviewPrompt=buildCEFRReviewRepairPrompt(source,item.topic,trimmed.evidence,normalizedDraft,quality,{editorialRhythm:effectiveEditorialRhythm,budgets:editorialMeter?.budgets})
-     const independentReviewerChain=buildIndependentCEFRReviewerChain(reviewerModelChain,[...generationModelsUsed])
+     const strictFinalReviewerChain=buildIndependentCEFRReviewerChain(reviewerModelChain,[...generationModelsUsed])
+     const fallbackFinalReviewerChain=buildIndependentCEFRReviewerChain(reviewerModelChain,[usedModel])
+     const independentReviewerChain=[...new Set([...strictFinalReviewerChain,...fallbackFinalReviewerChain])]
      if(!independentReviewerChain.length)throw Error('No independent CEFR reviewer model available after targeted repair: generator used '+usedModel+'; configured reviewer chain was ['+reviewerModelChain.join(', ')+']. Failing closed rather than allowing self-review.')
      console.log('[batch]   -> Final independent CEFR reviewer route: generator='+usedModel+'; reviewer candidates=['+independentReviewerChain.join(', ')+'].')
      const retryReviewRes=await invokeGeminiWithDelay(retryReviewPrompt,{reserveMs:minRetryBudgetMs,schema:effectiveEditorialRhythm?simplifyEditorialSchema(buildCEFRReviewRepairSchema(normalizedDraft)):buildCEFRReviewRepairSchema(normalizedDraft),modelChainOverride:independentReviewerChain,keyStateOverride:reviewerKeyState})

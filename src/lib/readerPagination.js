@@ -972,7 +972,7 @@ export function planParagraphAwareWikiPages(item, fits, {
     const paraCount = to - from
     const words = paragraphs.slice(from, to).reduce((sum, p) => sum + p.words, 0)
     const hasPhoto = Boolean(imageObj?.image)
-    const idealFill = adaptiveComfort ? 0.90 : (hasPhoto ? 0.74 : 0.62)
+    const idealFill = adaptiveComfort ? (hasPhoto ? 0.92 : 0.72) : (hasPhoto ? 0.74 : 0.62)
 
     if (!evalRes.fits) {
       // Single intact paragraph genuinely exceeds viewport height -> allow safe scrolling fallback.
@@ -994,7 +994,7 @@ export function planParagraphAwareWikiPages(item, fits, {
       if (words > comfortableWords) cost += (words - comfortableWords) ** 2 * 0.025
     }
     // Discourage excessive unused whitespace without forcing wall-to-wall packing
-    const whitespaceThreshold = adaptiveComfort ? 0.25 : 0.52
+    const whitespaceThreshold = adaptiveComfort ? (hasPhoto ? 0.18 : 0.45) : 0.52
     if (evalRes.unusedRatio > whitespaceThreshold) {
       cost += ((evalRes.unusedRatio - whitespaceThreshold) ** 2) * (adaptiveComfort ? 400 : 210)
     }

@@ -24,7 +24,6 @@ import { buildSavedTokenSet, isTokenSaved } from './lib/savedWordsMatch.js'
 import { loadLemmaMap, loadPhraseMap, lookupDictionaryTerm, resolveStaticPhrase, resolveTier1Glossary } from './services/dictionaryService.js'
 import { createArticleReaderController, splitPageIntoSentences } from './lib/readerAudio.js'
 import FullArticleModal from './components/FullArticleModal.jsx'
-import PageFrame from './components/PageFrame.jsx'
 import { stripCitationMarkers } from './lib/pageContract.js'
 import {
   normalizeSavedWord,
@@ -357,8 +356,6 @@ function safeStoryUrl(url) {
 // Measure every story against the actual viewport. News keeps its edited
 // four-to-six-page structure while short photo covers can borrow text below.
 function layoutPages(item, reader, badImages = new Set()) {
-  // Page Contract v1: pages were measured at build time and fit every screen.
-  if (item?.pageContractVersion === 1) return item.pages
   // Editorial pages are source units, not guaranteed screen-sized. Measure
   // every level against the actual phone viewport and the anchored pager.
   const bounds = reader.getBoundingClientRect()
@@ -2166,9 +2163,6 @@ function App() {
         })}</p>
       })
     }
-    // Page Contract v1: one frame for every page; old layout stays for unmigrated stories.
-    const contract = item.pageContractVersion === 1
-    const frameKind = pageNumber === 0 ? 'cover' : (itemPage?.image && !pagePhotoMissing ? 'photo' : 'card')
     return <div className="reader-gesture" data-reading-level={item.readingLevel || ''} data-editorial-layout={item.readerLayoutVersion === 3 ? 'shared' : ''} data-reading-scale={itemPage?.readingScale || ''} aria-hidden={!interactive} onTouchStart={interactive ? startGesture : undefined} onTouchMove={interactive ? moveGesture : undefined} onTouchEnd={interactive ? endGesture : undefined} onTouchCancel={interactive ? cancelGesture : undefined} onPointerDown={interactive ? startPointer : undefined} onPointerMove={interactive ? movePointer : undefined} onPointerUp={interactive ? endPointer : undefined} onPointerCancel={interactive ? () => {pointerGesture.current = null; releaseSwipeTransform({ spring: true })} : undefined}>
       <header className="topbar lore-reader-topbar">
         <div className="saga-topbar-slot saga-topbar-left">
@@ -2181,25 +2175,16 @@ function App() {
           {interactive && <button type="button" className={'icon-button saga-toolbar-audio' + (articlePlaying ? ' is-speaking' : '')} onClick={toggleArticleAudio} aria-pressed={articlePlaying} aria-label={articlePlaying ? 'Stop reading aloud' : 'Read aloud'} title={articlePlaying ? 'Stop reading aloud' : 'Read aloud'}><span className="audio-label" aria-hidden="true">{articlePlaying ? 'STOP' : 'LISTEN'}</span><Icon name="volume" size={18}/></button>}
         </div>
       </header>
-      <div key={`${index}:${pageNumber}`} style={!contract && itemPage?.microFit ? {
+      <div key={`${index}:${pageNumber}`} style={itemPage?.microFit ? {
         ...(itemPage.microFit.bodyPx ? {'--saga-fit-body-size': `${itemPage.microFit.bodyPx}px`} : {}),
         ...(itemPage.microFit.lineHeight ? {'--saga-fit-line-height': String(itemPage.microFit.lineHeight)} : {}),
         ...(itemPage.microFit.photoMaxPx ? {'--saga-fit-photo-max-h': `${itemPage.microFit.photoMaxPx}px`} : {}),
-      } : undefined} className={'page-surface ' + (contract ? 'page-surface--contract ' : '') + (!contract && !closing && !pageHasPhoto ? 'saga-page--text-only ' : '') + (!contract && itemPage?.density ? `page-density-${itemPage.density} ` : '') + (interactive && pageMotion ? (pageMotion > 0 ? 'page-enter-left' : 'page-enter-right') : '')}>
+      } : undefined} className={'page-surface ' + (!closing && !pageHasPhoto ? 'saga-page--text-only ' : '') + (itemPage?.density ? `page-density-${itemPage.density} ` : '') + (interactive && pageMotion ? (pageMotion > 0 ? 'page-enter-left' : 'page-enter-right') : '')}>
       {closing ? <section className="story-end" aria-label="Article completed">
         <div className="story-end-center"><Icon name="book" size={56}/><h2>That's the short version.</h2>
           {safeStoryUrl(item.sourceUrl) && <a className="story-end-cta" href={safeStoryUrl(item.sourceUrl)} target="_blank" rel="noopener noreferrer" onClick={handleReadFullArticleClick}>Read the full article</a>}
         </div><div className="story-end-next">Swipe up for the next story</div>
-      </section> : contract ? <PageFrame
-        kind={frameKind}
-        headline={displayHeadline(item)}
-        image={pagePhotoMissing ? '' : itemPage.image}
-        caption={photoLabel(itemPage)}
-        focus={itemPage.focus || []}
-        onImageError={interactive ? markBrokenImage : undefined}
-        onOverflow={interactive ? info => console.warn('[page-contract] overflow', storyId(item), pageNumber + 1, info) : undefined}>
-        {renderParagraphs()}
-      </PageFrame> : <>
+      </section> : <>
       <div className={'post-head article-heading lore-article-heading ' + (pagePhotoMissing ? 'post-head--no-image ' : '') + (coverPhotoMissing ? 'post-head--cover-no-image ' : '') + (pageNumber > 0 ? 'post-head--continued ' : '') + (pageNumber > 0 && item.contentType !== 'news' ? 'article-heading-continued' : '')}>
         <h1 className={displayHeadline(item).length > 45 ? 'lore-headline-long' : ''} title={displayHeadline(item)} aria-live={item.contentType === 'news' ? 'polite' : undefined}>{displayHeadline(item)}</h1>
         {pageNumber === 0 && editorialDeck(item) && <p className="deck lore-deck">{editorialDeck(item)}</p>}
