@@ -5,14 +5,14 @@
   "targetStories": 200,
   "targetPerTopic": 15,
   "targetMet": false,
-  "total": 1,
-  "chunks": 1,
-  "withVerifiedPhoto": 1,
-  "verifiedImageCount": 2,
+  "total": 2,
+  "chunks": 2,
+  "withVerifiedPhoto": 2,
+  "verifiedImageCount": 5,
   "byTopic": {
     "Politics": 0,
     "Economy": 0,
-    "Conflict & Security": 0,
+    "Conflict & Security": 1,
     "Society": 1,
     "Culture": 0,
     "Science & Technology": 0,
@@ -21,9 +21,9 @@
     "History & Geography": 0,
     "Sports": 0
   },
-  "contentHash": "3990ce04e9b7d9e11453feaa1001e673e4e8b6777a727011767c1bc31efdd766",
-  "catalogIndex": "catalog-index-3990ce04e9b7.json",
+  "contentHash": "9e8af29735bafd239230813327bd8d169c2d665146ecd81867bebe1af20c3409",
+  "catalogIndex": "catalog-index-9e8af29735ba.json",
   "catalogIndexVersion": 3,
-  "updatedAt": "2026-11-29T18:04:33.540Z",
+  "updatedAt": "2026-11-29T18:09:20.168Z",
   "licenseNotice": "Wikipedia text adaptations: CC BY-SA 4.0; each embedded image has separate credit and rights."
 }

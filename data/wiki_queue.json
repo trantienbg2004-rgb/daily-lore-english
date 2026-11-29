@@ -1,90 +1,90 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-29T18:05:05.659Z",
+  "updatedAt": "2026-11-29T18:09:20.171Z",
   "total": 1795,
   "counts": {
-    "pending": 1587,
-    "published": 1,
+    "pending": 1586,
+    "published": 2,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 140,
     "skipped_quality": 67
   },
   "byTopic": {
     "Politics": {
-      "pending": 155,
-      "published": 4,
+      "pending": 159,
+      "published": 0,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 15,
       "skipped_quality": 7,
       "total": 181
     },
     "Economy": {
-      "pending": 156,
-      "published": 5,
+      "pending": 161,
+      "published": 0,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 13,
       "skipped_quality": 6,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 151,
-      "published": 4,
+      "pending": 154,
+      "published": 1,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 18,
       "skipped_quality": 7,
       "total": 180
     },
     "Society": {
-      "pending": 153,
-      "published": 3,
+      "pending": 155,
+      "published": 1,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 16,
       "skipped_quality": 7,
       "total": 179
     },
     "Culture": {
-      "pending": 150,
-      "published": 3,
+      "pending": 153,
+      "published": 0,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 16,
       "skipped_quality": 10,
       "total": 179
     },
     "Science & Technology": {
-      "pending": 158,
-      "published": 3,
+      "pending": 161,
+      "published": 0,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 12,
       "skipped_quality": 7,
       "total": 180
     },
     "Environment": {
-      "pending": 156,
-      "published": 4,
+      "pending": 160,
+      "published": 0,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 12,
       "skipped_quality": 8,
       "total": 180
     },
     "Health": {
-      "pending": 165,
-      "published": 5,
+      "pending": 170,
+      "published": 0,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 5,
       "skipped_quality": 5,
       "total": 180
     },
     "History & Geography": {
-      "pending": 153,
-      "published": 1,
+      "pending": 154,
+      "published": 0,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 19,
       "skipped_quality": 8,
       "total": 181
     },
     "Sports": {
-      "pending": 153,
-      "published": 6,
+      "pending": 159,
+      "published": 0,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 14,
       "skipped_quality": 2,
@@ -453,10 +453,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Peace_efforts_during_World_War_I",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "publishedAt": "2026-11-29T18:09:20.167Z"
     },
     {
       "title": "Feminist movement",
