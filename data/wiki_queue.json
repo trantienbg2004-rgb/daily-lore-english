@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-29T13:54:55.440Z",
+  "updatedAt": "2026-11-29T18:05:05.659Z",
   "total": 1795,
   "counts": {
-    "pending": 1550,
-    "published": 38,
+    "pending": 1587,
+    "published": 1,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 140,
     "skipped_quality": 67
@@ -245,11 +245,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Assisted_migration",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-26T14:36:59.491Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of economic inequality",
@@ -454,11 +453,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Peace_efforts_during_World_War_I",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-26T14:27:50.045Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Feminist movement",
@@ -489,11 +487,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Climate_change_and_cities",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-27T01:22:05.836Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Economy of the Inca Empire",
@@ -580,11 +577,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Free-culture_movement",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-26T14:34:38.260Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of syphilis",
@@ -615,11 +611,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Clandestine_Insurgent_Rebel_Clown_Army",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-26T16:05:32.924Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Multi-sport event",
@@ -650,11 +645,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Antibiotic_use_in_livestock",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-26T14:33:42.185Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Antibiotic misuse",
@@ -720,11 +714,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Badger_culling_in_the_United_Kingdom",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-26T16:17:34.410Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Lhasa Newar",
@@ -734,11 +727,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Lhasa_Newar",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-26T14:28:46.241Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of rockets",
@@ -769,11 +761,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_penicillin",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-27T01:27:26.600Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of the battery",
@@ -839,11 +830,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Antimicrobial_resistance",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-28T15:39:11.517Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of Tourette syndrome",
@@ -912,11 +902,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/German_question",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-27T01:24:53.606Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of science and technology in Africa",
@@ -954,11 +943,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Amber_Road",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-26T16:12:33.760Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of radio",
@@ -1071,11 +1059,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Merchant",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-26T16:21:17.371Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Critique of work",
@@ -1133,11 +1120,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Balkan_slave_trade",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-27T01:26:43.696Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of multitrack recording",
@@ -1147,11 +1133,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_multitrack_recording",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-26T16:15:18.767Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Archive",
@@ -1226,11 +1211,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_photography",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-27T01:25:30.209Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Art of the AIDS Crisis",
@@ -1356,9 +1340,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Magna_Carta",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:12:57.127Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "United States Declaration of Independence",
@@ -1368,9 +1351,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/United_States_Declaration_of_Independence",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:20:20.601Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Political party",
@@ -3155,9 +3137,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Nuclear_power",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:18:23.019Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Agriculture",
@@ -4946,9 +4927,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Castle",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:17:06.438Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Battleship",
@@ -4958,9 +4938,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Battleship",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-26T14:35:40.288Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Atomic bombings of Hiroshima and Nagasaki",
@@ -5015,9 +4994,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Assassination_of_Archduke_Franz_Ferdinand",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-28T15:19:39.208Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Eastern Front (World War II)",
@@ -6748,9 +6726,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cognition",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-26T16:20:42.854Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Book of Kells",
@@ -8609,9 +8586,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/The_Great_Gatsby",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-27T01:21:19.929Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "On the Origin of Species",
@@ -8621,9 +8597,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/On_the_Origin_of_Species",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-28T15:18:43.308Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Logic",
@@ -8668,9 +8643,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Rastafari",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-29T13:54:12.558Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Statue of Liberty",
@@ -10300,9 +10274,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Moon",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:13:22.239Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Periodic table",
@@ -12045,9 +12018,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Dinosaur",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:18:59.988Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Tyrannosaurus",
@@ -12073,9 +12045,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Bird",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-29T13:54:55.408Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Fungus",
@@ -13813,9 +13784,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Amphetamine",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:15:19.855Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Evolution",
@@ -15630,9 +15600,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Canada",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-27T01:23:27.859Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Colorado River",
@@ -17544,9 +17513,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Underwater_diving",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:12:35.542Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Baseball",
@@ -17556,9 +17524,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Baseball",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:19:38.678Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Snooker",
@@ -17587,9 +17554,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Formula_One",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-26T14:34:11.945Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "American football",
@@ -17599,9 +17565,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/American_football",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-26T14:39:31.052Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Rock climbing",
@@ -17611,9 +17576,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Rock_climbing",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-26T16:10:18.558Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "National Football League",
@@ -17623,9 +17587,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/National_Football_League",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-26T16:18:22.547Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Tetris",

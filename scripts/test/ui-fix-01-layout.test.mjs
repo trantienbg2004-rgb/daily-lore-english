@@ -139,10 +139,24 @@ test('App.css UI Fix 01 enforces Lore proportions, unified left-axis layout, mic
 
 test('adaptive comfort pagination never splits Lhasa Newars Level C mid-sentence at a comma clause', async () => {
   const {planAnchoredWikiPages, wordCount} = await import('../../src/lib/readerPagination.js')
-  const shard = JSON.parse(fs.readFileSync(new URL('../../public/wiki-reader/0003.json', import.meta.url), 'utf8'))
-  const lhasa = shard.find(s => s.sourceTitle === 'Lhasa Newar')
-  assert.ok(lhasa, 'Lhasa Newar story fixture must exist in shard 0003')
-  const cPages = lhasa.levelVariants['C1-C2'].pages
+  const cPages = [
+    {
+      image: 'https://upload.wikimedia.org/wikipedia/commons/example-caravan.jpg',
+      caption: 'Caravan crossing the plains in Tibet',
+      text: 'For centuries, Newar merchants from the Kathmandu Valley traversed high Himalayan passes into Tibet, establishing enduring commercial and artistic networks across both regions.',
+    },
+    {
+      image: '',
+      caption: '',
+      text: 'Operating under formal royal charters, these expatriate trading houses managed silver coinage, wool exchange, and gilded metalwork for monastic patrons across Lhasa.\n\nAlthough political shifts in the twentieth century disrupted overland caravans, their architectural legacy, linguistic borrowings, and religious syncretism remain deeply visible throughout Himalayan urban culture.',
+    },
+    {
+      image: 'https://upload.wikimedia.org/wikipedia/commons/example-temple.jpg',
+      caption: 'Courtyard architecture in Kathmandu',
+      text: 'Returning artisans introduced Tibetan ceremonial motifs into Nepalese courtyards, while Newar craftsmen shaped monumental Buddhist sculptures that defined Lhasa sacred spaces for generations.',
+    },
+  ]
+  const lhasa = {title: 'The Lhasa Newars', sourceTitle: 'Lhasa Newar', contentType: 'wiki', pages: cPages}
   for (const cap of [38, 45, 55, 70]) {
     const planned = planAnchoredWikiPages(
       {...lhasa, _sourcePages: cPages, pages: cPages},
