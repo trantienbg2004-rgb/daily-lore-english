@@ -1882,8 +1882,8 @@
   flex-wrap: nowrap;
   gap: 2px;
   width: 100%;
-  padding-top: 6px;
-  padding-bottom: clamp(8px, 1.3dvh, 13px);
+  padding-top: 2px;
+  padding-bottom: clamp(4px, 0.8dvh, 8px);
 }
 
 .lore-editorial-v5 .reader-gesture .lore-page-row {
@@ -4385,7 +4385,8 @@
   text-align: left;
 }
 
-.app-shell.lore-editorial-v5 .reader-gesture:not(.layout-measure-fixture) .page-surface.saga-page--text-only:not(.saga-page--dense) .reading-card.reading-card-no-photo {
+.app-shell.lore-editorial-v5 .reader-gesture:not(.layout-measure-fixture) .page-surface.saga-page--text-only:not(.saga-page--dense) .reading-card.reading-card-no-photo,
+.app-shell.lore-editorial-v5 .reader-gesture:not(.layout-measure-fixture) .page-surface:not(.saga-page--dense) .reading-card.reading-card-with-photo {
   margin-block: auto;
 }
 

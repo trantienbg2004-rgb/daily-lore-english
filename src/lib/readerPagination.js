@@ -909,6 +909,8 @@ export function planParagraphAwareWikiPages(item, fits, {
     }
     secondaryAnchors = secondaryAnchors.map(a => ({...a, startPara: ranges[a.startPara]?.start ?? 0, endPara: ranges[a.endPara]?.end ?? 0}))
     const totalWords = atoms.reduce((sum, a) => sum + a.words, 0)
+    // Drop any trailing secondary photo anchored to a <28-word tail so the final page is never an 11-word stub.
+    secondaryAnchors = secondaryAnchors.filter(a => atoms.slice(a.startPara).reduce((sum, x) => sum + x.words, 0) >= 28)
     const maxSecondary = Math.max(1, Math.floor(totalWords / 52) - (coverImage ? 1 : 0))
     if (secondaryAnchors.length > maxSecondary) {
       const step = secondaryAnchors.length / maxSecondary
