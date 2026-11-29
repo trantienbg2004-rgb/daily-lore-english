@@ -918,7 +918,22 @@ export function planParagraphAwareWikiPages(item, fits, {
     }
     paragraphs = atoms
   }
-  const joinParagraphs = slice => slice.reduce((out, p, i) => out + (i ? (adaptiveComfort && p.originalIndex === slice[i - 1].originalIndex ? ' ' : '\n\n') : '') + p.text, '')
+  const joinParagraphs = slice => {
+    if (!adaptiveComfort) return slice.map(p => p.text).join('\n\n')
+    const paraBreaks = new Set(slice.map(p => p.originalIndex)).size
+    let out = ''
+    let paraWords = 0
+    for (let i = 0; i < slice.length; i++) {
+      const p = slice[i]
+      if (!i) { out = p.text; paraWords = p.words; continue }
+      const changed = p.originalIndex !== slice[i - 1].originalIndex
+      // Merge choppy 1-sentence breaks when a page has 3+ short paragraphs.
+      const shouldBreak = changed && (paraBreaks <= 2 || paraWords >= 22)
+      out += (shouldBreak ? '\n\n' : ' ') + p.text
+      paraWords = shouldBreak ? p.words : paraWords + p.words
+    }
+    return out
+  }
 
   const N = paragraphs.length
   const R = secondaryAnchors.length
