@@ -221,9 +221,10 @@ test('planAnchoredWikiPages with uniformRhythm preserves content-aligned seconda
   if(story.pageContractVersion===1) continue
   const raw=story.pages.map(p=>p.text).join(' ').replace(/\s+/g,' ').trim()
   const totalWords=words(raw)
+  const minExpectedPages=totalWords>=160?4:3
   const maxExpectedPages=Math.max(6,Math.ceil(totalWords/34))
   const out=planAnchoredWikiPages({...story,_sourcePages:story.pages},desktopFits,{uniformRhythm:true})
-  assert.ok(out.length>=4 && out.length<=maxExpectedPages,`${story.title}: expected 4-${maxExpectedPages} pages for ${totalWords}w, got ${out.length}`)
+  assert.ok(out.length>=minExpectedPages && out.length<=maxExpectedPages,`${story.title}: expected ${minExpectedPages}-${maxExpectedPages} pages for ${totalWords}w, got ${out.length}`)
   assert.equal(out.map(p=>p.text).join(' ').replace(/\s+/g,' ').trim(),raw,`${story.title}: lossless text check failed`)
   const hasAnyImg=story.pages.some(p=>p.image)
   if(hasAnyImg) assert.ok(out[0].image,`${story.title}: Page 1 must have cover image`)

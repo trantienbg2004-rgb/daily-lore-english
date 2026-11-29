@@ -4296,12 +4296,12 @@
 @media (max-height: 700px) {
   .app-shell.lore-editorial-v5 .reader-gesture .article-media:not(.article-media-empty),
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media:not(.article-media-empty) {
-    --saga-photo-max-h: clamp(160px, 40dvh, 260px);
+    --saga-photo-max-h: clamp(150px, 31dvh, 210px);
   }
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture .page-surface.page-density-compact .article-media:not(.article-media-empty) {
-  --saga-photo-max-h: clamp(105px, 20dvh, 180px);
+  --saga-photo-max-h: clamp(160px, 29dvh, 225px);
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture .article-media .photo-figure.lore-photo-figure,
