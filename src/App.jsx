@@ -135,6 +135,8 @@ function LevelSegmentedControl({ readingLevel, onChange }) {
 }
 
 // Keep the complete adaptation for attribution while Read shows short pages.
+const isFixedCardStory = item => item?.readerLayoutVersion === 4 || item?.editorialProfile === 'lore-cards-v2'
+
 const paginateStory = original => {
   const item = sanitizeReadingArticle(original)
   return { ...item, pages: item.contentType === 'news' ? shortNewsPages(item.pages) : item.pages, _sourcePages: item.pages }
@@ -356,6 +358,11 @@ function safeStoryUrl(url) {
 // Measure every story against the actual viewport. News keeps its edited
 // four-to-six-page structure while short photo covers can borrow text below.
 function layoutPages(item, reader, badImages = new Set()) {
+  // v4 lore-cards-v2: 1 JSON card = 1 screen page, zero dynamic reflow or font shrinking.
+  if (isFixedCardStory(item)) {
+    const sourcePages = item._sourcePages || item.pages || []
+    return sourcePages.map(p => (badImages.has(p.image) ? { ...p, image: '', caption: '' } : { ...p }))
+  }
   // Editorial pages are source units, not guaranteed screen-sized. Measure
   // every level against the actual phone viewport and the anchored pager.
   const bounds = reader.getBoundingClientRect()
@@ -988,7 +995,11 @@ function App() {
     })
     setStories(nextStories)
     if (targetPages && targetPages.length) {
-      setPage(mapSemanticPageIndex(prevPages, prevPageIndex, targetPages))
+      if (isFixedCardStory(prevStory)) {
+        setPage(prevPageIndex >= prevPages.length ? targetPages.length : Math.min(prevPageIndex, targetPages.length - 1))
+      } else {
+        setPage(mapSemanticPageIndex(prevPages, prevPageIndex, targetPages))
+      }
     } else {
       setPage(0)
     }
@@ -2163,7 +2174,8 @@ function App() {
         })}</p>
       })
     }
-    return <div className="reader-gesture" data-reading-level={item.readingLevel || ''} data-editorial-layout={item.readerLayoutVersion === 3 ? 'shared' : ''} data-reading-scale={itemPage?.readingScale || ''} aria-hidden={!interactive} onTouchStart={interactive ? startGesture : undefined} onTouchMove={interactive ? moveGesture : undefined} onTouchEnd={interactive ? endGesture : undefined} onTouchCancel={interactive ? cancelGesture : undefined} onPointerDown={interactive ? startPointer : undefined} onPointerMove={interactive ? movePointer : undefined} onPointerUp={interactive ? endPointer : undefined} onPointerCancel={interactive ? () => {pointerGesture.current = null; releaseSwipeTransform({ spring: true })} : undefined}>
+    const editorialLayout = isFixedCardStory(item) ? 'lore-cards-v2' : (item.readerLayoutVersion === 3 ? 'shared' : '')
+    return <div className="reader-gesture" data-reading-level={item.readingLevel || ''} data-editorial-layout={editorialLayout} data-reading-scale={isFixedCardStory(item) ? '' : (itemPage?.readingScale || '')} aria-hidden={!interactive} onTouchStart={interactive ? startGesture : undefined} onTouchMove={interactive ? moveGesture : undefined} onTouchEnd={interactive ? endGesture : undefined} onTouchCancel={interactive ? cancelGesture : undefined} onPointerDown={interactive ? startPointer : undefined} onPointerMove={interactive ? movePointer : undefined} onPointerUp={interactive ? endPointer : undefined} onPointerCancel={interactive ? () => {pointerGesture.current = null; releaseSwipeTransform({ spring: true })} : undefined}>
       <header className="topbar lore-reader-topbar">
         <div className="saga-topbar-slot saga-topbar-left">
           {interactive && item.levelVariants && (

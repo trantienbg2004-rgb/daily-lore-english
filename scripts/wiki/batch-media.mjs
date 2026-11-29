@@ -18,6 +18,10 @@ export const ALLOWED_PHOTO_MIMES=Object.freeze(['image/jpeg','image/png','image/
 export const MIN_PHOTO_WIDTH=640
 export const MIN_PHOTO_HEIGHT=350
 export const MAX_ARTICLE_PHOTOS=3
+export const LORE_CARDS_MIN_ASPECT=0.85
+export const LORE_CARDS_MAX_ASPECT=2.1
+export const LORE_CARDS_MIN_PHOTOS=4
+export const LORE_CARDS_MAX_PHOTOS=5
 
 const BLOCKED_EXT=/\.(?:svg|gif|tif|tiff|ogv|webm|mp4|pdf|djvu|xcf)$/i
 const BLOCKED_FILE_NAME=/(?:^|[\s_\-/])(?:logo|icon|flag|coat[\s_-]*of[\s_-]*arms|seal[\s_-]*of|emblem|crest|insignia|symbol|question[\s_-]*mark|wikimedia|wikipedia|commons[\s_-]*logo|blank[\s_-]*map|location[\s_-]*map|locator[\s_-]*map|outline[\s_-]*map|political[\s_-]*map|world[\s_-]*map|relief[\s_-]*location|map[\s_-]*of|diagram|chart|graph|plot|flowchart|schematic|signature|autograph|wordmark|badge|stub|placeholder|nuvola|ambox|crystal[\s_-]*clear|edit[\s_-]*clear|gnome[\s_-]*|tango[\s_-]*|increase|decrease|steady|p[\s_-]*vip|red[\s_-]*pog|blue[\s_-]*pog|dot[\s_-]*yellow)(?:$|[\s_\-/.0-9])/i
@@ -61,7 +65,7 @@ function resolveSectionIndex(figure){
  * - Free commercial-safe license only (CC BY, CC BY-SA, CC0, Public Domain; rejects NC/ND/fair-use/non-free)
  * - Attribution credit + Commons File URL required
  */
-export function verifyRealPhoto(figure,infoPage,{sourceUrl='',sourceRevisionUrl='',originType='wikipedia-embedded'}={}){
+export function verifyRealPhoto(figure,infoPage,{sourceUrl='',sourceRevisionUrl='',originType='wikipedia-embedded',minAspect=0.32,maxAspect=4.2}={}){
  const fileTitle=String(figure?.fileTitle||infoPage?.title||'').trim()
  if(!fileTitle||!/^File:/i.test(fileTitle))return {ok:false,reason:'missing-file-title',fileTitle}
  if(BLOCKED_EXT.test(fileTitle))return {ok:false,reason:'blocked-extension',fileTitle}
@@ -76,7 +80,7 @@ export function verifyRealPhoto(figure,infoPage,{sourceUrl='',sourceRevisionUrl=
  const width=Number(info.width||0),height=Number(info.height||0)
  if(width<MIN_PHOTO_WIDTH||height<MIN_PHOTO_HEIGHT)return {ok:false,reason:`too-small:${width}x${height}`,fileTitle}
  const ratio=width/height
- if(ratio>4.2||ratio<0.32)return {ok:false,reason:`extreme-aspect:${ratio.toFixed(2)}`,fileTitle}
+ if(ratio>maxAspect||ratio<minAspect)return {ok:false,reason:`extreme-aspect:${ratio.toFixed(2)}`,fileTitle}
 
  const thumbUrl=String(info.thumburl||info.url||'').trim()
  const descriptionUrl=String(info.descriptionurl||'').trim()
@@ -90,6 +94,7 @@ export function verifyRealPhoto(figure,infoPage,{sourceUrl='',sourceRevisionUrl=
  const copyrightFlag=stripHtml(meta.Copyrighted?.value)
  const nonFreeFlag=stripHtml(meta.NonFree?.value)
  const description=stripHtml(meta.ImageDescription?.value).slice(0,550)
+ const objectName=stripHtml(meta.ObjectName?.value).slice(0,220)
  const categories=stripHtml(meta.Categories?.value)
  const date=stripHtml(meta.DateTimeOriginal?.value||meta.DateTime?.value).slice(0,100)
  const artist=stripHtml(meta.Artist?.value||meta.Credit?.value||meta.Attribution?.value)
@@ -131,6 +136,8 @@ export function verifyRealPhoto(figure,infoPage,{sourceUrl='',sourceRevisionUrl=
    wikiCaption,
    alt:String(figure?.alt||'').trim(),
    description,
+   objectName,
+   categories:categories.slice(0,400),
    date,
    section:sectionHeading,
    sectionIndex,
@@ -184,7 +191,7 @@ export async function fetchCommonsImageInfo(fileTitles,{fetchImpl=fetch,spacingM
  * NEVER calls prop=pageimages (which pulls Section 2/3 photos onto Lead when Lead has none)
  * and NEVER queries external Commons categories or Wikidata P373.
  */
-export async function collectVerifiedArticlePhotos(source,{usedImages=new Set(),fetchImpl=fetch,spacingMs=250,limit=24}={}){
+export async function collectVerifiedArticlePhotos(source,{usedImages=new Set(),fetchImpl=fetch,spacingMs=250,limit=24,minAspect=0.32,maxAspect=4.2}={}){
  const candidates=[]
  const seen=new Set()
 
@@ -218,7 +225,9 @@ export async function collectVerifiedArticlePhotos(source,{usedImages=new Set(),
   const check=verifyRealPhoto(fig,infoMap.get(fig.fileTitle),{
    sourceUrl:source.sourceUrl,
    sourceRevisionUrl:source.sourceRevisionUrl,
-   originType:'wikipedia-embedded'
+   originType:'wikipedia-embedded',
+   minAspect,
+   maxAspect
   })
   if(!check.ok){
    rejected.push({fileTitle:fig.fileTitle,sectionIndex:resolveSectionIndex(fig),reason:check.reason})
@@ -748,4 +757,264 @@ export function assignIndependentBatchPhotos(levelVariants, options={}) {
   }
  }
  return {ok:true,levelVariants:result,photos:[...new Map(photos.map(p=>[p.url,p])).values()],strippedImages}
+}
+
+const GENERIC_SECTION_RE=/^(?:lead|overview|introduction|history|background|etymology|references|notes|see also|external links|further reading|bibliography|sources|gallery|legacy|impact|reception|culture|modern|summary|conclusion)$/i
+
+/**
+ * Tier 2 (Relevant Wikimedia Commons Fallback):
+ * Queries Wikimedia Commons (srnamespace=6 + imageinfo/extmetadata) using specific
+ * topic/entity queries derived from the article title & concrete section headings.
+ * Strictly validates open licenses, 0.85..2.1 aspect ratio, raster photos >= 640px,
+ * and metadata relevance (filename, ObjectName, ImageDescription, Categories).
+ */
+export async function searchCommonsRelevantPhotos(source,{
+ queries=[],
+ existingPhotos=[],
+ usedImages=new Set(),
+ fetchImpl=fetch,
+ spacingMs=250,
+ targetCount=LORE_CARDS_MAX_PHOTOS,
+ minAspect=LORE_CARDS_MIN_ASPECT,
+ maxAspect=LORE_CARDS_MAX_ASPECT
+}={}){
+ const rawTitle=String(source?.sourceTitle||'').replace(/\s*\([^)]*\)\s*/g,' ').trim()
+ const titlePhrase=normalizePhrase(rawTitle)
+ if(!titlePhrase)return {photos:[],rejected:[]}
+ const titleTerms=[...normalizeTerms(rawTitle)]
+ const leadRef=[source?.leadText||'',...(source?.paragraphs||[]).slice(0,2)].filter(Boolean)
+
+ const searchQueries=[]
+ const pushQuery=q=>{
+  const clean=String(q||'').replace(/\s+/g,' ').trim()
+  if(clean&&!searchQueries.some(x=>x.toLowerCase()===clean.toLowerCase()))searchQueries.push(clean)
+ }
+ for(const q of queries)pushQuery(q)
+ pushQuery(`"${rawTitle}"`)
+ if(Array.isArray(source?.sections)){
+  for(const sec of source.sections){
+   const heading=String(sec?.heading||'').replace(/\s*\([^)]*\)\s*/g,' ').trim()
+   if(!heading||GENERIC_SECTION_RE.test(heading))continue
+   pushQuery(`${rawTitle} ${heading}`)
+   if(searchQueries.length>=4)break
+  }
+ }
+
+ const existingTitles=new Set(existingPhotos.map(p=>String(p?.fileTitle||'').toLowerCase()))
+ const existingUrls=new Set([
+  ...usedImages,
+  ...existingPhotos.map(p=>p?.url).filter(Boolean),
+  ...existingPhotos.map(p=>p?.provenance?.imagePageUrl).filter(Boolean)
+ ])
+
+ const candidateTitles=[]
+ const seenTitles=new Set(existingTitles)
+ for(const q of searchQueries.slice(0,4)){
+  const u=new URL(COMMONS_API)
+  for(const [k,v] of Object.entries({
+   action:'query',format:'json',formatversion:'2',
+   list:'search',srnamespace:'6',srlimit:'12',srsearch:q
+  }))u.searchParams.set(k,v)
+  let data=null
+  try{
+   data=await wikiJson(u.href,{fetchImpl,spacingMs})
+  }catch{
+   continue
+  }
+  for(const row of data?.query?.search||[]){
+   const title=String(row?.title||'').trim()
+   const key=title.toLowerCase()
+   if(!title||!/^File:/i.test(title)||seenTitles.has(key))continue
+   if(BLOCKED_EXT.test(title)||BLOCKED_FILE_NAME.test(title.replace(/^File:/i,'')))continue
+   seenTitles.add(key)
+   candidateTitles.push(title)
+   if(candidateTitles.length>=20)break
+  }
+  if(candidateTitles.length>=20)break
+ }
+
+ if(!candidateTitles.length)return {photos:[],rejected:[]}
+
+ const infoMap=await fetchCommonsImageInfo(candidateTitles,{fetchImpl,spacingMs})
+ const photos=[]
+ const rejected=[]
+
+ for(const fileTitle of candidateTitles){
+  const check=verifyRealPhoto({fileTitle,sectionIndex:1,sectionHeading:'Commons'},infoMap.get(fileTitle),{
+   sourceUrl:source.sourceUrl,
+   sourceRevisionUrl:source.sourceRevisionUrl,
+   originType:'wikimedia-commons',
+   minAspect,
+   maxAspect
+  })
+  if(!check.ok){
+   rejected.push({fileTitle,reason:`tier2:${check.reason}`})
+   continue
+  }
+  const photo=check.photo
+  if(existingUrls.has(photo.url)||existingUrls.has(photo.provenance.imagePageUrl)){
+   rejected.push({fileTitle,reason:'tier2:image-already-used'})
+   continue
+  }
+  if(leadRef.length&&!eraCompatible(photo,leadRef)){
+   rejected.push({fileTitle,reason:'tier2:era-mismatch'})
+   continue
+  }
+
+  // Strict Relevance Gate: filename, ObjectName, ImageDescription, Categories must directly match topic
+  const metaText=`${fileTitle.replace(/^File:/i,'').replace(/\.[^.]+$/,'').replace(/_/g,' ')} ${photo.objectName||''} ${photo.description||''} ${photo.categories||''}`
+  const metaNorm=normalizePhrase(metaText)
+  const metaTerms=normalizeTerms(metaText)
+  const exactPhrase=metaNorm.includes(titlePhrase)
+  const matchedTitleTerms=titleTerms.filter(t=>metaTerms.has(t)).length
+  const relevant=titlePhrase.includes(' ')
+   ?(exactPhrase||(titleTerms.length>=2&&matchedTitleTerms>=Math.min(2,titleTerms.length)))
+   :(titlePhrase.length>=4&&(exactPhrase||matchedTitleTerms>=1))
+  if(!relevant){
+   rejected.push({fileTitle,reason:'tier2:off-topic-metadata'})
+   continue
+  }
+
+  existingUrls.add(photo.url)
+  existingUrls.add(photo.provenance.imagePageUrl)
+  photos.push(photo)
+  if(existingPhotos.length+photos.length>=Math.max(targetCount+3,8))break
+ }
+
+ return {photos,rejected}
+}
+
+/**
+ * Two-Tier Relevant & License-Clean Image Sourcing for lore-cards-v2:
+ * - Tier 1: Source Wikipedia HTML photos (width >= 640, 0.85 <= ratio <= 2.1, open license).
+ * - Tier 2: Relevant Wikimedia Commons fallback when Tier 1 < targetPhotos (4-5).
+ * Returns combined unique numbered candidates (IMG_0..IMG_K) + hasEnoughPhotos (>= 4).
+ */
+export async function collectTwoTierArticlePhotos(source,{
+ usedImages=new Set(),
+ fetchImpl=fetch,
+ spacingMs=250,
+ minPhotos=LORE_CARDS_MIN_PHOTOS,
+ targetPhotos=LORE_CARDS_MAX_PHOTOS,
+ minAspect=LORE_CARDS_MIN_ASPECT,
+ maxAspect=LORE_CARDS_MAX_ASPECT
+}={}){
+ const tier1=await collectVerifiedArticlePhotos(source,{usedImages,fetchImpl,spacingMs,minAspect,maxAspect})
+ let combined=[...tier1.photos]
+ const rejected=[...(tier1.rejected||[])]
+ let tier2Count=0
+
+ if(combined.length<targetPhotos){
+  const tier2=await searchCommonsRelevantPhotos(source,{
+   existingPhotos:combined,
+   usedImages,
+   fetchImpl,
+   spacingMs,
+   targetCount:targetPhotos,
+   minAspect,
+   maxAspect
+  })
+  tier2Count=tier2.photos.length
+  combined=[...combined,...tier2.photos]
+  rejected.push(...tier2.rejected)
+ }
+
+ const numbered=combined.slice(0,10).map((photo,idx)=>({...photo,imageId:`IMG_${idx}`}))
+ const leadPhotos=numbered.filter(p=>p.sectionIndex===0)
+ const bodyPhotos=numbered.filter(p=>p.sectionIndex>0)
+ return {
+  photos:numbered,
+  tier1Count:tier1.photos.length,
+  tier2Count,
+  leadPhotos,
+  bodyPhotos,
+  hasLeadPhoto:leadPhotos.length>0,
+  hasCoverPhoto:numbered.length>0,
+  hasEnoughPhotos:numbered.length>=minPhotos,
+  rejected
+ }
+}
+
+/**
+ * Assign 100% unique verified photos across all 4-5 fixed cards identically across A/B/C.
+ * Rejects any article with missing, invalid, or duplicate card imageIds (Hard Skip Rule).
+ */
+export function assignFixedCardPhotos(levelVariants,{
+ source,
+ articlePhotos=[],
+ usedImages=new Set(),
+ outline=null
+}={}){
+ const variants=structuredClone(levelVariants)
+ const counts=LEVELS.map(l=>variants?.[l]?.pages?.length||0)
+ if(counts.some(c=>c<LORE_CARDS_MIN_PHOTOS||c>LORE_CARDS_MAX_PHOTOS)||new Set(counts).size!==1){
+  return {ok:false,reason:'invalid-fixed-card-count'}
+ }
+ const pageCount=counts[0]
+ const pool=(articlePhotos||[])
+  .filter(p=>['wikipedia-embedded','wikimedia-commons'].includes(p?.provenance?.originType||p?.originType))
+  .filter(p=>p?.url&&!usedImages.has(p.url)&&!usedImages.has(p?.provenance?.imagePageUrl))
+  .map((p,idx)=>({...p,imageId:p.imageId||`IMG_${idx}`}))
+ const photoById=new Map(pool.map(p=>[p.imageId.toUpperCase(),p]))
+ const chosenUrls=new Set(usedImages)
+ const chosenPages=new Map()
+
+ const requestedIdFor=pageIndex=>{
+  if(Array.isArray(outline)&&outline[pageIndex]){
+   const oid=normalizeImageId(outline[pageIndex].imageId)
+   if(oid)return oid
+  }
+  for(const level of ['B1-B2','A1-A2','C1-C2']){
+   const id=normalizeImageId(variants[level]?.pages?.[pageIndex]?.imageId)
+   if(id)return id
+  }
+  return null
+ }
+
+ for(let pageIndex=0;pageIndex<pageCount;pageIndex++){
+  const reqId=requestedIdFor(pageIndex)
+  if(!reqId)return {ok:false,reason:`missing-card-image:page-${pageIndex+1}`}
+  const photo=photoById.get(reqId)
+  if(!photo)return {ok:false,reason:`unknown-card-image:${reqId}`}
+  if(chosenUrls.has(photo.url)||chosenUrls.has(photo.provenance.imagePageUrl)){
+   return {ok:false,reason:`duplicate-card-image:${reqId}`}
+  }
+  chosenPages.set(pageIndex,photo)
+  chosenUrls.add(photo.url)
+  chosenUrls.add(photo.provenance.imagePageUrl)
+ }
+
+ const attached=[]
+ for(let pageIndex=0;pageIndex<pageCount;pageIndex++){
+  const photo=chosenPages.get(pageIndex)
+  const originType=photo?.provenance?.originType||photo?.originType||'wikipedia-embedded'
+  const provenance={
+   ...photo.provenance,
+   originType,
+   sourceImageUrl:source.sourceUrl,
+   sourceRevisionUrl:source.sourceRevisionUrl,
+   evidence:{
+    sourcePageId:source.pageId,
+    sourceRevisionId:source.sourceRevisionId,
+    fileTitle:photo.fileTitle,
+    imageId:photo.imageId,
+    sectionIndex:photo.sectionIndex??0,
+    articleCaption:photo.wikiCaption||photo.caption,
+    articleSection:photo.sectionHeading||photo.section||(originType==='wikimedia-commons'?'Commons':'Body'),
+    pageIndex
+   }
+  }
+  for(const level of LEVELS){
+   const page=variants[level].pages[pageIndex]
+   delete page.imageId
+   Object.assign(page,{
+    image:photo.url,
+    caption:chooseConciseCaption(page.caption,photo),
+    imageProvenance:provenance
+   })
+  }
+  attached.push({pageIndex,...photo,provenance})
+ }
+
+ return {ok:true,levelVariants:variants,photos:attached,strippedImages:[]}
 }

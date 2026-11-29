@@ -7,7 +7,7 @@
 /index.html
   Cache-Control: no-cache
 /wiki-reader/manifest.json
-  Cache-Control: no-cache
+  Cache-Control: no-cache, must-revalidate
   Cloudflare-CDN-Cache-Control: no-store
 /meter.html
   Cache-Control: no-cache

@@ -12,6 +12,7 @@ const levels=['A1-A2','B1-B2','C1-C2']
 export const WIKI_TARGET_STORIES=200
 export const WIKI_TARGET_PER_TOPIC=15
 export const EDITORIAL_PROFILE_LORE_V1='lore-v1'
+export const EDITORIAL_PROFILE_LORE_CARDS_V2='lore-cards-v2'
 export const wikiTargetMet=(total,counts)=>total>=WIKI_TARGET_STORIES&&
  WIKI_TOPICS.every(topic=>(counts?.[topic]||0)>=WIKI_TARGET_PER_TOPIC)
 const exists=async file=>fs.access(file).then(()=>true,()=>false)
@@ -29,7 +30,7 @@ export function makeWikiStory({source,topic,draft,photos,evidence=[],now=new Dat
   sourceUrl:source.sourceUrl,sourceName:'English Wikipedia',publisher:'Wikipedia contributors',
   sourcePageId:source.pageId,sourceRevisionId:source.sourceRevisionId,sourceRevisionUrl:source.sourceRevisionUrl,
   sourceRetrievedAt:source.sourceRetrievedAt,contentType:'wiki',readingKind:'full',editorialVersion:2,
-  ...(draft.readerLayoutVersion===3?{readerLayoutVersion:3}:{}),
+  ...(draft.readerLayoutVersion===4?{readerLayoutVersion:4}:draft.readerLayoutVersion===3?{readerLayoutVersion:3}:{}),
   ...(draft.pageContractVersion===1?{pageContractVersion:1}:{}),
   ...(nonempty(draft.editorialProfile)?{editorialProfile:draft.editorialProfile.trim()}:{}),
   ...(nonempty(draft.slug)?{slug:draft.slug.trim()}:{}),
@@ -56,13 +57,17 @@ export function validateWikiStory(story){
   if(!/^P[1-9]\d*$/.test(row?.id||'')||!/^[a-f0-9]{64}$/.test(row?.hash||'')||!nonempty(row?.excerpt)||evidenceIds.has(row.id))return true
   evidenceIds.add(row.id);return false
  }))errors.push('source-evidence')
+ const isV4=story?.readerLayoutVersion===4||story?.editorialProfile===EDITORIAL_PROFILE_LORE_CARDS_V2
  const covers=[]
+ const levelImageLists=[]
  for(const level of levels){
   const variant=story?.levelVariants?.[level],pages=variant?.pages
-  if(!nonempty(variant?.headline)||!Array.isArray(pages)||pages.length<4||pages.length>(story.readerLayoutVersion===3?8:7)){errors.push(level+':structure');continue}
+  const maxAllowed=isV4?5:(story.readerLayoutVersion===3?8:7)
+  if(!nonempty(variant?.headline)||!Array.isArray(pages)||pages.length<4||pages.length>maxAllowed){errors.push(level+':structure');continue}
   for(const [pageIndex,page] of pages.entries()){
    if(!nonempty(page?.text)||!Array.isArray(page.evidenceIds)||!page.evidenceIds.length||
     page.evidenceIds.some(id=>!evidenceIds.has(id)))errors.push(level+':page-evidence')
+   if(isV4&&!nonempty(page?.image))errors.push(level+':missing-card-image')
    if(page.image){
     const p=page.imageProvenance||{}
     if(!nonempty(page.caption)||!nonempty(p.credit)||!nonempty(p.license)||!nonempty(p.licenseUrl)||
@@ -74,22 +79,29 @@ export function validateWikiStory(story){
      p.evidence?.pageIndex!==pageIndex||!/^File:/.test(p.evidence?.fileTitle||''))errors.push(level+':image-rights')
    }
   }
-  if(story.readerLayoutVersion===3&&new Set(pages.filter(p=>p.image).map(p=>p.image)).size!==pages.filter(p=>p.image).length)errors.push(level+':repeated-image-in-story')
+  if((story.readerLayoutVersion===3||isV4)&&new Set(pages.filter(p=>p.image).map(p=>p.image)).size!==pages.filter(p=>p.image).length)errors.push(level+':repeated-image-in-story')
   if(!pages.some(page=>page.image))errors.push(level+':verified-image')
   covers.push(pages[0]?.image)
+  levelImageLists.push(pages.map(p=>p.image||''))
  }
  if(new Set(covers).size!==1)errors.push('cross-level-cover-mismatch')
+ if(isV4&&levelImageLists.length===3){
+  const ref=JSON.stringify(levelImageLists[0])
+  if(levelImageLists.some(list=>JSON.stringify(list)!==ref))errors.push('cross-level-card-parity-mismatch')
+ }
  const b=story?.levelVariants?.['B1-B2']?.pages||[]
  if(JSON.stringify(story?.pages)!==JSON.stringify(b))errors.push('root-pages-mismatch')
  if(new Set(b.filter(page=>page.image).map(page=>page.image)).size!==b.filter(page=>page.image).length)errors.push('repeated-image-in-story')
  return {accepted:errors.length===0,errors:[...new Set(errors)]}
 }
 
-export async function readWikiCatalog(base){
+ export async function readWikiCatalog(base){
  const dir=path.join(base,'public','wiki-reader'),file=path.join(dir,'manifest.json')
  if(!await exists(file))return {dir,manifest:null,entries:[],stories:[]}
  const manifest=JSON.parse(await fs.readFile(file,'utf8'))
- if(manifest.feedType!=='wiki'||manifest.editorialVersion!==2||!/^catalog-index-[0-9a-f]{12}\.json$/.test(manifest.catalogIndex||''))throw Error('Wiki manifest invalid')
+ if(manifest.feedType!=='wiki'||manifest.editorialVersion!==2)throw Error('Wiki manifest invalid')
+ if(manifest.total===0&&manifest.chunks===0)return {dir,manifest,entries:[],stories:[]}
+ if(!/^catalog-index-[0-9a-f]{12}\.json$/.test(manifest.catalogIndex||''))throw Error('Wiki manifest invalid')
  const index=JSON.parse(await fs.readFile(path.join(dir,manifest.catalogIndex),'utf8'))
  if(index.contentHash!==manifest.contentHash||index.total!==manifest.total||index.entries?.length!==manifest.total)throw Error('Wiki catalog index mismatch')
  // A replacement is appended in a new immutable shard. The previous shard

@@ -9,8 +9,13 @@ on:
     - cron: '0 0,6,12,18 * * *'
   workflow_dispatch:
     inputs:
+      count:
+        description: 'Exact number of articles to publish (e.g. 3 for controlled test batch)'
+        required: false
+        default: ''
+        type: string
       max_articles:
-        description: 'Optional manual override for published articles (leave blank for automatic 2-stage throttle)'
+        description: 'Optional legacy alias for count (leave blank for automatic 2-stage throttle)'
         required: false
         default: ''
         type: string
@@ -82,12 +87,12 @@ jobs:
           GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
           SAGA_IMAGE_TEST_API_KEY: ${{ secrets.SAGA_IMAGE_TEST_API_KEY }}
           GEMINI_MODEL: gemini-3.5-flash-lite
-          SAGA_EDITORIAL_LAYOUT: '0'
+          SAGA_EDITORIAL_LAYOUT: '4'
           SAGA_PAGE_CONTRACT: '0'
-          SAGA_STRICT_FILL: '1'
+          SAGA_STRICT_FILL: '0'
           SAGA_EDITORIAL_BASE_URL: http://127.0.0.1:4173
           GITHUB_EVENT_NAME: ${{ github.event_name }}
-          MAX_ARTICLES: ${{ inputs.max_articles || github.event.inputs.max_articles || '' }}
+          MAX_ARTICLES: ${{ inputs.count || inputs.max_articles || github.event.inputs.count || github.event.inputs.max_articles || '' }}
           GEMINI_DELAY_MS: '8000'
           MAX_RUNTIME_MS: '1440000'
           DRY_RUN: ${{ (inputs.dry_run == true || github.event.inputs.dry_run == 'true') && 'true' || 'false' }}

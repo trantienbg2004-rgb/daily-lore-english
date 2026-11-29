@@ -16,8 +16,8 @@ import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {fetchWikipediaParsePage,WikiApiPause} from './wiki/source.mjs'
-import {EDITORIAL_PROFILE_LORE_V1,appendWikiStories,makeWikiStory,readWikiCatalog,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
-import {assignBatchPhotos,assignIndependentBatchPhotos,collectVerifiedArticlePhotos,findMainSubjectFallbackPhoto,formatCompleteCaption} from './wiki/batch-media.mjs'
+import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,makeWikiStory,readWikiCatalog,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
+import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,findMainSubjectFallbackPhoto,formatCompleteCaption} from './wiki/batch-media.mjs'
 import {CEFR_THRESHOLDS,evaluateArticleCEFR} from './wiki/cefrProfiler.mjs'
 import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-prompts.mjs'
 
@@ -47,6 +47,8 @@ export const MAX_COOLDOWN_MS=15_000
 export const MAX_UNAVAILABLE_MODELS_PER_CALL=3
 const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:4,max:6})
+export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:4,max:5})
+export const LORE_CARDS_CHAR_BOUNDS=Object.freeze({min:200,max:295,targetMin:225,targetMax:275})
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Layout budget, not a CEFR definition. Character length predicts rendered
 // line count more reliably than identical word counts across proficiency bands.
@@ -1059,8 +1061,11 @@ export function validateArticleQuality(draft,sourceTitle,{
  evidence=null,
  requireLevelPlans=false,
  editorialRhythm=false,
- measuredLayout=false
+ measuredLayout=false,
+ loreCardsV2=false
 }={}){
+ const effectiveMinPages=loreCardsV2?LORE_CARDS_PAGE_BOUNDS.min:minPages
+ const effectiveMaxPages=loreCardsV2?LORE_CARDS_PAGE_BOUNDS.max:maxPages
  const errors=[]
  const metrics={}
  const rawNorm=normalizeHeadline(sourceTitle)
@@ -1078,15 +1083,15 @@ export function validateArticleQuality(draft,sourceTitle,{
  const levelPageArrays=LEVELS.map(level=>Array.isArray(draft.variants?.[level]?.pages)?draft.variants[level].pages:null)
  const allArraysPresent=levelPageArrays.every(Boolean)
  const pageCounts=levelPageArrays.map(arr=>arr?arr.length:0)
- if(!editorialRhythm&&allArraysPresent&&new Set(pageCounts).size!==1){
-  errors.push(`Cross-level page count mismatch: A1-A2 (${pageCounts[0]}), B1-B2 (${pageCounts[1]}), C1-C2 (${pageCounts[2]}) must all have the exact same page count N (${minPages}-${maxPages})`)
+ if((!editorialRhythm||loreCardsV2)&&allArraysPresent&&new Set(pageCounts).size!==1){
+  errors.push(`Cross-level page count mismatch: A1-A2 (${pageCounts[0]}), B1-B2 (${pageCounts[1]}), C1-C2 (${pageCounts[2]}) must all have the exact same page count N (${effectiveMinPages}-${effectiveMaxPages})`)
  }
 
  const sharedPageLen=allArraysPresent?Math.min(...pageCounts):0
  const photoPageIndexes=new Set([0])
  for(let idx=0;idx<sharedPageLen;idx++){
   const tokens=LEVELS.map((lvl,li)=>pageImageToken(levelPageArrays[li][idx]))
-  if((!editorialRhythm||idx===0)&&new Set(tokens).size!==1){
+  if((!editorialRhythm||loreCardsV2||idx===0)&&new Set(tokens).size!==1){
    errors.push(`Cross-level image parity mismatch on page ${idx+1}: A1-A2 (${tokens[0]||'null'}), B1-B2 (${tokens[1]||'null'}), C1-C2 (${tokens[2]||'null'}) must use the exact same imageId on every matching page index`)
   }
   if(tokens.some(Boolean))photoPageIndexes.add(idx)
@@ -1108,7 +1113,7 @@ export function validateArticleQuality(draft,sourceTitle,{
    if(hlWords<HEADLINE_WORD_BOUNDS.min||hlWords>HEADLINE_WORD_BOUNDS.max){
     errors.push(`${level}: headline must be ${HEADLINE_WORD_BOUNDS.min}-${HEADLINE_WORD_BOUNDS.max} words (got ${hlWords}: "${headline}")`)
    }
-   if(STRICT_FILL&&headline.length>HEADLINE_MAX_CHARS){
+   if((STRICT_FILL||loreCardsV2)&&headline.length>HEADLINE_MAX_CHARS){
     errors.push(`${level}: headline too long (${headline.length} chars; must be <= ${HEADLINE_MAX_CHARS} chars so it never truncates on mobile: "${headline}")`)
    }
    if(rawNorm&&(hlNorm===rawNorm||hlNorm===`${rawNorm} overview`||hlNorm===`${rawNorm} full story`||hlNorm===`${rawNorm} analysis`)){
@@ -1121,14 +1126,15 @@ export function validateArticleQuality(draft,sourceTitle,{
   }
 
   const pages=Array.isArray(variant.pages)?variant.pages:[]
-  const levelMax=editorialRhythm?8:maxPages
-  if(pages.length<minPages||pages.length>levelMax){
-   errors.push(`${level}: page count must be between ${minPages} and ${levelMax} (got ${pages.length})`)
+  const levelMax=loreCardsV2?effectiveMaxPages:(editorialRhythm?8:effectiveMaxPages)
+  if(pages.length<effectiveMinPages||pages.length>levelMax){
+   errors.push(`${level}: page count must be between ${effectiveMinPages} and ${levelMax} (got ${pages.length})`)
    continue
   }
 
   const pageWordCounts=[]
   const paragraphCounts=[]
+  const seenLevelImageIds=new Set()
   let levelPhotoCount=0
   pages.forEach((page,idx)=>{
    const normalizedText=normalizeParagraphText(page?.text,page?.paragraphs)
@@ -1138,24 +1144,38 @@ export function validateArticleQuality(draft,sourceTitle,{
    pageWordCounts.push(wc)
    paragraphCounts.push(paragraphs.length)
    const token=pageImageToken(page)
-   const isPhotoPage=idx===0||(!editorialRhythm&&photoPageIndexes.has(idx))||Boolean(token)
+   const isPhotoPage=loreCardsV2||idx===0||(!editorialRhythm&&photoPageIndexes.has(idx))||Boolean(token)
    if(isPhotoPage)levelPhotoCount++
-   if(editorialRhythm){
-    const [minParas,maxParas]=EDITORIAL_PARAGRAPH_BOUNDS[isPhotoPage?'photo':'text']
-    if(paragraphs.length<minParas||paragraphs.length>maxParas){
-     errors.push(`${level} page ${idx+1} (${idx===0?'cover':isPhotoPage?'photo':'text-only'}): requires ${minParas}-${maxParas} paragraphs (got ${paragraphs.length})`)
+   if(loreCardsV2){
+    if(!token){
+     errors.push(`${level} page ${idx+1}: missing required unique imageId (lore-cards-v2 requires 100% photo coverage on all ${pages.length} cards)`)
+    }else if(seenLevelImageIds.has(token)){
+     errors.push(`${level} page ${idx+1}: duplicate imageId ${token} (every card must have a unique relevant photo)`)
+    }else{
+     seenLevelImageIds.add(token)
     }
-   }
-   if(editorialRhythm&&!measuredLayout){
     const chars=flatText.length
-    const [min,max]=EDITORIAL_CARD_CHAR_BOUNDS[isPhotoPage?'photo':'text']
-    if(chars<min||chars>max)errors.push(`${level} page ${idx+1} (${isPhotoPage?'photo':'text-only'}): editorial card body ${chars} characters; requires ${min}-${max} characters of source-grounded prose`)
-   }
-   const minPageWords=isPhotoPage?PAGE_MIN_WORDS.photo:PAGE_MIN_WORDS.text
-   if(wc<8){
-    errors.push(`${level} page ${idx+1} (${isPhotoPage?'photo page':'text-only page'}): text is too short or empty (${wc} words)`)
-   }else if(wc<minPageWords){
-    errors.push(`${level} page ${idx+1} (${isPhotoPage?'photo page':'text-only page'}): text is too short (${wc} words; requires at least ${minPageWords} words of source-grounded prose so phone pages stay balanced)`)
+    if(chars<LORE_CARDS_CHAR_BOUNDS.min||chars>LORE_CARDS_CHAR_BOUNDS.max){
+     errors.push(`${level} page ${idx+1}: body is ${chars} characters; must be ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, 2-4 complete sentences)`)
+    }
+   }else{
+    if(editorialRhythm){
+     const [minParas,maxParas]=EDITORIAL_PARAGRAPH_BOUNDS[isPhotoPage?'photo':'text']
+     if(paragraphs.length<minParas||paragraphs.length>maxParas){
+      errors.push(`${level} page ${idx+1} (${idx===0?'cover':isPhotoPage?'photo':'text-only'}): requires ${minParas}-${maxParas} paragraphs (got ${paragraphs.length})`)
+     }
+    }
+    if(editorialRhythm&&!measuredLayout){
+     const chars=flatText.length
+     const [min,max]=EDITORIAL_CARD_CHAR_BOUNDS[isPhotoPage?'photo':'text']
+     if(chars<min||chars>max)errors.push(`${level} page ${idx+1} (${isPhotoPage?'photo':'text-only'}): editorial card body ${chars} characters; requires ${min}-${max} characters of source-grounded prose`)
+    }
+    const minPageWords=isPhotoPage?PAGE_MIN_WORDS.photo:PAGE_MIN_WORDS.text
+    if(wc<8){
+     errors.push(`${level} page ${idx+1} (${isPhotoPage?'photo page':'text-only page'}): text is too short or empty (${wc} words)`)
+    }else if(wc<minPageWords){
+     errors.push(`${level} page ${idx+1} (${isPhotoPage?'photo page':'text-only page'}): text is too short (${wc} words; requires at least ${minPageWords} words of source-grounded prose so phone pages stay balanced)`)
+    }
    }
    if(isPhotoPage&&typeof page?.caption==='string'&&page.caption.trim()){
     const cap=page.caption.replace(/\s+/g,' ').trim()
@@ -1172,12 +1192,12 @@ export function validateArticleQuality(draft,sourceTitle,{
    }
   })
 
-  if(levelPhotoCount>MAX_ARTICLE_IMAGES){
+  if(!loreCardsV2&&levelPhotoCount>MAX_ARTICLE_IMAGES){
    errors.push(`${level}: too many images (${levelPhotoCount}; maximum is ${MAX_ARTICLE_IMAGES} images per article so text-only pages stay rich and balanced)`)
   }
   const totalLevelWords=pageWordCounts.reduce((sum,n)=>sum+n,0)
   const minArticleWords=ARTICLE_MIN_WORDS[level]||190
-  if(totalLevelWords<minArticleWords){
+  if(!loreCardsV2&&totalLevelWords<minArticleWords){
    errors.push(`${level}: total article word count too short (${totalLevelWords} words; requires at least ${minArticleWords} words, aim 220-320 words of source-grounded prose across all pages)`)
   }
 
@@ -1219,6 +1239,9 @@ export function validateArticleQuality(draft,sourceTitle,{
    }
   }
   metrics.cefrHeuristicWarnings=cefr.errors
+  if(loreCardsV2&&!cefr.ok){
+   errors.push(...cefr.errors)
+  }
  }
 
  // Source-grounding, cross-level factual consistency, and uncertainty preservation checks
@@ -1251,14 +1274,16 @@ function formatWordBoundsSummary(){
  return {photoLine:photoParts.join(' | '),textLine:textParts.join(' | ')}
 }
 
-export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editorialRhythm=false,budgets=null,pageContract=false}={}){
- const adaptive=editorialRhythm&&!pageContract
+export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editorialRhythm=false,budgets=null,pageContract=false,loreCardsV2=false}={}){
+ const adaptive=editorialRhythm&&!pageContract&&!loreCardsV2
  const passages=evidence.map(row=>row.id+' [Section '+(row.sectionIndex??0)+': '+row.heading+'] '+row.text).join('\n\n')
  const imageCatalog=formatEmbeddedImageCatalog(verifiedPhotos)
  const leadIds=verifiedPhotos.filter(p=>p.sectionIndex===0).map(p=>p.imageId)
  const fallbackCover=leadIds.length?null:findMainSubjectFallbackPhoto(verifiedPhotos.filter(p=>p.sectionIndex>0),source)
  const coverHint=leadIds.length?leadIds.join(' or '):(fallbackCover?.imageId||'IMG_0')
  const {photoLine,textLine}=formatWordBoundsSummary()
+ const cardCountMin=loreCardsV2?LORE_CARDS_PAGE_BOUNDS.min:PAGE_COUNT_BOUNDS.min
+ const cardCountMax=loreCardsV2?LORE_CARDS_PAGE_BOUNDS.max:PAGE_COUNT_BOUNDS.max
  return [
   'Write ONE source-grounded English learner feature article with THREE genuinely level-appropriate versions. Return pure JSON only.',
   '',
@@ -1275,11 +1300,13 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '',
   adaptive?'STEP 2 — BROAD TOPIC OUTLINE (outline)':'STEP 2 — SHARED VISUAL PAGE MAP (outline)',
   ...(adaptive?[ADAPTIVE_MAP_GUIDANCE]:[
-  '- Create a '+PAGE_COUNT_BOUNDS.min+'-'+PAGE_COUNT_BOUNDS.max+' PAGE OUTLINE with page slots in a logical broad story sequence.',
+  '- Create a '+cardCountMin+'-'+cardCountMax+' PAGE OUTLINE with page slots in a logical broad story sequence.',
   '- This shared outline exists ONLY to keep page count, visual order and imageId alignment stable across the three versions.',
   '- Each slot has pageIndex, a broad visual subject/focus, imageId and imageReason. Fact selection belongs only in each levelPlan.',
   '- Do NOT force all levels to explain the same facts at the same depth or in the same order. The level-specific plans below control content selection and depth.',
-  '- The same imageId (or null) must remain at the same pageIndex across all three variants. Only choose an image if it remains relevant to all versions of that page.']),
+  loreCardsV2
+   ?'- LORE-CARDS-V2 PHOTO RULE (MANDATORY): Choose 4 or 5 cards (identical count across A1-A2, B1-B2, and C1-C2). EVERY card (100% of cards) MUST have a UNIQUE, strictly relevant imageId from AVAILABLE IMAGES below that directly illustrates that card’s concrete subject. NEVER use imageId: null and NEVER select generic, tangential, or off-topic images.'
+   :'- The same imageId (or null) must remain at the same pageIndex across all three variants. Only choose an image if it remains relevant to all versions of that page.']),
   '',
   'STEP 3 — THREE INDEPENDENT READING PLANS (levelPlans)',
   'First choose sharedCoreFactIds: 2–4 of the most central fact IDs from factSheet. Then create a separate readerObjective, selectedFactIds (2–10 IDs from the fact sheet, INCLUDING every sharedCoreFactId) and depthNotes for EACH level. The selectedFactIds of all three levels must contain at least the same two sharedCoreFactIds. '+(adaptive?'Each version independently decides its own 4–8 page allocation and body-image placement from its selected facts (sharing only the verified cover image on Page 1).':'Use the shared visual page map only for page order and image alignment; each version may allocate its selected facts differently across pages.')+' Other fact selection, explanation depth and emphasis SHOULD differ.',
@@ -1308,18 +1335,25 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '',
   'STEP 4 — WRITE EACH VERSION FROM ITS OWN PLAN',
   '- A1-A2 must follow levelPlans[A1-A2]; B1-B2 must follow levelPlans[B1-B2]; C1-C2 must follow levelPlans[C1-C2].',
-  adaptive?ADAPTIVE_MAP_GUIDANCE:'- Each version has '+PAGE_COUNT_BOUNDS.min+'–'+PAGE_COUNT_BOUNDS.max+' pages and the same imageId at each corresponding pageIndex, but its own facts, emphasis, explanation depth and natural wording.',
+  adaptive?ADAPTIVE_MAP_GUIDANCE:'- Each version has '+cardCountMin+'–'+cardCountMax+' pages and the same imageId at each corresponding pageIndex, but its own facts, emphasis, explanation depth and natural wording.',
   '- Do not simply paraphrase one master article three times. Do not make B/C harder only by increasing sentence length or replacing words with rarer synonyms.',
   '- Every headline must be 5 to 11 words (aim 5–8 words AND at most '+HEADLINE_MAX_CHARS+' characters so the full headline always displays on 2 mobile lines with zero "..." truncation), distinct across levels, and must not repeat the raw Wikipedia title.',
   '- Page 1 should open with an engaging, factual hook, not a dry X-is-a definition or an invented scene. The final page should give a source-grounded takeaway.',
-  pageContract?'- Follow the COPYFIT rules below for paragraphs and length. Never add filler to reach a word count.':editorialRhythm?'- Use 1–2 coherent paragraphs on cover/photo pages and 2–3 coherent paragraphs on text-only pages, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.':'- Use 1–3 coherent paragraphs per page, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.',
-  ...(pageContract?[copyfitGenerationRules()]:editorialRhythm?[budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE,'Write complete, natural multi-sentence paragraphs with source-grounded detail; no filler.']: ['- Visual pacing and length requirements (for 4–5 FULL mobile pages across all three levels A/B/C):','  * Photo sections: '+photoLine+' (minimum '+PAGE_MIN_WORDS.photo+' words; aim 52–62 words in 1–2 natural multi-sentence paragraphs so every photo page fills 7–8 full lines).','  * Text-only sections: '+textLine+' (minimum '+PAGE_MIN_WORDS.text+' words; aim 90–115 words across 2 coherent paragraphs so text-only pages fill 13–15 full lines with no empty bottom half).','  * Article-level length: write each level independently around 290–380 total words (hard floor '+ARTICLE_MIN_WORDS['A1-A2']+'w for A1-A2/B1-B2 and '+ARTICLE_MIN_WORDS['C1-C2']+'w for C1-C2). Every page must feel full and balanced.']),
+  ...(loreCardsV2
+   ?['- CHARACTER-COUNT LOCK (MANDATORY FOR EVERY CARD IN A1-A2, B1-B2, AND C1-C2): Write ONE cohesive paragraph of 2–4 complete sentences ending cleanly with ".", "!", or "?" per card. Every single card body MUST be '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' characters (target sweet spot: '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' characters, spaces included, headline & caption excluded). Count actual characters of every card before returning JSON so switching A ↔ B ↔ C has identical visual density.',
+     '- Keep CEFR levels genuinely distinct in vocabulary and syntax (A1-A2 simple concrete everyday words & short sentences; B1-B2 connected explanations; C1-C2 precise nuanced analysis) while hitting the exact '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' character target on every card.']
+   :[pageContract?'- Follow the COPYFIT rules below for paragraphs and length. Never add filler to reach a word count.':editorialRhythm?'- Use 1–2 coherent paragraphs on cover/photo pages and 2–3 coherent paragraphs on text-only pages, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.':'- Use 1–3 coherent paragraphs per page, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.',
+     ...(pageContract?[copyfitGenerationRules()]:editorialRhythm?[budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE,'Write complete, natural multi-sentence paragraphs with source-grounded detail; no filler.']: ['- Visual pacing and length requirements (for 4–5 FULL mobile pages across all three levels A/B/C):','  * Photo sections: '+photoLine+' (minimum '+PAGE_MIN_WORDS.photo+' words; aim 52–62 words in 1–2 natural multi-sentence paragraphs so every photo page fills 7–8 full lines).','  * Text-only sections: '+textLine+' (minimum '+PAGE_MIN_WORDS.text+' words; aim 90–115 words across 2 coherent paragraphs so text-only pages fill 13–15 full lines with no empty bottom half).','  * Article-level length: write each level independently around 290–380 total words (hard floor '+ARTICLE_MIN_WORDS['A1-A2']+'w for A1-A2/B1-B2 and '+ARTICLE_MIN_WORDS['C1-C2']+'w for C1-C2). Every page must feel full and balanced.'])]),
   '- Sentence-length figures, FKGL and lexical-list percentages are screening clues only. They do NOT define CEFR and must never be gamed.',
   '',
   'STEP 5 — IMAGE AND CAPTION BINDING',
-  '- Page 1 must use a verified lead/infobox photo ('+(leadIds.length?'one of '+leadIds.join(', '):'the verified main-subject fallback '+coverHint)+').',
-  adaptive?'- Use at most 3 distinct verified images in total (Page 1 cover + at most 2 interior pages); leave remaining pages as text-only (imageId: null) so pages stay rich and balanced.':'- Use at most 3 distinct verified images in total across the article (Page 1 cover + at most 2 interior pages) that depict the subject for ALL three levels; leave remaining pages as text-only (imageId: null) so pages stay rich and balanced.',
-  '- Never reuse an imageId. Captions must be accurate, natural, '+CAPTION_LIMITS.targetMinWords+'–'+CAPTION_LIMITS.targetMaxWords+' words where possible, and no more than '+CAPTION_LIMITS.maxChars+' chars. Text-only pages use an empty caption.',
+  ...(loreCardsV2
+   ?['- EVERY card (Page 1 through Page '+cardCountMax+') MUST have a UNIQUE verified imageId from AVAILABLE IMAGES below (100% photo coverage, 0 text-only cards, 0 duplicate imageIds).',
+     '- Match each imageId to the exact card whose text describes that image’s concrete subject. Reject/avoid any off-topic or generic image.',
+     '- Captions must be accurate, natural, '+CAPTION_LIMITS.targetMinWords+'–'+CAPTION_LIMITS.targetMaxWords+' words, and at most 52 chars so they fit cleanly on a single line.']
+   :['- Page 1 must use a verified lead/infobox photo ('+(leadIds.length?'one of '+leadIds.join(', '):'the verified main-subject fallback '+coverHint)+').',
+     adaptive?'- Use at most 3 distinct verified images in total (Page 1 cover + at most 2 interior pages); leave remaining pages as text-only (imageId: null) so pages stay rich and balanced.':'- Use at most 3 distinct verified images in total across the article (Page 1 cover + at most 2 interior pages) that depict the subject for ALL three levels; leave remaining pages as text-only (imageId: null) so pages stay rich and balanced.',
+     '- Never reuse an imageId. Captions must be accurate, natural, '+CAPTION_LIMITS.targetMinWords+'–'+CAPTION_LIMITS.targetMaxWords+' words where possible, and no more than '+CAPTION_LIMITS.maxChars+' chars. Text-only pages use an empty caption.']),
   '',
   'STEP 6 — SOURCE ACCURACY',
   '- Every page must cite valid evidenceIds from the supplied passage IDs. Every selectedFactId must be covered by the article and at least one page in that version must cite one of that fact’s own evidenceIds. Do not select a fact unless the version actually explains it.',
@@ -1339,7 +1373,7 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
  ].join('\n')
 }
 
-export function buildCEFRReviewRepairPrompt(source,topic,evidence,previousDraft,qualityResult,{editorialRhythm=false,budgets=null}={}){
+export function buildCEFRReviewRepairPrompt(source,topic,evidence,previousDraft,qualityResult,{editorialRhythm=false,budgets=null,loreCardsV2=false}={}){
  const passages=evidence.map(row=>row.id+' [Section '+(row.sectionIndex??0)+': '+row.heading+'] '+row.text).join('\n\n')
  const deterministicIssues=Array.isArray(qualityResult?.errors)&&qualityResult.errors.length
   ?qualityResult.errors.map((e,i)=>(i+1)+'. '+e).join('\n')
@@ -1385,7 +1419,9 @@ export function buildCEFRReviewRepairPrompt(source,topic,evidence,previousDraft,
   '- Assess the article body, not the glossary. A glossary can support learning but cannot make an otherwise inaccessible article A1/A2.',
   '- MANDATORY PAGE-1 OPENING REPAIR: If a supplied deterministic issue says “dry encyclopedia opening” or quotes an “X is a...” opening, you MUST change pageIndex 0 for that level. Do not keep the same opening, merely swap one adjective, or claim that a generic definition is a vivid hook. Start with a source-grounded reader-facing question, concrete moment, vivid action, or specific consequence that naturally draws the reader into the topic. For American football, a simple opening could place two teams trying to move the ball; for philosophy, it could ask a clear everyday question about knowledge or right and wrong. Do not invent a scene or fact. Keep the hook natural and appropriate to the assigned CEFR band. The final page must no longer trigger the deterministic opening check before you mark that level pass.',
   '- Do not make A1/A2 childish or factually incomplete. Select fewer, more essential facts and explain them simply. B1/B2 should develop the main points. C1/C2 should deepen interpretation and precision.',
-  '- ARTICLE LENGTH FLOOR (MANDATORY): When repairing CEFR, NEVER shrink a level below '+ARTICLE_MIN_WORDS['A1-A2']+' words (A1-A2/B1-B2) or '+ARTICLE_MIN_WORDS['C1-C2']+' words (C1-C2), and NEVER shrink any photo page below '+PAGE_MIN_WORDS.photo+' words or any text-only page below '+PAGE_MIN_WORDS.text+' words. Aim for ~290–380 total words per level with genuine, source-grounded Wikipedia context in natural multi-sentence paragraphs so every mobile page is full. Keep every headline <= '+HEADLINE_MAX_CHARS+' chars so it never truncates.',
+  loreCardsV2
+   ?'- CHARACTER-COUNT LOCK (MANDATORY): Every single card body in A1-A2, B1-B2, AND C1-C2 MUST be '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' characters (target '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' chars, 2–4 complete sentences ending in ".", "!", or "?"). When repairing CEFR or length, count characters carefully so NO card falls below '+LORE_CARDS_CHAR_BOUNDS.min+' or exceeds '+LORE_CARDS_CHAR_BOUNDS.max+' characters. Keep every headline <= '+HEADLINE_MAX_CHARS+' chars and preserve all imageIds.'
+   :'- ARTICLE LENGTH FLOOR (MANDATORY): When repairing CEFR, NEVER shrink a level below '+ARTICLE_MIN_WORDS['A1-A2']+' words (A1-A2/B1-B2) or '+ARTICLE_MIN_WORDS['C1-C2']+' words (C1-C2), and NEVER shrink any photo page below '+PAGE_MIN_WORDS.photo+' words or any text-only page below '+PAGE_MIN_WORDS.text+' words. Aim for ~290–380 total words per level with genuine, source-grounded Wikipedia context in natural multi-sentence paragraphs so every mobile page is full. Keep every headline <= '+HEADLINE_MAX_CHARS+' chars so it never truncates.',
   editorialRhythm?'- Keep each level’s own page count and image placement, at least two shared core facts, and independent depth. Do not shorten a text-only page to a photo-page length.':'- Use the supplied levelPlans: each level is allowed to select different facts and depth. Do not force identical facts, page focus or page-by-page order across levels. Keep at least two shared core facts and preserve the common imageId/page order.',
   '- Preserve every date, quantity, causal limit, source uncertainty and safety qualification that appears in the selected facts. Never invent information.' ,
   '- Every selectedFactId must be explained in the version, and at least one page that actually explains it must cite one of that fact’s own evidenceIds. If a blocking issue lists missing fact IDs and required evidence IDs, add a concise, accurate explanation of each missing fact to a relevant existing page and cite its own required evidenceIds in that same page patch. Do not merely append an evidence ID without explaining the fact, and do not attach unrelated source IDs just to silence the validator.',
@@ -1551,7 +1587,7 @@ export function identifyRepairTargets(draft,qualityResult){
 
  for(const err of errors){
   const msg=String(err||'').replace(/^CEFR descriptor review(?: after targeted retry)?:\s*/i,'')
-  if(/Cross-level page count|Cross-level image parity|page count must be between|Outline page count|Outline image mismatch|too many images/i.test(msg)){
+  if(/Cross-level page count|Cross-level image parity|page count must be between|Outline page count|Outline image mismatch|too many images|missing required unique imageId|duplicate imageId/i.test(msg)){
    structuralParityFailed=true
    continue
   }
@@ -1623,7 +1659,7 @@ export function identifyRepairTargets(draft,qualityResult){
 }
 
 /** Build a compact targeted repair prompt that rewrites ONLY failing headlines/pages/levels while preserving valid content. */
-export function buildTargetedRepairPrompt(source,topic,evidence,previousDraft,qualityResult,verifiedPhotos=[],repairTargets=null,{editorialRhythm=false,budgets=null}={}){
+export function buildTargetedRepairPrompt(source,topic,evidence,previousDraft,qualityResult,verifiedPhotos=[],repairTargets=null,{editorialRhythm=false,budgets=null,loreCardsV2=false}={}){
  const targets=repairTargets||identifyRepairTargets(previousDraft,qualityResult)
  const failedChecks=Array.isArray(qualityResult?.errors)?qualityResult.errors:(Array.isArray(qualityResult)?qualityResult:[])
  const passages=evidence.map(row=>`${row.id} [Section ${row.sectionIndex ?? 0}: ${row.heading}] ${row.text}`).join('\n\n')
@@ -1639,9 +1675,10 @@ FAILED CHECKS TO FIX:
 ${issues}${cefrBlock}
 
 REMINDERS:
-${editorialRhythm?ADAPTIVE_MAP_GUIDANCE:`- Keep ${PAGE_COUNT_BOUNDS.min}-${PAGE_COUNT_BOUNDS.max} pages and the same imageId at each matching pageIndex across levels, but retain separate levelPlans with different fact selection and explanation depth.`}
+${loreCardsV2?`- LORE-CARDS-V2: Keep ${LORE_CARDS_PAGE_BOUNDS.min}-${LORE_CARDS_PAGE_BOUNDS.max} fixed cards with 100% UNIQUE relevant imageId on every card (identical across A1-A2, B1-B2, C1-C2; never null, never duplicated).
+- CHARACTER LOCK: Every single card body across all 3 levels MUST be ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, 2-4 complete sentences ending with ".", "!", or "?"). Headline <= ${HEADLINE_MAX_CHARS} chars.`:`${editorialRhythm?ADAPTIVE_MAP_GUIDANCE:`- Keep ${PAGE_COUNT_BOUNDS.min}-${PAGE_COUNT_BOUNDS.max} pages and the same imageId at each matching pageIndex across levels, but retain separate levelPlans with different fact selection and explanation depth.`}
 - Use coherent, reasonably short paragraphs separated by "\\n\\n" (never pad with filler; flexible length around advisory pacing targets).
-${editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Advisory photo section targets: ${photoLine}\n- Advisory text-only section targets: ${textLine}`}
+${editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Advisory photo section targets: ${photoLine}\n- Advisory text-only section targets: ${textLine}`}`}
 - Keep C1-C2 nuanced and natural (no artificial academic jargon), and preserve all dates, quantities, exceptions, and uncertainty.
 
 AVAILABLE EMBEDDED IMAGES:
@@ -1697,7 +1734,7 @@ TARGETED RULES:
 - Include ONLY the levels, headlines, levelPlans, and pageIndexes listed in ITEMS TO REPAIR below.
 - For a levelPlan target, return 2-10 selectedFactIds chosen ONLY from that item's validFactIds. Preserve all sharedCoreFactIds, readerObjective and depthNotes. Never invent, rename, or guess a fact ID.
 - ${editorialRhythm?'Preserve each level\'s page count, image placement, planned focus, dates, numbers, uncertainty/safety conditions, and evidence IDs. Do not add or remove images. Format paragraphs with "\\n\\n" to satisfy every page\'s requiredParagraphs (1–2 paragraphs on cover/photo pages; 1–3 paragraphs on text-only pages — merge excess paragraphs whenever a failed check flags paragraph count).':'Preserve the shared page/image map, each level\'s own planned focus, paragraph boundaries ("\\n\\n"), dates, numbers, uncertainty/safety conditions, and evidence IDs. Do not add or remove images.'}
-${editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Photo section pacing: ${photoLine} (minimum ${PAGE_MIN_WORDS.photo} words per photo page)\n- Text-only section pacing: ${textLine} (minimum ${PAGE_MIN_WORDS.text} words per text-only page)\n- Total article length: aim 220-320 words per level (hard floor ${ARTICLE_MIN_WORDS['A1-A2']}w for A1-A2/B1-B2 and ${ARTICLE_MIN_WORDS['C1-C2']}w for C1-C2); expand with source-grounded Wikipedia detail rather than filler.`}
+${loreCardsV2?`- CHARACTER-COUNT LOCK (MANDATORY): Rewrite each failing card body to ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, 2-4 complete sentences ending with ".", "!", or "?"). Keep headlines <= ${HEADLINE_MAX_CHARS} chars and preserve every card's unique imageId.`:editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Photo section pacing: ${photoLine} (minimum ${PAGE_MIN_WORDS.photo} words per photo page)\n- Text-only section pacing: ${textLine} (minimum ${PAGE_MIN_WORDS.text} words per text-only page)\n- Total article length: aim 220-320 words per level (hard floor ${ARTICLE_MIN_WORDS['A1-A2']}w for A1-A2/B1-B2 and ${ARTICLE_MIN_WORDS['C1-C2']}w for C1-C2); expand with source-grounded Wikipedia detail rather than filler.`}
 ${editorialRhythm?'- Layout / line / overflow / imbalance fixes: for any failed check flagging overflow, utilization too low/high, too few rendered lines (<3 on cover/photo or <5 on text-only), or same-type visual imbalance, rewrite that page to match the approximate character/word target stated in the failed check while keeping 0px overflow on compact 375x667 screens and natural source-grounded prose.':''}
 - Headlines: ${HEADLINE_WORD_BOUNDS.min}-${HEADLINE_WORD_BOUNDS.max} words, distinct across all 3 levels, never matching "${source.sourceTitle}".
 - Captions on photo pages: complete natural phrase (${CAPTION_LIMITS.targetMinWords}-${CAPTION_LIMITS.targetMaxWords} words, max ${CAPTION_LIMITS.maxChars} chars, never truncated mid-word).
@@ -2751,6 +2788,7 @@ export async function runPublishWikiBatch({
  retrySkippedQuality=false,
  maxRepairRounds=null,
  editorialRhythm=process.env.SAGA_EDITORIAL_LAYOUT==='3',
+ loreCardsV2=process.env.SAGA_EDITORIAL_LAYOUT==='4',
  editorialMeter=null,
  pageContract=process.env.SAGA_PAGE_CONTRACT==='1',
  apiKey=process.env.GEMINI_API_KEY||'',
@@ -2766,11 +2804,13 @@ export async function runPublishWikiBatch({
  fetchImpl=fetch,
  waitImpl=sleep,
  fetchPageImpl=fetchWikipediaParsePage,
- collectPhotosImpl=collectVerifiedArticlePhotos,
+ collectPhotosImpl=null,
  callGeminiImpl=callGeminiFlashLite
 }={}){
  const effectiveRegenerateExisting=Boolean(regenerateExisting||rewriteOutdated)
- const effectiveEditorialRhythm=Boolean(editorialRhythm||rewriteOutdated)
+ const effectiveLoreCardsV2=Boolean(loreCardsV2)
+ const effectiveEditorialRhythm=Boolean(!effectiveLoreCardsV2&&(editorialRhythm||rewriteOutdated))
+ const resolvedCollectPhotosImpl=collectPhotosImpl||(effectiveLoreCardsV2?collectTwoTierArticlePhotos:collectVerifiedArticlePhotos)
  // Page Contract v1 needs the line-based copyfit meter (it has applyFixes).
  const effectivePageContract=Boolean(pageContract&&!dryRun&&typeof editorialMeter?.applyFixes==='function')
  const effectiveMaxRepairRounds=maxRepairRounds!==null&&maxRepairRounds!==undefined&&Number.isFinite(Number(maxRepairRounds))&&Number(maxRepairRounds)>=0
@@ -3015,13 +3055,13 @@ export async function runPublishWikiBatch({
    ?`targeted patch (${repairTargets.targetSummary.map(t=>`${t.level}${t.headline?'[H]':''}${t.pageIndexes.length?`[P${t.pageIndexes.map(i=>i+1).join(',')}]`:''}`).join(', ')})`
    :'structural rebuild'
   console.warn(`[batch]   -> Quality gate failed (${quality.errors.length} issue(s)); running ONE ${modeLabel}...`)
-  const repairPrompt=buildTargetedRepairPrompt(source,item.topic,trimmed.evidence,normalizedDraft,quality,verifiedPhotos,null,{editorialRhythm:effectiveEditorialRhythm,budgets:editorialMeter?.budgets})
+  const repairPrompt=buildTargetedRepairPrompt(source,item.topic,trimmed.evidence,normalizedDraft,quality,verifiedPhotos,null,{editorialRhythm:effectiveEditorialRhythm,budgets:editorialMeter?.budgets,loreCardsV2:effectiveLoreCardsV2})
   const retryRes=await invokeGeminiWithDelay(repairPrompt,{reserveMs:minRetryBudgetMs,schema:repairSchema})
   consecutiveInfraFailures=0
   try{
    const mergedRaw=mergeTargetedRepairs(normalizedDraft,retryRes.draft,repairTargets)
    const repairedDraft=prepareEditorial({draft:normalizeDraftForCatalog(mergedRaw,{source,evidence:trimmed.evidence,verifiedPhotos}),source,trimmed,verifiedPhotos})
-   let repairedQuality=validateArticleQuality(repairedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:!dryRun&&callGeminiImpl===callGeminiFlashLite})
+   let repairedQuality=validateArticleQuality(repairedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:!dryRun&&callGeminiImpl===callGeminiFlashLite,loreCardsV2:effectiveLoreCardsV2})
    repairedQuality=await auditEditorial(repairedDraft,repairedQuality)
    return {
     budgetHit:false,
@@ -3079,8 +3119,8 @@ export async function runPublishWikiBatch({
     candidateUsedImages=new Set([...usedImages].filter(u=>!ownImages.has(u)))
    }
 
-   // Cover Photo Gate: prefer Section 0 Lead/Infobox photo; if unavailable, allow a verified wikipedia-embedded main-subject body photo
-   const mediaCheck=await collectPhotosImpl(source,{usedImages:candidateUsedImages,fetchImpl,spacingMs:250})
+   // Cover / Two-Tier Photo Gate
+   const mediaCheck=await resolvedCollectPhotosImpl(source,{usedImages:candidateUsedImages,fetchImpl,spacingMs:250})
    const verifiedPhotos=mediaCheck.photos||[]
    const leadPhotos=Array.isArray(mediaCheck.leadPhotos)
     ?mediaCheck.leadPhotos
@@ -3095,7 +3135,21 @@ export async function runPublishWikiBatch({
     ?Boolean(mediaCheck.hasCoverPhoto)
     :(leadPhotos.length>0||Boolean(mainSubjectFallbackPhoto))
 
-   if(!hasCoverPhoto){
+   if(effectiveLoreCardsV2&&verifiedPhotos.length<LORE_CARDS_PAGE_BOUNDS.min){
+    console.log(`[batch]   -> SKIPPED_INSUFFICIENT_PHOTOS (need >= ${LORE_CARDS_PAGE_BOUNDS.min} relevant open-license photos; got ${verifiedPhotos.length} [tier1=${mediaCheck.tier1Count??verifiedPhotos.length}, tier2=${mediaCheck.tier2Count??0}], rejected=${(mediaCheck.rejected||[]).length}).`)
+    if(!item._regenerate){
+     item.status='skipped_no_lead_image'
+     item.pageId=source.pageId
+     item.checkedAt=new Date().toISOString()
+     queueDirty=true
+     await checkpointQueue()
+    }
+    skippedNoLeadImage.push(item.title)
+    skippedNoImage.push(item.title)
+    continue
+   }
+
+   if(!effectiveLoreCardsV2&&!hasCoverPhoto){
     console.log(`[batch]   -> SKIPPED_NO_LEAD_IMAGE (0 valid commercial-safe lead or main-subject cover photos; bodyPhotos=${verifiedPhotos.length}, rejected=${(mediaCheck.rejected||[]).length}).`)
     if(!item._regenerate){
      item.status='skipped_no_lead_image'
@@ -3121,15 +3175,15 @@ export async function runPublishWikiBatch({
    let usedModel=dryRun?'dry-run':(keyState.preferredModel||modelChain[0])
    if(dryRun){
     normalizedDraft=normalizeDraftForCatalog(makeDryRunDraft(source,trimmed.evidence,verifiedPhotos),{source,evidence:trimmed.evidence,verifiedPhotos})
-    quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:!dryRun&&callGeminiImpl===callGeminiFlashLite})
+    quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:!dryRun&&callGeminiImpl===callGeminiFlashLite,loreCardsV2:effectiveLoreCardsV2})
    }else{
-    const prompt=buildBatchPrompt(source,item.topic,trimmed.evidence,verifiedPhotos,{editorialRhythm:effectiveEditorialRhythm,budgets:editorialMeter?.budgets,pageContract:effectivePageContract})
+    const prompt=buildBatchPrompt(source,item.topic,trimmed.evidence,verifiedPhotos,{editorialRhythm:effectiveEditorialRhythm,budgets:editorialMeter?.budgets,pageContract:effectivePageContract,loreCardsV2:effectiveLoreCardsV2})
     const firstRes=await invokeGeminiWithDelay(prompt,{reserveMs:minRetryBudgetMs,schema:effectivePageContract?CONTRACT_STORY_SCHEMA:effectiveEditorialRhythm?ADAPTIVE_STORY_SCHEMA:BATCH_STORY_SCHEMA})
     consecutiveInfraFailures=0
     usedModel=firstRes.model||usedModel
     generationModelsUsed.add(usedModel)
     normalizedDraft=prepareEditorial({draft:normalizeDraftForCatalog(firstRes.draft,{source,evidence:trimmed.evidence,verifiedPhotos}),source,trimmed,verifiedPhotos,usedImages:candidateUsedImages})
-    quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter)})
+    quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),loreCardsV2:effectiveLoreCardsV2})
 
     // Keep the existing structural rebuild only for page/image parity failures.
     // CEFR, language and editorial mismatches are handled by the mandatory descriptor reviewer below.
@@ -3168,7 +3222,7 @@ export async function runPublishWikiBatch({
      if((quality.errors||[]).length&&!requiredRepairLevels.size){
       for(const level of LEVELS)requiredRepairLevels.add(level)
      }
-     const reviewPrompt=buildCEFRReviewRepairPrompt(source,item.topic,trimmed.evidence,normalizedDraft,quality,{editorialRhythm:effectiveEditorialRhythm,budgets:editorialMeter?.budgets})
+     const reviewPrompt=buildCEFRReviewRepairPrompt(source,item.topic,trimmed.evidence,normalizedDraft,quality,{editorialRhythm:effectiveEditorialRhythm,budgets:editorialMeter?.budgets,loreCardsV2:effectiveLoreCardsV2})
      const independentReviewerChain=buildIndependentCEFRReviewerChain(reviewerModelChain,[...generationModelsUsed])
      if(!independentReviewerChain.length)throw Error('No independent CEFR reviewer model available: generator used '+usedModel+'; configured reviewer chain was ['+reviewerModelChain.join(', ')+']. Failing closed rather than allowing self-review.')
      console.log('[batch]   -> Independent CEFR reviewer route: generator='+usedModel+'; reviewer candidates=['+independentReviewerChain.join(', ')+'].')
@@ -3177,7 +3231,7 @@ export async function runPublishWikiBatch({
      if(qualityFailedBeforeReview||(reviewRes.draft?.repairs||[]).length)repairRounds++
      const reviewOutcome=applyCEFRReviewRepairs(normalizedDraft,reviewRes.draft,{requiredRepairLevels:[...requiredRepairLevels],validEvidenceIds:new Set(trimmed.evidence.map(e=>e.id))})
      normalizedDraft=normalizeDraftForCatalog(reviewOutcome.draft,{source,evidence:trimmed.evidence,verifiedPhotos})
-     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:true})
+     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:true,loreCardsV2:effectiveLoreCardsV2})
      quality=await auditEditorial(normalizedDraft,quality)
      quality.cefrReview=reviewOutcome.finalAssessment||null
      if(!reviewOutcome.ok){
@@ -3216,7 +3270,7 @@ export async function runPublishWikiBatch({
      if((quality.errors||[]).length&&!retryRequiredRepairLevels.size){
       for(const level of LEVELS)retryRequiredRepairLevels.add(level)
      }
-     const retryReviewPrompt=buildCEFRReviewRepairPrompt(source,item.topic,trimmed.evidence,normalizedDraft,quality,{editorialRhythm:effectiveEditorialRhythm,budgets:editorialMeter?.budgets})
+     const retryReviewPrompt=buildCEFRReviewRepairPrompt(source,item.topic,trimmed.evidence,normalizedDraft,quality,{editorialRhythm:effectiveEditorialRhythm,budgets:editorialMeter?.budgets,loreCardsV2:effectiveLoreCardsV2})
      const strictFinalReviewerChain=buildIndependentCEFRReviewerChain(reviewerModelChain,[...generationModelsUsed])
      const fallbackFinalReviewerChain=buildIndependentCEFRReviewerChain(reviewerModelChain,[usedModel])
      const independentReviewerChain=[...new Set([...strictFinalReviewerChain,...fallbackFinalReviewerChain])]
@@ -3226,7 +3280,7 @@ export async function runPublishWikiBatch({
      consecutiveInfraFailures=0
      const retryReviewOutcome=applyCEFRReviewRepairs(normalizedDraft,retryReviewRes.draft,{requiredRepairLevels:[...retryRequiredRepairLevels],validEvidenceIds:new Set(trimmed.evidence.map(e=>e.id))})
      normalizedDraft=normalizeDraftForCatalog(retryReviewOutcome.draft,{source,evidence:trimmed.evidence,verifiedPhotos})
-     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:true})
+     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:true,loreCardsV2:effectiveLoreCardsV2})
      quality=await auditEditorial(normalizedDraft,quality)
      quality.cefrReview=retryReviewOutcome.finalAssessment||null
      if(!retryReviewOutcome.ok){
@@ -3254,8 +3308,8 @@ export async function runPublishWikiBatch({
     continue
    }
 
-   // Strictly outline/section-bound wikipedia-embedded image binding & alignment guard (NO Commons fallback!)
-   const assignPhotos=effectiveEditorialRhythm&&!dryRun?assignIndependentBatchPhotos:assignBatchPhotos
+   // Photo assignment: lore-cards-v2 requires 100% unique relevant photos on all 4-5 cards
+   const assignPhotos=effectiveLoreCardsV2?assignFixedCardPhotos:(effectiveEditorialRhythm&&!dryRun?assignIndependentBatchPhotos:assignBatchPhotos)
    let assigned=assignPhotos(normalizedDraft.variants,{
     source,
     articlePhotos:verifiedPhotos,
@@ -3368,7 +3422,7 @@ export async function runPublishWikiBatch({
     topic:item.topic,
     draft:{
      variants:assigned.levelVariants,
-     ...(effectiveEditorialRhythm&&!dryRun?{readerLayoutVersion:3,editorialProfile:CURRENT_EDITORIAL_PROFILE}:{}),
+     ...(effectiveLoreCardsV2?{readerLayoutVersion:4,editorialProfile:EDITORIAL_PROFILE_LORE_CARDS_V2}:effectiveEditorialRhythm&&!dryRun?{readerLayoutVersion:3,editorialProfile:CURRENT_EDITORIAL_PROFILE}:{}),
      ...(effectivePageContract?{pageContractVersion:1}:{})
     },
     photos:assigned.photos,

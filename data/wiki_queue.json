@@ -1,13 +1,9 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-29T18:26:11.741Z",
+  "updatedAt": "2026-11-29T18:53:00.009Z",
   "total": 1795,
   "counts": {
-    "pending": 1585,
-    "published": 3,
-    "skipped_no_image": 0,
-    "skipped_no_lead_image": 140,
-    "skipped_quality": 67
+    "pending": 1795
   },
   "byTopic": {
     "Politics": {
@@ -100,18 +96,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Phytoplankton_microbiome",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 3 (text-only page): word count 50 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 2 (text-only page): word count 39 outside B1-B2 fixed-card bounds (52-68 words)",
-        "B1-B2 page 3 (text-only page): word count 45 outside B1-B2 fixed-card bounds (52-68 words)",
-        "C1-C2 page 2 (text-only page): word count 37 outside C1-C2 fixed-card bounds (46-64 words)",
-        "C1-C2 page 3 (text-only page): word count 38 outside C1-C2 fixed-card bounds (46-64 words)"
-      ],
-      "checkedAt": "2026-11-26T01:24:36.599Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Central Monitoring System",
@@ -121,17 +109,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Central_Monitoring_System",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 1 (photo page): word count 66 outside A1-A2 fixed-card bounds (34-46 words)",
-        "B1-B2 page 1 (photo page): word count 55 outside B1-B2 fixed-card bounds (32-44 words)",
-        "B1-B2 page 1: dry encyclopedia opening detected (\"X is a...\"); rewrite with a vivid magazine hook",
-        "C1-C2 page 1 (photo page): word count 52 outside C1-C2 fixed-card bounds (28-42 words)"
-      ],
-      "checkedAt": "2026-11-24T16:44:30.686Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Anti-capitalism",
@@ -141,18 +122,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Anti-capitalism",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 2 (text-only page): word count 46 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 3 (text-only page): word count 46 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 4 (text-only page): word count 44 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 1 (photo page): word count 55 outside B1-B2 fixed-card bounds (32-44 words)",
-        "B1-B2 page 2 (text-only page): word count 45 outside B1-B2 fixed-card bounds (52-68 words)"
-      ],
-      "checkedAt": "2026-11-26T01:25:51.054Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Homonationalism",
@@ -162,18 +135,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Homonationalism",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 1 (photo page): word count 57 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 4 (text-only page): word count 54 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 1 (photo page): word count 56 outside B1-B2 fixed-card bounds (32-44 words)",
-        "B1-B2 page 1: caption too long (9 words, 69 chars; aim 5-8 words, max 65 chars)",
-        "C1-C2 page 1 (photo page): word count 58 outside C1-C2 fixed-card bounds (28-42 words)"
-      ],
-      "checkedAt": "2026-11-26T01:32:50.982Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "California hide trade",
@@ -183,18 +148,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/California_hide_trade",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 1 (photo page): word count 47 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 4 (text-only page): word count 44 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 1 (photo page): word count 55 outside B1-B2 fixed-card bounds (32-44 words)",
-        "B1-B2 page 2 (photo page): word count 55 outside B1-B2 fixed-card bounds (32-44 words)",
-        "B1-B2 page 3 (photo page): word count 51 outside B1-B2 fixed-card bounds (32-44 words)"
-      ],
-      "checkedAt": "2026-11-26T01:22:50.979Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Refrigerant",
@@ -204,18 +161,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Refrigerant",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 1 (photo page): word count 60 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 3 (text-only page): word count 53 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 1 (photo page): word count 61 outside B1-B2 fixed-card bounds (32-44 words)",
-        "C1-C2 page 1 (photo page): word count 55 outside C1-C2 fixed-card bounds (28-42 words)",
-        "B1-B2 CEFR gate failed: FKGL 17.87 outside target band 6.8-10.8 (avg sentence 16.2w)"
-      ],
-      "checkedAt": "2026-11-26T01:31:24.596Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Climate finance in Nigeria",
@@ -225,17 +174,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Climate_finance_in_Nigeria",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "B1-B2 CEFR gate failed: FKGL 13.84 outside target band 6.8-10.8 (avg sentence 15.31w)",
-        "B1-B2 page 2: omits source uncertainty/safety qualification flagged in fact sheet",
-        "C1-C2 page 2: omits source uncertainty/safety qualification flagged in fact sheet",
-        "A1-A2 page 5: omits source uncertainty/safety qualification flagged in fact sheet"
-      ],
-      "checkedAt": "2026-11-26T14:29:31.098Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Assisted migration",
@@ -258,18 +200,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_economic_inequality",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 1 (photo page): word count 53 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 3 (text-only page): word count 54 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 4 (text-only page): word count 50 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 5 (text-only page): word count 47 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 1 (photo page): word count 62 outside B1-B2 fixed-card bounds (32-44 words)"
-      ],
-      "checkedAt": "2026-11-26T01:30:47.713Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Craft cocktail movement",
@@ -279,18 +213,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Craft_cocktail_movement",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 3 (text-only page): word count 52 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 1 (photo page): word count 50 outside B1-B2 fixed-card bounds (32-44 words)",
-        "B1-B2 page 3 (text-only page): word count 44 outside B1-B2 fixed-card bounds (52-68 words)",
-        "B1-B2 page 4 (text-only page): word count 50 outside B1-B2 fixed-card bounds (52-68 words)",
-        "C1-C2 page 1 (photo page): word count 44 outside C1-C2 fixed-card bounds (28-42 words)"
-      ],
-      "checkedAt": "2026-11-26T01:20:36.492Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Treaty",
@@ -300,18 +226,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Treaty",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 1 (photo page): word count 48 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 2 (text-only page): word count 43 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 3 (photo page): word count 52 outside A1-A2 fixed-card bounds (34-46 words)",
-        "B1-B2 page 1 (photo page): word count 53 outside B1-B2 fixed-card bounds (32-44 words)",
-        "B1-B2 page 3 (photo page): word count 50 outside B1-B2 fixed-card bounds (32-44 words)"
-      ],
-      "checkedAt": "2026-11-26T01:21:17.366Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Flight shame",
@@ -321,16 +239,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Flight_shame",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "B1-B2 page 3: omits source uncertainty/safety qualification flagged in fact sheet",
-        "C1-C2 page 3: omits source uncertainty/safety qualification flagged in fact sheet",
-        "B1-B2 page 4: omits source uncertainty/safety qualification flagged in fact sheet"
-      ],
-      "checkedAt": "2026-11-26T16:03:38.550Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Greater Albania",
@@ -340,11 +252,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Greater_Albania",
       "hasLeadImage": true,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "checkedAt": "2026-11-26T14:30:00.440Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Climate inertia",
@@ -354,16 +265,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Climate_inertia",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "C1-C2 page 1: caption too long (9 words, 73 chars; aim 5-8 words, max 65 chars)",
-        "CEFR sentence-length progression failed: A1-A2 (11w) < B1-B2 (17.4w) < C1-C2 (17.38w) required",
-        "B1-B2 CEFR gate failed: FKGL 10.86 outside target band 6.8-10.8 (avg sentence 17.4w)"
-      ],
-      "checkedAt": "2026-11-26T16:13:14.963Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Battle of Gettysburg",
@@ -373,18 +278,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Battle_of_Gettysburg",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 2 (text-only page): word count 50 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 3 (text-only page): word count 44 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 1 (photo page): word count 58 outside B1-B2 fixed-card bounds (32-44 words)",
-        "B1-B2 page 3 (text-only page): word count 48 outside B1-B2 fixed-card bounds (52-68 words)",
-        "B1-B2 page 4 (photo page): word count 45 outside B1-B2 fixed-card bounds (32-44 words)"
-      ],
-      "checkedAt": "2026-11-26T01:28:58.702Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Geneva Conventions",
@@ -394,18 +291,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Geneva_Conventions",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 1 (photo page): word count 30 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 3 (text-only page): word count 38 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 4 (text-only page): word count 41 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 3 (text-only page): word count 42 outside B1-B2 fixed-card bounds (52-68 words)",
-        "B1-B2 page 4 (text-only page): word count 36 outside B1-B2 fixed-card bounds (52-68 words)"
-      ],
-      "checkedAt": "2026-11-26T01:36:19.156Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Diversity of tactics",
@@ -415,18 +304,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Diversity_of_tactics",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 2 (text-only page): word count 47 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 3 (text-only page): word count 40 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 4 (text-only page): word count 41 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 4 (text-only page): word count 49 outside B1-B2 fixed-card bounds (52-68 words)",
-        "C1-C2 page 1 (photo page): word count 47 outside C1-C2 fixed-card bounds (28-42 words)"
-      ],
-      "checkedAt": "2026-11-26T01:28:23.915Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Brazilian Abolitionist Confederation",
@@ -436,14 +317,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Brazilian_Abolitionist_Confederation",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "B1-B2 CEFR gate failed: FKGL 12.79 outside target band 6.8-10.8 (avg sentence 15.5w)"
-      ],
-      "checkedAt": "2026-11-26T14:37:43.539Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Peace efforts during World War I",
@@ -453,11 +330,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Peace_efforts_during_World_War_I",
       "hasLeadImage": true,
-      "status": "published",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "publishedAt": "2026-11-29T18:09:20.167Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Feminist movement",
@@ -467,18 +343,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Feminist_movement",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 2 (text-only page): word count 43 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 3 (text-only page): word count 45 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 4 (text-only page): word count 43 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 5 (text-only page): word count 45 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 3 (text-only page): word count 37 outside B1-B2 fixed-card bounds (52-68 words)"
-      ],
-      "checkedAt": "2026-11-26T01:35:44.623Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Climate change and cities",
@@ -501,18 +369,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Economy_of_the_Inca_Empire",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 3 (text-only page): word count 51 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 2 (text-only page): word count 44 outside B1-B2 fixed-card bounds (52-68 words)",
-        "B1-B2 page 3 (text-only page): word count 41 outside B1-B2 fixed-card bounds (52-68 words)",
-        "C1-C2 page 2 (text-only page): word count 37 outside C1-C2 fixed-card bounds (46-64 words)",
-        "C1-C2 page 3 (text-only page): word count 44 outside C1-C2 fixed-card bounds (46-64 words)"
-      ],
-      "checkedAt": "2026-11-26T01:37:36.577Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Climate change litigation",
@@ -522,18 +382,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Climate_change_litigation",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "C1-C2: selected core facts lack page citations: F6 (required evidence P11). Add the fact to a relevant page and cite its own supporting evidenceIds.",
-        "A1-A2 page 2 (text-only): utilization too low — current 181 chars / 29 words; measured 375x667 21% (85/403 px, 4L); 390x844 33% (194/578 px, 6L); 430x932 29% (194/661 px, 6L); 1366x768 22% (117/522 px, 4L); rewrite to approximately 384 chars / 62 words, estimated compatible range 282–486 chars. Keep 1–3 natural paragraphs and all source-grounded facts.",
-        "A1-A2 page 2 (text-only): too few rendered lines (1366x768 4L); requires at least 5 rendered lines.",
-        "C1-C2 page 3 (text-only): utilization too low — current 201 chars / 26 words; measured 375x667 26% (106/403 px, 5L); 390x844 33% (194/578 px, 6L); 430x932 29% (194/661 px, 6L); 1366x768 24% (117/496 px, 4L); rewrite to approximately 419 chars / 54 words, estimated compatible range 298–540 chars. Keep 1–3 natural paragraphs and all source-grounded facts.",
-        "C1-C2 page 3 (text-only): too few rendered lines (1366x768 4L); requires at least 5 rendered lines."
-      ],
-      "checkedAt": "2026-11-28T15:25:18.106Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Antibiotic sensitivity testing",
@@ -543,18 +395,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Antibiotic_sensitivity_testing",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 1 (photo page): word count 53 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 2 (photo page): word count 55 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 3 (photo page): word count 52 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 4 (text-only page): word count 48 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 1 (photo page): word count 54 outside B1-B2 fixed-card bounds (32-44 words)"
-      ],
-      "checkedAt": "2026-11-26T01:27:08.544Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Charter for European Security",
@@ -564,11 +408,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Charter_for_European_Security",
       "hasLeadImage": true,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "checkedAt": "2026-11-26T14:27:04.607Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Free-culture movement",
@@ -591,18 +434,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_syphilis",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 1 (photo page): word count 50 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 2 (text-only page): word count 53 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 3 (text-only page): word count 53 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 4 (text-only page): word count 52 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 5 (text-only page): word count 54 outside A1-A2 fixed-card bounds (55-72 words)"
-      ],
-      "checkedAt": "2026-11-26T01:34:10.067Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Clandestine Insurgent Rebel Clown Army",
@@ -625,18 +460,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Multi-sport_event",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 1 (photo page): word count 55 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 2 (text-only page): word count 51 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 3 (text-only page): word count 52 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 4 (text-only page): word count 45 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 1 (photo page): word count 53 outside B1-B2 fixed-card bounds (32-44 words)"
-      ],
-      "checkedAt": "2026-11-26T01:27:41.102Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Antibiotic use in livestock",
@@ -659,14 +486,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Antibiotic_misuse",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "B1-B2 CEFR gate failed: FKGL 5.99 outside target band 6.8-10.8 (avg sentence 13w)"
-      ],
-      "checkedAt": "2026-11-26T14:38:58.710Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of malaria",
@@ -676,15 +499,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_malaria",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "C1-C2 page 2: omits source uncertainty/safety qualification flagged in fact sheet",
-        "C1-C2 page 4: omits source uncertainty/safety qualification flagged in fact sheet"
-      ],
-      "checkedAt": "2026-11-26T16:09:43.798Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of biotechnology",
@@ -694,18 +512,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_biotechnology",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 1 (photo page): word count 57 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 3 (text-only page): word count 54 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 4 (photo page): word count 48 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 5 (text-only page): word count 50 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 3 (text-only page): word count 43 outside B1-B2 fixed-card bounds (52-68 words)"
-      ],
-      "checkedAt": "2026-11-26T01:26:26.186Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Badger culling in the United Kingdom",
@@ -741,18 +551,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_rockets",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 2 (text-only page): word count 46 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 3 (text-only page): word count 52 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 4 (photo page): word count 49 outside A1-A2 fixed-card bounds (34-46 words)",
-        "B1-B2 page 1 (photo page): word count 48 outside B1-B2 fixed-card bounds (32-44 words)",
-        "B1-B2 page 3 (text-only page): word count 45 outside B1-B2 fixed-card bounds (52-68 words)"
-      ],
-      "checkedAt": "2026-11-26T01:33:27.133Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of penicillin",
@@ -775,18 +577,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_the_battery",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "CEFR sentence-length progression failed: A1-A2 (9.38w) < B1-B2 (17.91w) < C1-C2 (17.83w) required",
-        "B1-B2 CEFR gate failed: FKGL 13.21 outside target band 6.8-10.8 (avg sentence 18.18w)",
-        "A1-A2 page 1: absolute overclaim contradicts source uncertainty or safety conditions",
-        "B1-B2 page 1: omits source uncertainty/safety qualification flagged in fact sheet",
-        "A1-A2: article-wide absolute overclaim conflicts with source caveats/uncertainty"
-      ],
-      "checkedAt": "2026-11-26T14:31:43.942Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Kittanning Path",
@@ -796,11 +590,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Kittanning_Path",
       "hasLeadImage": true,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "checkedAt": "2026-11-26T14:36:14.159Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Constantinople",
@@ -810,18 +603,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Constantinople",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 4 (photo page): word count 33 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 5 (text-only page): word count 48 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 5 (text-only page): word count 34 outside B1-B2 fixed-card bounds (52-68 words)",
-        "C1-C2 page 5 (text-only page): word count 26 outside C1-C2 fixed-card bounds (46-64 words)",
-        "B1-B2 CEFR gate failed: FKGL 13.88 outside target band 6.8-10.8 (avg sentence 18.2w)"
-      ],
-      "checkedAt": "2026-11-26T01:25:14.636Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Antimicrobial resistance",
@@ -844,17 +629,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_Tourette_syndrome",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 2 focus[0]: \"historical\" is not in the page text",
-        "A1-A2 page 4 focus[0]: \"psychological\" is not in the page text",
-        "A1-A2 page 4 focus[1]: \"medicines\" is not in the page text",
-        "A1-A2 page 4 focus[2]: \"researchers\" is not in the page text"
-      ],
-      "checkedAt": "2026-11-28T23:50:04.668Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Anti-war movement",
@@ -864,15 +642,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Anti-war_movement",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "B1-B2 page 3: omits source uncertainty/safety qualification flagged in fact sheet",
-        "C1-C2 page 4: omits source uncertainty/safety qualification flagged in fact sheet"
-      ],
-      "checkedAt": "2026-11-26T16:14:41.610Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Conservation and restoration of immovable cultural property",
@@ -882,18 +655,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Conservation_and_restoration_of_immovable_cultural_property",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 2 (text-only page): word count 42 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 4 (text-only page): word count 40 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 2 (text-only page): word count 50 outside B1-B2 fixed-card bounds (52-68 words)",
-        "B1-B2 page 4 (text-only page): word count 38 outside B1-B2 fixed-card bounds (52-68 words)",
-        "C1-C2 page 2 (text-only page): word count 42 outside C1-C2 fixed-card bounds (46-64 words)"
-      ],
-      "checkedAt": "2026-11-26T01:22:07.741Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "German question",
@@ -916,11 +681,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_science_and_technology_in_Africa",
       "hasLeadImage": true,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "checkedAt": "2026-11-26T14:37:44.474Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "King's Highway (ancient)",
@@ -930,11 +694,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/King's_Highway_(ancient)",
       "hasLeadImage": true,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "checkedAt": "2026-11-26T16:02:39.953Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Amber Road",
@@ -957,15 +720,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_radio",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "C1-C2 page 3: omits source uncertainty/safety qualification flagged in fact sheet",
-        "C1-C2: omits nuance/caveat language for source uncertainty"
-      ],
-      "checkedAt": "2026-11-26T16:07:04.933Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Aden",
@@ -975,18 +733,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Aden",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 2 (text-only page): word count 43 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 3 (text-only page): word count 45 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 1 (photo page): word count 49 outside B1-B2 fixed-card bounds (32-44 words)",
-        "B1-B2 page 2 (text-only page): word count 40 outside B1-B2 fixed-card bounds (52-68 words)",
-        "B1-B2 page 3 (text-only page): word count 46 outside B1-B2 fixed-card bounds (52-68 words)"
-      ],
-      "checkedAt": "2026-11-26T01:32:01.707Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Transition town",
@@ -996,18 +746,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Transition_town",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 4 focus[0]: \"neighborhoods\" is not in the page text",
-        "B1-B2 page 3 focus[1]: \"complementary currencies\" is not in the page text",
-        "B1-B2 page 3 focus[1]: surface longer than 22 chars",
-        "B1-B2 page 3 focus[1]: ipa longer than 24 chars",
-        "B1-B2 page 4 focus[1]: \"social change\" is not in the page text"
-      ],
-      "checkedAt": "2026-11-28T23:35:19.996Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of typhoid fever",
@@ -1043,14 +785,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Darmstadt",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "B1-B2 CEFR gate failed: FKGL 11.3 outside target band 6.8-10.8 (avg sentence 15w)"
-      ],
-      "checkedAt": "2026-11-26T14:29:59.876Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Merchant",
@@ -1073,11 +811,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Critique_of_work",
       "hasLeadImage": true,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "checkedAt": "2026-11-26T16:02:39.495Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Cultural heritage",
@@ -1087,18 +824,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cultural_heritage",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 2 (photo page): word count 51 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 3 (text-only page): word count 48 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 1 (photo page): word count 51 outside B1-B2 fixed-card bounds (32-44 words)",
-        "B1-B2 page 2 (photo page): word count 52 outside B1-B2 fixed-card bounds (32-44 words)",
-        "B1-B2 page 3 (text-only page): word count 51 outside B1-B2 fixed-card bounds (52-68 words)"
-      ],
-      "checkedAt": "2026-11-26T01:29:35.615Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Candida auris",
@@ -1147,18 +876,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Archive",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 1 (photo page): word count 53 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 2 (text-only page): word count 47 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 4 (text-only page): word count 49 outside A1-A2 fixed-card bounds (55-72 words)",
-        "B1-B2 page 2 (text-only page): word count 46 outside B1-B2 fixed-card bounds (52-68 words)",
-        "B1-B2 page 4 (text-only page): word count 51 outside B1-B2 fixed-card bounds (52-68 words)"
-      ],
-      "checkedAt": "2026-11-26T01:36:55.495Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Conservation science (cultural property)",
@@ -1168,14 +889,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Conservation_science_(cultural_property)",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "B1-B2 page 4: omits source uncertainty/safety qualification flagged in fact sheet"
-      ],
-      "checkedAt": "2026-11-26T14:28:16.267Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of cartography",
@@ -1185,11 +902,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_cartography",
       "hasLeadImage": true,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "checkedAt": "2026-11-26T14:37:00.393Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "Alcohol tax",
@@ -1238,18 +954,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_radar",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2: selected core facts lack page citations: F6 (required evidence P3). Add the fact to a relevant page and cite its own supporting evidenceIds.",
-        "B1-B2: selected core facts lack page citations: F6 (required evidence P3). Add the fact to a relevant page and cite its own supporting evidenceIds.",
-        "C1-C2: selected core facts lack page citations: F6 (required evidence P3). Add the fact to a relevant page and cite its own supporting evidenceIds.",
-        "A1-A2 page 1 (cover): utilization too low — current 140 chars / 21 words; measured 375x667 25% (64/253 px, 3L); 390x844 56% (161/286 px, 5L); 430x932 37% (129/350 px, 4L); 1366x768 35% (88/253 px, 3L); rewrite to approximately 182 chars / 27 words, estimated compatible range 141–223 chars. Keep 1–2 natural paragraphs and all source-grounded facts.",
-        "A1-A2 page 2 (text-only): utilization too low — current 155 chars / 26 words; measured 375x667 21% (85/403 px, 4L); 390x844 28% (161/578 px, 5L); 430x932 24% (161/661 px, 5L); 1366x768 22% (117/522 px, 4L); rewrite to approximately 371 chars / 62 words, estimated compatible range 242–500 chars. Keep 1–3 natural paragraphs and all source-grounded facts."
-      ],
-      "checkedAt": "2026-11-28T15:35:35.559Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "History of yellow fever",
@@ -1272,18 +980,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_the_iPhone",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "pending",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade",
-      "qualityErrors": [
-        "A1-A2 page 2 focus[1]: \"portable music device\" is not in the page text",
-        "A1-A2 page 2 focus[2]: \"complete smartphone\" is not in the page text",
-        "A1-A2 page 2 (card): A1-A2 page card: body measures 7.5 lines, allowed 8–9. ADD about 5 words (≈1 lines) using facts already cited on this page. Keep the meaning, keep 1–2 paragraphs.",
-        "A1-A2 page 3 focus[0]: \"network company\" is not in the page text",
-        "A1-A2 page 3 focus[1]: \"United States\" is not in the page text"
-      ],
-      "checkedAt": "2026-11-28T23:44:30.212Z"
+      "requeuedReason": "cefr_upgrade"
     },
     {
       "title": "2026 United States Senate elections",
@@ -1363,12 +1063,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Political_party",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "B1-B2: selected core facts lack page citations: F6 (required evidence P13). Add the fact to a relevant page and cite its own supporting evidenceIds."
-      ],
-      "checkedAt": "2026-11-28T15:33:29.699Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Domestic violence",
@@ -1378,13 +1074,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Domestic_violence",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "A1-A2 page 3 focus[2]: \"punishment\" is not in the page text",
-        "C1-C2 headline: 3 lines, must fit 2 (aim ≤ 50 characters)"
-      ],
-      "checkedAt": "2026-11-28T23:43:12.527Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Sexual harassment",
@@ -1394,16 +1085,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Sexual_harassment",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "A1-A2: selected core facts lack page citations: F6 (required evidence P9). Add the fact to a relevant page and cite its own supporting evidenceIds.",
-        "B1-B2: selected core facts lack page citations: F4 (required evidence P4); F6 (required evidence P9); F7 (required evidence P13, P15, P16). Add the fact to a relevant page and cite its own supporting evidenceIds.",
-        "C1-C2: selected core facts lack page citations: F6 (required evidence P9); F7 (required evidence P13, P15, P16); F8 (required evidence P12). Add the fact to a relevant page and cite its own supporting evidenceIds.",
-        "A1-A2 page 2 (text-only): utilization too low — current 151 chars / 24 words; measured 375x667 22% (85/396 px, 4L); 390x844 28% (161/571 px, 5L); 430x932 25% (161/653 px, 5L); 1366x768 18% (88/486 px, 3L); rewrite to approximately 387 chars / 62 words, estimated compatible range 292–481 chars. Keep 1–3 natural paragraphs and all source-grounded facts.",
-        "A1-A2 page 2 (text-only): too few rendered lines (1366x768 3L); requires at least 5 rendered lines."
-      ],
-      "checkedAt": "2026-11-29T13:41:27.894Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Nazism",
@@ -3122,13 +2805,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Welding",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "A1-A2 page 4: word count 44 outside mobile swipe bounds (45-120 words)",
-        "A1-A2 page 5: word count 44 outside mobile swipe bounds (45-120 words)"
-      ],
-      "checkedAt": "2026-11-20T11:11:14.719Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Nuclear power",
@@ -3149,12 +2827,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Agriculture",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "structure: page count or photo positions differ between levels (cover,card,card,card,photo | cover,photo,card,card,photo | cover,photo,card,card,photo)"
-      ],
-      "checkedAt": "2026-11-28T23:48:21.985Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Wind turbine",
@@ -3164,16 +2838,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Wind_turbine",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "A1-A2: selected core facts lack page citations: F7 (required evidence P14). Add the fact to a relevant page and cite its own supporting evidenceIds.",
-        "B1-B2: selected core facts lack page citations: F3 (required evidence P7); F7 (required evidence P14). Add the fact to a relevant page and cite its own supporting evidenceIds.",
-        "A1-A2 page 2 (text-only): utilization too low — current 155 chars / 29 words; measured 375x667 22% (85/396 px, 4L); 390x844 28% (161/571 px, 5L); 430x932 25% (161/653 px, 5L); 1366x768 17% (88/517 px, 3L); rewrite to approximately 406 chars / 76 words, estimated compatible range 319–493 chars. Keep 1–3 natural paragraphs and all source-grounded facts.",
-        "A1-A2 page 2 (text-only): too few rendered lines (1366x768 3L); requires at least 5 rendered lines.",
-        "A1-A2 page 3 (photo): overflow / utilization too high — current 505 chars / 92 words; measured 375x667 108% (266/246 px, overflow 21px, 12L); 390x844 230% (531/231 px, overflow 301px, 16L); 430x932 160% (499/311 px, overflow 188px, 15L); 1366x768 158% (308/194 px, overflow 114px, 10L); rewrite to approximately 155 chars / 28 words, estimated compatible range 112–197 chars. Keep 1–2 natural paragraphs and all source-grounded facts."
-      ],
-      "checkedAt": "2026-11-29T13:43:52.023Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Glass",
@@ -4915,9 +4581,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Balfour_Declaration",
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:09:47.247Z",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -4950,13 +4615,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Atomic_bombings_of_Hiroshima_and_Nagasaki",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "A1-A2 page 1: omits source uncertainty/safety qualification flagged in fact sheet",
-        "B1-B2 page 1: omits source uncertainty/safety qualification flagged in fact sheet"
-      ],
-      "checkedAt": "2026-11-26T16:08:31.877Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "The Holocaust",
@@ -4966,14 +4626,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/The_Holocaust",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "B1-B2 page 1: dry encyclopedia opening detected (\"X is a...\"); rewrite with a vivid magazine hook",
-        "C1-C2 page 2: omits source uncertainty/safety qualification flagged in fact sheet",
-        "C1-C2 page 3: omits source uncertainty/safety qualification flagged in fact sheet"
-      ],
-      "checkedAt": "2026-11-26T16:17:08.315Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Horses in warfare",
@@ -4983,9 +4637,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Horses_in_warfare",
       "hasLeadImage": true,
-      "status": "skipped_no_lead_image",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "checkedAt": "2026-11-27T01:24:04.075Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Assassination of Archduke Franz Ferdinand",
@@ -5006,15 +4659,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Eastern_Front_(World_War_II)",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "structure: page count or photo positions differ between levels (cover,card,photo,card,card | cover,card,card,card,photo | cover,card,card,card,photo)",
-        "B1-B2 page 2 focus[1]: ipa longer than 24 chars",
-        "B1-B2 page 3 focus[2]: ipa longer than 24 chars",
-        "CEFR descriptor review after targeted retry: B1-B2: descriptor review required a text repair but no page text changed"
-      ],
-      "checkedAt": "2026-11-28T23:41:34.367Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "World War I",
@@ -5024,16 +4670,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/World_War_I",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "A1-A2 page 3 (text-only): utilization too low — current 217 chars / 39 words; measured 375x667 27% (106/396 px, 5L); 390x844 40% (226/571 px, 7L); 430x932 35% (226/653 px, 7L); 1366x768 28% (147/517 px, 5L); rewrite to approximately 381 chars / 68 words, estimated compatible range 268–493 chars. Keep 1–3 natural paragraphs and all source-grounded facts.",
-        "A1-A2 page 4 (text-only): utilization too low — current 212 chars / 36 words; measured 375x667 27% (106/396 px, 5L); 390x844 40% (226/571 px, 7L); 430x932 30% (194/653 px, 6L); 1366x768 28% (147/517 px, 5L); rewrite to approximately 372 chars / 63 words, estimated compatible range 262–482 chars. Keep 1–3 natural paragraphs and all source-grounded facts.",
-        "C1-C2 page 2 (text-only): utilization too low — current 157 chars / 24 words; measured 375x667 22% (85/396 px, 4L); 390x844 28% (161/571 px, 5L); 430x932 25% (161/653 px, 5L); 1366x768 24% (117/486 px, 4L); rewrite to approximately 364 chars / 56 words, estimated compatible range 228–500 chars. Keep 1–3 natural paragraphs and all source-grounded facts.",
-        "C1-C2 page 2 (text-only): too few rendered lines (1366x768 4L); requires at least 5 rendered lines.",
-        "C1-C2 page 4 (text-only): utilization too high — current 506 chars / 63 words; measured 375x667 67% (266/396 px, 12L); 390x844 99% (564/571 px, 17L); 430x932 76% (499/653 px, 15L); 1366x768 69% (337/486 px, 11L); rewrite to approximately 359 chars / 45 words, estimated compatible range 256–461 chars. Keep 1–3 natural paragraphs and all source-grounded facts."
-      ],
-      "checkedAt": "2026-11-29T13:40:07.652Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Refugee",
@@ -6685,9 +6323,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Mind",
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:09:04.613Z",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -6698,9 +6335,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Communication",
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:16:23.187Z",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -6711,13 +6347,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Well-being",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "CEFR sentence-length progression failed: A1-A2 (8.74w) < B1-B2 (17.13w) < C1-C2 (16.5w) required",
-        "B1-B2 CEFR gate failed: FKGL 11.5 outside target band 6.8-10.8 (avg sentence 17.13w)"
-      ],
-      "checkedAt": "2026-11-26T16:12:05.183Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Cognition",
@@ -6738,9 +6369,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Book_of_Kells",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-27T01:24:02.770Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Education",
@@ -6750,16 +6380,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Education",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "A1-A2: omits nuance/caveat language for source uncertainty",
-        "A1-A2 page 2 focus[0]: \"classifications\" is not in the page text",
-        "A1-A2 page 2 focus[1]: \"primary schools\" is not in the page text",
-        "A1-A2 page 2 focus[2]: \"teachers\" is not in the page text",
-        "A1-A2 page 2 (card): A1-A2 page card: body measures 6 lines, allowed 8–9. ADD about 17 words (≈2.5 lines) using facts already cited on this page. Keep the meaning, keep 1–2 paragraphs."
-      ],
-      "checkedAt": "2026-11-28T23:40:13.764Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "OPEC",
@@ -6769,16 +6391,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/OPEC",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "A1-A2 page 3 (text-only): utilization too low — current 150 chars / 25 words; measured 375x667 22% (85/396 px, 4L); 390x844 28% (161/571 px, 5L); 430x932 20% (129/653 px, 4L); 1366x768 17% (88/517 px, 3L); rewrite to approximately 393 chars / 66 words, estimated compatible range 309–477 chars. Keep 1–3 natural paragraphs and all source-grounded facts.",
-        "A1-A2 page 3 (text-only): too few rendered lines (430x932 4L, 1366x768 3L); requires at least 5 rendered lines.",
-        "B1-B2 page 3 (text-only): utilization too low — current 242 chars / 42 words; measured 375x667 32% (128/396 px, 6L); 390x844 45% (258/571 px, 8L); 430x932 35% (226/653 px, 7L); 1366x768 30% (147/486 px, 5L); rewrite to approximately 381 chars / 66 words, estimated compatible range 281–481 chars. Keep 1–3 natural paragraphs and all source-grounded facts.",
-        "B1-B2 page 4 (text-only): utilization too low — current 254 chars / 44 words; measured 375x667 32% (128/396 px, 6L); 390x844 45% (258/571 px, 8L); 430x932 40% (258/653 px, 8L); 1366x768 30% (147/486 px, 5L); rewrite to approximately 400 chars / 69 words, estimated compatible range 295–505 chars. Keep 1–3 natural paragraphs and all source-grounded facts.",
-        "A1-A2 page 3 (text-only): same-type visual imbalance at 390x844, body fill 28%; target 72%."
-      ],
-      "checkedAt": "2026-11-29T13:38:50.258Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Air pollution",
@@ -8510,12 +8124,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Sgt._Pepper%27s_Lonely_Hearts_Club_Band",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "B1-B2 page 4: omits source uncertainty/safety qualification flagged in fact sheet"
-      ],
-      "checkedAt": "2026-11-26T14:36:13.783Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "The Simpsons",
@@ -8525,9 +8135,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/The_Simpsons",
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:17:29.682Z",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -8538,16 +8147,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Philosophy",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "C1-C2 page 3: caption too long (7 words, 67 chars; aim 5-8 words, max 65 chars)",
-        "A1-A2 CEFR gate failed: FKGL 8.64 exceeds max 6.8 (avg sentence 11.45w; shorten sentences and use simpler everyday A1-A2 words)",
-        "B1-B2 CEFR gate failed: FKGL 16.21 outside target band 6.8-10.8 (avg sentence 14.2w)",
-        "A1-A2 page 4: omits source uncertainty/safety qualification flagged in fact sheet",
-        "B1-B2 page 4: omits source uncertainty/safety qualification flagged in fact sheet"
-      ],
-      "checkedAt": "2026-11-26T16:02:39.137Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Metaphysics",
@@ -8557,12 +8158,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Metaphysics",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "B1-B2 CEFR gate failed: FKGL 10.83 outside target band 6.8-10.8 (avg sentence 15.55w)"
-      ],
-      "checkedAt": "2026-11-26T16:11:31.586Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Jaws (film)",
@@ -8572,12 +8169,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Jaws_(film)",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "C1-C2 page 2: omits source uncertainty/safety qualification flagged in fact sheet"
-      ],
-      "checkedAt": "2026-11-26T16:20:12.057Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "The Great Gatsby",
@@ -8587,9 +8180,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/The_Great_Gatsby",
       "hasLeadImage": true,
-      "status": "published",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-29T18:26:11.736Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "On the Origin of Species",
@@ -8610,16 +8202,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Logic",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "structure: page count or photo positions differ between levels (cover,photo,photo,photo,card | cover,photo,photo,photo,card | cover,photo,card,photo,card)",
-        "B1-B2 headline: 3 lines, must fit 2 (aim ≤ 50 characters)",
-        "C1-C2 page 3 focus[0]: \"inferential\" is not in the page text",
-        "C1-C2 page 3 focus[1]: \"entailment\" is not in the page text",
-        "C1-C2 page 3 focus[2]: \"criteria\" is not in the page text"
-      ],
-      "checkedAt": "2026-11-28T23:31:43.472Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Romeo and Juliet",
@@ -8629,13 +8213,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Romeo_and_Juliet",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "B1-B2 page 2 (text-only): utilization too low — current 199 chars / 32 words; measured 375x667 27% (106/396 px, 5L); 390x844 34% (194/571 px, 6L); 430x932 30% (194/653 px, 6L); 1366x768 24% (117/486 px, 4L); rewrite to approximately 409 chars / 66 words, estimated compatible range 289–528 chars. Keep 1–3 natural paragraphs and all source-grounded facts.",
-        "B1-B2 page 2 (text-only): too few rendered lines (1366x768 4L); requires at least 5 rendered lines."
-      ],
-      "checkedAt": "2026-11-29T13:35:13.884Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Rastafari",
@@ -10287,12 +9866,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Periodic_table",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "C1-C2 page 4 (text-only): utilization too high — current 524 chars / 76 words; measured 375x667 65% (256/396 px, 12L); 390x844 96% (548/571 px, 17L); 430x932 74% (484/653 px, 15L); 1366x768 60% (294/486 px, 10L); rewrite to approximately 398 chars / 58 words, estimated compatible range 304–491 chars. Keep 1–3 natural paragraphs and all source-grounded facts."
-      ],
-      "checkedAt": "2026-11-29T13:42:41.380Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Metalloid",
@@ -12007,9 +11582,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Climate_change",
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:11:59.082Z",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -12031,13 +11605,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Tyrannosaurus",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "A1-A2 page 2 (text-only): same-type visual imbalance at 390x844, body fill 93%; target 72%.",
-        "A1-A2 page 4 (text-only): same-type visual imbalance at 390x844, body fill 51%; target 72%."
-      ],
-      "checkedAt": "2026-11-29T13:36:17.360Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Bird",
@@ -15559,9 +15128,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/India",
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "publishedAt": "2026-11-20T11:16:04.264Z",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -15572,12 +15140,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Minneapolis",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "B1-B2 CEFR gate failed: FKGL 12.83 outside target band 6.8-10.8 (avg sentence 21.73w)"
-      ],
-      "checkedAt": "2026-11-26T16:04:20.827Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Bulgaria",
@@ -15587,12 +15151,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Bulgaria",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "B1-B2 CEFR gate failed: FKGL 12.09 outside target band 6.8-10.8 (avg sentence 14.23w)"
-      ],
-      "checkedAt": "2026-11-26T16:14:04.988Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Canada",
@@ -15613,12 +15173,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Colorado_River",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "B1-B2 page 3 (text-only): utilization too low — current 232 chars / 43 words; measured 375x667 34% (139/403 px, 6L); 390x844 47% (273/578 px, 8L); 430x932 36% (241/661 px, 7L); 1366x768 31% (161/522 px, 5L); rewrite to approximately 353 chars / 65 words, estimated compatible range 264–441 chars. Keep 1–3 natural paragraphs and all source-grounded facts."
-      ],
-      "checkedAt": "2026-11-28T15:27:44.126Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Australia",
@@ -15628,15 +15184,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Australia",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "structure: page count or photo positions differ between levels (cover,card,card,card,photo | cover,card,photo,card,photo | cover,card,photo,card,card)",
-        "B1-B2 page 4 (card): B1-B2 page card: body measures 11 lines, allowed 8–9. CUT about 13 words (≈2.5 lines); remove the least important clause first. Keep the meaning, keep 1–2 paragraphs.",
-        "C1-C2 page 5 (card): C1-C2 page card: body measures 11 lines, allowed 8–9. CUT about 9 words (≈2.5 lines); remove the least important clause first. Keep the meaning, keep 1–2 paragraphs.",
-        "A1-A2 page 2 (card): A1-A2 page card: body measures 7 lines, allowed 8–9. ADD about 10 words (≈1.5 lines) using facts already cited on this page. Keep the meaning, keep 1–2 paragraphs."
-      ],
-      "checkedAt": "2026-11-28T23:37:00.051Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Boston",
@@ -15646,13 +15195,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Boston",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "B1-B2 page 2 (text-only): utilization too high — current 509 chars / 81 words; measured 375x667 65% (256/396 px, 12L); 390x844 96% (548/571 px, 17L); 430x932 74% (484/653 px, 15L); 1366x768 60% (294/486 px, 10L); rewrite to approximately 386 chars / 61 words, estimated compatible range 296–476 chars. Keep 1–3 natural paragraphs and all source-grounded facts.",
-        "C1-C2 page 2 (text-only): overflow / utilization too high — current 519 chars / 64 words; measured 375x667 65% (256/396 px, 12L); 390x844 102% (581/571 px, overflow 10px, 18L); 430x932 79% (516/653 px, 16L); 1366x768 66% (323/486 px, 11L); rewrite to approximately 367 chars / 45 words, estimated compatible range 274–459 chars. Keep 1–3 natural paragraphs and all source-grounded facts."
-      ],
-      "checkedAt": "2026-11-29T13:37:36.577Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Hyderabad",
@@ -17537,16 +17081,8 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Snooker",
       "hasLeadImage": true,
-      "status": "skipped_quality",
-      "addedAt": "2026-11-20T08:49:35.085Z",
-      "qualityErrors": [
-        "A1-A2 page 1 (photo page): word count 60 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 2 (photo page): word count 58 outside A1-A2 fixed-card bounds (34-46 words)",
-        "A1-A2 page 3 (text-only page): word count 54 outside A1-A2 fixed-card bounds (55-72 words)",
-        "A1-A2 page 4 (photo page): word count 47 outside A1-A2 fixed-card bounds (34-46 words)",
-        "B1-B2 page 1 (photo page): word count 57 outside B1-B2 fixed-card bounds (32-44 words)"
-      ],
-      "checkedAt": "2026-11-26T01:34:54.156Z"
+      "status": "pending",
+      "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
       "title": "Formula One",
@@ -19106,7 +18642,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19116,7 +18652,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19126,7 +18662,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19136,7 +18672,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19146,7 +18682,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19156,7 +18692,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19166,7 +18702,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19176,7 +18712,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19186,7 +18722,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19196,7 +18732,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19206,7 +18742,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19216,7 +18752,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19226,7 +18762,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19236,7 +18772,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19246,7 +18782,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19256,7 +18792,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19266,7 +18802,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19276,7 +18812,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19286,7 +18822,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19296,7 +18832,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19306,7 +18842,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19316,7 +18852,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19326,7 +18862,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19336,7 +18872,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19346,7 +18882,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19356,7 +18892,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19366,7 +18902,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19376,7 +18912,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19386,7 +18922,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19396,7 +18932,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19406,7 +18942,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19416,7 +18952,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19426,7 +18962,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19436,7 +18972,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19446,7 +18982,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19456,7 +18992,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19466,7 +19002,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19476,7 +19012,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19486,7 +19022,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19496,7 +19032,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19506,7 +19042,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19516,7 +19052,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19526,7 +19062,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19536,7 +19072,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19546,7 +19082,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19556,7 +19092,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19566,7 +19102,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19576,7 +19112,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19586,7 +19122,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19596,7 +19132,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19606,7 +19142,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19616,7 +19152,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19626,7 +19162,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19636,7 +19172,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19646,7 +19182,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19656,7 +19192,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19666,7 +19202,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19676,7 +19212,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19686,7 +19222,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19696,7 +19232,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19706,7 +19242,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19716,7 +19252,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19726,7 +19262,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19736,7 +19272,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19746,7 +19282,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19756,7 +19292,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19766,7 +19302,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19776,7 +19312,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19786,7 +19322,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19796,7 +19332,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19806,7 +19342,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19816,7 +19352,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19826,7 +19362,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19836,7 +19372,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19846,7 +19382,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19856,7 +19392,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19866,7 +19402,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19876,7 +19412,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19886,7 +19422,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19896,7 +19432,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19906,7 +19442,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19916,7 +19452,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19926,7 +19462,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19936,7 +19472,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19946,7 +19482,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19956,7 +19492,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19966,7 +19502,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19976,7 +19512,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19986,7 +19522,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -19996,7 +19532,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20006,7 +19542,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20016,7 +19552,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20026,7 +19562,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20036,7 +19572,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20046,7 +19582,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20056,7 +19592,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20066,7 +19602,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20076,7 +19612,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20086,7 +19622,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20096,7 +19632,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20106,7 +19642,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20116,7 +19652,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20126,7 +19662,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20136,7 +19672,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20146,7 +19682,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20156,7 +19692,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20166,7 +19702,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20176,7 +19712,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20186,7 +19722,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20196,7 +19732,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20206,7 +19742,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20216,7 +19752,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20226,7 +19762,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20236,7 +19772,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20246,7 +19782,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20256,7 +19792,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20266,7 +19802,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20276,7 +19812,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20286,7 +19822,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20296,7 +19832,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20306,7 +19842,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20316,7 +19852,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20326,7 +19862,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20336,7 +19872,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20346,7 +19882,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20356,7 +19892,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "skipped_no_lead_image",
+      "status": "pending",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     }
   ]

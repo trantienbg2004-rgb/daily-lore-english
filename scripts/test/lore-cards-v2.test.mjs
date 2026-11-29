@@ -1,0 +1,113 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {planAnchoredWikiPages} from '../../src/lib/readerPagination.js'
+import {readableStory} from '../../src/lib/feedQueue.js'
+import {tokenizeWithGlossary} from '../../src/utils/dictionaryTokenizer.js'
+import {LORE_CARDS_MAX_ASPECT,LORE_CARDS_MIN_ASPECT,assignFixedCardPhotos,verifyRealPhoto} from '../wiki/batch-media.mjs'
+import {EDITORIAL_PROFILE_LORE_CARDS_V2,makeWikiStory,validateWikiStory} from '../wiki/catalog.mjs'
+import {LORE_CARDS_CHAR_BOUNDS,validateArticleQuality} from '../publish_wiki_batch.mjs'
+
+const makeInfo=(width,height,url='https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample.jpg')=>({
+ title:'File:Sample_photo.jpg',
+ imageinfo:[{
+  width,height,mime:'image/jpeg',thumburl:url,
+  descriptionurl:'https://commons.wikimedia.org/wiki/File:Sample_photo.jpg',
+  extmetadata:{
+   LicenseShortName:{value:'CC BY-SA 4.0'},
+   LicenseUrl:{value:'https://creativecommons.org/licenses/by-sa/4.0/'},
+   Artist:{value:'Test Photographer'},
+   ImageDescription:{value:'A clear historical photograph of the subject.'},
+   ObjectName:{value:'Sample Subject'},
+   Categories:{value:'Photographs'}
+  }
+ }]
+})
+
+test('lore-cards-v2: planAnchoredWikiPages returns 1:1 fixed cards without reflow',()=>{
+ const pages=[
+  {text:'Card one text.',image:'https://upload.wikimedia.org/wikipedia/commons/1.jpg',caption:'One'},
+  {text:'Card two text.',image:'https://upload.wikimedia.org/wikipedia/commons/2.jpg',caption:'Two'},
+  {text:'Card three text.',image:'https://upload.wikimedia.org/wikipedia/commons/3.jpg',caption:'Three'},
+  {text:'Card four text.',image:'https://upload.wikimedia.org/wikipedia/commons/4.jpg',caption:'Four'}
+ ]
+ const out=planAnchoredWikiPages({readerLayoutVersion:4,editorialProfile:EDITORIAL_PROFILE_LORE_CARDS_V2,pages},()=>false)
+ assert.equal(out.length,4)
+ assert.deepEqual(out.map(p=>p.text),pages.map(p=>p.text))
+})
+
+test('lore-cards-v2: verifyRealPhoto enforces 0.85..2.1 aspect ratio bounds',()=>{
+ const good=verifyRealPhoto({fileTitle:'File:Sample_photo.jpg',caption:'Good'},makeInfo(1600,1000),{minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
+ assert.equal(good.ok,true)
+ const tooWide=verifyRealPhoto({fileTitle:'File:Sample_photo.jpg',caption:'Wide'},makeInfo(2400,800),{minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
+ assert.equal(tooWide.ok,false)
+ assert.match(tooWide.reason,/extreme-aspect/)
+ const tooTall=verifyRealPhoto({fileTitle:'File:Sample_photo.jpg',caption:'Tall'},makeInfo(700,1200),{minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
+ assert.equal(tooTall.ok,false)
+})
+
+test('lore-cards-v2: validateArticleQuality enforces 4-5 cards, 100% unique photos, and 200-295 char bounds',()=>{
+ const makeCard=(prefix,idx)=>{
+  const text=`${prefix} card ${idx+1} explains a concrete historical event in clear prose. Engineers tested the new design across several coastal cities during the late nineteenth century. Their careful records helped later teams build safer bridges.`
+  assert.ok(text.length>=LORE_CARDS_CHAR_BOUNDS.min&&text.length<=LORE_CARDS_CHAR_BOUNDS.max,`len=${text.length}`)
+  return {text,imageId:`IMG_${idx}`,caption:`Historical view number ${idx+1}`,evidenceIds:['P1']}
+ }
+ const draft={
+  variants:{
+   'A1-A2':{headline:'How Early Bridges Changed City Travel',pages:[0,1,2,3].map(i=>makeCard('Simple',i))},
+   'B1-B2':{headline:'Engineering Milestones Behind Modern Suspension Bridges',pages:[0,1,2,3].map(i=>makeCard('Detailed',i))},
+   'C1-C2':{headline:'Structural Innovation in Nineteenth-Century Bridge Design',pages:[0,1,2,3].map(i=>makeCard('Analytical',i))}
+  }
+ }
+ const shortDraft=structuredClone(draft)
+ shortDraft.variants['A1-A2'].pages[2].text='Too short.'
+ const res=validateArticleQuality(shortDraft,'Suspension bridge',{loreCardsV2:true})
+ assert.equal(res.ok,false)
+ assert.ok(res.errors.some(e=>e.includes('A1-A2 page 3: body is 10 characters; must be 200-295')))
+})
+
+test('lore-cards-v2: assignFixedCardPhotos & makeWikiStory validate 100% unique photo cards',()=>{
+ const source={
+  pageId:999001,sourceRevisionId:1234567,sourceTitle:'Sample Topic',
+  sourceUrl:'https://en.wikipedia.org/wiki/Sample_Topic',
+  sourceRevisionUrl:'https://en.wikipedia.org/w/index.php?oldid=1234567',
+  sourceRetrievedAt:new Date().toISOString()
+ }
+ const photos=[0,1,2,3].map(i=>({
+  imageId:`IMG_${i}`,
+  url:`https://upload.wikimedia.org/wikipedia/commons/a/a${i}/Photo_${i}.jpg`,
+  fileTitle:`File:Photo_${i}.jpg`,
+  wikiCaption:`Photo caption ${i+1}`,
+  sectionIndex:i,
+  originType:i<2?'wikipedia-embedded':'wikimedia-commons',
+  provenance:{
+   credit:`Author ${i+1}`,license:'CC BY-SA 4.0',
+   licenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/',
+   imagePageUrl:`https://commons.wikimedia.org/wiki/File:Photo_${i}.jpg`,
+   originType:i<2?'wikipedia-embedded':'wikimedia-commons'
+  }
+ }))
+ const cardText='In the early 1970s, researchers studied how coastal currents shaped harbor sandbars over time. Their field maps showed steady winter erosion and spring recovery along the outer channel. Those findings guided safer port planning.'
+ const makePages=()=>[0,1,2,3].map(i=>({text:cardText,imageId:`IMG_${i}`,caption:`View of harbor section ${i+1}`,evidenceIds:['P1']}))
+ const assigned=assignFixedCardPhotos({
+  'A1-A2':{headline:'How Ocean Currents Shape Busy Harbors',pages:makePages()},
+  'B1-B2':{headline:'Coastal Currents and Shifting Harbor Sandbars',pages:makePages()},
+  'C1-C2':{headline:'Hydrodynamic Forces Along Modern Harbor Channels',pages:makePages()}
+ },{source,articlePhotos:photos})
+ assert.equal(assigned.ok,true)
+ const story=makeWikiStory({
+  source,topic:'Science & Technology',
+  draft:{variants:assigned.levelVariants,readerLayoutVersion:4,editorialProfile:EDITORIAL_PROFILE_LORE_CARDS_V2},
+  photos:assigned.photos,
+  evidence:[{id:'P1',hash:'a'.repeat(64),excerpt:cardText}]
+ })
+ assert.equal(validateWikiStory(story).accepted,true)
+ assert.equal(readableStory(story),true)
+})
+
+test('dictionaryTokenizer preserves intact alphanumeric tokens like 1300s, 1970s, 20th',()=>{
+ const tokens=tokenizeWithGlossary('From the 1300s to the 1970s and 20th century.',[],null,null)
+ const words=tokens.filter(t=>t.kind==='word').map(t=>t.text)
+ const plain=tokens.filter(t=>t.kind==='text').map(t=>t.text).join('')
+ assert.ok(!words.includes('s')&&!words.includes('th'))
+ assert.ok(plain.includes('1300s')&&plain.includes('1970s')&&plain.includes('20th'))
+})
