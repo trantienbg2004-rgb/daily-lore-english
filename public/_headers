@@ -8,6 +8,7 @@
   Cache-Control: no-cache
 /wiki-reader/manifest.json
   Cache-Control: no-cache
+  Cloudflare-CDN-Cache-Control: no-store
 /meter.html
   Cache-Control: no-cache
   X-Robots-Tag: noindex
