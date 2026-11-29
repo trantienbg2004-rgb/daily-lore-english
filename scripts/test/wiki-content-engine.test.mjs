@@ -101,13 +101,13 @@ function makeVerifiedPhoto(source,{fileTitle,caption,sectionIndex=0,sectionHeadi
 
 function makeSynchronizedDraft(title,{p0ImgId='IMG_0',p2ImgId=null,withUncertainty=false}={}){
  const a1P3=p2ImgId
-  ?`Later in 1912, skilled builders added tall stone arches and heavy bronze gates at ${title}. Cool shaded walks blocked the hot sun for visitors. Careful artists cut neat shapes into the north wall.`
+  ?`Later in 1912, skilled builders added tall stone arches and heavy bronze gates at ${title}. Cool shaded walks blocked the hot sun for visitors. Careful artists cut neat shapes into the north wall so local guests could admire the craft.`
   :`Later in 1912, skilled builders drew plans for a big new wing at ${title}. Workers lifted tall stone arches and hung heavy bronze gates at the main door. They added long cool walks to block the hot sun. Careful artists also cut neat shapes into the north wall. Today, guests still walk under those arches and admire that patient work.`
  const b1P3=p2ImgId
-  ?`During the 1912 work, builders added tall stone arches, strong bronze gates, and shaded walks along the walls of ${title}. Those open halls blocked midday heat during busy summer markets and regional town fairs.`
+  ?`During the 1912 work, builders added tall stone arches, strong bronze gates, and shaded walks along the walls of ${title}. Those open halls blocked midday heat during busy summer markets and regional town fairs while artisans carved detailed scenes along the north wall.`
   :`During the 1912 building work, skilled builders added tall stone arches, strong bronze gates, and shaded walks along the walls of ${title}. Those wide open halls blocked hot midday sun during crowded summer markets and weekly town fairs. Later teams sketched carved stone scenes along the north wall showing proud local craft styles from across the region.`
  const c1P3=p2ImgId
-  ?`Throughout its 1912 architectural expansion, regional designers integrated vaulted stone arches, cast bronze gates, and shaded colonnades around ${title}. Artisans also executed carved reliefs along the northern facade that still document cross-regional patronage.`
+  ?`Throughout its 1912 architectural expansion, regional designers integrated vaulted stone arches, cast bronze gates, and shaded colonnades around ${title} to moderate summer heat. Simultaneously, specialized artisans executed carved reliefs along the northern facade that historians continue examining for evidence of cross-regional municipal patronage.`
   :`Throughout its 1912 architectural expansion, prominent regional designers incorporated vaulted limestone arches, cast bronze entry gates, and deeply shaded perimeter colonnades engineered specifically to moderate extreme summer heat around ${title}. Simultaneously, specialized artisanal guilds executed intricate carved reliefs along the northern facade that historians continue analyzing for evidence of cross-regional craft networks and municipal patronage.`
 
  const a1P4=withUncertainty

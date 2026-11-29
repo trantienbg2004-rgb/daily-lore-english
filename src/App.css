@@ -1880,10 +1880,16 @@
   align-items: center;
   justify-content: center;
   flex-wrap: nowrap;
-  gap: 2px;
+  gap: 0;
   width: 100%;
-  padding-top: 2px;
-  padding-bottom: clamp(4px, 0.8dvh, 8px);
+  padding-top: 0;
+  padding-bottom: 2px;
+  min-height: 28px;
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture > .page-control .page-arrow {
+  height: 28px;
+  width: 28px;
 }
 
 .lore-editorial-v5 .reader-gesture .lore-page-row {
@@ -1891,14 +1897,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 0;
   margin-inline: auto;
 }
 
 .lore-editorial-v5 .reader-gesture .lore-page-count {
-  margin: 0;
-  text-align: center;
-  line-height: 1.2;
+  display: none;
 }
 
 .lore-editorial-v5 .reader-gesture .lore-page-nav {
@@ -4292,13 +4296,13 @@
   align-self: flex-start;
   width: 100%;
   max-width: var(--saga-shell-w, 430px);
-  margin: 2px 0 8px;
+  margin: 4px 0 10px;
 }
 
 @media (max-height: 700px) {
   .app-shell.lore-editorial-v5 .reader-gesture .article-media:not(.article-media-empty),
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media:not(.article-media-empty) {
-    --saga-photo-max-h: clamp(135px, 26dvh, 178px);
+    --saga-photo-max-h: clamp(150px, 30dvh, 202px);
   }
 }
 
@@ -4377,17 +4381,22 @@
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture .page-surface .reading-card,
-.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .page-surface .reading-card,
-.app-shell.lore-editorial-v5 .reader-gesture .page-surface.saga-page--text-only .reading-card.reading-card-no-photo {
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .page-surface .reading-card {
   flex: 0 0 auto;
   overflow: visible;
+  border-top: 0;
+  box-shadow: none;
+  margin-block: 0;
   padding: 4px 0 8px;
   text-align: left;
 }
 
-.app-shell.lore-editorial-v5 .reader-gesture:not(.layout-measure-fixture) .page-surface.saga-page--text-only:not(.saga-page--dense) .reading-card.reading-card-no-photo,
-.app-shell.lore-editorial-v5 .reader-gesture:not(.layout-measure-fixture) .page-surface:not(.saga-page--dense) .reading-card.reading-card-with-photo {
-  margin-block: auto;
+.app-shell.lore-editorial-v5 .reader-gesture .page-surface.saga-page--text-only .reading-card.reading-card-no-photo {
+  border-top: 1px solid rgba(28, 26, 23, 0.11);
+  box-shadow: none;
+  margin-top: 8px;
+  margin-bottom: 0;
+  padding: 14px 0 8px;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture .reading-card .article-text,

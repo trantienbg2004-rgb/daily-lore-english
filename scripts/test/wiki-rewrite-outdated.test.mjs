@@ -5,13 +5,17 @@ import os from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {
+ ARTICLE_MIN_WORDS,
  CURRENT_EDITORIAL_PROFILE,
  DEFAULT_THINKING_BUDGET,
  FULL_GENERATION_MAX_OUTPUT_TOKENS,
+ MAX_ARTICLE_IMAGES,
  MAX_TOKENS_RETRY_OUTPUT_TOKENS,
+ PAGE_MIN_WORDS,
  REPAIR_MAX_OUTPUT_TOKENS,
  REWRITE_MAX_REPAIR_ROUNDS,
  GeminiMalformedResponseError,
+ assessStoryEnrichmentNeed,
  buildCEFRReviewRepairPrompt,
  buildGeminiGenerationConfig,
  buildTargetedRepairPrompt,
@@ -29,7 +33,7 @@ import {
  makeWikiStory,
  readWikiCatalog
 } from '../wiki/catalog.mjs'
-import {assignBatchPhotos,verifyRealPhoto} from '../wiki/batch-media.mjs'
+import {MAX_ARTICLE_PHOTOS,assignBatchPhotos,verifyRealPhoto} from '../wiki/batch-media.mjs'
 import {verifyWikiRelease} from '../build-reader-index.mjs'
 
 const REPO_ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..')
@@ -537,5 +541,69 @@ test('rewrite-outdated repair cap allows success on round 2 and skips stubborn s
  }finally{
   await fs.rm(tmpDir,{recursive:true,force:true})
  }
+})
+
+test('selectOutdatedWikiStories automatically queues under-length, over-imaged, and CEFR-failing articles worst-first and auto-wiki-publish uses it',async()=>{
+ assert.deepEqual(ARTICLE_MIN_WORDS,{'A1-A2':195,'B1-B2':195,'C1-C2':190})
+ assert.deepEqual(PAGE_MIN_WORDS,{photo:28,text:40})
+ assert.equal(MAX_ARTICLE_IMAGES,3)
+ assert.equal(MAX_ARTICLE_PHOTOS,3)
+
+ assert.equal(classifyQualityErrorBucket('C1-C2: total article word count too short (142 words; requires at least 190 words)'), 'article_word_floor')
+ assert.equal(classifyQualityErrorBucket('A1-A2: too many images (4; maximum is 3 images per article)'), 'image_cap')
+
+ // Verify against live repository catalog (read-only): queues defective lore-v1 stories (not just the 2 legacy v2 stories)
+ const repoCatalog=await readWikiCatalog(REPO_ROOT)
+ const queued=selectOutdatedWikiStories(repoCatalog.stories)
+ const legacyOnlyCount=repoCatalog.stories.filter(s=>s.editorialProfile!==CURRENT_EDITORIAL_PROFILE).length
+ assert.ok(queued.length>legacyOnlyCount,`Expected under-length/CEFR-failing lore-v1 stories to be queued (queued=${queued.length}, legacy=${legacyOnlyCount})`)
+ // Worst offenders (e.g. legacy v2 and CEFR-failing articles) must appear before CEFR-passing under-length articles
+ const firstNonLegacyIdx=queued.findIndex(s=>s.editorialProfile===CURRENT_EDITORIAL_PROFILE)
+ if(firstNonLegacyIdx>=0){
+  const firstNonLegacyCheck=assessStoryEnrichmentNeed(queued[firstNonLegacyIdx])
+  assert.equal(firstNonLegacyCheck.cefrOk,false,'CEFR-failing lore-v1 stories must be prioritized ahead of CEFR-passing under-length stories')
+ }
+
+ // assignBatchPhotos enforces MAX_ARTICLE_PHOTOS (3) even when 5 verified photos are requested
+ const src=makeMockSource('Five Photo Bridge',301)
+ const trimmed=trimWikipediaEvidence(src,{targetMinWords:50,targetMaxWords:1500})
+ const photos=Array.from({length:5},(_,i)=>{
+  const fileTitle=`File:Bridge_Photo_${i}.jpg`
+  const infoPage={
+   title:fileTitle,
+   imageinfo:[{
+    mime:'image/jpeg',width:1280,height:850,
+    thumburl:`https://upload.wikimedia.org/wikipedia/commons/thumb/a/a${i}/Bridge_Photo_${i}.jpg/960px-photo.jpg`,
+    descriptionurl:`https://commons.wikimedia.org/wiki/File:Bridge_Photo_${i}.jpg`,
+    extmetadata:{
+     LicenseShortName:{value:'CC BY-SA 4.0'},
+     LicenseUrl:{value:'https://creativecommons.org/licenses/by-sa/4.0/'},
+     Artist:{value:'Jane Photographer'},
+     ImageDescription:{value:`Stone Bridge view ${i}`},
+     Restrictions:{value:''},NonFree:{value:''},Categories:{value:'Photographs'}
+    }
+   }]
+  }
+  const verified=verifyRealPhoto(
+   {fileTitle,caption:`Stone Bridge view ${i}`,sectionIndex:i===0?0:1,sectionHeading:i===0?'Lead':'Architecture',position:i,isInfobox:i===0},
+   infoPage,
+   {sourceUrl:src.sourceUrl,sourceRevisionUrl:src.sourceRevisionUrl,originType:'wikipedia-embedded'}
+  )
+  return {...verified.photo,imageId:`IMG_${i}`}
+ })
+ const draft=makeLoreV1EditorialDraft('Five Photo Bridge','Cap')
+ for(const lvl of ['A1-A2','B1-B2','C1-C2']){
+  draft.variants[lvl].pages.forEach((p,idx)=>{
+   p.imageId=`IMG_${idx}`
+   p.caption=`Historic bridge view ${idx}`
+  })
+ }
+ const assigned=assignBatchPhotos(draft.variants,{source:src,articlePhotos:photos,evidence:trimmed.evidence})
+ assert.equal(assigned.ok,true)
+ assert.ok(assigned.photos.length<=MAX_ARTICLE_PHOTOS,`Expected at most ${MAX_ARTICLE_PHOTOS} photos, got ${assigned.photos.length}`)
+
+ // Verify auto-wiki-publish.yml 06 UTC upgrade slot uses selectOutdatedWikiStories
+ const autoYml=await fs.readFile(path.join(REPO_ROOT,'.github','workflows','auto-wiki-publish.yml'),'utf8')
+ assert.match(autoYml,/selectOutdatedWikiStories\(c\.stories\)/)
 })
 

@@ -297,10 +297,10 @@ test('trimWikipediaEvidence strips References, preserves sectionIndex, and stays
  assert.ok(trimmed.wordCount<=1500)
 })
 
-test('validateArticleQuality enforces 4-6 pages, 3-level page/imageId parity, level-specific word bounds, magazine headlines, non-dry hook, and CEFR progression',()=>{
- assert.deepEqual(LEVEL_WORD_BOUNDS['A1-A2'],{photo:[34,46],text:[55,72]})
- assert.deepEqual(LEVEL_WORD_BOUNDS['B1-B2'],{photo:[32,44],text:[52,68]})
- assert.deepEqual(LEVEL_WORD_BOUNDS['C1-C2'],{photo:[28,42],text:[46,64]})
+test('validateArticleQuality enforces 4-6 pages, 3-level page/imageId parity, level-specific word bounds, healthy word floors, image cap, magazine headlines, non-dry hook, and CEFR progression',()=>{
+ assert.deepEqual(LEVEL_WORD_BOUNDS['A1-A2'],{photo:[42,58],text:[65,88]})
+ assert.deepEqual(LEVEL_WORD_BOUNDS['B1-B2'],{photo:[42,58],text:[65,88]})
+ assert.deepEqual(LEVEL_WORD_BOUNDS['C1-C2'],{photo:[40,56],text:[62,86]})
 
  for(const count of [4,5,6]){
   const ids=Array.from({length:count},(_,i)=>i===0?'IMG_0':null)
@@ -338,10 +338,27 @@ test('validateArticleQuality enforces 4-6 pages, 3-level page/imageId parity, le
  assert.equal(longA1Check.ok,true,`Flexible multi-paragraph photo section should pass: ${longA1Check.errors.join('; ')}`)
  assert.deepEqual(longA1Check.metrics['A1-A2'].paragraphCounts,[2,1,1,1,1])
 
+ // Rejects sparse text-only page (< 40 words) and under-length C1-C2 stub (< 190 words total)
  const shortC1Text=structuredClone(makeHighQualityDraft('Stone Citadel',{pageCount:5,pageImageIds:['IMG_0',null,null,null,null]}))
  shortC1Text.variants['C1-C2'].pages[1].text='Nineteenth-century municipal archives demonstrate how Stone Citadel catalyzed commercial integration by anchoring seasonal trade corridors and convening travelling merchants on its central terrace.'
  const shortC1Check=validateArticleQuality(shortC1Text,'Stone Citadel')
- assert.equal(shortC1Check.ok,true,`Flexible C1 text section should pass without word-count rejection: ${shortC1Check.errors.join('; ')}`)
+ assert.equal(shortC1Check.ok,false,'Sparse 25-word text-only page must be rejected')
+ assert.ok(shortC1Check.errors.some(e=>/C1-C2 page 2 \(text-only page\): text is too short/i.test(e)))
+
+ // Rejects 130-150w C1-C2 article stub even when each page has ~30-35 words
+ const shortC1Article=structuredClone(makeHighQualityDraft('Stone Citadel',{pageCount:4,pageImageIds:['IMG_0',null,null,null]}))
+ for(let i=0;i<4;i++){
+  shortC1Article.variants['C1-C2'].pages[i].text='Regional archival records document how Stone Citadel coordinated seasonal commerce and municipal oversight across neighboring valley settlements while establishing durable architectural standards for surrounding towns and civic forums.'
+ }
+ const shortC1ArticleCheck=validateArticleQuality(shortC1Article,'Stone Citadel')
+ assert.equal(shortC1ArticleCheck.ok,false,'120-150w C1-C2 stub article must be rejected')
+ assert.ok(shortC1ArticleCheck.errors.some(e=>/C1-C2: total article word count too short/i.test(e)))
+
+ // Rejects >3 images per article
+ const fourImages=structuredClone(makeHighQualityDraft('Stone Citadel',{pageCount:5,pageImageIds:['IMG_0','IMG_1','IMG_2','IMG_3',null]}))
+ const fourImagesCheck=validateArticleQuality(fourImages,'Stone Citadel')
+ assert.equal(fourImagesCheck.ok,false,'Articles with 4+ images must be rejected')
+ assert.ok(fourImagesCheck.errors.some(e=>/too many images \(4; maximum is 3/i.test(e)))
 
  // Still rejects trivially empty/stub pages (< 8 words) and incomplete sentences
  const stubC1=structuredClone(makeHighQualityDraft('Stone Citadel',{pageCount:5,pageImageIds:['IMG_0',null,null,null,null]}))
@@ -1053,11 +1070,17 @@ test('validateArticleQuality allows flexible length on secondary photo pages whi
  const flexibleLongRes=validateArticleQuality(flexibleLongP3,'Stone Citadel')
  assert.equal(flexibleLongRes.ok,true,`Flexible longer photo section should pass: ${flexibleLongRes.errors.join('; ')}`)
 
- // Concise A1-A2 Page 3 (IMG_1) passes cleanly while incomplete sentences fail
+ // Healthy concise A1-A2 Page 3 (IMG_1, >= 28w) passes cleanly while sparse (<28w) and incomplete sentences fail
  const conciseP3=structuredClone(draftWithP3Photo)
- conciseP3.variants['A1-A2'].pages[2].text='Later builders added tall stone arches and bronze gates along the north wall for safe entry.'
+ conciseP3.variants['A1-A2'].pages[2].text='Later builders added tall stone arches and strong bronze gates along the north wall for safe entry. Local visitors still gather along the cool shaded walk each sunny morning.'
  const conciseRes=validateArticleQuality(conciseP3,'Stone Citadel')
- assert.equal(conciseRes.ok,true,`Concise photo section should pass: ${conciseRes.errors.join('; ')}`)
+ assert.equal(conciseRes.ok,true,`Concise photo section (>=28w) should pass: ${conciseRes.errors.join('; ')}`)
+
+ const sparseP3=structuredClone(draftWithP3Photo)
+ sparseP3.variants['A1-A2'].pages[2].text='Later builders added tall stone arches and bronze gates along the north wall for safe entry.'
+ const sparseRes=validateArticleQuality(sparseP3,'Stone Citadel')
+ assert.equal(sparseRes.ok,false,'Sparse 16-word photo page must be rejected')
+ assert.ok(sparseRes.errors.some(e=>/A1-A2 page 3 \(photo page\): text is too short/i.test(e)))
 
  const brokenSentenceP3=structuredClone(draftWithP3Photo)
  brokenSentenceP3.variants['A1-A2'].pages[2].text='Later builders added tall stone arches without finishing the final sentence'

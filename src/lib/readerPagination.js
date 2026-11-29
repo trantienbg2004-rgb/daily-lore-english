@@ -909,9 +909,22 @@ export function planParagraphAwareWikiPages(item, fits, {
     }
     secondaryAnchors = secondaryAnchors.map(a => ({...a, startPara: ranges[a.startPara]?.start ?? 0, endPara: ranges[a.endPara]?.end ?? 0}))
     const totalWords = atoms.reduce((sum, a) => sum + a.words, 0)
-    // Drop any trailing secondary photo anchored to a <28-word tail so the final page is never an 11-word stub.
-    secondaryAnchors = secondaryAnchors.filter(a => atoms.slice(a.startPara).reduce((sum, x) => sum + x.words, 0) >= 28)
-    const maxSecondary = Math.max(1, Math.floor(totalWords / 52) - (coverImage ? 1 : 0))
+    const minAnchorTail = totalWords >= 110 ? 32 : 28
+    const minAnchorGap = totalWords >= 110 ? 32 : 0
+    // Drop trailing secondary photos anchored to a short tail, and avoid back-to-back photos
+    // separated by <32 words so neither the cover nor any body photo page becomes a 2-line stub.
+    const spacedAnchors = []
+    let prevAnchorStart = 0
+    for (const a of secondaryAnchors) {
+      const tailWords = atoms.slice(a.startPara).reduce((sum, x) => sum + x.words, 0)
+      if (tailWords < minAnchorTail) continue
+      const wordsSincePrev = atoms.slice(prevAnchorStart, a.startPara).reduce((sum, x) => sum + x.words, 0)
+      if (minAnchorGap > 0 && wordsSincePrev < minAnchorGap) continue
+      spacedAnchors.push(a)
+      prevAnchorStart = a.startPara
+    }
+    secondaryAnchors = spacedAnchors
+    const maxSecondary = Math.max(1, Math.floor(totalWords / 54) - (coverImage ? 1 : 0))
     if (secondaryAnchors.length > maxSecondary) {
       const step = secondaryAnchors.length / maxSecondary
       secondaryAnchors = Array.from({length: maxSecondary}, (_, i) => secondaryAnchors[Math.min(secondaryAnchors.length - 1, Math.floor(i * step))])
@@ -995,7 +1008,7 @@ export function planParagraphAwareWikiPages(item, fits, {
     const paraCount = to - from
     const words = paragraphs.slice(from, to).reduce((sum, p) => sum + p.words, 0)
     const hasPhoto = Boolean(imageObj?.image)
-    const idealFill = adaptiveComfort ? (hasPhoto ? 0.92 : 0.72) : (hasPhoto ? 0.74 : 0.62)
+    const idealFill = adaptiveComfort ? 0.96 : (hasPhoto ? 0.74 : 0.62)
 
     if (!evalRes.fits) {
       // Single intact paragraph genuinely exceeds viewport height -> allow safe scrolling fallback.
@@ -1016,22 +1029,23 @@ export function planParagraphAwareWikiPages(item, fits, {
       const comfortableWords = hasPhoto ? 120 : 150
       if (words > comfortableWords) cost += (words - comfortableWords) ** 2 * 0.025
     }
-    // Discourage excessive unused whitespace without forcing wall-to-wall packing
-    const whitespaceThreshold = adaptiveComfort ? (hasPhoto ? 0.18 : 0.45) : 0.52
+    // Discourage excessive unused whitespace so text fills down near the pager (like Canada 1/5)
+    const whitespaceThreshold = adaptiveComfort ? 0.12 : 0.52
     if (evalRes.unusedRatio > whitespaceThreshold) {
-      cost += ((evalRes.unusedRatio - whitespaceThreshold) ** 2) * (adaptiveComfort ? 400 : 210)
+      cost += ((evalRes.unusedRatio - whitespaceThreshold) ** 2) * (adaptiveComfort ? 520 : 210)
     }
-    // Discourage overcrowding right up against the bottom pager
-    if (evalRes.usedRatio > 0.92) {
-      cost += ((evalRes.usedRatio - 0.92) ** 2) * 180
+    // safeBottom already reserves 12px above pager; only discourage crowding above 98% in adaptive mode
+    const crowdFloor = adaptiveComfort ? 0.98 : 0.92
+    if (evalRes.usedRatio > crowdFloor) {
+      cost += ((evalRes.usedRatio - crowdFloor) ** 2) * 180
     }
     // Penalize tiny orphan/stub pages (e.g. an 11-18 word last page or sparse text page)
-    if (!hasPhoto && words < (adaptiveComfort ? 34 : 26)) {
-      const floor = adaptiveComfort ? 34 : 26
-      cost += ((floor - words) / floor) ** 2 * (adaptiveComfort ? 360 : 60)
-    } else if (hasPhoto && words < (adaptiveComfort ? 28 : 20)) {
-      const floor = adaptiveComfort ? 28 : 20
-      cost += ((floor - words) / floor) ** 2 * (adaptiveComfort ? 380 : 45)
+    if (!hasPhoto && words < (adaptiveComfort ? 32 : 26)) {
+      const floor = adaptiveComfort ? 32 : 26
+      cost += ((floor - words) / floor) ** 2 * (adaptiveComfort ? 480 : 60)
+    } else if (hasPhoto && words < (adaptiveComfort ? 32 : 20)) {
+      const floor = adaptiveComfort ? 32 : 20
+      cost += ((floor - words) / floor) ** 2 * (adaptiveComfort ? 480 : 45)
     }
     // Gentle tie-breaker favoring clean semantic section endings when density is comparable
     const endsOnSectionBoundary = to === N || paragraphs[to - 1].sectionIndex !== paragraphs[to].sectionIndex
@@ -1046,7 +1060,7 @@ export function planParagraphAwareWikiPages(item, fits, {
   }
 
   const pageCountPenalty = k => {
-    if (adaptiveComfort) return k * 45 // merge sparse reading beats whenever the measured content fits
+    if (adaptiveComfort) return k * 55 // pack pages tightly first; 220-320w articles naturally yield 4-6 full pages
     if (k === preferredPages) return 0
     if (k === minPreferredPages) return 16
     if (k === maxPreferredPages) return 14

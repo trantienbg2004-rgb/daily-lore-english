@@ -50,32 +50,111 @@ export const PAGE_COUNT_BOUNDS=Object.freeze({min:4,max:6})
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Layout budget, not a CEFR definition. Character length predicts rendered
 // line count more reliably than identical word counts across proficiency bands.
-export const EDITORIAL_CARD_CHAR_BOUNDS=Object.freeze({photo:[220,340],text:[420,560]})
+export const EDITORIAL_CARD_CHAR_BOUNDS=Object.freeze({photo:[260,420],text:[440,660]})
 export const EDITORIAL_PARAGRAPH_BOUNDS=Object.freeze({photo:[1,2],text:[1,3]})
+export const ARTICLE_MIN_WORDS=Object.freeze({'A1-A2':195,'B1-B2':195,'C1-C2':190})
+export const PAGE_MIN_WORDS=Object.freeze({photo:28,text:40})
+export const MAX_ARTICLE_IMAGES=3
 export const REWRITE_MAX_REPAIR_ROUNDS=2
 
-export function selectOutdatedWikiStories(stories,{includeOldV3=true,targetProfile=CURRENT_EDITORIAL_PROFILE}={}){
+/**
+ * Evaluate whether an existing published Wiki story needs regeneration/enrichment
+ * due to outdated editorial profile, CEFR gate failure, under-length prose across
+ * A1-A2 / B1-B2 / C1-C2, sparse pages, or excessive photo density (>3 images).
+ */
+export function assessStoryEnrichmentNeed(story,{
+ includeOldV3=true,
+ targetProfile=CURRENT_EDITORIAL_PROFILE,
+ includeUnderlength=true,
+ includeCefrFailures=true
+}={}){
+ if(!story||typeof story!=='object')return {needsEnrichment:false,reasons:[],minLevelWords:Infinity,cefrOk:true,photoCount:0}
+ const reasons=[]
+ const isLegacyProfile=story.editorialProfile!==targetProfile
+ if(isLegacyProfile){
+  if(includeOldV3||story.readerLayoutVersion!==3)reasons.push('outdated_profile')
+ }
+ let minLevelWords=Infinity
+ let cefrOk=true
+ let maxPhotoCount=0
+ const hasVariants=Boolean(story.levelVariants&&LEVELS.every(l=>Array.isArray(story.levelVariants[l]?.pages)&&story.levelVariants[l].pages.length>0))
+ if(hasVariants){
+  if(includeUnderlength){
+   for(const level of LEVELS){
+    const pages=story.levelVariants[level].pages
+    let levelTotalWords=0
+    let levelPhotos=0
+    for(const [idx,page] of pages.entries()){
+     const wc=wordCount(page?.text)
+     levelTotalWords+=wc
+     const isPhoto=idx===0||Boolean(pageImageToken(page))
+     if(isPhoto)levelPhotos++
+     const minPageW=isPhoto?PAGE_MIN_WORDS.photo:PAGE_MIN_WORDS.text
+     if(wc<minPageW&&!reasons.includes(`sparse_page:${level}`))reasons.push(`sparse_page:${level}`)
+    }
+    if(levelTotalWords<minLevelWords)minLevelWords=levelTotalWords
+    if(levelTotalWords<(ARTICLE_MIN_WORDS[level]||190))reasons.push(`underlength:${level}:${levelTotalWords}w`)
+    if(levelPhotos>maxPhotoCount)maxPhotoCount=levelPhotos
+    if(levelPhotos>MAX_ARTICLE_IMAGES&&!reasons.includes('too_many_images'))reasons.push('too_many_images')
+   }
+  }
+  if(includeCefrFailures){
+   const cefr=evaluateArticleCEFR(story.levelVariants,{sourceTitle:story.sourceTitle||story.title||''})
+   if(!cefr.ok){
+    cefrOk=false
+    reasons.push('cefr_fail')
+   }
+  }
+ }
+ return {
+  needsEnrichment:reasons.length>0,
+  reasons,
+  minLevelWords,
+  cefrOk,
+  photoCount:maxPhotoCount
+ }
+}
+
+export function selectOutdatedWikiStories(stories,{
+ includeOldV3=true,
+ targetProfile=CURRENT_EDITORIAL_PROFILE,
+ includeUnderlength=true,
+ includeCefrFailures=true
+}={}){
  if(!Array.isArray(stories))return []
- return stories.filter(story=>{
-  if(!story||typeof story!=='object')return false
-  if(story.editorialProfile===targetProfile)return false
-  if(!includeOldV3&&story.readerLayoutVersion===3)return false
-  return true
+ const assessed=[]
+ for(const [index,story] of stories.entries()){
+  if(!story||typeof story!=='object')continue
+  const check=assessStoryEnrichmentNeed(story,{includeOldV3,targetProfile,includeUnderlength,includeCefrFailures})
+  if(!check.needsEnrichment)continue
+  assessed.push({story,index,check})
+ }
+ // Prioritize legacy profiles and CEFR failures first, then shortest under-length articles worst-first
+ assessed.sort((a,b)=>{
+  const aLegacy=Number(a.check.reasons.includes('outdated_profile'))
+  const bLegacy=Number(b.check.reasons.includes('outdated_profile'))
+  if(aLegacy!==bLegacy)return bLegacy-aLegacy
+  const aCefr=Number(!a.check.cefrOk)
+  const bCefr=Number(!b.check.cefrOk)
+  if(aCefr!==bCefr)return bCefr-aCefr
+  if(a.check.minLevelWords!==b.check.minLevelWords)return a.check.minLevelWords-b.check.minLevelWords
+  return a.index-b.index
  })
+ return assessed.map(entry=>entry.story)
 }
 const ADAPTIVE_MAP_GUIDANCE='Each version (A1-A2, B1-B2, and C1-C2) independently chooses 4–8 pages (typically 4–6, using 7–8 when genuinely useful for clear pacing or depth). Never fewer than 4 or more than 8. Use the same verified cover imageId in all three versions. Body images may appear at different page indexes, only if relevant to that page. Outline is a broad common topic sequence, not a page-index contract. Plan each actual page as photo or text-only before composing. Do not pad or force equal page counts.'
 const measuredGuidance=budgets=>budgets?[
- 'MANDATORY COPYFITTING. These are measured BODY lengths (not headline or caption). Write the full requested length on EACH page, not the entire article. For cover and photo pages write 1–2 natural paragraphs; for text-only pages write 1–3 natural paragraphs. Do not confuse the photo and text-only budgets. Use the following targets for natural prose:',
+ 'MANDATORY COPYFITTING. These are measured BODY lengths (not headline or caption). Write the full requested length on EACH page, not the entire article. For cover and photo pages write 1–2 natural paragraphs (at least '+PAGE_MIN_WORDS.photo+' words, aim 42–56 words); for text-only pages write 1–3 natural paragraphs (at least '+PAGE_MIN_WORDS.text+' words, aim 62–86 words). Keep every level (A1-A2, B1-B2, AND C1-C2) around 220–320 total words (never cut C1-C2 into a 130–150 word stub; minimum '+ARTICLE_MIN_WORDS['A1-A2']+' words for A1-A2/B1-B2 and '+ARTICLE_MIN_WORDS['C1-C2']+' words for C1-C2). Do not confuse the photo and text-only budgets. Use the following targets for natural prose:',
  ...LEVELS.map(l=>l+': '+['cover','photo','text'].map(t=>{const b=budgets[l][t];return t+' '+b.target+' characters (about '+(b.targetWords||Math.round(b.target/(l==='A1-A2'?5.1:l==='B1-B2'?6.4:7.3)))+' words), range '+b.min+'–'+b.max}).join('; ')),
- 'Select the page count (4–8) and photo IDs before composing. For example, a 5-page version with a cover photo on Page 1 and one body photo on Page 3 uses ONE cover target, ONE photo target, and THREE text-only targets. Add source-supported context and explanation, not repetitive filler. Use 1–2 natural paragraphs on cover/photo pages and 1–3 natural paragraphs on text-only pages, separated by a blank line. The final page must be as developed as other pages of its type. Treat visual measurements as mandatory constraints; they do not define CEFR.',
+ 'Select the page count (4–8) and photo IDs (at most '+MAX_ARTICLE_IMAGES+' images total: cover + up to 2 interior photos) before composing. For example, a 5-page version with a cover photo on Page 1 and one body photo on Page 3 uses ONE cover target, ONE photo target, and THREE text-only targets. Add source-supported context and explanation, not repetitive filler. Use 1–2 natural paragraphs on cover/photo pages and 1–3 natural paragraphs on text-only pages, separated by a blank line. The final page must be as developed as other pages of its type. Treat visual measurements as mandatory constraints; they do not define CEFR.',
 ].join('\n'):' '
-const EDITORIAL_CARD_GUIDANCE='Use 220–340 characters of natural body prose on EACH cover/photo page (target ~280), and 420–560 characters on EACH text-only page (target ~490; spaces included, caption excluded), including the final page. Count the actual characters of each completed body before returning JSON; do not count the caption, headline or evidence IDs. Revise any page outside the stated range before submitting. Use 1–2 coherent paragraphs on cover/photo pages and 1–3 coherent paragraphs on text-only pages, separated by a blank line. Expand with source-supported explanation and concrete detail, not repetition or filler. These are visual budgets, NOT CEFR criteria.'
+const EDITORIAL_CARD_GUIDANCE='Use 260–420 characters (at least '+PAGE_MIN_WORDS.photo+' words, aim 42–56w) of natural body prose on EACH cover/photo page (target ~340 chars), and 440–660 characters (at least '+PAGE_MIN_WORDS.text+' words, aim 62–86w) on EACH text-only page (target ~540 chars; spaces included, caption excluded), including the final page. Aim for ~220–320 total words in EACH level including C1-C2 (never cut C1-C2 into a 130–150w stub). Count the actual characters and words of each completed body before returning JSON; do not count the caption, headline or evidence IDs. Revise any page outside the stated range before submitting. Use 1–2 coherent paragraphs on cover/photo pages and 1–3 coherent paragraphs on text-only pages, separated by a blank line. Expand with source-supported explanation and concrete detail, not repetition or filler. These are visual budgets, NOT CEFR criteria.'
 export const HEADLINE_WORD_BOUNDS=Object.freeze({min:5,max:11})
 export const CAPTION_LIMITS=Object.freeze({minWords:3,maxWords:10,maxChars:65,targetMinWords:5,targetMaxWords:8,targetMaxChars:48})
 export const LEVEL_WORD_BOUNDS=Object.freeze({
- 'A1-A2':{photo:[34,46],text:[55,72]},
- 'B1-B2':{photo:[32,44],text:[52,68]},
- 'C1-C2':{photo:[28,42],text:[46,64]}
+ 'A1-A2':{photo:[42,58],text:[65,88]},
+ 'B1-B2':{photo:[42,58],text:[65,88]},
+ 'C1-C2':{photo:[40,56],text:[62,86]}
 })
 export const LEVEL_SENTENCE_BOUNDS=Object.freeze({
  'A1-A2':{min:6,max:15.5,targetMin:8,targetMax:13},
@@ -1045,6 +1124,7 @@ export function validateArticleQuality(draft,sourceTitle,{
 
   const pageWordCounts=[]
   const paragraphCounts=[]
+  let levelPhotoCount=0
   pages.forEach((page,idx)=>{
    const normalizedText=normalizeParagraphText(page?.text,page?.paragraphs)
    const paragraphs=splitParagraphs(normalizedText)
@@ -1054,8 +1134,7 @@ export function validateArticleQuality(draft,sourceTitle,{
    paragraphCounts.push(paragraphs.length)
    const token=pageImageToken(page)
    const isPhotoPage=idx===0||(!editorialRhythm&&photoPageIndexes.has(idx))||Boolean(token)
-   // Flexible paragraph-based article length: do NOT hard-reject per-page word counts.
-   // Only reject empty or trivially broken stubs (< 8 words).
+   if(isPhotoPage)levelPhotoCount++
    if(editorialRhythm){
     const [minParas,maxParas]=EDITORIAL_PARAGRAPH_BOUNDS[isPhotoPage?'photo':'text']
     if(paragraphs.length<minParas||paragraphs.length>maxParas){
@@ -1067,8 +1146,11 @@ export function validateArticleQuality(draft,sourceTitle,{
     const [min,max]=EDITORIAL_CARD_CHAR_BOUNDS[isPhotoPage?'photo':'text']
     if(chars<min||chars>max)errors.push(`${level} page ${idx+1} (${isPhotoPage?'photo':'text-only'}): editorial card body ${chars} characters; requires ${min}-${max} characters of source-grounded prose`)
    }
+   const minPageWords=isPhotoPage?PAGE_MIN_WORDS.photo:PAGE_MIN_WORDS.text
    if(wc<8){
     errors.push(`${level} page ${idx+1} (${isPhotoPage?'photo page':'text-only page'}): text is too short or empty (${wc} words)`)
+   }else if(wc<minPageWords){
+    errors.push(`${level} page ${idx+1} (${isPhotoPage?'photo page':'text-only page'}): text is too short (${wc} words; requires at least ${minPageWords} words of source-grounded prose so phone pages stay balanced)`)
    }
    if(isPhotoPage&&typeof page?.caption==='string'&&page.caption.trim()){
     const cap=page.caption.replace(/\s+/g,' ').trim()
@@ -1084,6 +1166,15 @@ export function validateArticleQuality(draft,sourceTitle,{
     errors.push(`${level} page 1: dry encyclopedia opening detected ("X is a..."); rewrite with a vivid magazine hook`)
    }
   })
+
+  if(levelPhotoCount>MAX_ARTICLE_IMAGES){
+   errors.push(`${level}: too many images (${levelPhotoCount}; maximum is ${MAX_ARTICLE_IMAGES} images per article so text-only pages stay rich and balanced)`)
+  }
+  const totalLevelWords=pageWordCounts.reduce((sum,n)=>sum+n,0)
+  const minArticleWords=ARTICLE_MIN_WORDS[level]||190
+  if(totalLevelWords<minArticleWords){
+   errors.push(`${level}: total article word count too short (${totalLevelWords} words; requires at least ${minArticleWords} words, aim 220-320 words of source-grounded prose across all pages)`)
+  }
 
   const stats=measureLevelDifficulty(pages)
   metrics[level]={
@@ -1217,7 +1308,7 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '- Every headline must be 5 to 11 words, distinct across levels, and must not repeat the raw Wikipedia title.' ,
   '- Page 1 should open with an engaging, factual hook, not a dry X-is-a definition or an invented scene. The final page should give a source-grounded takeaway.',
   pageContract?'- Follow the COPYFIT rules below for paragraphs and length. Never add filler to reach a word count.':editorialRhythm?'- Use 1–2 coherent paragraphs on cover/photo pages and 2–3 coherent paragraphs on text-only pages, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.':'- Use 1–3 coherent paragraphs per page, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.',
-  ...(pageContract?[copyfitGenerationRules()]:editorialRhythm?[budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE,'Write complete, natural paragraphs with source-grounded detail; no filler.']: ['- Flexible visual pacing guidance (for balanced mobile screens across all three levels A/B/C):','  * Photo sections: '+photoLine+' (aim 50–65 words with complete, crisp sentences so no phone page ends up with only 2–3 lines).','  * Text-only sections: '+textLine+' (aim 75–95 words across 2 coherent paragraphs; keep total article length around 240–320 words for every level including C1–C2).']),
+  ...(pageContract?[copyfitGenerationRules()]:editorialRhythm?[budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE,'Write complete, natural multi-sentence paragraphs with source-grounded detail; no filler.']: ['- Visual pacing and length requirements (for balanced 4–6 phone pages across all three levels A/B/C):','  * Photo sections: '+photoLine+' (minimum '+PAGE_MIN_WORDS.photo+' words; aim 45–56 words in 1–2 natural multi-sentence paragraphs so no phone page ends up with only 2–3 lines).','  * Text-only sections: '+textLine+' (minimum '+PAGE_MIN_WORDS.text+' words; aim 65–86 words across 2 coherent paragraphs).','  * Article-level length: aim for 220–320 total words in EVERY level (A1-A2, B1-B2, AND C1-C2; hard floor '+ARTICLE_MIN_WORDS['A1-A2']+'w for A1-A2/B1-B2 and '+ARTICLE_MIN_WORDS['C1-C2']+'w for C1-C2). Never cut C1-C2 down into a 130–150w stub.']),
   '- Sentence-length figures, FKGL and lexical-list percentages are screening clues only. They do NOT define CEFR and must never be gamed.',
   '',
   'STEP 5 — IMAGE AND CAPTION BINDING',
@@ -1289,6 +1380,7 @@ export function buildCEFRReviewRepairPrompt(source,topic,evidence,previousDraft,
   '- Assess the article body, not the glossary. A glossary can support learning but cannot make an otherwise inaccessible article A1/A2.',
   '- MANDATORY PAGE-1 OPENING REPAIR: If a supplied deterministic issue says “dry encyclopedia opening” or quotes an “X is a...” opening, you MUST change pageIndex 0 for that level. Do not keep the same opening, merely swap one adjective, or claim that a generic definition is a vivid hook. Start with a source-grounded reader-facing question, concrete moment, vivid action, or specific consequence that naturally draws the reader into the topic. For American football, a simple opening could place two teams trying to move the ball; for philosophy, it could ask a clear everyday question about knowledge or right and wrong. Do not invent a scene or fact. Keep the hook natural and appropriate to the assigned CEFR band. The final page must no longer trigger the deterministic opening check before you mark that level pass.',
   '- Do not make A1/A2 childish or factually incomplete. Select fewer, more essential facts and explain them simply. B1/B2 should develop the main points. C1/C2 should deepen interpretation and precision.',
+  '- ARTICLE LENGTH FLOOR (MANDATORY): When repairing CEFR, NEVER shrink a level below '+ARTICLE_MIN_WORDS['A1-A2']+' words (A1-A2/B1-B2) or '+ARTICLE_MIN_WORDS['C1-C2']+' words (C1-C2), and NEVER shrink any photo page below '+PAGE_MIN_WORDS.photo+' words or any text-only page below '+PAGE_MIN_WORDS.text+' words. Aim for ~220–320 total words per level with genuine, source-grounded Wikipedia context in natural multi-sentence paragraphs (never cut C1-C2 into a 130–150w stub).',
   editorialRhythm?'- Keep each level’s own page count and image placement, at least two shared core facts, and independent depth. Do not shorten a text-only page to a photo-page length.':'- Use the supplied levelPlans: each level is allowed to select different facts and depth. Do not force identical facts, page focus or page-by-page order across levels. Keep at least two shared core facts and preserve the common imageId/page order.',
   '- Preserve every date, quantity, causal limit, source uncertainty and safety qualification that appears in the selected facts. Never invent information.' ,
   '- Every selectedFactId must be explained in the version, and at least one page that actually explains it must cite one of that fact’s own evidenceIds. If a blocking issue lists missing fact IDs and required evidence IDs, add a concise, accurate explanation of each missing fact to a relevant existing page and cite its own required evidenceIds in that same page patch. Do not merely append an evidence ID without explaining the fact, and do not attach unrelated source IDs just to silence the validator.',
@@ -1454,7 +1546,7 @@ export function identifyRepairTargets(draft,qualityResult){
 
  for(const err of errors){
   const msg=String(err||'').replace(/^CEFR descriptor review(?: after targeted retry)?:\s*/i,'')
-  if(/Cross-level page count|Cross-level image parity|page count must be between|Outline page count|Outline image mismatch/i.test(msg)){
+  if(/Cross-level page count|Cross-level image parity|page count must be between|Outline page count|Outline image mismatch|too many images/i.test(msg)){
    structuralParityFailed=true
    continue
   }
@@ -1600,7 +1692,7 @@ TARGETED RULES:
 - Include ONLY the levels, headlines, levelPlans, and pageIndexes listed in ITEMS TO REPAIR below.
 - For a levelPlan target, return 2-10 selectedFactIds chosen ONLY from that item's validFactIds. Preserve all sharedCoreFactIds, readerObjective and depthNotes. Never invent, rename, or guess a fact ID.
 - ${editorialRhythm?'Preserve each level\'s page count, image placement, planned focus, dates, numbers, uncertainty/safety conditions, and evidence IDs. Do not add or remove images. Format paragraphs with "\\n\\n" to satisfy every page\'s requiredParagraphs (1–2 paragraphs on cover/photo pages; 1–3 paragraphs on text-only pages — merge excess paragraphs whenever a failed check flags paragraph count).':'Preserve the shared page/image map, each level\'s own planned focus, paragraph boundaries ("\\n\\n"), dates, numbers, uncertainty/safety conditions, and evidence IDs. Do not add or remove images.'}
-${editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Advisory photo section pacing: ${photoLine}\n- Advisory text-only section pacing: ${textLine}`}
+${editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Photo section pacing: ${photoLine} (minimum ${PAGE_MIN_WORDS.photo} words per photo page)\n- Text-only section pacing: ${textLine} (minimum ${PAGE_MIN_WORDS.text} words per text-only page)\n- Total article length: aim 220-320 words per level (hard floor ${ARTICLE_MIN_WORDS['A1-A2']}w for A1-A2/B1-B2 and ${ARTICLE_MIN_WORDS['C1-C2']}w for C1-C2); expand with source-grounded Wikipedia detail rather than filler.`}
 ${editorialRhythm?'- Layout / line / overflow / imbalance fixes: for any failed check flagging overflow, utilization too low/high, too few rendered lines (<3 on cover/photo or <5 on text-only), or same-type visual imbalance, rewrite that page to match the approximate character/word target stated in the failed check while keeping 0px overflow on compact 375x667 screens and natural source-grounded prose.':''}
 - Headlines: ${HEADLINE_WORD_BOUNDS.min}-${HEADLINE_WORD_BOUNDS.max} words, distinct across all 3 levels, never matching "${source.sourceTitle}".
 - Captions on photo pages: complete natural phrase (${CAPTION_LIMITS.targetMinWords}-${CAPTION_LIMITS.targetMaxWords} words, max ${CAPTION_LIMITS.maxChars} chars, never truncated mid-word).
@@ -2529,7 +2621,9 @@ export function classifyQualityErrorBucket(errMsg){
  if(/page count/i.test(msg))return 'page_count'
  if(/CEFR descriptor review/i.test(msg))return 'cefr_descriptor_review'
  if(/level plan|selectedFactIds|reader objective|depth notes/i.test(msg))return 'level_plan'
- if(/text is too short or empty/i.test(msg))return 'short_text'
+ if(/too many images/i.test(msg))return 'image_cap'
+ if(/total article word count too short/i.test(msg))return 'article_word_floor'
+ if(/text is too short/i.test(msg))return 'short_text'
  if(/fixed-card bounds|word count/i.test(msg)){
   const lvl=msg.match(/^(A1-A2|B1-B2|C1-C2)/)?.[1]||'level'
   const kind=/photo page/i.test(msg)?'photo':'text'

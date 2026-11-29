@@ -46,13 +46,13 @@ test('permit independent authored maps but reject divergent covers',()=>{
  assert.equal(planEditorialWikiPages({pages,levelVariants:mismatch},()=>true),null)
 })
 
-test('layout budget uses 220-340 / 420-560 fallback bounds and 1-2 / 1-3 paragraph counts when editorialRhythm is enabled',()=>{
+test('layout budget uses 260-420 / 440-660 fallback bounds and 1-2 / 1-3 paragraph counts when editorialRhythm is enabled',()=>{
  const q=validateArticleQuality({variants},'Magna Carta',{editorialRhythm:true})
- assert.ok(q.errors.some(e=>e.includes('editorial card body')&&e.includes('220-340')))
- assert.ok(q.errors.some(e=>e.includes('editorial card body')&&e.includes('420-560')))
+ assert.ok(q.errors.some(e=>e.includes('editorial card body')&&e.includes('260-420')))
+ assert.ok(q.errors.some(e=>e.includes('editorial card body')&&e.includes('440-660')))
  assert.ok(!validateArticleQuality({variants},'Magna Carta').errors.some(e=>e.includes('editorial card body')))
- assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.photo,[220,340])
- assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.text,[420,560])
+ assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.photo,[260,420])
+ assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.text,[440,660])
  assert.deepEqual(EDITORIAL_PARAGRAPH_BOUNDS.photo,[1,2])
  assert.deepEqual(EDITORIAL_PARAGRAPH_BOUNDS.text,[1,3])
 
