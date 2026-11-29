@@ -1,89 +1,93 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-29T18:53:00.009Z",
+  "updatedAt": "2026-11-29T19:14:59.187Z",
   "total": 1795,
   "counts": {
-    "pending": 1795
+    "pending": 1789,
+    "published": 3,
+    "skipped_no_image": 0,
+    "skipped_no_lead_image": 1,
+    "skipped_quality": 2
   },
   "byTopic": {
     "Politics": {
-      "pending": 159,
+      "pending": 181,
       "published": 0,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 15,
-      "skipped_quality": 7,
+      "skipped_no_lead_image": 0,
+      "skipped_quality": 0,
       "total": 181
     },
     "Economy": {
-      "pending": 161,
+      "pending": 179,
       "published": 0,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 13,
-      "skipped_quality": 6,
+      "skipped_no_lead_image": 1,
+      "skipped_quality": 0,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 154,
-      "published": 1,
+      "pending": 179,
+      "published": 0,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 18,
-      "skipped_quality": 7,
+      "skipped_no_lead_image": 0,
+      "skipped_quality": 1,
       "total": 180
     },
     "Society": {
-      "pending": 155,
-      "published": 1,
+      "pending": 179,
+      "published": 0,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 16,
-      "skipped_quality": 7,
+      "skipped_no_lead_image": 0,
+      "skipped_quality": 0,
       "total": 179
     },
     "Culture": {
-      "pending": 152,
-      "published": 1,
+      "pending": 178,
+      "published": 0,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 16,
-      "skipped_quality": 10,
+      "skipped_no_lead_image": 0,
+      "skipped_quality": 1,
       "total": 179
     },
     "Science & Technology": {
-      "pending": 161,
+      "pending": 180,
       "published": 0,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 12,
-      "skipped_quality": 7,
+      "skipped_no_lead_image": 0,
+      "skipped_quality": 0,
       "total": 180
     },
     "Environment": {
-      "pending": 160,
-      "published": 0,
+      "pending": 179,
+      "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 12,
-      "skipped_quality": 8,
+      "skipped_no_lead_image": 0,
+      "skipped_quality": 0,
       "total": 180
     },
     "Health": {
-      "pending": 170,
-      "published": 0,
+      "pending": 179,
+      "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 5,
-      "skipped_quality": 5,
+      "skipped_no_lead_image": 0,
+      "skipped_quality": 0,
       "total": 180
     },
     "History & Geography": {
-      "pending": 154,
-      "published": 0,
+      "pending": 180,
+      "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 19,
-      "skipped_quality": 8,
+      "skipped_no_lead_image": 0,
+      "skipped_quality": 0,
       "total": 181
     },
     "Sports": {
-      "pending": 159,
+      "pending": 175,
       "published": 0,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 14,
-      "skipped_quality": 2,
+      "skipped_no_lead_image": 0,
+      "skipped_quality": 0,
       "total": 175
     }
   },
@@ -96,10 +100,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Phytoplankton_microbiome",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "publishedAt": "2026-11-29T19:08:52.695Z"
     },
     {
       "title": "Central Monitoring System",
@@ -148,10 +153,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/California_hide_trade",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-29T19:03:57.288Z"
     },
     {
       "title": "Refrigerant",
@@ -226,10 +232,15 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Treaty",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "qualityErrors": [
+        "B1-B2 CEFR gate failed: FKGL 6.7 outside target band 6.8-10.8 (avg sentence 11w)",
+        "CEFR FKGL separation failed: fkgl(B1-B2) 6.7 - fkgl(A1-A2) 6.3 = 0.4 (must be >= 1.5)"
+      ],
+      "checkedAt": "2026-11-29T19:02:29.048Z"
     },
     {
       "title": "Flight shame",
@@ -395,10 +406,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Antibiotic_sensitivity_testing",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "publishedAt": "2026-11-29T19:12:01.497Z"
     },
     {
       "title": "Charter for European Security",
@@ -603,10 +615,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Constantinople",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "publishedAt": "2026-11-29T19:14:59.184Z"
     },
     {
       "title": "Antimicrobial resistance",
@@ -655,10 +668,14 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Conservation_and_restoration_of_immovable_cultural_property",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "qualityErrors": [
+        "B1-B2 CEFR gate failed: FKGL 11.03 outside target band 6.8-10.8 (avg sentence 12.42w)"
+      ],
+      "checkedAt": "2026-11-29T19:03:54.818Z"
     },
     {
       "title": "German question",
