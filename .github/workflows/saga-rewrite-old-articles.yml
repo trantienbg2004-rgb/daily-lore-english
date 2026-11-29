@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: 'Number of old articles to rewrite in this batch, e.g. 3 for test or 10 for batch'
+        description: 'Number of outdated, under-length, or CEFR-failing articles to rewrite in this batch, e.g. 3 for test or 10 for batch'
         required: false
         default: '3'
         type: string

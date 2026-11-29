@@ -108,12 +108,13 @@ jobs:
             trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
             for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
             curl -fsS http://127.0.0.1:4173/ > /dev/null
-            # Reserve the daily 06 UTC slot for gradual legacy upgrades; the
-            # other slots continue new measured articles. Rotate past rejected
+            # Reserve the daily 06 UTC slot for gradual upgrades of outdated,
+            # CEFR-failing, under-length, or over-imaged articles; the other
+            # slots continue new measured articles. Rotate past rejected
             # stories rather than repeatedly spending the quota on the same one.
             IDS=""
             if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$(date -u +%H)" = "06" ]; then
-              IDS=$(node --input-type=module -e "import {readWikiCatalog} from './scripts/wiki/catalog.mjs'; import {evaluateArticleCEFR} from './scripts/wiki/cefrProfiler.mjs'; const c=await readWikiCatalog(process.cwd());const old=c.stories.filter(s=>!evaluateArticleCEFR(s.levelVariants).ok);if(old.length){const offset=(Math.floor(Date.now()/86400000)*2)%old.length;console.log(Array.from({length:Math.min(2,old.length)},(_,i)=>old[(offset+i)%old.length].sourcePageId).join(','))}")
+              IDS=$(node --input-type=module -e "import {readWikiCatalog} from './scripts/wiki/catalog.mjs'; import {selectOutdatedWikiStories} from './scripts/publish_wiki_batch.mjs'; const c=await readWikiCatalog(process.cwd());const old=selectOutdatedWikiStories(c.stories);if(old.length){const offset=(Math.floor(Date.now()/86400000)*2)%old.length;console.log(Array.from({length:Math.min(2,old.length)},(_,i)=>old[(offset+i)%old.length].sourcePageId).join(','))}")
             fi
             if [ -n "$IDS" ]; then
               node scripts/publish_wiki_batch.mjs --regenerate-existing --page-id="$IDS" --max-articles=2 --max-candidates=2

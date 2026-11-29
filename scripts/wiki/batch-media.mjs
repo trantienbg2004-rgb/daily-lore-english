@@ -17,6 +17,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const ALLOWED_PHOTO_MIMES=Object.freeze(['image/jpeg','image/png','image/webp'])
 export const MIN_PHOTO_WIDTH=640
 export const MIN_PHOTO_HEIGHT=350
+export const MAX_ARTICLE_PHOTOS=3
 
 const BLOCKED_EXT=/\.(?:svg|gif|tif|tiff|ogv|webm|mp4|pdf|djvu|xcf)$/i
 const BLOCKED_FILE_NAME=/(?:^|[\s_\-/])(?:logo|icon|flag|coat[\s_-]*of[\s_-]*arms|seal[\s_-]*of|emblem|crest|insignia|symbol|question[\s_-]*mark|wikimedia|wikipedia|commons[\s_-]*logo|blank[\s_-]*map|location[\s_-]*map|locator[\s_-]*map|outline[\s_-]*map|political[\s_-]*map|world[\s_-]*map|relief[\s_-]*location|map[\s_-]*of|diagram|chart|graph|plot|flowchart|schematic|signature|autograph|wordmark|badge|stub|placeholder|nuvola|ambox|crystal[\s_-]*clear|edit[\s_-]*clear|gnome[\s_-]*|tango[\s_-]*|increase|decrease|steady|p[\s_-]*vip|red[\s_-]*pog|blue[\s_-]*pog|dot[\s_-]*yellow)(?:$|[\s_\-/.0-9])/i
@@ -550,7 +551,8 @@ function chooseConciseCaption(pageCaption,photo){
  * - Respects shared outline / explicit page.imageId choices (never force-assigning leftover images).
  * - Runs validateImageAlignment() to guarantee every surviving image is grounded & aligned.
  */
-export function assignBatchPhotos(levelVariants,{source,articlePhotos=[],evidence=[],outline=null,usedImages=new Set()}={}){
+export function assignBatchPhotos(levelVariants,{source,articlePhotos=[],evidence=[],outline=null,usedImages=new Set(),maxPhotos=MAX_ARTICLE_PHOTOS}={}){
+ const photoCap=Math.max(1,Math.floor(Number(maxPhotos)||MAX_ARTICLE_PHOTOS))
  const variants=structuredClone(levelVariants)
  const pageCount=Math.min(...LEVELS.map(l=>variants[l]?.pages?.length||0))
  if(pageCount<4)return {ok:false,reason:'insufficient-pages'}
@@ -619,9 +621,9 @@ export function assignBatchPhotos(levelVariants,{source,articlePhotos=[],evidenc
  chosenUrls.add(cover.url)
  chosenUrls.add(cover.provenance.imagePageUrl)
 
- // 2. Pages 2..N: bind explicit outline/Gemini imageIds (or aligned section photos if legacy caller omitted imageId)
+ // 2. Pages 2..N: bind explicit outline/Gemini imageIds (or aligned section photos if legacy caller omitted imageId), capped at photoCap (default 3)
  if(hasExplicitImageIds){
-  for(let pageIndex=1;pageIndex<pageCount;pageIndex++){
+  for(let pageIndex=1;pageIndex<pageCount&&chosenPages.size<photoCap;pageIndex++){
    const reqId=requestedIdFor(pageIndex)
    if(!reqId)continue // Intentionally text-only; NEVER force-assign leftovers
    const candidate=photoById.get(reqId)
@@ -633,7 +635,7 @@ export function assignBatchPhotos(levelVariants,{source,articlePhotos=[],evidenc
   }
  }else{
   const remaining=embeddedPhotos.filter(p=>!chosenUrls.has(p.url)&&!chosenUrls.has(p.provenance.imagePageUrl))
-  for(let pageIndex=1;pageIndex<pageCount;pageIndex++){
+  for(let pageIndex=1;pageIndex<pageCount&&chosenPages.size<photoCap;pageIndex++){
    let best=null
    for(const photo of remaining){
     if(chosenUrls.has(photo.url)||chosenUrls.has(photo.provenance.imagePageUrl))continue
