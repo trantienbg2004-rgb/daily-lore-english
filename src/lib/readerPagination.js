@@ -909,7 +909,7 @@ export function planParagraphAwareWikiPages(item, fits, {
     }
     secondaryAnchors = secondaryAnchors.map(a => ({...a, startPara: ranges[a.startPara]?.start ?? 0, endPara: ranges[a.endPara]?.end ?? 0}))
     const totalWords = atoms.reduce((sum, a) => sum + a.words, 0)
-    const maxSecondary = Math.max(1, Math.floor(totalWords / 42) - (coverImage ? 1 : 0))
+    const maxSecondary = Math.max(1, Math.floor(totalWords / 52) - (coverImage ? 1 : 0))
     if (secondaryAnchors.length > maxSecondary) {
       const step = secondaryAnchors.length / maxSecondary
       secondaryAnchors = Array.from({length: maxSecondary}, (_, i) => secondaryAnchors[Math.min(secondaryAnchors.length - 1, Math.floor(i * step))])
@@ -1008,11 +1008,13 @@ export function planParagraphAwareWikiPages(item, fits, {
     if (evalRes.usedRatio > 0.92) {
       cost += ((evalRes.usedRatio - 0.92) ** 2) * 180
     }
-    // Penalize tiny orphan/stub pages (e.g. a single 15-word sentence alone on a text page)
-    if (!hasPhoto && words < 26) {
-      cost += ((26 - words) / 26) ** 2 * (adaptiveComfort ? 180 : 60)
-    } else if (hasPhoto && words < 20) {
-      cost += ((20 - words) / 20) ** 2 * (adaptiveComfort ? 140 : 45)
+    // Penalize tiny orphan/stub pages (e.g. an 11-18 word last page or sparse text page)
+    if (!hasPhoto && words < (adaptiveComfort ? 34 : 26)) {
+      const floor = adaptiveComfort ? 34 : 26
+      cost += ((floor - words) / floor) ** 2 * (adaptiveComfort ? 360 : 60)
+    } else if (hasPhoto && words < (adaptiveComfort ? 28 : 20)) {
+      const floor = adaptiveComfort ? 28 : 20
+      cost += ((floor - words) / floor) ** 2 * (adaptiveComfort ? 380 : 45)
     }
     // Gentle tie-breaker favoring clean semantic section endings when density is comparable
     const endsOnSectionBoundary = to === N || paragraphs[to - 1].sectionIndex !== paragraphs[to].sectionIndex
