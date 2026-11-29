@@ -950,7 +950,6 @@ export function planParagraphAwareWikiPages(item, fits, {
 
   const N = paragraphs.length
   const R = secondaryAnchors.length
-  const totalArticleWords = paragraphs.reduce((sum, p) => sum + p.words, 0)
   const measureFn = typeof measure === 'function' ? measure : (typeof fits?.measure === 'function' ? fits.measure : null)
 
   // Memoize candidate DOM measurements so identical (from, to, isCover, img) states are never re-measured.
@@ -1009,7 +1008,7 @@ export function planParagraphAwareWikiPages(item, fits, {
     const paraCount = to - from
     const words = paragraphs.slice(from, to).reduce((sum, p) => sum + p.words, 0)
     const hasPhoto = Boolean(imageObj?.image)
-    const idealFill = adaptiveComfort ? (hasPhoto ? 0.88 : 0.72) : (hasPhoto ? 0.74 : 0.62)
+    const idealFill = adaptiveComfort ? 0.96 : (hasPhoto ? 0.74 : 0.62)
 
     if (!evalRes.fits) {
       // Single intact paragraph genuinely exceeds viewport height -> allow safe scrolling fallback.
@@ -1030,14 +1029,15 @@ export function planParagraphAwareWikiPages(item, fits, {
       const comfortableWords = hasPhoto ? 120 : 150
       if (words > comfortableWords) cost += (words - comfortableWords) ** 2 * 0.025
     }
-    // Discourage excessive unused whitespace without forcing wall-to-wall packing
-    const whitespaceThreshold = adaptiveComfort ? (hasPhoto ? 0.22 : 0.48) : 0.52
+    // Discourage excessive unused whitespace so text fills down near the pager (like Canada 1/5)
+    const whitespaceThreshold = adaptiveComfort ? 0.12 : 0.52
     if (evalRes.unusedRatio > whitespaceThreshold) {
-      cost += ((evalRes.unusedRatio - whitespaceThreshold) ** 2) * (adaptiveComfort ? 380 : 210)
+      cost += ((evalRes.unusedRatio - whitespaceThreshold) ** 2) * (adaptiveComfort ? 520 : 210)
     }
-    // Discourage overcrowding right up against the bottom pager
-    if (evalRes.usedRatio > 0.92) {
-      cost += ((evalRes.usedRatio - 0.92) ** 2) * 180
+    // safeBottom already reserves 12px above pager; only discourage crowding above 98% in adaptive mode
+    const crowdFloor = adaptiveComfort ? 0.98 : 0.92
+    if (evalRes.usedRatio > crowdFloor) {
+      cost += ((evalRes.usedRatio - crowdFloor) ** 2) * 180
     }
     // Penalize tiny orphan/stub pages (e.g. an 11-18 word last page or sparse text page)
     if (!hasPhoto && words < (adaptiveComfort ? 32 : 26)) {
@@ -1060,13 +1060,7 @@ export function planParagraphAwareWikiPages(item, fits, {
   }
 
   const pageCountPenalty = k => {
-    if (adaptiveComfort) {
-      if (totalArticleWords < 110) return k * 45
-      const minGoal = totalArticleWords >= 140 ? minPreferredPages : 3
-      if (k >= minGoal && k <= maxPreferredPages) return (k - minGoal) * 14
-      if (k < minGoal) return 160 * (minGoal - k)
-      return (maxPreferredPages - minGoal) * 14 + (k - maxPreferredPages) * 65
-    }
+    if (adaptiveComfort) return k * 55 // pack pages tightly first; 220-320w articles naturally yield 4-6 full pages
     if (k === preferredPages) return 0
     if (k === minPreferredPages) return 16
     if (k === maxPreferredPages) return 14
