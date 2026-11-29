@@ -1043,8 +1043,8 @@ export function planParagraphAwareWikiPages(item, fits, {
     if (!hasPhoto && words < (adaptiveComfort ? 32 : 26)) {
       const floor = adaptiveComfort ? 32 : 26
       cost += ((floor - words) / floor) ** 2 * (adaptiveComfort ? 480 : 60)
-    } else if (hasPhoto && words < (adaptiveComfort ? 28 : 20)) {
-      const floor = adaptiveComfort ? 28 : 20
+    } else if (hasPhoto && words < (adaptiveComfort ? 32 : 20)) {
+      const floor = adaptiveComfort ? 32 : 20
       cost += ((floor - words) / floor) ** 2 * (adaptiveComfort ? 480 : 45)
     }
     // Gentle tie-breaker favoring clean semantic section endings when density is comparable

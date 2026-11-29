@@ -1880,10 +1880,10 @@
   align-items: center;
   justify-content: center;
   flex-wrap: nowrap;
-  gap: 2px;
+  gap: 0;
   width: 100%;
-  padding-top: 2px;
-  padding-bottom: clamp(4px, 0.8dvh, 8px);
+  padding-top: 0;
+  padding-bottom: 4px;
 }
 
 .lore-editorial-v5 .reader-gesture .lore-page-row {
@@ -1891,14 +1891,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 0;
   margin-inline: auto;
 }
 
 .lore-editorial-v5 .reader-gesture .lore-page-count {
-  margin: 0;
-  text-align: center;
-  line-height: 1.2;
+  display: none;
 }
 
 .lore-editorial-v5 .reader-gesture .lore-page-nav {
