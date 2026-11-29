@@ -1883,7 +1883,13 @@
   gap: 0;
   width: 100%;
   padding-top: 0;
-  padding-bottom: 4px;
+  padding-bottom: 2px;
+  min-height: 28px;
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture > .page-control .page-arrow {
+  height: 28px;
+  width: 28px;
 }
 
 .lore-editorial-v5 .reader-gesture .lore-page-row {
@@ -4296,7 +4302,7 @@
 @media (max-height: 700px) {
   .app-shell.lore-editorial-v5 .reader-gesture .article-media:not(.article-media-empty),
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media:not(.article-media-empty) {
-    --saga-photo-max-h: clamp(135px, 26dvh, 178px);
+    --saga-photo-max-h: clamp(150px, 30dvh, 202px);
   }
 }
 
