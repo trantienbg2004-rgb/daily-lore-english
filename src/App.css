@@ -4233,15 +4233,12 @@
 .app-shell.lore-editorial-v5 .reader-gesture .post-head.post-head--cover-no-image:not(.post-head--continued) h1.lore-headline-long,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .post-head.article-heading h1,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .post-head.article-heading h1.lore-headline-long {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: block;
+  overflow: visible;
   text-align: left;
   font-family: var(--font-head);
   font-weight: 700;
-  font-size: clamp(25px, 6.4vw, 30px);
+  font-size: clamp(24px, 6.2vw, 29px);
   line-height: 1.18;
   letter-spacing: -0.015em;
   color: #121212;

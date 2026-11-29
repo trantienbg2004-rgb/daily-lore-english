@@ -52,8 +52,9 @@ export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // line count more reliably than identical word counts across proficiency bands.
 export const EDITORIAL_CARD_CHAR_BOUNDS=Object.freeze({photo:[260,420],text:[440,660]})
 export const EDITORIAL_PARAGRAPH_BOUNDS=Object.freeze({photo:[1,2],text:[1,3]})
-export const ARTICLE_MIN_WORDS=Object.freeze({'A1-A2':195,'B1-B2':195,'C1-C2':190})
-export const PAGE_MIN_WORDS=Object.freeze({photo:28,text:40})
+const STRICT_FILL=process.env.SAGA_STRICT_FILL==='1'
+export const ARTICLE_MIN_WORDS=Object.freeze(STRICT_FILL?{'A1-A2':270,'B1-B2':270,'C1-C2':250}:{'A1-A2':195,'B1-B2':195,'C1-C2':190})
+export const PAGE_MIN_WORDS=Object.freeze(STRICT_FILL?{photo:45,text:75}:{photo:28,text:40})
 export const MAX_ARTICLE_IMAGES=3
 export const REWRITE_MAX_REPAIR_ROUNDS=2
 
@@ -150,6 +151,7 @@ const measuredGuidance=budgets=>budgets?[
 ].join('\n'):' '
 const EDITORIAL_CARD_GUIDANCE='Use 260–420 characters (at least '+PAGE_MIN_WORDS.photo+' words, aim 42–56w) of natural body prose on EACH cover/photo page (target ~340 chars), and 440–660 characters (at least '+PAGE_MIN_WORDS.text+' words, aim 62–86w) on EACH text-only page (target ~540 chars; spaces included, caption excluded), including the final page. Aim for ~220–320 total words in EACH level including C1-C2 (never cut C1-C2 into a 130–150w stub). Count the actual characters and words of each completed body before returning JSON; do not count the caption, headline or evidence IDs. Revise any page outside the stated range before submitting. Use 1–2 coherent paragraphs on cover/photo pages and 1–3 coherent paragraphs on text-only pages, separated by a blank line. Expand with source-supported explanation and concrete detail, not repetition or filler. These are visual budgets, NOT CEFR criteria.'
 export const HEADLINE_WORD_BOUNDS=Object.freeze({min:5,max:11})
+export const HEADLINE_MAX_CHARS=44
 export const CAPTION_LIMITS=Object.freeze({minWords:3,maxWords:10,maxChars:65,targetMinWords:5,targetMaxWords:8,targetMaxChars:48})
 export const LEVEL_WORD_BOUNDS=Object.freeze({
  'A1-A2':{photo:[42,58],text:[65,88]},
@@ -1106,6 +1108,9 @@ export function validateArticleQuality(draft,sourceTitle,{
    if(hlWords<HEADLINE_WORD_BOUNDS.min||hlWords>HEADLINE_WORD_BOUNDS.max){
     errors.push(`${level}: headline must be ${HEADLINE_WORD_BOUNDS.min}-${HEADLINE_WORD_BOUNDS.max} words (got ${hlWords}: "${headline}")`)
    }
+   if(STRICT_FILL&&headline.length>HEADLINE_MAX_CHARS){
+    errors.push(`${level}: headline too long (${headline.length} chars; must be <= ${HEADLINE_MAX_CHARS} chars so it never truncates on mobile: "${headline}")`)
+   }
    if(rawNorm&&(hlNorm===rawNorm||hlNorm===`${rawNorm} overview`||hlNorm===`${rawNorm} full story`||hlNorm===`${rawNorm} analysis`)){
     errors.push(`${level}: headline must not match raw Wikipedia title "${sourceTitle}"`)
    }
@@ -1305,10 +1310,10 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '- A1-A2 must follow levelPlans[A1-A2]; B1-B2 must follow levelPlans[B1-B2]; C1-C2 must follow levelPlans[C1-C2].',
   adaptive?ADAPTIVE_MAP_GUIDANCE:'- Each version has '+PAGE_COUNT_BOUNDS.min+'–'+PAGE_COUNT_BOUNDS.max+' pages and the same imageId at each corresponding pageIndex, but its own facts, emphasis, explanation depth and natural wording.',
   '- Do not simply paraphrase one master article three times. Do not make B/C harder only by increasing sentence length or replacing words with rarer synonyms.',
-  '- Every headline must be 5 to 11 words, distinct across levels, and must not repeat the raw Wikipedia title.' ,
+  '- Every headline must be 5 to 11 words (aim 5–8 words AND at most '+HEADLINE_MAX_CHARS+' characters so the full headline always displays on 2 mobile lines with zero "..." truncation), distinct across levels, and must not repeat the raw Wikipedia title.',
   '- Page 1 should open with an engaging, factual hook, not a dry X-is-a definition or an invented scene. The final page should give a source-grounded takeaway.',
   pageContract?'- Follow the COPYFIT rules below for paragraphs and length. Never add filler to reach a word count.':editorialRhythm?'- Use 1–2 coherent paragraphs on cover/photo pages and 2–3 coherent paragraphs on text-only pages, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.':'- Use 1–3 coherent paragraphs per page, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.',
-  ...(pageContract?[copyfitGenerationRules()]:editorialRhythm?[budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE,'Write complete, natural multi-sentence paragraphs with source-grounded detail; no filler.']: ['- Visual pacing and length requirements (for balanced 4–6 phone pages across all three levels A/B/C):','  * Photo sections: '+photoLine+' (minimum '+PAGE_MIN_WORDS.photo+' words; aim 45–56 words in 1–2 natural multi-sentence paragraphs so no phone page ends up with only 2–3 lines).','  * Text-only sections: '+textLine+' (minimum '+PAGE_MIN_WORDS.text+' words; aim 65–86 words across 2 coherent paragraphs).','  * Article-level length: aim for 220–320 total words in EVERY level (A1-A2, B1-B2, AND C1-C2; hard floor '+ARTICLE_MIN_WORDS['A1-A2']+'w for A1-A2/B1-B2 and '+ARTICLE_MIN_WORDS['C1-C2']+'w for C1-C2). Never cut C1-C2 down into a 130–150w stub.']),
+  ...(pageContract?[copyfitGenerationRules()]:editorialRhythm?[budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE,'Write complete, natural multi-sentence paragraphs with source-grounded detail; no filler.']: ['- Visual pacing and length requirements (for 4–5 FULL mobile pages across all three levels A/B/C):','  * Photo sections: '+photoLine+' (minimum '+PAGE_MIN_WORDS.photo+' words; aim 52–62 words in 1–2 natural multi-sentence paragraphs so every photo page fills 7–8 full lines).','  * Text-only sections: '+textLine+' (minimum '+PAGE_MIN_WORDS.text+' words; aim 90–115 words across 2 coherent paragraphs so text-only pages fill 13–15 full lines with no empty bottom half).','  * Article-level length: write each level independently around 290–380 total words (hard floor '+ARTICLE_MIN_WORDS['A1-A2']+'w for A1-A2/B1-B2 and '+ARTICLE_MIN_WORDS['C1-C2']+'w for C1-C2). Every page must feel full and balanced.']),
   '- Sentence-length figures, FKGL and lexical-list percentages are screening clues only. They do NOT define CEFR and must never be gamed.',
   '',
   'STEP 5 — IMAGE AND CAPTION BINDING',
@@ -1380,7 +1385,7 @@ export function buildCEFRReviewRepairPrompt(source,topic,evidence,previousDraft,
   '- Assess the article body, not the glossary. A glossary can support learning but cannot make an otherwise inaccessible article A1/A2.',
   '- MANDATORY PAGE-1 OPENING REPAIR: If a supplied deterministic issue says “dry encyclopedia opening” or quotes an “X is a...” opening, you MUST change pageIndex 0 for that level. Do not keep the same opening, merely swap one adjective, or claim that a generic definition is a vivid hook. Start with a source-grounded reader-facing question, concrete moment, vivid action, or specific consequence that naturally draws the reader into the topic. For American football, a simple opening could place two teams trying to move the ball; for philosophy, it could ask a clear everyday question about knowledge or right and wrong. Do not invent a scene or fact. Keep the hook natural and appropriate to the assigned CEFR band. The final page must no longer trigger the deterministic opening check before you mark that level pass.',
   '- Do not make A1/A2 childish or factually incomplete. Select fewer, more essential facts and explain them simply. B1/B2 should develop the main points. C1/C2 should deepen interpretation and precision.',
-  '- ARTICLE LENGTH FLOOR (MANDATORY): When repairing CEFR, NEVER shrink a level below '+ARTICLE_MIN_WORDS['A1-A2']+' words (A1-A2/B1-B2) or '+ARTICLE_MIN_WORDS['C1-C2']+' words (C1-C2), and NEVER shrink any photo page below '+PAGE_MIN_WORDS.photo+' words or any text-only page below '+PAGE_MIN_WORDS.text+' words. Aim for ~220–320 total words per level with genuine, source-grounded Wikipedia context in natural multi-sentence paragraphs (never cut C1-C2 into a 130–150w stub).',
+  '- ARTICLE LENGTH FLOOR (MANDATORY): When repairing CEFR, NEVER shrink a level below '+ARTICLE_MIN_WORDS['A1-A2']+' words (A1-A2/B1-B2) or '+ARTICLE_MIN_WORDS['C1-C2']+' words (C1-C2), and NEVER shrink any photo page below '+PAGE_MIN_WORDS.photo+' words or any text-only page below '+PAGE_MIN_WORDS.text+' words. Aim for ~290–380 total words per level with genuine, source-grounded Wikipedia context in natural multi-sentence paragraphs so every mobile page is full. Keep every headline <= '+HEADLINE_MAX_CHARS+' chars so it never truncates.',
   editorialRhythm?'- Keep each level’s own page count and image placement, at least two shared core facts, and independent depth. Do not shorten a text-only page to a photo-page length.':'- Use the supplied levelPlans: each level is allowed to select different facts and depth. Do not force identical facts, page focus or page-by-page order across levels. Keep at least two shared core facts and preserve the common imageId/page order.',
   '- Preserve every date, quantity, causal limit, source uncertainty and safety qualification that appears in the selected facts. Never invent information.' ,
   '- Every selectedFactId must be explained in the version, and at least one page that actually explains it must cite one of that fact’s own evidenceIds. If a blocking issue lists missing fact IDs and required evidence IDs, add a concise, accurate explanation of each missing fact to a relevant existing page and cite its own required evidenceIds in that same page patch. Do not merely append an evidence ID without explaining the fact, and do not attach unrelated source IDs just to silence the validator.',

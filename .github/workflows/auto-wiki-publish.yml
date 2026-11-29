@@ -84,6 +84,7 @@ jobs:
           GEMINI_MODEL: gemini-3.5-flash-lite
           SAGA_EDITORIAL_LAYOUT: '0'
           SAGA_PAGE_CONTRACT: '0'
+          SAGA_STRICT_FILL: '1'
           SAGA_EDITORIAL_BASE_URL: http://127.0.0.1:4173
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           MAX_ARTICLES: ${{ inputs.max_articles || github.event.inputs.max_articles || '' }}
