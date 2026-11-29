@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-29T18:09:20.171Z",
+  "updatedAt": "2026-11-29T18:26:11.741Z",
   "total": 1795,
   "counts": {
-    "pending": 1586,
-    "published": 2,
+    "pending": 1585,
+    "published": 3,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 140,
     "skipped_quality": 67
@@ -43,8 +43,8 @@
       "total": 179
     },
     "Culture": {
-      "pending": 153,
-      "published": 0,
+      "pending": 152,
+      "published": 1,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 16,
       "skipped_quality": 10,
@@ -8587,8 +8587,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/The_Great_Gatsby",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-11-29T18:26:11.736Z"
     },
     {
       "title": "On the Origin of Species",
