@@ -1,92 +1,92 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-29T19:14:59.187Z",
+  "updatedAt": "2026-11-29T20:33:30.479Z",
   "total": 1795,
   "counts": {
-    "pending": 1789,
-    "published": 3,
+    "pending": 1768,
+    "published": 9,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 1,
-    "skipped_quality": 2
+    "skipped_no_lead_image": 11,
+    "skipped_quality": 7
   },
   "byTopic": {
     "Politics": {
-      "pending": 181,
+      "pending": 179,
       "published": 0,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 0,
-      "skipped_quality": 0,
+      "skipped_no_lead_image": 1,
+      "skipped_quality": 1,
       "total": 181
     },
     "Economy": {
-      "pending": 179,
+      "pending": 177,
       "published": 0,
+      "skipped_no_image": 0,
+      "skipped_no_lead_image": 2,
+      "skipped_quality": 1,
+      "total": 180
+    },
+    "Conflict & Security": {
+      "pending": 176,
+      "published": 2,
+      "skipped_no_image": 0,
+      "skipped_no_lead_image": 1,
+      "skipped_quality": 1,
+      "total": 180
+    },
+    "Society": {
+      "pending": 177,
+      "published": 0,
+      "skipped_no_image": 0,
+      "skipped_no_lead_image": 2,
+      "skipped_quality": 0,
+      "total": 179
+    },
+    "Culture": {
+      "pending": 176,
+      "published": 1,
+      "skipped_no_image": 0,
+      "skipped_no_lead_image": 0,
+      "skipped_quality": 2,
+      "total": 179
+    },
+    "Science & Technology": {
+      "pending": 178,
+      "published": 1,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 1,
       "skipped_quality": 0,
       "total": 180
     },
-    "Conflict & Security": {
-      "pending": 179,
-      "published": 0,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 0,
-      "skipped_quality": 1,
-      "total": 180
-    },
-    "Society": {
-      "pending": 179,
-      "published": 0,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 0,
-      "skipped_quality": 0,
-      "total": 179
-    },
-    "Culture": {
-      "pending": 178,
-      "published": 0,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 0,
-      "skipped_quality": 1,
-      "total": 179
-    },
-    "Science & Technology": {
-      "pending": 180,
-      "published": 0,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 0,
-      "skipped_quality": 0,
-      "total": 180
-    },
     "Environment": {
-      "pending": 179,
+      "pending": 177,
       "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 0,
-      "skipped_quality": 0,
+      "skipped_no_lead_image": 1,
+      "skipped_quality": 1,
       "total": 180
     },
     "Health": {
-      "pending": 179,
+      "pending": 177,
       "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 0,
+      "skipped_no_lead_image": 2,
       "skipped_quality": 0,
       "total": 180
     },
     "History & Geography": {
-      "pending": 180,
-      "published": 1,
+      "pending": 178,
+      "published": 2,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 0,
-      "skipped_quality": 0,
+      "skipped_quality": 1,
       "total": 181
     },
     "Sports": {
-      "pending": 175,
-      "published": 0,
+      "pending": 173,
+      "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 0,
+      "skipped_no_lead_image": 1,
       "skipped_quality": 0,
       "total": 175
     }
@@ -114,10 +114,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Central_Monitoring_System",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-29T20:23:52.991Z"
     },
     {
       "title": "Anti-capitalism",
@@ -127,10 +128,15 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Anti-capitalism",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 7.06 exceeds max 6.8 (avg sentence 10.19w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 11.25 outside target band 6.8-10.8 (avg sentence 11.75w)"
+      ],
+      "checkedAt": "2026-11-29T20:23:47.716Z"
     },
     {
       "title": "Homonationalism",
@@ -140,10 +146,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Homonationalism",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-29T20:29:55.572Z"
     },
     {
       "title": "California hide trade",
@@ -167,10 +174,14 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Refrigerant",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "qualityErrors": [
+        "A1-A2: headline too long (46 chars; must be <= 44 chars so it never truncates on mobile: \"How do your fridge and freezer keep food cold?\")"
+      ],
+      "checkedAt": "2026-11-29T20:25:52.435Z"
     },
     {
       "title": "Climate finance in Nigeria",
@@ -180,10 +191,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Climate_finance_in_Nigeria",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-29T20:31:56.259Z"
     },
     {
       "title": "Assisted migration",
@@ -206,10 +218,16 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_economic_inequality",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "qualityErrors": [
+        "B1-B2 page 2: body is 199 characters; must be 200-295 characters (target 225-275 chars, 2-4 complete sentences)",
+        "C1-C2: headline too long (50 chars; must be <= 44 chars so it never truncates on mobile: \"The Complex History of Global Economic Disparities\")",
+        "CEFR descriptor review after targeted retry: C1-C2: descriptor review required a text repair but no page text changed"
+      ],
+      "checkedAt": "2026-11-29T20:22:11.654Z"
     },
     {
       "title": "Craft cocktail movement",
@@ -219,10 +237,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Craft_cocktail_movement",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-29T20:31:11.955Z"
     },
     {
       "title": "Treaty",
@@ -289,10 +308,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Battle_of_Gettysburg",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "publishedAt": "2026-11-29T20:19:13.564Z"
     },
     {
       "title": "Geneva Conventions",
@@ -302,10 +322,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Geneva_Conventions",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "publishedAt": "2026-11-29T20:28:32.382Z"
     },
     {
       "title": "Diversity of tactics",
@@ -341,10 +362,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Peace_efforts_during_World_War_I",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-29T20:33:30.479Z"
     },
     {
       "title": "Feminist movement",
@@ -380,10 +402,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Economy_of_the_Inca_Empire",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-29T20:29:52.942Z"
     },
     {
       "title": "Climate change litigation",
@@ -446,10 +469,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_syphilis",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-29T20:25:55.563Z"
     },
     {
       "title": "Clandestine Insurgent Rebel Clown Army",
@@ -472,10 +496,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Multi-sport_event",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-29T20:23:55.740Z"
     },
     {
       "title": "Antibiotic use in livestock",
@@ -485,10 +510,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Antibiotic_use_in_livestock",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-29T20:31:59.186Z"
     },
     {
       "title": "Antibiotic misuse",
@@ -524,10 +550,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_biotechnology",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-29T20:23:50.571Z"
     },
     {
       "title": "Badger culling in the United Kingdom",
@@ -563,10 +590,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_rockets",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "publishedAt": "2026-11-29T20:31:10.289Z"
     },
     {
       "title": "History of penicillin",
@@ -750,10 +778,14 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Aden",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "qualityErrors": [
+        "CEFR FKGL separation failed: fkgl(B1-B2) 7.03 - fkgl(A1-A2) 6.2 = 0.83 (must be >= 1.5)"
+      ],
+      "checkedAt": "2026-11-29T20:27:09.080Z"
     },
     {
       "title": "Transition town",
@@ -802,10 +834,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Darmstadt",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "publishedAt": "2026-11-29T20:33:28.350Z"
     },
     {
       "title": "Merchant",
@@ -841,10 +874,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cultural_heritage",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "publishedAt": "2026-11-29T20:20:46.889Z"
     },
     {
       "title": "Candida auris",
@@ -893,10 +927,16 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Archive",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "qualityErrors": [
+        "B1-B2: headline too long (52 chars; must be <= 44 chars so it never truncates on mobile: \"How Do Historical Archives Preserve Our Shared Past?\")",
+        "B1-B2 CEFR gate failed: FKGL 12.25 outside target band 6.8-10.8 (avg sentence 11.9w)",
+        "CEFR descriptor review after targeted retry: C1-C2: descriptor review required a text repair but no page text changed"
+      ],
+      "checkedAt": "2026-11-29T20:29:50.521Z"
     },
     {
       "title": "Conservation science (cultural property)",
@@ -17076,8 +17116,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Underwater_diving",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-11-29T20:31:53.936Z"
     },
     {
       "title": "Baseball",
