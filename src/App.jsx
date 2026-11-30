@@ -39,6 +39,16 @@ import {
   shuffleDeckKeys,
 } from './lib/vocabStudy.js'
 import {
+  DEFAULT_PREFERENCES,
+  createVocabStore,
+  exportAnkiCsv,
+  exportVocabJson,
+  filterAndGroupSenses,
+  getSavedTopics,
+  isSenseDue,
+  parseImportVocabJson,
+} from './lib/vocabDb.js'
+import {
   IOS_SHEET_EASING,
   SILK_EASING,
   SPRING_EASING,
@@ -761,6 +771,7 @@ function Icon({ name, size = 24 }) {
     volume: <><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M17 9a5 5 0 0 1 0 6"/></>,
     shuffle: <><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></>,
     search: <><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></>,
+    user: <><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></>,
     up: <path d="m5 14 7-7 7 7"/>, down: <path d="m5 10 7 7 7-7"/>,
   }
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
@@ -886,6 +897,17 @@ function App() {
   const [lookup, setLookup] = useState({ status: 'idle', options: [] })
   const [retryCount, setRetryCount] = useState(0)
   const [words, setWords] = useState(initialWords)
+  const vocabStoreRef = useRef(null)
+  const vocabReadyRef = useRef(false)
+  const [prefs, setPrefs] = useState(DEFAULT_PREFERENCES)
+  const [wordsQuery, setWordsQuery] = useState('')
+  const [wordsStatus, setWordsStatus] = useState('all')
+  const [wordsTopic, setWordsTopic] = useState('all')
+  const [wordsSort, setWordsSort] = useState('recent')
+  const [visibleWordLimit, setVisibleWordLimit] = useState(50)
+  const wordsSentinelRef = useRef(null)
+  const importInputRef = useRef(null)
+  const [backupNotice, setBackupNotice] = useState('')
   const [removingWords, setRemovingWords] = useState(() => new Set())
   const removeTimersRef = useRef(new Map())
   const savedTokenSet = useMemo(() => buildSavedTokenSet(words, lemmaMap), [words, lemmaMap])
@@ -1416,9 +1438,43 @@ function App() {
   }, [])
 
   useEffect(() => {
-    try { localStorage.setItem('dailyLoreWords', JSON.stringify(words)) }
-    catch (error) { console.warn('Saved words could not be stored on this device:', error) }
+    let active = true
+    const store = createVocabStore({ fallbackDefinition: offlineMeaning })
+    vocabStoreRef.current = store
+    store.init().then(({ senses, preferences }) => {
+      if (!active) return
+      vocabReadyRef.current = true
+      if (Array.isArray(senses)) {
+        setWords(senses)
+        setReviewDeck(buildReviewSenseKeys(senses, 'learning'))
+      }
+      if (preferences) setPrefs(prev => ({ ...prev, ...preferences }))
+    }).catch(() => { vocabReadyRef.current = true })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    if (!vocabReadyRef.current || !vocabStoreRef.current) return
+    vocabStoreRef.current.replaceAllSenses(words).catch(() => {})
   }, [words])
+
+  useEffect(() => {
+    setVisibleWordLimit(50)
+  }, [wordsQuery, wordsStatus, wordsTopic, wordsSort, tab])
+
+  useEffect(() => {
+    if (tab !== 'words' || typeof IntersectionObserver === 'undefined') return undefined
+    const el = wordsSentinelRef.current
+    if (!el) return undefined
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) {
+        setVisibleWordLimit(n => n + 50)
+      }
+    }, { rootMargin: '220px 0px' })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [tab, wordsQuery, wordsStatus, wordsTopic, wordsSort, words.length, visibleWordLimit])
+
   useEffect(() => { setWords(current => current.map(item => !item.definition && offlineMeaning(item.word) ? { ...item, definition: offlineMeaning(item.word) } : item)) }, [])
   const selectedSavedSenses = useMemo(() => {
     const key = normalizeWordKey(selected)
@@ -1710,7 +1766,7 @@ function App() {
   }, [selected, lookup])
 
   const speak = value => {
-    articleReaderRef.current?.playWordPronunciation(value)
+    articleReaderRef.current?.playWordPronunciation(value, { speechRate: prefs.speechRate })
   }
   const toggleArticleAudio = () => {
     if (articlePlaying) {
@@ -1727,6 +1783,7 @@ function App() {
       pages: story.pages,
       startPage,
       readingLevel: readingLevelRef.current,
+      speechRate: prefs.speechRate,
     })
   }
   const changePage = direction => {
@@ -1931,7 +1988,69 @@ function App() {
   }
   const wordsByKey = useMemo(() => new Map(words.map(w => [w.id, w])), [words])
   const groupedWords = useMemo(() => groupSavedWords(words), [words])
+  const savedTopics = useMemo(() => getSavedTopics(words), [words])
+  const wordsView = useMemo(
+    () => filterAndGroupSenses(words, { query: wordsQuery, status: wordsStatus, topic: wordsTopic, sort: wordsSort }),
+    [words, wordsQuery, wordsStatus, wordsTopic, wordsSort]
+  )
+  const dueCount = useMemo(() => words.filter(s => isSenseDue(s)).length, [words])
   const wordCounts = useMemo(() => countWordStates(words), [words])
+
+  const updatePreference = (key, value) => {
+    setPrefs(prev => ({ ...prev, [key]: value }))
+    vocabStoreRef.current?.savePreference(key, value).catch(() => {})
+    if (key === 'defaultLevel') {
+      const band = value === 'A' ? 'A1-A2' : value === 'C' ? 'C1-C2' : 'B1-B2'
+      try { localStorage.setItem(NEWS_LEVEL_KEY, band) } catch { /* private mode */ }
+      if (band !== levelTargetRef.current) changeReadingLevel(band)
+    }
+  }
+
+  const triggerDownload = (filename, content, mime) => {
+    const blob = new Blob([content], { type: mime })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  const handleExportJson = () => {
+    const payload = exportVocabJson(words, prefs)
+    triggerDownload(`saga-vocab-${new Date().toISOString().slice(0, 10)}.json`, payload, 'application/json')
+    setBackupNotice(`Exported ${words.length} ${words.length === 1 ? 'meaning' : 'meanings'} to JSON.`)
+  }
+
+  const handleExportCsv = () => {
+    const csv = exportAnkiCsv(words)
+    triggerDownload(`saga-anki-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8')
+    setBackupNotice(`Exported ${words.length} ${words.length === 1 ? 'meaning' : 'meanings'} to Anki CSV.`)
+  }
+
+  const handleImportJsonFile = async event => {
+    const file = event.target?.files?.[0]
+    if (!file) return
+    try {
+      const text = await file.text()
+      const merged = parseImportVocabJson(text, words)
+      setWords(merged.senses)
+      setReviewDeck(buildReviewSenseKeys(merged.senses, 'learning'))
+      if (merged.preferences) {
+        setPrefs(prev => ({ ...prev, ...merged.preferences }))
+        for (const [k, v] of Object.entries(merged.preferences)) {
+          vocabStoreRef.current?.savePreference(k, v).catch(() => {})
+        }
+      }
+      setBackupNotice(`Imported ${merged.added} new ${merged.added === 1 ? 'meaning' : 'meanings'}${merged.skipped ? ` (${merged.skipped} already saved)` : ''}.`)
+    } catch {
+      setBackupNotice('Could not read that JSON file. Please check the format.')
+    } finally {
+      event.target.value = ''
+    }
+  }
   const effectiveReviewDeck = useMemo(
     () => reviewDeck.filter(key => wordsByKey.has(key)),
     [reviewDeck, wordsByKey]
@@ -2440,141 +2559,264 @@ function App() {
                 <button className="primary" onClick={() => { setTabSwitchedToRead(true); setTab('read') }}>Start reading →</button>
               </div>
             ) : (
-              <div className="saved-list">
-                {groupedWords.map((group, idx) => {
-                  const multi = group.senses.length > 1
-                  const allMastered = group.senses.every(s => s.mastered)
-                  const item = group.senses[0]
-                  return (
-                    <article
-                      className={'saved-item' + (allMastered ? ' is-mastered' : '') + (!multi && removingWords.has(item.id) ? ' is-removing' : '')}
-                      style={{ '--stagger-idx': Math.min(idx, 7) }}
-                      key={group.key}
-                    >
-                      <div className="saved-item-top">
-                        <div className="saved-item-head">
-                          <h2 className="saved-word-title">
-                            <button
-                              type="button"
-                              className="saved-word-open"
-                              onClick={() => {
-                                stopSpeech()
-                                clearTimeout(sheetCloseTimerRef.current)
-                                setSheetClosing(false)
-                                setSelectedGlossaryEntry(null)
-                                setSelectedSurface('')
-                                setSelected(group.word)
-                              }}
-                            >
-                              {group.word}
-                            </button>
-                          </h2>
-                          {multi && (
-                            <span className="saved-meaning-count">{group.senses.length} meanings</span>
-                          )}
-                          {(item.phonetic || (!multi && item.partOfSpeech)) && (
-                            <span className="saved-item-meta">
-                              {!multi && item.partOfSpeech && <span className="saved-item-pos">{item.partOfSpeech}</span>}
-                              {!multi && item.partOfSpeech && item.phonetic && <span className="saved-item-sep" aria-hidden="true">·</span>}
-                              {item.phonetic && <span className="saved-item-ipa">{item.phonetic}</span>}
-                            </span>
-                          )}
-                        </div>
-                        <div className="saved-item-actions">
+              <>
+                <div className="vocab-toolbar">
+                  <div className="vocab-search-box">
+                    <Icon name="search" size={15}/>
+                    <input
+                      type="search"
+                      className="vocab-search-input"
+                      placeholder="Search English or Vietnamese…"
+                      value={wordsQuery}
+                      onChange={e => setWordsQuery(e.target.value)}
+                      aria-label="Search saved words"
+                    />
+                    {wordsQuery && (
+                      <button type="button" className="vocab-search-clear" onClick={() => setWordsQuery('')} aria-label="Clear search">
+                        <Icon name="close" size={14}/>
+                      </button>
+                    )}
+                  </div>
+                  <div className="vocab-chip-row" role="group" aria-label="Filter by status">
+                    {[['all', 'All'], ['due', 'Due'], ['new', 'New'], ['hard', 'Hard'], ['mastered', 'Mastered']].map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        className={'vocab-chip' + (wordsStatus === key ? ' is-active' : '')}
+                        aria-pressed={wordsStatus === key}
+                        onClick={() => setWordsStatus(key)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="vocab-controls-row">
+                    {savedTopics.length > 0 && (
+                      <div className="vocab-chip-row vocab-topic-row" role="group" aria-label="Filter by topic">
+                        <button
+                          type="button"
+                          className={'vocab-chip' + (wordsTopic === 'all' ? ' is-active' : '')}
+                          aria-pressed={wordsTopic === 'all'}
+                          onClick={() => setWordsTopic('all')}
+                        >
+                          All topics
+                        </button>
+                        {savedTopics.map(t => (
                           <button
+                            key={t}
                             type="button"
-                            className="saved-item-icon-btn saved-item-speak"
-                            onClick={() => speak(group.word)}
-                            aria-label={`Listen to ${group.word}`}
-                            title="Listen"
+                            className={'vocab-chip' + (wordsTopic === t ? ' is-active' : '')}
+                            aria-pressed={wordsTopic === t}
+                            onClick={() => setWordsTopic(t)}
                           >
-                            <Icon name="volume" size={16}/>
+                            {t}
                           </button>
-                          {!multi && <>
-                            <button
-                              type="button"
-                              className={'saved-item-icon-btn saved-item-master' + (item.mastered ? ' is-mastered' : '')}
-                              aria-pressed={Boolean(item.mastered)}
-                              aria-label={item.mastered ? `Mark ${group.word} as learning` : `Mark ${group.word} as mastered`}
-                              title={item.mastered ? 'Mastered' : 'Mark as mastered'}
-                              onClick={() => toggleWordMastered(item.id)}
-                            >
-                              <Icon name="check" size={16}/>
-                            </button>
-                            <button
-                              type="button"
-                              className="saved-item-icon-btn saved-item-remove"
-                              onClick={() => removeSavedWord(item.id)}
-                              aria-label={`Remove ${group.word}`}
-                              title="Remove"
-                            >
-                              <Icon name="close" size={16}/>
-                            </button>
-                          </>}
-                        </div>
+                        ))}
                       </div>
-                      {!multi ? (
-                        <>
-                          {(item.definition || offlineMeaning(group.word)) && (
-                            <p className="saved-item-def">{item.definition || offlineMeaning(group.word)}</p>
-                          )}
-                          {item.sentence && (
-                            <blockquote className="saved-item-quote">
-                              <HighlightedContext sentence={item.sentence} word={group.word} />
-                            </blockquote>
-                          )}
-                        </>
-                      ) : (
-                        <div className="saved-sense-list">
-                          {group.senses.map((sense, sIdx) => {
-                            const defText = sense.definition || offlineMeaning(group.word)
-                            return (
-                              <div
-                                key={sense.id}
-                                className={'saved-sense-item' + (sense.mastered ? ' is-mastered' : '') + (removingWords.has(sense.id) ? ' is-removing' : '')}
+                    )}
+                    <div className="vocab-sort-row" role="group" aria-label="Sort saved words">
+                      {[['recent', 'Recent'], ['story', 'By Story'], ['az', 'A–Z']].map(([key, label]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          className={'vocab-sort-btn' + (wordsSort === key ? ' is-active' : '')}
+                          aria-pressed={wordsSort === key}
+                          onClick={() => setWordsSort(key)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                {wordsView.groups.length === 0 ? (
+                  <div className="vocab-no-matches">
+                    <p>No saved words match this filter.</p>
+                    <button type="button" className="outline" onClick={() => { setWordsQuery(''); setWordsStatus('all'); setWordsTopic('all') }}>Reset filters</button>
+                  </div>
+                ) : (() => {
+                  const renderGroupCard = (group, idx) => {
+                    const multi = group.senses.length > 1
+                    const allMastered = group.senses.every(s => s.mastered)
+                    const item = group.senses[0]
+                    return (
+                      <article
+                        className={'saved-item' + (allMastered ? ' is-mastered' : '') + (!multi && removingWords.has(item.id) ? ' is-removing' : '')}
+                        style={{ '--stagger-idx': Math.min(idx, 7) }}
+                        key={`${wordsSort}:${group.key}`}
+                      >
+                        <div className="saved-item-top">
+                          <div className="saved-item-head">
+                            <h2 className="saved-word-title">
+                              <button
+                                type="button"
+                                className="saved-word-open"
+                                onClick={() => {
+                                  stopSpeech()
+                                  clearTimeout(sheetCloseTimerRef.current)
+                                  setSheetClosing(false)
+                                  setSelectedGlossaryEntry(null)
+                                  setSelectedSurface('')
+                                  setSelected(group.word)
+                                }}
                               >
-                                <div className="saved-sense-head">
-                                  <span className="saved-sense-meta">
-                                    <span className="saved-sense-idx">{sIdx + 1}.</span>
-                                    {sense.partOfSpeech && <span className="saved-item-pos">{sense.partOfSpeech}</span>}
-                                  </span>
-                                  <div className="saved-item-actions">
-                                    <button
-                                      type="button"
-                                      className={'saved-item-icon-btn saved-item-master' + (sense.mastered ? ' is-mastered' : '')}
-                                      aria-pressed={Boolean(sense.mastered)}
-                                      aria-label={sense.mastered ? `Mark meaning ${sIdx + 1} of ${group.word} as learning` : `Mark meaning ${sIdx + 1} of ${group.word} as mastered`}
-                                      title={sense.mastered ? 'Mastered' : 'Mark as mastered'}
-                                      onClick={() => toggleWordMastered(sense.id)}
-                                    >
-                                      <Icon name="check" size={15}/>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="saved-item-icon-btn saved-item-remove"
-                                      onClick={() => removeSavedWord(sense.id)}
-                                      aria-label={`Remove meaning ${sIdx + 1} of ${group.word}`}
-                                      title="Remove meaning"
-                                    >
-                                      <Icon name="close" size={15}/>
-                                    </button>
+                                {group.word}
+                              </button>
+                            </h2>
+                            {multi && (
+                              <span className="saved-meaning-count">{group.senses.length} meanings</span>
+                            )}
+                            {(item.phonetic || (!multi && item.partOfSpeech)) && (
+                              <span className="saved-item-meta">
+                                {!multi && item.partOfSpeech && <span className="saved-item-pos">{item.partOfSpeech}</span>}
+                                {!multi && item.partOfSpeech && item.phonetic && <span className="saved-item-sep" aria-hidden="true">·</span>}
+                                {item.phonetic && <span className="saved-item-ipa">{item.phonetic}</span>}
+                              </span>
+                            )}
+                          </div>
+                          <div className="saved-item-actions">
+                            <button
+                              type="button"
+                              className="saved-item-icon-btn saved-item-speak"
+                              onClick={() => speak(group.word)}
+                              aria-label={`Listen to ${group.word}`}
+                              title="Listen"
+                            >
+                              <Icon name="volume" size={16}/>
+                            </button>
+                            {!multi && <>
+                              <button
+                                type="button"
+                                className={'saved-item-icon-btn saved-item-master' + (item.mastered ? ' is-mastered' : '')}
+                                aria-pressed={Boolean(item.mastered)}
+                                aria-label={item.mastered ? `Mark ${group.word} as learning` : `Mark ${group.word} as mastered`}
+                                title={item.mastered ? 'Mastered' : 'Mark as mastered'}
+                                onClick={() => toggleWordMastered(item.id)}
+                              >
+                                <Icon name="check" size={16}/>
+                              </button>
+                              <button
+                                type="button"
+                                className="saved-item-icon-btn saved-item-remove"
+                                onClick={() => removeSavedWord(item.id)}
+                                aria-label={`Remove ${group.word}`}
+                                title="Remove"
+                              >
+                                <Icon name="close" size={16}/>
+                              </button>
+                            </>}
+                          </div>
+                        </div>
+                        {!multi ? (
+                          <>
+                            {(item.definition || offlineMeaning(group.word)) && (
+                              <p className="saved-item-def">{item.definition || offlineMeaning(group.word)}</p>
+                            )}
+                            {item.vietnamese && <p className="saved-item-vi">{item.vietnamese}</p>}
+                            {item.sentence && (
+                              <blockquote className="saved-item-quote">
+                                <HighlightedContext sentence={item.sentence} word={group.word} />
+                              </blockquote>
+                            )}
+                          </>
+                        ) : (
+                          <div className="saved-sense-list">
+                            {group.senses.map((sense, sIdx) => {
+                              const defText = sense.definition || offlineMeaning(group.word)
+                              return (
+                                <div
+                                  key={sense.id}
+                                  className={'saved-sense-item' + (sense.mastered ? ' is-mastered' : '') + (removingWords.has(sense.id) ? ' is-removing' : '')}
+                                >
+                                  <div className="saved-sense-head">
+                                    <span className="saved-sense-meta">
+                                      <span className="saved-sense-idx">{sIdx + 1}.</span>
+                                      {sense.partOfSpeech && <span className="saved-item-pos">{sense.partOfSpeech}</span>}
+                                    </span>
+                                    <div className="saved-item-actions">
+                                      <button
+                                        type="button"
+                                        className={'saved-item-icon-btn saved-item-master' + (sense.mastered ? ' is-mastered' : '')}
+                                        aria-pressed={Boolean(sense.mastered)}
+                                        aria-label={sense.mastered ? `Mark meaning ${sIdx + 1} of ${group.word} as learning` : `Mark meaning ${sIdx + 1} of ${group.word} as mastered`}
+                                        title={sense.mastered ? 'Mastered' : 'Mark as mastered'}
+                                        onClick={() => toggleWordMastered(sense.id)}
+                                      >
+                                        <Icon name="check" size={15}/>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className="saved-item-icon-btn saved-item-remove"
+                                        onClick={() => removeSavedWord(sense.id)}
+                                        aria-label={`Remove meaning ${sIdx + 1} of ${group.word}`}
+                                        title="Remove meaning"
+                                      >
+                                        <Icon name="close" size={15}/>
+                                      </button>
+                                    </div>
                                   </div>
+                                  {defText && <p className="saved-item-def">{defText}</p>}
+                                  {sense.vietnamese && <p className="saved-item-vi">{sense.vietnamese}</p>}
+                                  {sense.sentence && (
+                                    <blockquote className="saved-item-quote">
+                                      <HighlightedContext sentence={sense.sentence} word={group.word} />
+                                    </blockquote>
+                                  )}
                                 </div>
-                                {defText && <p className="saved-item-def">{defText}</p>}
-                                {sense.sentence && (
-                                  <blockquote className="saved-item-quote">
-                                    <HighlightedContext sentence={sense.sentence} word={group.word} />
-                                  </blockquote>
-                                )}
-                              </div>
-                            )
-                          })}
+                              )
+                            })}
+                          </div>
+                        )}
+                      </article>
+                    )
+                  }
+
+                  const totalGroups = wordsView.groups.length
+                  const hasMore = visibleWordLimit < totalGroups
+
+                  if (wordsSort === 'story' && wordsView.storySections) {
+                    let rendered = 0
+                    const slicedSections = []
+                    for (const sec of wordsView.storySections) {
+                      if (rendered >= visibleWordLimit) break
+                      const take = sec.groups.slice(0, visibleWordLimit - rendered)
+                      rendered += take.length
+                      slicedSections.push({ ...sec, groups: take })
+                    }
+                    return (
+                      <div className="saved-list">
+                        {slicedSections.map(sec => (
+                          <section key={sec.storyTitle} className="saved-story-section">
+                            <h3 className="saved-story-heading">{sec.storyTitle}</h3>
+                            {sec.groups.map((g, i) => renderGroupCard(g, i))}
+                          </section>
+                        ))}
+                        {hasMore && (
+                          <div ref={wordsSentinelRef} className="vocab-load-more">
+                            <button type="button" className="outline" onClick={() => setVisibleWordLimit(n => n + 50)}>
+                              Show more ({totalGroups - visibleWordLimit} remaining)
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  }
+
+                  const visibleGroups = wordsView.groups.slice(0, visibleWordLimit)
+                  return (
+                    <div className="saved-list">
+                      {visibleGroups.map((group, idx) => renderGroupCard(group, idx))}
+                      {hasMore && (
+                        <div ref={wordsSentinelRef} className="vocab-load-more">
+                          <button type="button" className="outline" onClick={() => setVisibleWordLimit(n => n + 50)}>
+                            Show more ({totalGroups - visibleWordLimit} remaining)
+                          </button>
                         </div>
                       )}
-                    </article>
+                    </div>
                   )
-                })}
-              </div>
+                })()}
+              </>
             )}
           </div>
         )}
@@ -2768,8 +3010,82 @@ function App() {
             )}
           </div>
         )}
+        {tab === 'profile' && (
+          <div key="tab-profile" className="saga-tab-panel saga-tab-panel--profile">
+            <header className="section-header">
+              <h1>Profile<span className="period">.</span></h1>
+            </header>
+            <section className="profile-summary-strip" aria-label="Vocabulary summary">
+              <div className="profile-stat">
+                <strong className="profile-stat-value">{groupedWords.length}</strong>
+                <span className="profile-stat-label">Saved words</span>
+              </div>
+              <div className="profile-stat">
+                <strong className="profile-stat-value">{words.length}</strong>
+                <span className="profile-stat-label">Meanings</span>
+              </div>
+              <div className="profile-stat">
+                <strong className="profile-stat-value">{dueCount}</strong>
+                <span className="profile-stat-label">Due today</span>
+              </div>
+            </section>
+            <section className="profile-section" aria-label="Reading preferences">
+              <h2 className="profile-section-title">Preferences</h2>
+              <div className="profile-pref-row">
+                <span className="profile-pref-label">Default reading level</span>
+                <div className="profile-seg-group" role="group" aria-label="Default reading level">
+                  {['A', 'B', 'C'].map(code => (
+                    <button
+                      key={code}
+                      type="button"
+                      className={'profile-seg-btn' + (prefs.defaultLevel === code ? ' is-active' : '')}
+                      aria-pressed={prefs.defaultLevel === code}
+                      onClick={() => updatePreference('defaultLevel', code)}
+                    >
+                      {code}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="profile-pref-row">
+                <span className="profile-pref-label">Audio playback speed</span>
+                <div className="profile-seg-group" role="group" aria-label="Audio playback speed">
+                  {[[0.85, '0.85×'], [1.0, '1.0×']].map(([rate, label]) => (
+                    <button
+                      key={rate}
+                      type="button"
+                      className={'profile-seg-btn' + (Number(prefs.speechRate) === rate ? ' is-active' : '')}
+                      aria-pressed={Number(prefs.speechRate) === rate}
+                      onClick={() => updatePreference('speechRate', rate)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+            <section className="profile-section" aria-label="Data backup">
+              <h2 className="profile-section-title">Data backup</h2>
+              <p className="profile-section-copy">Export your vocabulary collection or merge a previous JSON backup without duplicating saved meanings.</p>
+              <div className="profile-backup-actions">
+                <button type="button" className="profile-action-btn" onClick={handleExportJson}>Export JSON</button>
+                <button type="button" className="profile-action-btn" onClick={handleExportCsv}>Export Anki CSV</button>
+                <button type="button" className="profile-action-btn" onClick={() => importInputRef.current?.click()}>Import JSON</button>
+                <input
+                  ref={importInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  className="profile-import-input"
+                  onChange={handleImportJsonFile}
+                  aria-label="Import vocabulary JSON file"
+                />
+              </div>
+              {backupNotice && <p className="profile-backup-notice" role="status">{backupNotice}</p>}
+            </section>
+          </div>
+        )}
       </main>
-      <nav className="bottom-nav" aria-label="Main navigation">{[['read', 'book', 'Read'], ['words', 'bookmark', 'Words'], ['review', 'layers', 'Review']].map(([key, icon, label]) => <button key={key} className={tab === key ? 'current' : ''} onClick={() => openTab(key)}><Icon name={icon} size={25}/><span>{key === 'read' && tab === 'read' && story && storyIndex === stories.length - 1 ? waitingForNext ? 'Finding…' : feedDone ? 'Check again' : 'Next ↓' : label}</span></button>)}</nav>
+      <nav className="bottom-nav" aria-label="Main navigation">{[['read', 'book', 'Read'], ['words', 'bookmark', 'Words'], ['review', 'layers', 'Review'], ['profile', 'user', 'Profile']].map(([key, icon, label]) => <button key={key} className={tab === key ? 'current' : ''} onClick={() => openTab(key)}><Icon name={icon} size={23}/><span>{key === 'read' && tab === 'read' && story && storyIndex === stories.length - 1 ? waitingForNext ? 'Finding…' : feedDone ? 'Check again' : 'Next ↓' : label}</span></button>)}</nav>
       {showCredits && story && <div className="overlay" onClick={() => setShowCredits(false)}>
         <section className="definition-sheet sources-sheet" role="dialog" aria-label="Sources and licenses" onClick={event => event.stopPropagation()}>
           <div className="sheet-header"><span>ABOUT THIS ARTICLE</span><button aria-label="Close sources" onClick={() => setShowCredits(false)}>×</button></div>

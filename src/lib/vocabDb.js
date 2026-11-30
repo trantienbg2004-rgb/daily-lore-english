@@ -1,0 +1,465 @@
+// Scalable IndexedDB Vocabulary Store (saga_vocab_db v1) with automatic
+// legacy localStorage migration, Vietnamese diacritic-insensitive search,
+// multi-facet filtering/grouping, preferences, and JSON/Anki CSV backup.
+
+import { makeSenseId, normalizeWordKey } from './vocabStudy.js'
+
+export const VOCAB_DB_NAME = 'saga_vocab_db'
+export const VOCAB_DB_VERSION = 1
+export const LEGACY_WORDS_KEY = 'dailyLoreWords'
+export const FALLBACK_PREFS_KEY = 'sagaVocabPrefsV1'
+const MIGRATION_PREF_KEY = 'migrated_from_localstorage_v1'
+
+export const DEFAULT_PREFERENCES = Object.freeze({
+  defaultLevel: 'B',
+  speechRate: 1.0,
+  reducedMotionOverride: false,
+})
+
+export function foldVietnamese(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .trim()
+}
+
+export function defaultFsrs(savedAt = Date.now(), mastered = false) {
+  const ts = Number.isFinite(Number(savedAt)) ? Number(savedAt) : Date.now()
+  if (mastered) {
+    return {
+      state: 2,
+      due: ts + 30 * 86400000,
+      stability: 30,
+      difficulty: 4,
+      elapsed_days: 0,
+      scheduled_days: 30,
+      reps: 3,
+      lapses: 0,
+      last_review: ts,
+    }
+  }
+  return {
+    state: 0,
+    due: ts,
+    stability: 0,
+    difficulty: 0,
+    elapsed_days: 0,
+    scheduled_days: 0,
+    reps: 0,
+    lapses: 0,
+    last_review: null,
+  }
+}
+
+export function normalizeSenseRecord(item, fallbackDefinition = '') {
+  if (!item || typeof item !== 'object') return null
+  const displayWord = String(item.displayWord || item.word || '').trim()
+  const word = normalizeWordKey(item.word || displayWord)
+  if (!word) return null
+
+  const rawDef = String(item.definition || item.en || item.meaning || '').trim()
+  const rawSentence = String(item.contextSentence || item.sentence || '').trim()
+  const isLegacyPlaceholder = /^(Definition not available|Look up this word|Definition unavailable)/i.test(rawDef)
+  const isSentenceCopy = Boolean(rawDef && rawSentence && rawDef === rawSentence)
+  const definition = rawDef && !isLegacyPlaceholder && !isSentenceCopy ? rawDef : String(fallbackDefinition || '').trim()
+
+  const savedAt = Number.isFinite(Number(item.savedAt ?? item.added)) ? Number(item.savedAt ?? item.added) : Date.now()
+  const id = String(item.id || '').trim() || makeSenseId(word, definition)
+
+  const rawFsrs = item.fsrs && typeof item.fsrs === 'object' ? item.fsrs : null
+  const baseFsrs = defaultFsrs(savedAt, Boolean(item.mastered))
+  const fsrs = rawFsrs
+    ? {
+        state: Number.isFinite(Number(rawFsrs.state)) ? Number(rawFsrs.state) : baseFsrs.state,
+        due: Number.isFinite(Number(rawFsrs.due)) ? Number(rawFsrs.due) : baseFsrs.due,
+        stability: Number.isFinite(Number(rawFsrs.stability)) ? Number(rawFsrs.stability) : baseFsrs.stability,
+        difficulty: Number.isFinite(Number(rawFsrs.difficulty)) ? Number(rawFsrs.difficulty) : baseFsrs.difficulty,
+        elapsed_days: Number.isFinite(Number(rawFsrs.elapsed_days)) ? Number(rawFsrs.elapsed_days) : 0,
+        scheduled_days: Number.isFinite(Number(rawFsrs.scheduled_days)) ? Number(rawFsrs.scheduled_days) : 0,
+        reps: Number.isFinite(Number(rawFsrs.reps)) ? Number(rawFsrs.reps) : baseFsrs.reps,
+        lapses: Number.isFinite(Number(rawFsrs.lapses)) ? Number(rawFsrs.lapses) : 0,
+        last_review: rawFsrs.last_review ?? baseFsrs.last_review,
+      }
+    : baseFsrs
+
+  const mastered = Boolean(item.mastered || (fsrs.reps >= 3 && fsrs.state === 2))
+  const ipa = String(item.ipa || item.phonetic || '').trim()
+  const pos = String(item.pos || item.partOfSpeech || '').trim()
+  const articleTitle = String(item.articleTitle || item.storyTitle || '').trim()
+
+  return {
+    id,
+    word,
+    displayWord: displayWord || word,
+    ipa,
+    phonetic: ipa,
+    pos,
+    partOfSpeech: pos,
+    definition,
+    vietnamese: String(item.vietnamese || item.vi || '').trim(),
+    cefr: String(item.cefr || '').trim().toUpperCase(),
+    example: String(item.example || '').trim(),
+    contextSentence: rawSentence,
+    sentence: rawSentence,
+    storyId: String(item.storyId || '').trim(),
+    articleTitle,
+    storyTitle: articleTitle,
+    topic: String(item.topic || '').trim(),
+    photoUrl: String(item.photoUrl || '').trim(),
+    level: String(item.level || '').trim(),
+    savedAt,
+    added: savedAt,
+    mastered,
+    fsrs,
+  }
+}
+
+export function isSenseMastered(sense) {
+  return Boolean(sense?.mastered || ((sense?.fsrs?.reps ?? 0) >= 3 && (sense?.fsrs?.state ?? 0) === 2))
+}
+
+export function isSenseDue(sense, now = Date.now()) {
+  if (!sense) return false
+  if (isSenseMastered(sense)) return false
+  const due = Number(sense?.fsrs?.due)
+  return !Number.isFinite(due) || due <= now
+}
+
+export function isSenseNew(sense) {
+  return (sense?.fsrs?.state ?? 0) === 0 && (sense?.fsrs?.reps ?? 0) === 0 && !isSenseMastered(sense)
+}
+
+export function isSenseHard(sense) {
+  return (sense?.fsrs?.lapses ?? 0) >= 2
+}
+
+export function getSavedTopics(senses) {
+  const counts = new Map()
+  for (const s of Array.isArray(senses) ? senses : []) {
+    const t = String(s?.topic || '').trim()
+    if (!t) continue
+    counts.set(t, (counts.get(t) || 0) + 1)
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([topic]) => topic)
+}
+
+export function filterAndGroupSenses(
+  senses,
+  { query = '', status = 'all', topic = 'all', sort = 'recent', now = Date.now() } = {}
+) {
+  const list = Array.isArray(senses) ? senses : []
+  const foldedQuery = foldVietnamese(query)
+
+  const filtered = list.filter(sense => {
+    if (!sense?.word) return false
+    if (status === 'due' && !isSenseDue(sense, now)) return false
+    if (status === 'new' && !isSenseNew(sense)) return false
+    if (status === 'hard' && !isSenseHard(sense)) return false
+    if (status === 'mastered' && !isSenseMastered(sense)) return false
+    if (topic && topic !== 'all' && String(sense.topic || '') !== topic) return false
+    if (foldedQuery) {
+      const hay = foldVietnamese(
+        [sense.word, sense.displayWord, sense.definition, sense.contextSentence || sense.sentence, sense.vietnamese]
+          .filter(Boolean)
+          .join(' ')
+      )
+      if (!hay.includes(foldedQuery)) return false
+    }
+    return true
+  })
+
+  const buildWordGroups = items => {
+    const groups = []
+    const byKey = new Map()
+    for (const item of items) {
+      const key = normalizeWordKey(item.word)
+      let g = byKey.get(key)
+      if (!g) {
+        g = {
+          key,
+          word: item.displayWord || item.word,
+          phonetic: item.ipa || item.phonetic || '',
+          latestSavedAt: Number(item.savedAt ?? item.added ?? 0),
+          storyTitle: item.articleTitle || item.storyTitle || '',
+          senses: [],
+        }
+        byKey.set(key, g)
+        groups.push(g)
+      }
+      if (!g.phonetic && (item.ipa || item.phonetic)) g.phonetic = item.ipa || item.phonetic
+      const ts = Number(item.savedAt ?? item.added ?? 0)
+      if (ts > g.latestSavedAt) g.latestSavedAt = ts
+      g.senses.push(item)
+    }
+    if (sort === 'az') {
+      groups.sort((a, b) => a.word.localeCompare(b.word))
+    } else {
+      groups.sort((a, b) => b.latestSavedAt - a.latestSavedAt)
+    }
+    return groups
+  }
+
+  if (sort === 'story') {
+    const byStory = new Map()
+    for (const item of filtered) {
+      const title = String(item.articleTitle || item.storyTitle || '').trim() || 'Other saved words'
+      if (!byStory.has(title)) byStory.set(title, [])
+      byStory.get(title).push(item)
+    }
+    const sections = [...byStory.entries()].map(([storyTitle, items]) => {
+      const groups = buildWordGroups(items)
+      const latest = Math.max(0, ...groups.map(g => g.latestSavedAt))
+      return { storyTitle, latest, groups }
+    })
+    sections.sort((a, b) => b.latest - a.latest)
+    return { filtered, groups: buildWordGroups(filtered), storySections: sections }
+  }
+
+  return { filtered, groups: buildWordGroups(filtered), storySections: null }
+}
+
+export function exportVocabJson(senses, preferences = DEFAULT_PREFERENCES) {
+  return JSON.stringify(
+    {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      preferences: { ...DEFAULT_PREFERENCES, ...preferences },
+      senses: (Array.isArray(senses) ? senses : []).map(s => normalizeSenseRecord(s)).filter(Boolean),
+    },
+    null,
+    2
+  )
+}
+
+function csvCell(value) {
+  const str = String(value ?? '')
+  return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str
+}
+
+export function exportAnkiCsv(senses) {
+  const header = ['Word', 'POS', 'IPA', 'Definition', 'Vietnamese', 'Context', 'Topic', 'Article', 'CEFR']
+  const rows = [header.join(',')]
+  for (const raw of Array.isArray(senses) ? senses : []) {
+    const s = normalizeSenseRecord(raw)
+    if (!s) continue
+    rows.push(
+      [
+        s.displayWord || s.word,
+        s.pos,
+        s.ipa,
+        s.definition,
+        s.vietnamese,
+        s.contextSentence,
+        s.topic,
+        s.articleTitle,
+        s.cefr,
+      ]
+        .map(csvCell)
+        .join(',')
+    )
+  }
+  return rows.join('\n')
+}
+
+export function parseImportVocabJson(rawText, existingSenses = []) {
+  const parsed = typeof rawText === 'string' ? JSON.parse(rawText) : rawText
+  const incoming = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray(parsed?.senses)
+      ? parsed.senses
+      : []
+  const byId = new Map()
+  for (const s of Array.isArray(existingSenses) ? existingSenses : []) {
+    const norm = normalizeSenseRecord(s)
+    if (norm) byId.set(norm.id, norm)
+  }
+  let added = 0
+  let skipped = 0
+  for (const item of incoming) {
+    const norm = normalizeSenseRecord(item)
+    if (!norm) continue
+    if (byId.has(norm.id)) {
+      skipped += 1
+      continue
+    }
+    byId.set(norm.id, norm)
+    added += 1
+  }
+  const importedPrefs = parsed && !Array.isArray(parsed) && parsed.preferences && typeof parsed.preferences === 'object'
+    ? parsed.preferences
+    : null
+  return { senses: [...byId.values()], added, skipped, preferences: importedPrefs }
+}
+
+function openVocabIdb(indexedDBImpl) {
+  return new Promise((resolve, reject) => {
+    if (!indexedDBImpl) {
+      reject(new Error('IndexedDB unavailable'))
+      return
+    }
+    let req
+    try {
+      req = indexedDBImpl.open(VOCAB_DB_NAME, VOCAB_DB_VERSION)
+    } catch (err) {
+      reject(err)
+      return
+    }
+    req.onupgradeneeded = () => {
+      const db = req.result
+      if (!db.objectStoreNames.contains('senses')) {
+        const store = db.createObjectStore('senses', { keyPath: 'id' })
+        store.createIndex('word', 'word', { unique: false })
+        store.createIndex('savedAt', 'savedAt', { unique: false })
+        store.createIndex('topic', 'topic', { unique: false })
+      }
+      if (!db.objectStoreNames.contains('preferences')) {
+        db.createObjectStore('preferences', { keyPath: 'key' })
+      }
+    }
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => reject(req.error || new Error('IndexedDB open failed'))
+  })
+}
+
+function idbTx(db, storeName, mode, fn) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, mode)
+    const store = tx.objectStore(storeName)
+    let result
+    try {
+      result = fn(store)
+    } catch (err) {
+      reject(err)
+      return
+    }
+    tx.oncomplete = () => resolve(result?.result !== undefined ? result.result : result)
+    tx.onerror = () => reject(tx.error || new Error('IndexedDB tx error'))
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB tx aborted'))
+  })
+}
+
+export function createVocabStore({
+  indexedDBImpl = typeof indexedDB === 'undefined' ? null : indexedDB,
+  storage = typeof localStorage === 'undefined' ? null : localStorage,
+  fallbackDefinition = () => '',
+} = {}) {
+  let dbPromise = null
+
+  const getDb = async () => {
+    if (!indexedDBImpl) return null
+    if (!dbPromise) {
+      dbPromise = openVocabIdb(indexedDBImpl).catch(() => null)
+    }
+    return dbPromise
+  }
+
+  const readLegacyLocal = () => {
+    if (!storage) return []
+    try {
+      const raw = JSON.parse(storage.getItem(LEGACY_WORDS_KEY) || '[]')
+      return Array.isArray(raw)
+        ? raw.map(item => normalizeSenseRecord(item, fallbackDefinition(item?.word))).filter(Boolean)
+        : []
+    } catch {
+      return []
+    }
+  }
+
+  const writeLegacyLocal = senses => {
+    if (!storage) return
+    try {
+      storage.setItem(LEGACY_WORDS_KEY, JSON.stringify(senses))
+    } catch {
+      // Ignore quota / private mode errors
+    }
+  }
+
+  const readFallbackPrefs = () => {
+    if (!storage) return { ...DEFAULT_PREFERENCES }
+    try {
+      const raw = JSON.parse(storage.getItem(FALLBACK_PREFS_KEY) || '{}')
+      return { ...DEFAULT_PREFERENCES, ...(raw && typeof raw === 'object' ? raw : {}) }
+    } catch {
+      return { ...DEFAULT_PREFERENCES }
+    }
+  }
+
+  const writeFallbackPrefs = prefs => {
+    if (!storage) return
+    try {
+      storage.setItem(FALLBACK_PREFS_KEY, JSON.stringify(prefs))
+    } catch {
+      // Ignore quota / private mode errors
+    }
+  }
+
+  return {
+    async init() {
+      const db = await getDb()
+      if (!db) {
+        return { senses: readLegacyLocal(), preferences: readFallbackPrefs(), backend: 'localStorage' }
+      }
+
+      const prefRows = await idbTx(db, 'preferences', 'readonly', store => store.getAll())
+      const prefMap = Object.fromEntries((prefRows || []).map(r => [r.key, r.value]))
+      let senses = (await idbTx(db, 'senses', 'readonly', store => store.getAll()) || [])
+        .map(item => normalizeSenseRecord(item, fallbackDefinition(item?.word)))
+        .filter(Boolean)
+
+      // One-time automatic migration from legacy localStorage
+      if (!prefMap[MIGRATION_PREF_KEY]) {
+        const legacy = readLegacyLocal()
+        if (legacy.length) {
+          const existingIds = new Set(senses.map(s => s.id))
+          const toInsert = legacy.filter(s => !existingIds.has(s.id))
+          if (toInsert.length) {
+            await idbTx(db, 'senses', 'readwrite', store => {
+              for (const row of toInsert) store.put(row)
+            })
+            senses = [...senses, ...toInsert]
+          }
+        }
+        await idbTx(db, 'preferences', 'readwrite', store => {
+          store.put({ key: MIGRATION_PREF_KEY, value: true })
+        })
+      }
+
+      const preferences = {
+        ...DEFAULT_PREFERENCES,
+        ...(prefMap.defaultLevel ? { defaultLevel: prefMap.defaultLevel } : {}),
+        ...(Number.isFinite(Number(prefMap.speechRate)) ? { speechRate: Number(prefMap.speechRate) } : {}),
+        ...(typeof prefMap.reducedMotionOverride === 'boolean' ? { reducedMotionOverride: prefMap.reducedMotionOverride } : {}),
+      }
+      return { senses, preferences, backend: 'indexedDB' }
+    },
+
+    async replaceAllSenses(senses) {
+      const normalized = (Array.isArray(senses) ? senses : []).map(s => normalizeSenseRecord(s)).filter(Boolean)
+      const db = await getDb()
+      if (!db) {
+        writeLegacyLocal(normalized)
+        return
+      }
+      await idbTx(db, 'senses', 'readwrite', store => {
+        store.clear()
+        for (const s of normalized) store.put(s)
+      })
+      // Keep localStorage mirror only when compact (<= 200 senses) so 1,000+ words never hit 5MB quota
+      if (normalized.length <= 200) writeLegacyLocal(normalized)
+    },
+
+    async savePreference(key, value) {
+      const nextFallback = { ...readFallbackPrefs(), [key]: value }
+      writeFallbackPrefs(nextFallback)
+      const db = await getDb()
+      if (!db) return
+      await idbTx(db, 'preferences', 'readwrite', store => {
+        store.put({ key, value })
+      })
+    },
+  }
+}

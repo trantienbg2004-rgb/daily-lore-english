@@ -469,8 +469,9 @@ export function createArticleReaderController({
     }, ms)
   })
 
-  const runPageLoop = async ({ pages, startPage, readingLevel }, expectedSessionId) => {
-    const rate = rateForReadingLevel(readingLevel)
+  const runPageLoop = async ({ pages, startPage, readingLevel, speechRate }, expectedSessionId) => {
+    const baseRate = rateForReadingLevel(readingLevel)
+    const rate = Number.isFinite(Number(speechRate)) && Number(speechRate) > 0 ? Number(speechRate) : baseRate
     let idx = startPage
 
     while (idx < pages.length && sessionId === expectedSessionId) {
@@ -531,17 +532,17 @@ export function createArticleReaderController({
     }
   }
 
-  const start = ({ pages = [], startPage = 0, readingLevel = 'B1-B2' } = {}) => {
+  const start = ({ pages = [], startPage = 0, readingLevel = 'B1-B2', speechRate } = {}) => {
     stop()
     if (!Array.isArray(pages) || startPage < 0 || startPage >= pages.length) return false
     const expectedSessionId = ++sessionId
     currentPageIndex = startPage
     emitState(true, startPage)
-    runPageLoop({ pages, startPage, readingLevel }, expectedSessionId)
+    runPageLoop({ pages, startPage, readingLevel, speechRate }, expectedSessionId)
     return true
   }
 
-  const playWordPronunciation = async (word) => {
+  const playWordPronunciation = async (word, { speechRate } = {}) => {
     const cleanWord = String(word || '').trim()
     if (!cleanWord) return false
     // Immediately stop any active article narration so two voices never overlap
@@ -560,7 +561,8 @@ export function createArticleReaderController({
     }
 
     // Immediate fallback to best Neural/Enhanced English voice at calm learner speed
-    return speakUtteranceQueue([cleanWord], 0.92, expectedSessionId)
+    const rate = Number.isFinite(Number(speechRate)) && Number(speechRate) > 0 ? Number(speechRate) : 0.92
+    return speakUtteranceQueue([cleanWord], rate, expectedSessionId)
   }
 
   return {
