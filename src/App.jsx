@@ -22,7 +22,14 @@ import { selectContextualMeaning } from './lib/contextualDictionary.js'
 import { tokenizeWithGlossary } from './utils/dictionaryTokenizer.js'
 import { buildSavedTokenSet, isTokenSaved } from './lib/savedWordsMatch.js'
 import { loadLemmaMap, loadPhraseMap, lookupDictionaryTerm, resolveStaticPhrase, resolveTier1Glossary } from './services/dictionaryService.js'
-import { createDictionaryCache, mergeDictionarySenses, resolveTier1Contextual } from './lib/dictionary.js'
+import {
+  createDictionaryCache,
+  detectPhraseAroundTap,
+  formatDefinition,
+  mergeDictionarySenses,
+  resolveTier1Contextual,
+  sanitizeIpaForHeadword,
+} from './lib/dictionary.js'
 import { createArticleReaderController, splitPageIntoSentences } from './lib/readerAudio.js'
 import FullArticleModal from './components/FullArticleModal.jsx'
 import NeuralMap from './components/NeuralMap.jsx'
@@ -900,6 +907,7 @@ function App() {
   const [selectedSurface, setSelectedSurface] = useState('')
   const [selectedGlossaryEntry, setSelectedGlossaryEntry] = useState(null)
   const [selectedSentenceOverride, setSelectedSentenceOverride] = useState('')
+  const [selectedPhraseContext, setSelectedPhraseContext] = useState(null)
   const [sheetClosing, setSheetClosing] = useState(false)
   const [justSavedWord, setJustSavedWord] = useState('')
   const justSavedTimerRef = useRef(null)
@@ -1544,6 +1552,7 @@ function App() {
         storyId: id,
         level: readingLevelRef.current,
         totalWords: countStoryWords(item),
+        completed: true,
       })
     )
     persistProgress(prev => {
@@ -1650,9 +1659,14 @@ function App() {
 
   useEffect(() => { setWords(current => current.map(item => !item.definition && offlineMeaning(item.word) ? { ...item, definition: offlineMeaning(item.word) } : item)) }, [])
   const selectedSavedSenses = useMemo(() => {
-    const key = normalizeWordKey(selected)
-    return key ? words.filter(w => normalizeWordKey(w.word) === key) : []
-  }, [words, selected])
+    const key = normalizeWordKey(lookup.lemma || selected)
+    const fallbackKey = normalizeWordKey(selected)
+    if (!key && !fallbackKey) return []
+    return words.filter(w => {
+      const wk = normalizeWordKey(w.word)
+      return wk === key || wk === fallbackKey
+    })
+  }, [words, selected, lookup.lemma])
   const selectedSaved = selectedSavedSenses[0] || null
   const activeMeaning = selectContextualMeaning(lookup.options || [])
   const activeGlossary = Array.isArray(story?.glossary) ? story.glossary : null
@@ -1682,6 +1696,7 @@ function App() {
     setSelectedSurface('')
     setSelectedGlossaryEntry(null)
     setSelectedSentenceOverride('')
+    setSelectedPhraseContext(null)
   }
 
   const closeDictionary = ({ immediate = false } = {}) => {
@@ -1758,13 +1773,13 @@ function App() {
       selectedSentence
     )
     if (tier15) {
-      setLookup({ status: 'success', ...tier15 })
+      setLookup({ status: 'success', ...mergeDictionarySenses(null, { ...tier15, isPhrase: true }) })
       return
     }
 
     // Tier 2 cached hit (0ms synchronous)
     if (cachedTier2) {
-      setLookup({ status: 'success', ...cachedTier2 })
+      setLookup({ status: 'success', ...mergeDictionarySenses(null, cachedTier2) })
       return
     }
 
@@ -1778,8 +1793,9 @@ function App() {
       offlineFallback: offlineMeaning,
     })
       .then(result => {
-        if (result?.options?.length) dictLookupCache.set(result.lemma || rawTerm, result)
-        if (active) setLookup({ status: 'success', ...result })
+        const cleaned = mergeDictionarySenses(null, result)
+        if (cleaned?.options?.length) dictLookupCache.set(cleaned.lemma || rawTerm, cleaned)
+        if (active) setLookup({ status: 'success', ...cleaned })
       })
       .catch(() => { if (active) setLookup({ status: 'error', options: [] }) })
     return () => { active = false }
@@ -1787,31 +1803,41 @@ function App() {
 
   const toggleSaveMeaning = meaning => {
     if (!selected) return
-    const def = String(meaning?.definition || offlineMeaning(selected) || '').trim()
+    const def = formatDefinition(meaning?.definition || offlineMeaning(selected) || '')
     if (!def) return
+    const canonicalWord = String(lookup.lemma || selected).trim()
+    const cleanIpa = sanitizeIpaForHeadword(meaning?.phonetic || lookup.ipa || '', canonicalWord)
     const alreadySaved = selectedSavedSenses.some(
       s => normalizeSenseDef(s.definition) === normalizeSenseDef(def)
     )
     const activeStory = fullArticleStory || (tab === 'read' ? story : null)
+    const resolvedPhoto = (fullArticleStory?.pages?.[0]?.image)
+      || currentPage?.image
+      || activeStory?.pages?.[0]?.image
+      || selectedSaved?.photoUrl
+      || ''
     const payload = {
-      word: selected,
+      word: canonicalWord,
+      displayWord: canonicalWord,
+      surface: selectedSurface || selected,
+      isPhrase: Boolean(lookup.isPhrase || /\s/.test(canonicalWord)),
       definition: def,
       vietnamese: meaning?.vi || '',
       cefr: meaning?.cefr || lookup.cefr || '',
-      phonetic: meaning?.phonetic || lookup.ipa || '',
+      phonetic: cleanIpa,
       partOfSpeech: meaning?.partOfSpeech || lookup.pos || '',
       example: meaning?.example || '',
       sentence: selectedSentence,
       storyTitle: activeStory ? displayHeadline(activeStory) : (selectedSaved?.storyTitle || ''),
       storyId: activeStory ? storyId(activeStory) : (selectedSaved?.storyId || ''),
       topic: activeStory?.topic || activeStory?.category || selectedSaved?.topic || '',
-      photoUrl: currentPage?.image || selectedSaved?.photoUrl || '',
+      photoUrl: resolvedPhoto,
       level: readingLevel,
       savedAt: Date.now(),
     }
     setWords(current => toggleSavedSense(current, payload).words)
     if (!alreadySaved) {
-      setJustSavedWord(selected.toLowerCase())
+      setJustSavedWord(canonicalWord.toLowerCase())
       clearTimeout(justSavedTimerRef.current)
       justSavedTimerRef.current = setTimeout(() => setJustSavedWord(''), 420)
     }
@@ -2295,6 +2321,25 @@ function App() {
     ? effectiveReviewDeck[Math.min(reviewIndex, effectiveReviewDeck.length - 1)]
     : null
   const activeReviewWord = activeReviewKey ? (wordsByKey.get(activeReviewKey) || null) : null
+  const activeReviewPhotoUrl = useMemo(() => {
+    if (!activeReviewWord) return ''
+    if (activeReviewWord.photoUrl) return activeReviewWord.photoUrl
+    const sid = activeReviewWord.storyId
+    const title = activeReviewWord.articleTitle || activeReviewWord.storyTitle
+    const match = s => (sid && storyId(s) === sid) || (title && displayHeadline(s) === title)
+    const fromCatalog = (sid && catalogByIdRef.current.get(sid))
+      || stories.find(match)
+      || [...catalogByIdRef.current.values()].find(match)
+    if (fromCatalog?.pages?.[0]?.image) return fromCatalog.pages[0].image
+    const pool = poolsRef.current?.[0]
+    if (pool?.cache instanceof Map) {
+      for (const items of pool.cache.values()) {
+        const hit = Array.isArray(items) ? items.find(match) : null
+        if (hit?.pages?.[0]?.image) return hit.pages[0].image
+      }
+    }
+    return ''
+  }, [activeReviewWord, stories])
   const activeReviewMeaning = activeReviewWord
     ? (activeReviewWord.definition || offlineMeaning(activeReviewWord.word) || 'No definition yet. Open this word in Words to retry.')
     : ''
@@ -2584,18 +2629,48 @@ function App() {
     clearTimeout(sheetCloseTimerRef.current)
     sheetCloseTimerRef.current = null
     setSheetClosing(false)
-    setSelectedGlossaryEntry(glossaryEntry || null)
-    setSelectedSurface(surfaceText || word)
-    setSelectedSentenceOverride(String(sentenceText || '').trim())
-    setSelected(word)
     const activeStory = fullArticleStory || (tab === 'read' ? story : null)
-    if (activeStory && word) {
+    const cleanSentence = String(sentenceText || '').trim()
+      || event?.currentTarget?.closest?.('.saga-sentence')?.textContent?.trim()
+      || ''
+    const rawSurface = surfaceText || word
+    let targetWord = word
+    let targetSurface = rawSurface
+    let nextPhraseCtx = null
+
+    if (String(word || '').includes(' ')) {
+      nextPhraseCtx = { phrase: word, phraseSurface: rawSurface, word: '', wordSurface: '', mode: 'phrase' }
+    } else if (cleanSentence) {
+      const phraseHit = detectPhraseAroundTap(cleanSentence, rawSurface, {
+        storyPhrases: activeStory?.phrases,
+        staticPhrases,
+      })
+      if (phraseHit) {
+        targetWord = phraseHit.phrase
+        targetSurface = phraseHit.surface
+        nextPhraseCtx = {
+          phrase: phraseHit.phrase,
+          phraseSurface: phraseHit.surface,
+          word,
+          wordSurface: rawSurface,
+          mode: 'phrase',
+        }
+      }
+    }
+
+    setSelectedGlossaryEntry(nextPhraseCtx?.mode === 'phrase' && targetWord !== word ? null : (glossaryEntry || null))
+    setSelectedSurface(targetSurface)
+    setSelectedSentenceOverride(cleanSentence)
+    setSelectedPhraseContext(nextPhraseCtx)
+    setSelected(targetWord)
+    if (activeStory && targetWord) {
       persistTelemetry(prev =>
         recordTelemetrySession(prev, {
           storyId: storyId(activeStory),
           level: readingLevelRef.current,
           totalWords: countStoryWords(activeStory),
-          tappedWord: word,
+          tappedWord: targetWord,
+          completed: false,
         })
       )
     }
@@ -3229,11 +3304,11 @@ function App() {
                   </div>
                 </div>
                 <article className="cloze-card">
-                  {activeReviewWord.photoUrl && (
+                  {activeReviewPhotoUrl && (
                     <div className="cloze-card-media">
                       <img
                         className="cloze-card-photo"
-                        src={activeReviewWord.photoUrl}
+                        src={activeReviewPhotoUrl}
                         alt={activeReviewWord.articleTitle || activeReviewWord.word}
                         decoding="async"
                       />
@@ -3648,8 +3723,8 @@ function App() {
             const headingWord = (lookup.lemma || lookup.surface || selected) || selected
             const displayWord = headingWord ? headingWord.charAt(0).toUpperCase() + headingWord.slice(1) : ''
             const posBadge = lookup.pos || activeMeaning?.partOfSpeech || ''
-            const cefrBadge = lookup.cefr || activeMeaning?.cefr || ''
-            const ipaText = lookup.ipa || activeMeaning?.phonetic || ''
+            const cefrBadge = (lookup.cefr || activeMeaning?.cefr || '').toUpperCase()
+            const ipaText = sanitizeIpaForHeadword(lookup.ipa || activeMeaning?.phonetic || '', headingWord)
             const showFromNote = Boolean(selectedSurface && selectedSurface.toLowerCase() !== headingWord.toLowerCase())
             const metaParts = [
               cefrBadge && { key: 'cefr', cls: 'dict-meta-cefr', text: cefrBadge.toUpperCase() },
@@ -3712,6 +3787,27 @@ function App() {
                     <Icon name="volume" size={16}/>
                   </button>
                 </div>
+                {selectedPhraseContext?.word && (
+                  <button
+                    type="button"
+                    className="dict-phrase-toggle"
+                    onClick={() => {
+                      if (selectedPhraseContext.mode === 'phrase') {
+                        setSelectedPhraseContext(prev => ({ ...prev, mode: 'word' }))
+                        setSelectedSurface(selectedPhraseContext.wordSurface || selectedPhraseContext.word)
+                        setSelected(selectedPhraseContext.word)
+                      } else {
+                        setSelectedPhraseContext(prev => ({ ...prev, mode: 'phrase' }))
+                        setSelectedSurface(selectedPhraseContext.phraseSurface || selectedPhraseContext.phrase)
+                        setSelected(selectedPhraseContext.phrase)
+                      }
+                    }}
+                  >
+                    {selectedPhraseContext.mode === 'phrase'
+                      ? `Look up “${selectedPhraseContext.word}” alone →`
+                      : `← Back to “${selectedPhraseContext.phrase}”`}
+                  </button>
+                )}
               </div>
               <div ref={sheetScrollRef} className="lookup-details">
                 {lookup.status === 'loading' && <p className="dict-status-note">Looking up the word...</p>}
@@ -3731,7 +3827,7 @@ function App() {
                                 {opt.partOfSpeech && (
                                   <span className="dict-sense-pos">{opt.partOfSpeech.toLowerCase()}</span>
                                 )}
-                                {opt.cefr && (
+                                {opt.cefr && opt.cefr.toUpperCase() !== cefrBadge && (
                                   <span className="dict-sense-cefr">{opt.cefr.toUpperCase()}</span>
                                 )}
                                 {opt.contextual && (

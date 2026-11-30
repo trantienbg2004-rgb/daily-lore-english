@@ -1431,6 +1431,21 @@ export const STORY_GLOSSARY_SCHEMA={
     },
     required:['surface','lemma']
    }
+  },
+  phrases:{
+   type:'array',
+   items:{
+    type:'object',
+    properties:{
+     phrase:{type:'string'},
+     variants:{type:'array',items:{type:'string'}},
+     pos:{type:'string'},
+     cefr:{type:'string'},
+     en:{type:'string'},
+     vi:{type:'string'}
+    },
+    required:['phrase','pos','cefr','en','vi']
+   }
   }
  },
  required:['entries','inflections']
@@ -1439,6 +1454,8 @@ export const STORY_GLOSSARY_SCHEMA={
 export function normalizeStoryGlossary(raw){
  const glossary={}
  const inflections={}
+ const phrases=[]
+ const seenPhrases=new Set()
  const rawEntries=Array.isArray(raw?.entries)?raw.entries:(raw?.glossary&&typeof raw.glossary==='object'&&!Array.isArray(raw.glossary)?Object.values(raw.glossary):[])
  for(const item of rawEntries){
   const lemma=String(item?.lemma||'').trim().toLowerCase().replace(/^[^a-z]+|[^a-z'-]+$/g,'')
@@ -1468,7 +1485,23 @@ export function normalizeStoryGlossary(raw){
    if(surface&&lemma&&surface!==lemma&&glossary[lemma])inflections[surface]=lemma
   }
  }
- return {glossary,inflections}
+ if(Array.isArray(raw?.phrases)){
+  for(const p of raw.phrases){
+   const phrase=String(p?.phrase||'').trim().toLowerCase().replace(/\s+/g,' ')
+   const en=String(p?.en||p?.definition||'').trim()
+   if(!phrase||!phrase.includes(' ')||!en||seenPhrases.has(phrase))continue
+   seenPhrases.add(phrase)
+   phrases.push({
+    phrase,
+    variants:Array.isArray(p?.variants)?p.variants.map(v=>String(v||'').trim().toLowerCase()).filter(Boolean):[],
+    pos:String(p?.pos||'phrase').trim().toLowerCase(),
+    cefr:String(p?.cefr||'').trim().toUpperCase(),
+    en,
+    vi:String(p?.vi||'').trim()
+   })
+  }
+ }
+ return {glossary,inflections,phrases}
 }
 
 export function buildStoryGlossaryPrompt(sourceTitle,variants){
@@ -1482,6 +1515,7 @@ export function buildStoryGlossaryPrompt(sourceTitle,variants){
   '- Select 25–45 distinct learnable base lemmas appearing across Levels A1-A2, B1-B2, and C1-C2 (prioritize B1–C2 vocabulary, domain concepts, and key verbs/adjectives/nouns used in the cards).',
   '- For each entry provide: lemma (lowercase base form), ipa (e.g. "/prəˈpʌlʃn/"), pos ("noun", "verb", "adj", "adv", "prep", etc.), cefr ("A2", "B1", "B2", "C1", or "C2"), en (concise English definition matching how the word is used in THIS story), vi (concise natural Vietnamese meaning matching the exact story context).',
   '- In inflections, map every inflected surface form appearing in the cards (e.g. {"surface":"deployed","lemma":"deploy"}, {"surface":"casings","lemma":"casing"}) to its matching lemma in entries.',
+  '- In phrases, include 8–15 notable multi-word phrasal verbs, idioms, or collocations appearing in the cards (e.g. {"phrase":"in the wake of","variants":[],"pos":"phrase","cefr":"C1","en":"Following and as a result of something.","vi":"sau và do hậu quả của"}).',
   '',
   'ARTICLE CARDS:',
   blocks
@@ -1489,7 +1523,7 @@ export function buildStoryGlossaryPrompt(sourceTitle,variants){
 }
 
 export async function enrichStoryGlossary({sourceTitle,variants,callGemini}){
- if(typeof callGemini!=='function')return {glossary:{},inflections:{}}
+ if(typeof callGemini!=='function')return {glossary:{},inflections:{},phrases:[]}
  try{
   const prompt=buildStoryGlossaryPrompt(sourceTitle,variants)
   const raw=await callGemini(prompt,STORY_GLOSSARY_SCHEMA)
@@ -3566,7 +3600,8 @@ export async function runPublishWikiBatch({
       cardFloorVersion:2,
       editorialProfile:EDITORIAL_PROFILE_LORE_CARDS_V2,
       glossary:enrichedGlossary.glossary,
-      inflections:enrichedGlossary.inflections
+      inflections:enrichedGlossary.inflections,
+      phrases:enrichedGlossary.phrases
      }:effectiveEditorialRhythm&&!dryRun?{readerLayoutVersion:3,editorialProfile:CURRENT_EDITORIAL_PROFILE}:{}),
      ...(effectivePageContract?{pageContractVersion:1}:{})
     },

@@ -5,6 +5,8 @@
 
 export const INDEPENDENT_COVERAGE_THRESHOLD = 0.98
 export const INSTRUCTIONAL_COVERAGE_THRESHOLD = 0.95
+export const MIN_COMPLETED_STORIES_FOR_INDEPENDENT = 1
+export const MIN_READ_WORDS_FOR_INDEPENDENT = 200
 
 const LEVEL_META = [
   { code: 'A', bandLabel: 'A1–A2' },
@@ -33,7 +35,7 @@ export function countStoryWords(story) {
   return total
 }
 
-export function recordTelemetrySession(telemetry, { storyId, level, totalWords, tappedWord = '' } = {}) {
+export function recordTelemetrySession(telemetry, { storyId, level, totalWords, tappedWord = '', completed = false } = {}) {
   const base = telemetry && typeof telemetry === 'object'
     ? telemetry
     : { sessions: {}, baseline: null }
@@ -45,14 +47,19 @@ export function recordTelemetrySession(telemetry, { storyId, level, totalWords, 
     level: code,
     totalWords: 0,
     tappedWords: [],
+    completed: false,
     updatedAt: Date.now(),
   }
   const cleanWord = String(tappedWord || '').trim().toLowerCase()
   const nextTapped = cleanWord && !prev.tappedWords.includes(cleanWord)
     ? [...prev.tappedWords, cleanWord]
     : prev.tappedWords
-  const nextTotal = Math.max(prev.totalWords || 0, Math.max(0, Number(totalWords) || 0))
-  if (nextTotal === prev.totalWords && nextTapped === prev.tappedWords && base.sessions?.[key]) {
+  const nextCompleted = Boolean(prev.completed || completed)
+  // Only count full story totalWords once completed (or keep existing totalWords if already recorded).
+  const nextTotal = nextCompleted
+    ? Math.max(prev.totalWords || 0, Math.max(0, Number(totalWords) || 0))
+    : (prev.totalWords || 0)
+  if (nextTotal === prev.totalWords && nextTapped === prev.tappedWords && nextCompleted === prev.completed && base.sessions?.[key]) {
     return base
   }
   return {
@@ -64,6 +71,7 @@ export function recordTelemetrySession(telemetry, { storyId, level, totalWords, 
         level: code,
         totalWords: nextTotal,
         tappedWords: nextTapped,
+        completed: nextCompleted,
         updatedAt: Date.now(),
       },
     },
@@ -73,29 +81,33 @@ export function recordTelemetrySession(telemetry, { storyId, level, totalWords, 
 export function computeLevelCoverage(telemetry) {
   const sessions = Object.values(telemetry?.sessions || {})
   return LEVEL_META.map(({ code, bandLabel }) => {
-    const matching = sessions.filter(s => s && s.level === code && Number(s.totalWords) > 0)
+    const matching = sessions.filter(s => s && s.level === code && (s.completed === true || (s.completed === undefined && Number(s.totalWords) > 0)) && Number(s.totalWords) > 0)
     const totalWords = matching.reduce((sum, s) => sum + Number(s.totalWords || 0), 0)
     const uniqueTapped = matching.reduce(
       (sum, s) => sum + (Array.isArray(s.tappedWords) ? s.tappedWords.length : 0),
       0
     )
+    const hasEnoughData = matching.length >= MIN_COMPLETED_STORIES_FOR_INDEPENDENT && totalWords >= MIN_READ_WORDS_FOR_INDEPENDENT
     const coverage = totalWords > 0
       ? Math.max(0, Math.min(1, 1 - uniqueTapped / totalWords))
       : null
     const coveragePct = coverage !== null ? Math.round(coverage * 1000) / 10 : null
     const status = coverage === null
       ? 'No data yet'
-      : coverage >= INDEPENDENT_COVERAGE_THRESHOLD
-        ? 'Independent'
-        : coverage >= INSTRUCTIONAL_COVERAGE_THRESHOLD
-          ? 'Instructional'
-          : 'Stretching'
+      : !hasEnoughData
+        ? 'Early reading'
+        : coverage >= INDEPENDENT_COVERAGE_THRESHOLD
+          ? 'Independent'
+          : coverage >= INSTRUCTIONAL_COVERAGE_THRESHOLD
+            ? 'Instructional'
+            : 'Stretching'
     return {
       code,
       bandLabel,
       sessionsCount: matching.length,
       totalWords,
       uniqueTapped,
+      hasEnoughData,
       coverage,
       coveragePct,
       status,
@@ -141,7 +153,7 @@ export function estimateReadingStanding({ coverageByLevel, baseline }) {
   const byCode = Object.fromEntries(list.map(row => [row.code, row]))
   for (const code of ['C', 'B', 'A']) {
     const row = byCode[code]
-    if (row && row.coverage !== null && row.coverage >= INDEPENDENT_COVERAGE_THRESHOLD) {
+    if (row && row.status === 'Independent') {
       return {
         label: `Independent at Level ${code} (${row.bandLabel})`,
         source: 'coverage',

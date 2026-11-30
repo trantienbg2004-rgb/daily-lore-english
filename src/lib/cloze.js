@@ -19,10 +19,26 @@ export function extractSingleSentence(contextSentence, targetWord) {
   return sentences[0]
 }
 
+function buildPhraseHint(text) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return '_____'
+  if (words.length === 1) {
+    const ch = words[0][0]?.toLowerCase() || ''
+    return ch ? `${ch}_____` : '_____'
+  }
+  return words
+    .map(w => {
+      const ch = w[0]?.toLowerCase() || ''
+      return ch + '_'.repeat(Math.max(1, Math.min(w.length - 1, 5)))
+    })
+    .join(' ')
+}
+
 export function buildClozeCard(sense) {
-  const target = String(sense?.displayWord || sense?.word || '').trim()
-  const firstLetter = target ? target[0].toLowerCase() : ''
-  const hint = firstLetter ? `${firstLetter}_____` : '_____'
+  const canonical = String(sense?.displayWord || sense?.word || '').trim()
+  const surface = String(sense?.surface || '').trim()
+  const target = canonical || surface
+  const hint = buildPhraseHint(target)
   const rawContext = String(sense?.contextSentence || sense?.sentence || '').trim()
   const fallbackPrompt = String(sense?.definition || sense?.vietnamese || 'Recall this word').trim()
 
@@ -38,9 +54,25 @@ export function buildClozeCard(sense) {
     }
   }
 
-  const sentence = extractSingleSentence(rawContext, target)
-  const segments = splitHighlightedContext(sentence, target)
-  const matchIdx = segments.findIndex(seg => seg.match)
+  // Try exact inflected surface first (e.g. "flying" for lemma "fly"), then canonical lemma/phrase.
+  const matchTargets = surface && surface.toLowerCase() !== target.toLowerCase()
+    ? [surface, target]
+    : [target]
+
+  let sentence = ''
+  let segments = []
+  let matchIdx = -1
+  for (const cand of matchTargets) {
+    const s = extractSingleSentence(rawContext, cand)
+    const segs = splitHighlightedContext(s, cand)
+    const idx = segs.findIndex(seg => seg.match)
+    if (idx !== -1) {
+      sentence = s
+      segments = segs
+      matchIdx = idx
+      break
+    }
+  }
 
   if (matchIdx === -1) {
     return {
@@ -48,7 +80,7 @@ export function buildClozeCard(sense) {
       before: '',
       blanked: target,
       after: '',
-      sentence,
+      sentence: sentence || extractSingleSentence(rawContext, target),
       hint,
       fallbackPrompt,
     }
@@ -64,7 +96,7 @@ export function buildClozeCard(sense) {
     blanked,
     after,
     sentence,
-    hint,
+    hint: buildPhraseHint(blanked),
     fallbackPrompt,
   }
 }

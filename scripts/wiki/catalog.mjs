@@ -80,6 +80,7 @@ export function makeWikiStory({source,topic,draft,photos,evidence=[],now=new Dat
    :(variants['B1-B2'].glossary?{glossary:variants['B1-B2'].glossary.map(item=>({...item}))}:{})),
   ...(draft.inflections&&typeof draft.inflections==='object'&&!Array.isArray(draft.inflections)&&Object.keys(draft.inflections).length
    ?{inflections:draft.inflections}:{}),
+  ...(Array.isArray(draft.phrases)&&draft.phrases.length?{phrases:draft.phrases}:{}),
   sourceEvidence:evidence.map(row=>({id:row.id,hash:row.hash,excerpt:row.excerpt,...(row.heading?{heading:row.heading}:{})})),
   editorialState:'Source-grounded automated checks; not a guarantee of semantic accuracy'}
  const gate=validateWikiStory(story)

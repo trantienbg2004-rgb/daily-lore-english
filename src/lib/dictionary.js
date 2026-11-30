@@ -146,6 +146,56 @@ function buildGlossaryLookupMap(glossary) {
   return null
 }
 
+export function formatDefinition(raw) {
+  const clean = String(raw || '').replace(/\s+/gu, ' ').trim()
+  if (!clean) return ''
+  const cap = clean.replace(/^([^a-zA-Z]*)([a-z])/, (_, pre, ch) => `${pre}${ch.toUpperCase()}`)
+  return /[.!?]$/.test(cap) ? cap : `${cap}.`
+}
+
+// Guard against attaching a plural/inflected IPA (e.g. /ˈrɒkɪts/) to a singular lemma ("rocket").
+export function sanitizeIpaForHeadword(ipa, headword) {
+  const cleanIpa = String(ipa || '').trim()
+  const w = normalizeToken(headword)
+  if (!cleanIpa || !w || w.includes(' ')) return cleanIpa
+  const singularNoSibilant = !/(?:s|z|x|ce|se|ze|ch|sh)$/u.test(w)
+  if (singularNoSibilant && /(?:[ptkbdgmnlrvðŋ]z|[ptk]s)\/?$/u.test(cleanIpa)) {
+    return ''
+  }
+  return cleanIpa
+}
+
+const DEF_STOP = new Set([
+  'a', 'an', 'the', 'to', 'of', 'in', 'on', 'at', 'by', 'for', 'with', 'from', 'as', 'is', 'are',
+  'was', 'were', 'be', 'been', 'being', 'or', 'and', 'that', 'which', 'who', 'someone', 'something',
+  'person', 'thing', 'act', 'state', 'used', 'having', 'relating', 'especially', 'particular',
+])
+
+function defContentTokens(def, headword = '') {
+  let s = String(def || '').toLowerCase().replace(/[^a-z0-9\s]/gu, ' ').replace(/\s+/gu, ' ').trim()
+  const hw = normalizeToken(headword)
+  if (hw) {
+    s = s.replace(new RegExp(`^(?:a|an|the|to)\\s+${hw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+(?:is|are|means)?\\s*`, 'u'), '')
+  }
+  return new Set(s.split(' ').filter(t => t.length > 2 && !DEF_STOP.has(t)))
+}
+
+function isNearDuplicateDef(aDef, bDef, headword = '') {
+  const aClean = String(aDef || '').toLowerCase().replace(/[^a-z0-9\s]/gu, '').replace(/\s+/gu, ' ').trim()
+  const bClean = String(bDef || '').toLowerCase().replace(/[^a-z0-9\s]/gu, '').replace(/\s+/gu, ' ').trim()
+  if (!aClean || !bClean) return false
+  if (aClean === bClean) return true
+  if (aClean.length >= 14 && bClean.length >= 14 && (aClean.includes(bClean) || bClean.includes(aClean))) return true
+  const tokA = defContentTokens(aDef, headword)
+  const tokB = defContentTokens(bDef, headword)
+  if (!tokA.size || !tokB.size) return false
+  let overlap = 0
+  for (const t of tokA) if (tokB.has(t)) overlap += 1
+  return overlap / Math.min(tokA.size, tokB.size) >= 0.5
+}
+
+const RARE_SENSE_RE = /\b(archaic|obsolete|dialect|in grammar|slang|heraldry|dated)\b/i
+
 /**
  * Tier 1 (0ms synchronous): Resolve a tapped token against story.glossary + story.inflections
  * with morphological lemmatization fallback.
@@ -153,33 +203,45 @@ function buildGlossaryLookupMap(glossary) {
 export function resolveTier1Contextual(rawToken, story) {
   const token = normalizeToken(rawToken)
   if (!token || !story) return null
+
+  // Check story.phrases first when token is a multi-word phrase
+  if (token.includes(' ')) {
+    const phraseHit = resolveTier1Phrase(rawToken, story)
+    if (phraseHit) return phraseHit
+  }
+
   const map = buildGlossaryLookupMap(story.glossary)
   if (!map) return null
 
-  const formatHit = hit => ({
-    tier: 1,
-    contextual: true,
-    surface: String(rawToken || token).trim(),
-    lemma: hit.lemma,
-    ipa: hit.ipa,
-    pos: hit.pos,
-    cefr: hit.cefr,
-    en: hit.en,
-    en_def: hit.en,
-    vi: hit.vi,
-    options: [
-      {
-        definition: hit.en,
-        en_def: hit.en,
-        vi: hit.vi,
-        partOfSpeech: hit.pos,
-        phonetic: hit.ipa,
-        cefr: hit.cefr,
-        contextual: true,
-        example: '',
-      },
-    ],
-  })
+  const formatHit = hit => {
+    const cleanEn = formatDefinition(hit.en)
+    const cleanIpa = sanitizeIpaForHeadword(hit.ipa, hit.lemma)
+    return {
+      tier: 1,
+      contextual: true,
+      isPhrase: hit.lemma.includes(' '),
+      surface: String(rawToken || token).trim(),
+      lemma: hit.lemma,
+      ipa: cleanIpa,
+      pos: hit.pos,
+      cefr: hit.cefr,
+      en: cleanEn,
+      en_def: cleanEn,
+      vi: hit.vi,
+      options: [
+        {
+          definition: cleanEn,
+          en_def: cleanEn,
+          vi: hit.vi,
+          partOfSpeech: hit.pos,
+          phonetic: cleanIpa,
+          cefr: hit.cefr,
+          contextual: true,
+          example: '',
+        },
+      ],
+    }
+  }
 
   // 1. Direct match
   if (map[token]) return formatHit(map[token])
@@ -200,38 +262,179 @@ export function resolveTier1Contextual(rawToken, story) {
 }
 
 /**
- * Merge a Tier 1 contextual entry (first) with deduplicated Tier 2 fallback definitions.
+ * Tier 1 Phrase resolver against story.phrases array.
  */
-export function mergeDictionarySenses(tier1Entry, tier2Result) {
+export function resolveTier1Phrase(rawPhrase, story) {
+  const key = normalizeToken(rawPhrase)
+  if (!key || !Array.isArray(story?.phrases) || !story.phrases.length) return null
+  for (const item of story.phrases) {
+    if (!item || typeof item !== 'object') continue
+    const base = normalizeToken(item.phrase || item.lemma)
+    const variants = Array.isArray(item.variants) ? item.variants.map(normalizeToken) : []
+    if (base === key || variants.includes(key)) {
+      const cleanEn = formatDefinition(item.en || item.en_def || item.definition)
+      if (!cleanEn) continue
+      const pos = String(item.pos || 'phrase').trim().toLowerCase()
+      const cefr = String(item.cefr || '').trim().toUpperCase()
+      const vi = String(item.vi || '').trim()
+      return {
+        tier: 1,
+        contextual: true,
+        isPhrase: true,
+        surface: String(rawPhrase || base).trim(),
+        lemma: base,
+        ipa: '',
+        pos,
+        cefr,
+        en: cleanEn,
+        en_def: cleanEn,
+        vi,
+        options: [
+          {
+            definition: cleanEn,
+            en_def: cleanEn,
+            vi,
+            partOfSpeech: pos,
+            phonetic: '',
+            cefr,
+            contextual: true,
+            example: '',
+          },
+        ],
+      }
+    }
+  }
+  return null
+}
+
+/**
+ * Longest-match-first (4 -> 3 -> 2 words) phrase detector around a tapped word in a sentence.
+ * Checks story.phrases (Tier 1) then staticPhrases (Tier 2).
+ */
+export function detectPhraseAroundTap(sentence, tappedWord, { storyPhrases = null, staticPhrases = null } = {}) {
+  const cleanSent = String(sentence || '').trim()
+  const tapped = normalizeToken(tappedWord)
+  if (!cleanSent || !tapped || tapped.includes(' ')) return null
+
+  const wordMatches = [...cleanSent.matchAll(/[A-Za-z]+(?:['’-][A-Za-z]+)*/gu)].map(m => ({
+    raw: m[0],
+    norm: normalizeToken(m[0]),
+    start: m.index,
+    end: m.index + m[0].length,
+  }))
+  if (wordMatches.length < 2) return null
+
+  // Build lookup index for story.phrases
+  const storyPhraseMap = new Map()
+  if (Array.isArray(storyPhrases)) {
+    for (const item of storyPhrases) {
+      if (!item || typeof item !== 'object') continue
+      const base = normalizeToken(item.phrase || item.lemma)
+      if (!base || !base.includes(' ')) continue
+      storyPhraseMap.set(base, item)
+      if (Array.isArray(item.variants)) {
+        for (const v of item.variants) {
+          const nv = normalizeToken(v)
+          if (nv && nv.includes(' ')) storyPhraseMap.set(nv, item)
+        }
+      }
+    }
+  }
+
+  const tappedIndices = []
+  for (let i = 0; i < wordMatches.length; i++) {
+    if (wordMatches[i].norm === tapped) tappedIndices.push(i)
+  }
+  if (!tappedIndices.length) return null
+
+  for (let len = 4; len >= 2; len--) {
+    for (const idx of tappedIndices) {
+      const minStart = Math.max(0, idx - len + 1)
+      const maxStart = Math.min(idx, wordMatches.length - len)
+      for (let s = minStart; s <= maxStart; s++) {
+        const slice = wordMatches.slice(s, s + len)
+        const candNorm = slice.map(w => w.norm).join(' ')
+        const rawSpan = cleanSent.slice(slice[0].start, slice[slice.length - 1].end)
+
+        if (storyPhraseMap.has(candNorm)) {
+          const entry = storyPhraseMap.get(candNorm)
+          return {
+            phrase: normalizeToken(entry.phrase || candNorm),
+            surface: rawSpan,
+            tier: 1,
+            entry,
+          }
+        }
+        if (staticPhrases && Object.prototype.hasOwnProperty.call(staticPhrases, candNorm)) {
+          return {
+            phrase: candNorm,
+            surface: rawSpan,
+            tier: 2,
+            entry: staticPhrases[candNorm],
+          }
+        }
+        // Inflected first-word phrasal verb fallback (e.g. "relied on" -> "rely on")
+        const rest = slice.slice(1).map(w => w.norm).join(' ')
+        for (const stem of lemmatizeCandidates(slice[0].norm)) {
+          const infCand = `${stem} ${rest}`
+          if (storyPhraseMap.has(infCand)) {
+            const entry = storyPhraseMap.get(infCand)
+            return { phrase: normalizeToken(entry.phrase || infCand), surface: rawSpan, tier: 1, entry }
+          }
+          if (staticPhrases && Object.prototype.hasOwnProperty.call(staticPhrases, infCand)) {
+            return { phrase: infCand, surface: rawSpan, tier: 2, entry: staticPhrases[infCand] }
+          }
+        }
+      }
+    }
+  }
+  return null
+}
+
+/**
+ * Merge a Tier 1 contextual entry (first) with semantically deduplicated Tier 2 fallback definitions.
+ * Caps at top 4 sharpest distinct meanings and demotes archaic/rare/grammar-meta senses.
+ */
+export function mergeDictionarySenses(tier1Entry, tier2Result, { maxSenses = 4 } = {}) {
+  const headword = tier1Entry?.lemma || tier2Result?.lemma || tier1Entry?.surface || tier2Result?.surface || ''
+  const cleanIpa = sanitizeIpaForHeadword(tier1Entry?.ipa || tier2Result?.ipa || '', headword)
   const options = []
-  const seen = new Set()
 
   if (tier1Entry && tier1Entry.en) {
-    seen.add(normalizeDefKey(tier1Entry.en))
+    const cleanEn = formatDefinition(tier1Entry.en)
     options.push({
-      definition: tier1Entry.en,
-      en_def: tier1Entry.en,
+      definition: cleanEn,
+      en_def: cleanEn,
       vi: tier1Entry.vi || '',
       partOfSpeech: tier1Entry.pos || '',
-      phonetic: tier1Entry.ipa || '',
+      phonetic: sanitizeIpaForHeadword(tier1Entry.ipa || cleanIpa, headword),
       cefr: tier1Entry.cefr || '',
       contextual: true,
       example: '',
     })
   }
 
-  const tier2Opts = Array.isArray(tier2Result?.options) ? tier2Result.options : []
-  for (const opt of tier2Opts) {
-    const def = String(opt?.en_def || opt?.definition || '').trim()
-    const key = normalizeDefKey(def)
-    if (!def || seen.has(key)) continue
-    seen.add(key)
+  const rawTier2 = Array.isArray(tier2Result?.options) ? tier2Result.options : []
+  // Rank everyday senses ahead of archaic/rare/grammar-meta senses while keeping relative order.
+  const rankedTier2 = [...rawTier2].sort((a, b) => {
+    const aRare = RARE_SENSE_RE.test(a?.en_def || a?.definition || '') ? 1 : 0
+    const bRare = RARE_SENSE_RE.test(b?.en_def || b?.definition || '') ? 1 : 0
+    return aRare - bRare
+  })
+
+  for (const opt of rankedTier2) {
+    if (options.length >= maxSenses) break
+    const def = formatDefinition(opt?.en_def || opt?.definition || '')
+    if (!def) continue
+    if (options.some(existing => normalizeDefKey(existing.definition) === normalizeDefKey(def) || isNearDuplicateDef(existing.definition, def, headword))) {
+      continue
+    }
     options.push({
       definition: def,
       en_def: def,
       vi: String(opt?.vi || '').trim(),
       partOfSpeech: String(opt?.partOfSpeech || opt?.pos || tier2Result?.pos || '').trim().toLowerCase(),
-      phonetic: String(opt?.phonetic || tier2Result?.ipa || tier1Entry?.ipa || '').trim(),
+      phonetic: sanitizeIpaForHeadword(opt?.phonetic || cleanIpa, headword),
       cefr: String(opt?.cefr || '').trim().toUpperCase(),
       contextual: false,
       example: String(opt?.example || '').trim(),
@@ -240,12 +443,13 @@ export function mergeDictionarySenses(tier1Entry, tier2Result) {
 
   return {
     tier: tier1Entry ? 1 : (tier2Result?.tier ?? 2),
+    isPhrase: Boolean(tier1Entry?.isPhrase || tier2Result?.isPhrase || headword.includes(' ')),
     surface: tier1Entry?.surface || tier2Result?.surface || '',
     lemma: tier1Entry?.lemma || tier2Result?.lemma || '',
-    ipa: tier1Entry?.ipa || tier2Result?.ipa || '',
+    ipa: cleanIpa,
     pos: tier1Entry?.pos || tier2Result?.pos || '',
     cefr: tier1Entry?.cefr || tier2Result?.cefr || '',
-    en_def: tier1Entry?.en || tier2Result?.en_def || options[0]?.definition || '',
+    en_def: tier1Entry?.en ? formatDefinition(tier1Entry.en) : (options[0]?.definition || ''),
     vi: tier1Entry?.vi || '',
     options,
   }

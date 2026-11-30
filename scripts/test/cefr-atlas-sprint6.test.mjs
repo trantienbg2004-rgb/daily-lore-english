@@ -13,11 +13,11 @@ import { VOCAB_DB_VERSION, createVocabStore } from '../../src/lib/vocabDb.js'
 test('cefrProfile: Paul Nation 98% coverage threshold & anti-naive saved-word behavior', () => {
   // Advanced C1 reader: 0 saved words, 300 words read at Level C with only 3 taps (99.0% coverage)
   let c1Tel = { sessions: {}, baseline: null }
-  c1Tel = recordTelemetrySession(c1Tel, { storyId: 's1', level: 'C1-C2', totalWords: 300, tappedWord: 'ephemeral' })
-  c1Tel = recordTelemetrySession(c1Tel, { storyId: 's1', level: 'C1-C2', totalWords: 300, tappedWord: 'obfuscate' })
-  c1Tel = recordTelemetrySession(c1Tel, { storyId: 's1', level: 'C1-C2', totalWords: 300, tappedWord: 'pragmatic' })
+  c1Tel = recordTelemetrySession(c1Tel, { storyId: 's1', level: 'C1-C2', totalWords: 300, tappedWord: 'ephemeral', completed: true })
+  c1Tel = recordTelemetrySession(c1Tel, { storyId: 's1', level: 'C1-C2', totalWords: 300, tappedWord: 'obfuscate', completed: true })
+  c1Tel = recordTelemetrySession(c1Tel, { storyId: 's1', level: 'C1-C2', totalWords: 300, tappedWord: 'pragmatic', completed: true })
   // Duplicate tap must not double-count
-  c1Tel = recordTelemetrySession(c1Tel, { storyId: 's1', level: 'C1-C2', totalWords: 300, tappedWord: 'ephemeral' })
+  c1Tel = recordTelemetrySession(c1Tel, { storyId: 's1', level: 'C1-C2', totalWords: 300, tappedWord: 'ephemeral', completed: true })
 
   const c1Cov = computeLevelCoverage(c1Tel)
   const levelC = c1Cov.find(r => r.code === 'C')
@@ -32,7 +32,7 @@ test('cefrProfile: Paul Nation 98% coverage threshold & anti-naive saved-word be
   // Stretching learner: many taps (24 unique taps in 300 words = 92.0% -> Stretching)
   let a2Tel = { sessions: {}, baseline: null }
   for (let i = 0; i < 24; i++) {
-    a2Tel = recordTelemetrySession(a2Tel, { storyId: 's2', level: 'B1-B2', totalWords: 300, tappedWord: `word${i}` })
+    a2Tel = recordTelemetrySession(a2Tel, { storyId: 's2', level: 'B1-B2', totalWords: 300, tappedWord: `word${i}`, completed: true })
   }
   const a2Cov = computeLevelCoverage(a2Tel)
   const levelB = a2Cov.find(r => r.code === 'B')

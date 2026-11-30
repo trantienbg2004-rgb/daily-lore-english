@@ -47,6 +47,7 @@ export function normalizeReadingTelemetry(raw) {
         level,
         totalWords,
         tappedWords,
+        completed: entry.completed === undefined ? totalWords > 0 : Boolean(entry.completed),
         updatedAt: Number.isFinite(Number(entry.updatedAt)) ? Number(entry.updatedAt) : Date.now(),
       }
     }
@@ -193,6 +194,8 @@ export function normalizeSenseRecord(item, fallbackDefinition = '') {
     id,
     word,
     displayWord: displayWord || word,
+    surface: String(item.surface || '').trim(),
+    isPhrase: Boolean(item.isPhrase || /\s/.test(word)),
     ipa,
     phonetic: ipa,
     pos,

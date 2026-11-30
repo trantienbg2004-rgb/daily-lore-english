@@ -6177,3 +6177,20 @@
   cursor: pointer;
 }
 
+.dict-phrase-toggle {
+  margin-top: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-brand);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dict-phrase-toggle:hover {
+  text-decoration: underline;
+}
+
