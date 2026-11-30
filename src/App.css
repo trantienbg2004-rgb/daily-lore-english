@@ -4765,8 +4765,13 @@
 
 .saved-sense-item {
   padding-top: 10px;
-  border-top: 1px solid var(--border-hairline);
+  border-top: 1px dashed rgba(28, 26, 23, 0.1);
   transition: opacity 180ms ease;
+}
+
+.saved-sense-item:first-child {
+  border-top: 0;
+  padding-top: 4px;
 }
 
 .saved-sense-item.is-removing {
@@ -6284,14 +6289,17 @@
   margin-top: 4px;
 }
 
-.saga-tab-panel--words .saved-list .saved-item,
-.saved-list .saved-item {
+.saga-tab-panel--words .saved-list .saved-item {
   background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--border-hairline);
+  border-bottom: 1.5px solid rgba(28, 26, 23, 0.22);
   border-radius: 0;
-  padding: 18px 0;
+  padding: 22px 0;
   box-shadow: none;
+}
+
+.saga-tab-panel--words .saved-list .saved-item:last-child {
+  border-bottom: 0;
 }
 
 .saga-tab-panel--words .saved-list .saved-item:hover,
@@ -6852,7 +6860,7 @@
   width: 100%;
   -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
-  touch-action: pan-y;
+  touch-action: none;
   user-select: none;
   cursor: pointer;
   will-change: transform;

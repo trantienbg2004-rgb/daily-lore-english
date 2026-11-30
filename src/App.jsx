@@ -941,10 +941,10 @@ function App() {
   const [finished, setFinished] = useState(false)
   const [reviewMotion, setReviewMotion] = useState('idle')
   const [reviewExitDir, setReviewExitDir] = useState('left')
-  const [reviewSwipe, setReviewSwipe] = useState({ dx: 0, phase: 'idle' })
   const reviewTimerRef = useRef(null)
   const reviewReturnTimerRef = useRef(null)
   const reviewDragRef = useRef(null)
+  const reviewSceneRef = useRef(null)
   const suppressReviewClickRef = useRef(false)
   const suppressReviewTimerRef = useRef(null)
   const gesture = useRef(null)
@@ -2246,7 +2246,12 @@ function App() {
   const resetReviewSwipe = () => {
     clearTimeout(reviewReturnTimerRef.current)
     reviewDragRef.current = null
-    setReviewSwipe({ dx: 0, phase: 'idle' })
+    const el = reviewSceneRef.current
+    if (el) {
+      el.style.transition = ''
+      el.style.transform = ''
+      el.style.opacity = ''
+    }
   }
 
   const startReviewSession = (mode = 'due', { shuffle = false, sourceWords = words } = {}) => {
@@ -2354,12 +2359,13 @@ function App() {
     }
   }
 
-  const handleReviewOutcome = (markGood, { direction } = {}) => {
+  const handleReviewOutcome = (markGood, { direction, fromDrag = false } = {}) => {
     if (reviewMotion === 'leaving' || !activeReviewWord) return
     const targetWord = activeReviewWord
     const gradeKey = markGood ? 'good' : 'again'
     const exitDirection = direction || (markGood ? 'right' : 'left')
-    resetReviewSwipe()
+    clearTimeout(reviewReturnTimerRef.current)
+    reviewDragRef.current = null
     setReviewExitDir(exitDirection)
     const updated = rateSense(targetWord, gradeKey)
     setWords(current => current.map(item => (item.id === targetWord.id ? updated : item)))
@@ -2367,6 +2373,7 @@ function App() {
     setReviewedCount(c => c + 1)
     const deckLen = effectiveReviewDeck.length
     const advanceNow = () => {
+      resetReviewSwipe()
       if (reviewIndex + 1 >= deckLen) {
         setFinished(true)
         setRevealed(false)
@@ -2379,6 +2386,18 @@ function App() {
         reviewTimerRef.current = setTimeout(() => setReviewMotion('idle'), SWIPE_SETTLE_MS)
       }
     }
+    if (fromDrag && reviewSceneRef.current && !prefersReducedMotion()) {
+      const el = reviewSceneRef.current
+      const sign = exitDirection === 'right' ? 1 : -1
+      el.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out'
+      el.style.transform = `translate3d(${sign * 120}%, 0, 0) rotate(${sign * 12}deg)`
+      el.style.opacity = '0'
+      setReviewMotion('leaving')
+      clearTimeout(reviewTimerRef.current)
+      reviewTimerRef.current = setTimeout(advanceNow, 225)
+      return
+    }
+    resetReviewSwipe()
     if (prefersReducedMotion()) {
       setReviewMotion('leaving')
       clearTimeout(reviewTimerRef.current)
@@ -2421,17 +2440,21 @@ function App() {
     state.lastX = event.clientX
     state.lastTime = now
     if (!state.axis) {
-      if (Math.abs(dx) >= 10 && Math.abs(dx) >= Math.abs(dy)) {
+      if (Math.abs(dx) >= 6 && Math.abs(dx) >= Math.abs(dy) * 0.85) {
         state.axis = 'x'
         state.moved = true
         try { event.currentTarget.setPointerCapture?.(event.pointerId) } catch { /* synthetic event */ }
-      } else if (Math.abs(dy) >= 12 && Math.abs(dy) > Math.abs(dx)) {
+      } else if (Math.abs(dy) >= 14 && Math.abs(dy) > Math.abs(dx) * 1.4) {
         state.axis = 'y'
         return
       }
     }
     if (state.axis === 'x') {
-      setReviewSwipe({ dx, phase: 'dragging' })
+      const el = reviewSceneRef.current
+      if (el) {
+        el.style.transition = 'none'
+        el.style.transform = `translate3d(${dx}px, 0, 0) rotate(${(dx * 0.035).toFixed(2)}deg)`
+      }
     }
   }
 
@@ -2452,19 +2475,26 @@ function App() {
     }, 90)
     const dx = event.clientX - state.startX
     const vx = state.vx
-    if (!cancelled && (dx >= 80 || (dx > 28 && vx >= 0.45))) {
-      handleReviewOutcome(true, { direction: 'right' })
+    if (!cancelled && (dx >= 72 || (dx > 24 && vx >= 0.35))) {
+      handleReviewOutcome(true, { direction: 'right', fromDrag: true })
       return
     }
-    if (!cancelled && (dx <= -80 || (dx < -28 && vx <= -0.45))) {
-      handleReviewOutcome(false, { direction: 'left' })
+    if (!cancelled && (dx <= -72 || (dx < -24 && vx <= -0.35))) {
+      handleReviewOutcome(false, { direction: 'left', fromDrag: true })
       return
     }
-    setReviewSwipe({ dx: 0, phase: 'returning' })
+    const el = reviewSceneRef.current
+    if (el) {
+      el.style.transition = prefersReducedMotion() ? 'none' : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)'
+      el.style.transform = 'translate3d(0, 0, 0) rotate(0deg)'
+    }
     clearTimeout(reviewReturnTimerRef.current)
     reviewReturnTimerRef.current = setTimeout(() => {
-      setReviewSwipe({ dx: 0, phase: 'idle' })
-    }, prefersReducedMotion() ? 20 : 460)
+      if (reviewSceneRef.current) {
+        reviewSceneRef.current.style.transition = ''
+        reviewSceneRef.current.style.transform = ''
+      }
+    }, prefersReducedMotion() ? 20 : 290)
   }
 
   const onReviewCardClick = event => {
@@ -2942,9 +2972,6 @@ function App() {
                                 {group.word}
                               </button>
                             </h2>
-                            {multi && (
-                              <span className="saved-meaning-count">{group.senses.length} meanings</span>
-                            )}
                             {(item.phonetic || (!multi && (item.partOfSpeech || item.cefr))) && (
                               <span className="saved-item-meta">
                                 {!multi && item.partOfSpeech && <span className="saved-item-pos">{item.partOfSpeech}</span>}
@@ -3127,17 +3154,11 @@ function App() {
                 </div>
                 <div className="cloze-stage">
                   <div
+                    ref={reviewSceneRef}
                     className={
                       'cloze-card-scene'
                       + (reviewMotion === 'leaving' ? ` is-leaving is-leaving-${reviewExitDir}` : '')
                       + (reviewMotion === 'entering' ? ' is-entering' : '')
-                      + (reviewSwipe.phase === 'dragging' ? ' is-dragging' : '')
-                      + (reviewSwipe.phase === 'returning' ? ' is-returning' : '')
-                    }
-                    style={
-                      reviewSwipe.phase === 'dragging'
-                        ? { transform: `translate3d(${reviewSwipe.dx}px, 0, 0) rotate(${(reviewSwipe.dx * 0.04).toFixed(2)}deg)` }
-                        : undefined
                     }
                     onPointerDown={onReviewPointerDown}
                     onPointerMove={onReviewPointerMove}
