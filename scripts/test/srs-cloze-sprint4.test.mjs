@@ -19,7 +19,7 @@ test('cloze.js extracts single sentence, blanks inflected target word preserving
   assert.equal(cloze.before, 'Engineers ')
   assert.equal(cloze.blanked, 'deployed')
   assert.equal(cloze.after, ' solid gunpowder casings, creating bright trails.')
-  assert.equal(cloze.hint, 'd_____')
+  assert.equal(cloze.hint, 'd___')
 
   // Punctuation preservation around blanked word
   const punct = buildClozeCard({
@@ -39,7 +39,7 @@ test('cloze.js extracts single sentence, blanks inflected target word preserving
     definition: 'Force driving an object forward.',
   })
   assert.equal(missing.hasCloze, false)
-  assert.equal(missing.hint, 'p_____')
+  assert.equal(missing.hint, 'p___')
   assert.equal(missing.fallbackPrompt, 'Force driving an object forward.')
 })
 

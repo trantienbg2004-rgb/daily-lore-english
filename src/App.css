@@ -6736,3 +6736,206 @@
   outline-offset: 2px;
 }
 
+/* ==========================================================================
+   Review Redesign — Full-Canvas Rounded 3D Flip Card, Uncropped Inset Photo & Swipe Grading
+   ========================================================================== */
+.saga-tab-panel--review {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+.saga-tab-panel--review .review-stage {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: stretch;
+  padding: 6px 0 14px;
+  perspective: none;
+}
+
+.cloze-card-scene {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  width: 100%;
+  perspective: 1200px;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: pointer;
+  will-change: transform;
+}
+
+.cloze-card-scene.is-returning {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cloze-card-scene.is-leaving-left {
+  transition: transform 240ms ease-in, opacity 220ms ease-in;
+  transform: translate3d(-115%, 0, 0) rotate(-10deg);
+  opacity: 0;
+}
+
+.cloze-card-scene.is-leaving-right {
+  transition: transform 240ms ease-in, opacity 220ms ease-in;
+  transform: translate3d(115%, 0, 0) rotate(10deg);
+  opacity: 0;
+}
+
+.cloze-swipe-stamp {
+  position: absolute;
+  top: 22px;
+  z-index: 6;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: none;
+  background: rgba(255, 253, 248, 0.94);
+}
+
+.cloze-swipe-stamp--again {
+  right: 22px;
+  color: var(--status-danger);
+  border: 1.5px solid var(--status-danger);
+}
+
+.cloze-swipe-stamp--good {
+  left: 22px;
+  color: var(--status-success);
+  border: 1.5px solid var(--status-success);
+}
+
+.cloze-card-scene .cloze-card {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  background: transparent;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.cloze-card-scene .cloze-card[data-revealed="true"] {
+  transform: rotateY(180deg);
+}
+
+.cloze-face {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: #fffdf8;
+  border: 1px solid rgba(28, 26, 23, 0.09);
+  border-radius: 16px;
+  box-shadow: var(--shadow-photo);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cloze-face--back {
+  transform: rotateY(180deg);
+}
+
+.cloze-face .cloze-card-media,
+.cloze-card[data-revealed="true"] .cloze-face .cloze-card-media {
+  width: 100%;
+  aspect-ratio: auto;
+  max-height: none;
+  padding: 18px 18px 0;
+  border-bottom: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  transition: none;
+}
+
+.cloze-face .cloze-card-photo {
+  width: 100%;
+  height: auto;
+  max-height: 29dvh;
+  object-fit: contain;
+  border-radius: 4px;
+  display: block;
+}
+
+.cloze-face .cloze-card-body,
+.cloze-card[data-revealed="true"] .cloze-face .cloze-card-body {
+  flex: 1 1 auto;
+  padding: 18px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cloze-blank {
+  display: inline;
+  min-width: auto;
+  padding: 0 2px;
+  border-bottom: 0;
+  color: var(--accent-brand);
+  font-weight: 600;
+}
+
+.cloze-front-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cloze-hint-btn {
+  padding: 6px 14px;
+  min-height: 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cloze-hint-btn:hover {
+  background: rgba(28, 26, 23, 0.04);
+  color: var(--ink-primary);
+}
+
+.cloze-tap-cue {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.cloze-swipe-cue {
+  margin: auto 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloze-card-scene .cloze-card {
+    transition: none;
+  }
+}
+

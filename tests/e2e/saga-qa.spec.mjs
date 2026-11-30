@@ -469,11 +469,12 @@ test.describe('SAGA End-to-End QA Suite', () => {
       await page.locator('.bottom-nav button', { hasText: 'Words' }).click()
       await expect(page.locator('.saved-list .saved-item .saved-word-open', { hasText: new RegExp(`^${savedWordKey}$`, 'i') })).toBeVisible()
 
-      // Verify word appears in Review tab and reveals its saved definition on Show answer
+      // Verify word appears in Review tab and reveals its saved definition on card tap
       await page.locator('.bottom-nav button', { hasText: 'Review' }).click()
       const reviewCard = page.locator('.cloze-card')
       await expect(reviewCard).toBeVisible()
-      await reviewCard.getByRole('button', { name: 'Show answer' }).click()
+      await reviewCard.click()
+      await expect(reviewCard).toHaveAttribute('data-revealed', 'true')
       await expect(reviewCard.locator('.review-word')).toHaveText(new RegExp(`^${savedWordKey}$`, 'i'))
       await expect(reviewCard.locator('.review-meaning')).toContainText(chosenDefinition)
 

@@ -21,10 +21,10 @@ export function extractSingleSentence(contextSentence, targetWord) {
 
 function buildPhraseHint(text) {
   const words = String(text || '').trim().split(/\s+/).filter(Boolean)
-  if (!words.length) return '_____'
+  if (!words.length) return '___'
   if (words.length === 1) {
     const ch = words[0][0]?.toLowerCase() || ''
-    return ch ? `${ch}_____` : '_____'
+    return ch ? `${ch}___` : '___'
   }
   return words
     .map(w => {
