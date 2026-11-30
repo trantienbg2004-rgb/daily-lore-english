@@ -12,7 +12,7 @@ export const readableStory = item => {
     const isV4 = item.readerLayoutVersion === 4 || item.editorialProfile === 'lore-cards-v2'
     if (isV4) {
       return item.editorialVersion === 2 && item.readingKind === 'full' &&
-        item.pages.length >= 4 && item.pages.length <= 5 && words >= 100 &&
+        item.pages.length >= 4 && item.pages.length <= 6 && words >= 100 &&
         item.pages.every(p => Boolean(p?.image)) && ['A1-A2','B1-B2','C1-C2'].every(level =>
           Array.isArray(item.levelVariants?.[level]?.pages) &&
           item.levelVariants[level].pages.length === item.pages.length &&
@@ -78,7 +78,78 @@ export async function fetchManifest(fetchImpl, baseUrl, nonce = Date.now(), feed
     ready: manifest.ready, feedType: manifest.feedType, newsOnly: manifest.newsOnly === true, sourceCount: manifest.sourceCount, editorialVersion: Number(manifest.editorialVersion || 0),
     withVerifiedPhoto: Number(manifest.withVerifiedPhoto || 0), sourcePhotosOnly: manifest.sourcePhotosOnly === true, contentHash: manifest.contentHash || '',
     indexFile: manifest.catalogIndex === 'catalog-index.json' || /^catalog-index-[0-9a-f]{12}\.json$/.test(manifest.catalogIndex || '') ? manifest.catalogIndex : '',
-    indexHash: manifest.catalogIndexHash || '', byTopic: manifest.byTopic || {}}
+    indexHash: manifest.catalogIndexHash || '', byTopic: manifest.byTopic || {},
+    archives: Array.isArray(manifest.archives) ? manifest.archives : []}
+}
+
+const FRESH_WINDOW_MS = 72 * 3600 * 1000
+
+/**
+ * 3-Tier Personal Feed Queue:
+ * - Tier 1: Unread stories published within <= 72h, newest-first.
+ * - Tier 2: Remaining unread backlog, deterministically topic-interleaved so
+ *   consecutive stories never share the same category when others are available.
+ * - Tier 3: Completed stories are excluded from the Read feed (shown in Profile Archive).
+ */
+export function buildFeedQueue(stories, completedIds = new Set(), now = Date.now()) {
+  const doneSet = completedIds instanceof Set
+    ? completedIds
+    : Array.isArray(completedIds)
+      ? new Set(completedIds)
+      : completedIds && typeof completedIds === 'object'
+        ? new Set(Object.keys(completedIds))
+        : new Set()
+
+  const unread = (Array.isArray(stories) ? stories : []).filter(s => s && !doneSet.has(storyId(s)))
+  const fresh = []
+  const backlog = []
+
+  for (const item of unread) {
+    const pubMs = Date.parse(item.publishedAt || '')
+    if (Number.isFinite(pubMs) && now - pubMs <= FRESH_WINDOW_MS && pubMs <= now + 3600 * 1000) {
+      fresh.push(item)
+    } else {
+      backlog.push(item)
+    }
+  }
+
+  fresh.sort((a, b) => (Date.parse(b.publishedAt || '') || 0) - (Date.parse(a.publishedAt || '') || 0))
+
+  // Deterministic topic interleaving for Tier 2 backlog
+  const buckets = new Map()
+  for (const item of backlog) {
+    const cat = String(item.category || item.topic || 'General').trim()
+    if (!buckets.has(cat)) buckets.set(cat, [])
+    buckets.get(cat).push(item)
+  }
+  for (const arr of buckets.values()) {
+    arr.sort((a, b) => (Date.parse(b.publishedAt || '') || 0) - (Date.parse(a.publishedAt || '') || 0))
+  }
+
+  const interleaved = []
+  let lastCat = fresh.length ? String(fresh[fresh.length - 1].category || fresh[fresh.length - 1].topic || '') : ''
+
+  while (buckets.size > 0) {
+    const candidates = [...buckets.entries()]
+      .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+    const pick = candidates.find(([cat]) => cat !== lastCat) || candidates[0]
+    const [cat, arr] = pick
+    interleaved.push(arr.shift())
+    lastCat = cat
+    if (!arr.length) buckets.delete(cat)
+  }
+
+  return [...fresh, ...interleaved]
+}
+
+export async function fetchArchiveShard(fetchImpl, baseUrl, archivePath) {
+  if (!archivePath) return []
+  const cleanBase = String(baseUrl || '/').replace(/\/$/, '')
+  const cleanPath = archivePath.startsWith('/') ? archivePath : `/${archivePath}`
+  const response = await fetchWithTimeout(fetchImpl, `${cleanBase}${cleanPath}`, { cache: 'no-cache' })
+  if (!response.ok) throw new Error(`Archive shard HTTP ${response.status}`)
+  const items = await response.json()
+  return validStories(items) ? items : []
 }
 
 async function fetchChunk(fetchImpl, baseUrl, chunkNumber, updatedAt, feedPath = 'feed') {

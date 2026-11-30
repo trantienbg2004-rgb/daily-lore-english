@@ -11,8 +11,45 @@ const catalogHash=(entries,stories)=>hash({entries:entries.map(row=>[row.id,row.
 const levels=['A1-A2','B1-B2','C1-C2']
 export const WIKI_TARGET_STORIES=200
 export const WIKI_TARGET_PER_TOPIC=15
+export const MAX_ACTIVE_MANIFEST_STORIES=40
 export const EDITORIAL_PROFILE_LORE_V1='lore-v1'
 export const EDITORIAL_PROFILE_LORE_CARDS_V2='lore-cards-v2'
+
+export function partitionMonthlyArchives(stories,{maxActive=MAX_ACTIVE_MANIFEST_STORIES}={}){
+ const list=Array.isArray(stories)?[...stories]:[]
+ list.sort((a,b)=>(Date.parse(b?.publishedAt||'')||0)-(Date.parse(a?.publishedAt||'')||0))
+ const activeStories=list.slice(0,maxActive)
+ const overflow=list.slice(maxActive)
+ if(!overflow.length)return {activeStories,archives:[],archiveShards:[]}
+ const byMonth=new Map()
+ for(const story of overflow){
+  const iso=typeof story?.publishedAt==='string'&&/^\d{4}-\d{2}/.test(story.publishedAt)?story.publishedAt:'1970-01-01T00:00:00.000Z'
+  const month=iso.slice(0,7)
+  if(!byMonth.has(month))byMonth.set(month,[])
+  byMonth.get(month).push(story)
+ }
+ const archiveShards=[...byMonth.entries()]
+  .sort((a,b)=>b[0].localeCompare(a[0]))
+  .map(([month,items])=>({
+   month,
+   path:`/wiki-reader/archive/${month}.json`,
+   count:items.length,
+   stories:items
+  }))
+ const archives=archiveShards.map(({month,path:archivePath,count})=>({month,path:archivePath,count}))
+ return {activeStories,archives,archiveShards}
+}
+
+async function writeMonthlyArchiveShards(dir,stories){
+ const {archives,archiveShards}=partitionMonthlyArchives(stories)
+ if(!archiveShards.length)return []
+ const archiveDir=path.join(dir,'archive')
+ await fs.mkdir(archiveDir,{recursive:true})
+ for(const shard of archiveShards){
+  await writeFileAtomic(path.join(archiveDir,`${shard.month}.json`),JSON.stringify(shard.stories)+'\n')
+ }
+ return archives
+}
 export const wikiTargetMet=(total,counts)=>total>=WIKI_TARGET_STORIES&&
  WIKI_TOPICS.every(topic=>(counts?.[topic]||0)>=WIKI_TARGET_PER_TOPIC)
 const exists=async file=>fs.access(file).then(()=>true,()=>false)
@@ -187,20 +224,23 @@ async function writeFileAtomic(filePath,content){
    const shard=String(nextShard++).padStart(4,'0'),stories=accepted.slice(i,i+10)
    await writeFileAtomic(path.join(before.dir,shard+'.json'),JSON.stringify(stories)+'\n')
    entries.push(...stories.map(story=>({id:story.sourceUrl,sourcePageId:story.sourcePageId,shard,
-    category:story.category,publisher:story.publisher,publishedAt:story.publishedAt,contentType:'wiki',title:story.title})))
+    category:story.category,publisher:story.publisher,publishedAt:story.publishedAt||now.toISOString(),
+    cardCount:Array.isArray(story.pages)?story.pages.length:0,contentType:'wiki',title:story.title})))
   }
+  const allStories=[...before.stories,...accepted]
   const counts=Object.fromEntries(WIKI_TOPICS.map(topic=>[topic,0]))
   for(const entry of entries)counts[entry.category]++
   const ready=entries.length>0
   const targetMet=wikiTargetMet(entries.length,counts)
-  const verifiedImageCount=[...before.stories,...accepted].reduce((total,story)=>total+
+  const verifiedImageCount=allStories.reduce((total,story)=>total+
    story.pages.filter(page=>page.image).length,0)
-  const contentHash=catalogHash(entries,[...before.stories,...accepted])
+  const contentHash=catalogHash(entries,allStories)
   const indexName=`catalog-index-${contentHash.slice(0,12)}.json`
+  const archives=await writeMonthlyArchiveShards(before.dir,allStories)
   await writeFileAtomic(path.join(before.dir,indexName),JSON.stringify({version:3,contentHash,total:entries.length,entries})+'\n')
   const manifest={feedType:'wiki',editorialVersion:2,ready,targetStories:WIKI_TARGET_STORIES,
    targetPerTopic:WIKI_TARGET_PER_TOPIC,targetMet,total:entries.length,chunks:nextShard,
-   withVerifiedPhoto:entries.length,verifiedImageCount,byTopic:counts,contentHash,catalogIndex:indexName,catalogIndexVersion:3,
+   withVerifiedPhoto:entries.length,verifiedImageCount,byTopic:counts,archives,contentHash,catalogIndex:indexName,catalogIndexVersion:3,
    updatedAt:now.toISOString(),licenseNotice:'Wikipedia text adaptations: CC BY-SA 4.0; each embedded image has separate credit and rights.'}
   await writeFileAtomic(path.join(before.dir,'manifest.json'),JSON.stringify(manifest,null,2)+'\n')
   // Preserve previous catalog indexes and all referenced shards; clean ONLY verified temp/uncommitted orphan files

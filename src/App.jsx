@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { createPortal } from 'react-dom'
 import './App.css'
 import { initializeSeenHistory, persistReadMarker, readLegacyHistory } from './lib/seenHistory.js'
-import { storyId } from './lib/feedQueue.js'
+import { buildFeedQueue, fetchArchiveShard, storyId } from './lib/feedQueue.js'
 import { balancePhotoCoverPage, computeBoundedMicroFit, groupTokenClusters, mapSemanticPageIndex, planAnchoredWikiPages, planEditorialWikiPages, planReadingPages, rebalanceTextPages, splitParagraphs } from './lib/readerPagination.js'
 import { shortNewsPages } from './lib/shortNewsPages.js'
 import { sanitizeReadingArticle } from './lib/articleCleanup.js'
@@ -40,6 +40,8 @@ import {
 } from './lib/vocabStudy.js'
 import {
   DEFAULT_PREFERENCES,
+  DEFAULT_READING_PROGRESS,
+  computeReadingStreak,
   createVocabStore,
   exportAnkiCsv,
   exportVocabJson,
@@ -47,6 +49,7 @@ import {
   getSavedTopics,
   isSenseDue,
   parseImportVocabJson,
+  todayDateKey,
 } from './lib/vocabDb.js'
 import { buildDueReviewQueue, previewReviewIntervals, rateSense } from './lib/srs.js'
 import { buildClozeCard } from './lib/cloze.js'
@@ -902,6 +905,13 @@ function App() {
   const vocabStoreRef = useRef(null)
   const vocabReadyRef = useRef(false)
   const [prefs, setPrefs] = useState(DEFAULT_PREFERENCES)
+  const [readingProgress, setReadingProgress] = useState(DEFAULT_READING_PROGRESS)
+  const readingProgressRef = useRef(DEFAULT_READING_PROGRESS)
+  readingProgressRef.current = readingProgress
+  const catalogByIdRef = useRef(new Map())
+  const [manifestArchives, setManifestArchives] = useState([])
+  const loadedArchiveMonthsRef = useRef(new Set())
+  const [archiveCategory, setArchiveCategory] = useState('all')
   const [wordsQuery, setWordsQuery] = useState('')
   const [wordsStatus, setWordsStatus] = useState('all')
   const [wordsTopic, setWordsTopic] = useState('all')
@@ -1263,6 +1273,10 @@ function App() {
       if (checkDue) {
         const catalog = await refreshCatalog({fetchImpl:fetch,baseUrl:import.meta.env.BASE_URL,pools:poolsRef.current})
         if (!catalog.hasAvailable) throw Error(`No curated DAILY LORE release yet: ${catalog.failures.join('; ')}`)
+        if (catalog.hasAvailable) {
+          const nextArchives = catalog.pools?.[0]?.manifest?.archives || []
+          setManifestArchives(nextArchives)
+        }
         poolsRef.current = catalog.pools
         newIds = catalog.newIds || []
         lastManifestCheckRef.current = catalog.checkedAt
@@ -1274,7 +1288,7 @@ function App() {
         const result = await refillCatalog({fetchImpl:fetch,baseUrl:import.meta.env.BASE_URL,
           pools:poolsRef.current,seen:seenRef.current,loaded:loadedRef.current,seenAt:seenAtRef.current,
           profile:recommendationProfileRef.current,recent:storiesRef.current.slice(Math.max(0,storyIndexRef.current-5),storyIndexRef.current+1),
-          target:Math.min(BUFFER_TARGET,Math.max(newIds.length,urgent?1:Math.max(1,BUFFER_TARGET-remaining))),urgent,
+          target:storiesRef.current.length===0?Math.max(40,BUFFER_TARGET):Math.min(BUFFER_TARGET,Math.max(newIds.length,urgent?1:Math.max(1,BUFFER_TARGET-remaining))),urgent,
           newsOnly:false,
           priorityIds:new Set(newIds)})
         poolsRef.current = result.pools
@@ -1284,16 +1298,25 @@ function App() {
         setFeedDone(doneRef.current)
         appended = result.items.length
         if (result.items.length) {
-          const recommended = poolsRef.current.some(p=>Array.isArray(p.index)) ? result.items : rankRecommendations(result.items,{profile:recommendationProfileRef.current,
-            seen:seenRef.current,recent:storiesRef.current.slice(Math.max(0,storyIndexRef.current-5),storyIndexRef.current+1)})
-          const prepared = recommended.filter(item=>item.contentType==='wiki').map(item => paginateStory(applyNewsLevel(item, readingLevelRef.current)))
+          const prepared = result.items
+            .filter(item => item.contentType === 'wiki')
+            .map(item => paginateStory(applyNewsLevel(item, readingLevelRef.current)))
+          for (const item of prepared) catalogByIdRef.current.set(storyId(item), item)
+          const completedMap = readingProgressRef.current?.completed || {}
           const freshIds = new Set(newIds)
           setStories(old => {
-            if (!old.length || !freshIds.size) return [...old,...prepared]
-            const immediate = prepared.filter(item=>freshIds.has(storyId(item)))
-            const later = prepared.filter(item=>!freshIds.has(storyId(item)))
-            const next = Math.min(storyIndexRef.current+1,old.length)
-            return [...old.slice(0,next),...immediate,...old.slice(next),...later]
+            if (!old.length) return buildFeedQueue(prepared, completedMap)
+            const existingIds = new Set(old.map(storyId))
+            const unreadIncoming = buildFeedQueue(
+              prepared.filter(item => !existingIds.has(storyId(item))),
+              completedMap
+            )
+            if (!unreadIncoming.length) return old
+            if (!freshIds.size) return [...old, ...unreadIncoming]
+            const immediate = unreadIncoming.filter(item => freshIds.has(storyId(item)))
+            const later = unreadIncoming.filter(item => !freshIds.has(storyId(item)))
+            const next = Math.min(storyIndexRef.current + 1, old.length)
+            return [...old.slice(0, next), ...immediate, ...old.slice(next), ...later]
           })
           feedFailedRef.current = false
         }
@@ -1304,10 +1327,11 @@ function App() {
             setFeedRetrying(true)
             scheduleRetry()
           }
-        } else if (!appended && !storiesRef.current.length) {
+        } else if (!appended && !storiesRef.current.length && catalogByIdRef.current.size === 0) {
           // Stop cleanly if the catalog returned zero readable items rather than looping.
           feedFailedRef.current = true
         } else {
+          if (catalogByIdRef.current.size > 0 && !storiesRef.current.length) setFeedDone(true)
           feedFailedRef.current = false
           retryAttemptRef.current = 0
           clearTimeout(retryTimerRef.current)
@@ -1445,7 +1469,7 @@ function App() {
     let active = true
     const store = createVocabStore({ fallbackDefinition: offlineMeaning })
     vocabStoreRef.current = store
-    store.init().then(({ senses, preferences }) => {
+    store.init().then(({ senses, preferences, readingProgress: savedProgress }) => {
       if (!active) return
       vocabReadyRef.current = true
       if (Array.isArray(senses)) {
@@ -1453,9 +1477,124 @@ function App() {
         setReviewDeck(buildDueReviewQueue(senses))
       }
       if (preferences) setPrefs(prev => ({ ...prev, ...preferences }))
+      if (savedProgress) {
+        readingProgressRef.current = savedProgress
+        setReadingProgress(savedProgress)
+        const completedMap = savedProgress.completed || {}
+        if (Object.keys(completedMap).length && catalogByIdRef.current.size > 0) {
+          const allKnown = [...catalogByIdRef.current.values()]
+          const rebuilt = buildFeedQueue(allKnown, completedMap)
+          setStories(rebuilt)
+          storyIndexRef.current = 0
+          setStoryIndex(0)
+          setPage(0)
+          if (!rebuilt.length) setFeedDone(true)
+        }
+      }
     }).catch(() => { vocabReadyRef.current = true })
     return () => { active = false }
   }, [])
+
+  const persistProgress = updater => {
+    setReadingProgress(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : updater
+      readingProgressRef.current = next
+      vocabStoreRef.current?.saveReadingProgress(next).catch(() => {})
+      return next
+    })
+  }
+
+  const recordTodayStreak = () => {
+    const today = todayDateKey()
+    persistProgress(prev => {
+      if (prev.streakDates.includes(today)) return prev
+      return { ...prev, streakDates: [...prev.streakDates, today].sort() }
+    })
+  }
+
+  const markStoryCompleted = item => {
+    if (!item) return
+    const id = storyId(item)
+    const today = todayDateKey()
+    persistProgress(prev => {
+      if (prev.completed[id]) {
+        if (prev.streakDates.includes(today)) return prev
+        return { ...prev, streakDates: [...prev.streakDates, today].sort() }
+      }
+      const nextCompleted = {
+        ...prev.completed,
+        [id]: {
+          storyId: id,
+          completedAt: Date.now(),
+          level: readingLevelRef.current,
+          title: displayHeadline(item),
+          category: String(item.category || item.topic || 'General').trim(),
+          cardCount: (item._sourcePages || item.pages || []).length,
+        },
+      }
+      const nextDates = prev.streakDates.includes(today)
+        ? prev.streakDates
+        : [...prev.streakDates, today].sort()
+      const nextInProgress = prev.inProgress?.storyId === id ? null : prev.inProgress
+      return { completed: nextCompleted, streakDates: nextDates, inProgress: nextInProgress }
+    })
+  }
+
+  const markStoryUnread = targetId => {
+    if (!targetId) return
+    persistProgress(prev => {
+      if (!prev.completed[targetId]) return prev
+      const nextCompleted = { ...prev.completed }
+      delete nextCompleted[targetId]
+      const allKnown = [...catalogByIdRef.current.values()]
+      if (allKnown.length) {
+        const rebuilt = buildFeedQueue(allKnown, nextCompleted)
+        setStories(rebuilt)
+        storyIndexRef.current = 0
+        setStoryIndex(0)
+        setPage(0)
+      }
+      return { ...prev, completed: nextCompleted }
+    })
+  }
+
+  const ensureArchiveShardsLoaded = async () => {
+    if (!manifestArchives.length) return []
+    const loaded = []
+    for (const shard of manifestArchives) {
+      if (!shard?.path || loadedArchiveMonthsRef.current.has(shard.month)) continue
+      loadedArchiveMonthsRef.current.add(shard.month)
+      try {
+        const raw = await fetchArchiveShard(fetch, import.meta.env.BASE_URL, shard.path)
+        const prepared = raw
+          .filter(item => item.contentType === 'wiki')
+          .map(item => paginateStory(applyNewsLevel(item, readingLevelRef.current)))
+        for (const item of prepared) catalogByIdRef.current.set(storyId(item), item)
+        loaded.push(...prepared)
+      } catch {
+        loadedArchiveMonthsRef.current.delete(shard.month)
+      }
+    }
+    return loaded
+  }
+
+  // Auto-mark story completed after dwelling >= 1.5s on its final card (N/N).
+  useEffect(() => {
+    if (tab !== 'read' || !story || !Array.isArray(story.pages) || !story.pages.length) return undefined
+    const lastIdx = story.pages.length - 1
+    if (page === lastIdx) {
+      const timer = setTimeout(() => markStoryCompleted(story), 1500)
+      return () => clearTimeout(timer)
+    }
+    if (page > 0 && page < lastIdx) {
+      const id = storyId(story)
+      persistProgress(prev => {
+        if (prev.inProgress?.storyId === id && prev.inProgress?.cardIndex === page) return prev
+        return { ...prev, inProgress: { storyId: id, cardIndex: page, updatedAt: Date.now() } }
+      })
+    }
+    return undefined
+  }, [tab, story, page])
 
   useEffect(() => {
     if (!vocabReadyRef.current || !vocabStoreRef.current) return
@@ -1792,6 +1931,7 @@ function App() {
   }
   const changePage = direction => {
     if (!story) return
+    if (direction > 0 && page >= story.pages.length - 1) markStoryCompleted(story)
     const next = Math.max(0, Math.min(story.pages.length, page + direction))
     if (next === page) return
     stopSpeech()
@@ -1800,6 +1940,10 @@ function App() {
   }
   const navigateStory = direction => {
     const from = storyIndexRef.current
+    const fromStory = storiesRef.current[from]
+    if (direction > 0 && fromStory && page >= (fromStory.pages?.length || 1) - 1) {
+      markStoryCompleted(fromStory)
+    }
     const next = from + direction
     if (next < 0 || next >= storiesRef.current.length) return
     stopSpeech()
@@ -1999,6 +2143,22 @@ function App() {
   )
   const dueCount = useMemo(() => words.filter(s => isSenseDue(s)).length, [words])
   const wordCounts = useMemo(() => countWordStates(words), [words])
+  const completedEntries = useMemo(
+    () => Object.values(readingProgress.completed || {}).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0)),
+    [readingProgress.completed]
+  )
+  const archiveCategories = useMemo(
+    () => [...new Set(completedEntries.map(e => e.category).filter(Boolean))],
+    [completedEntries]
+  )
+  const filteredArchiveEntries = useMemo(
+    () => (archiveCategory === 'all' ? completedEntries : completedEntries.filter(e => e.category === archiveCategory)),
+    [completedEntries, archiveCategory]
+  )
+  const readingStreak = useMemo(
+    () => computeReadingStreak(readingProgress.streakDates),
+    [readingProgress.streakDates]
+  )
 
   const updatePreference = (key, value) => {
     setPrefs(prev => ({ ...prev, [key]: value }))
@@ -2103,6 +2263,7 @@ function App() {
     if (!activeReviewWord) return
     const updated = rateSense(activeReviewWord, gradeKey)
     setWords(current => current.map(item => (item.id === activeReviewWord.id ? updated : item)))
+    recordTodayStreak()
     setReviewedCount(c => c + 1)
     setRevealed(false)
     setShowClozeHint(false)
@@ -2113,14 +2274,61 @@ function App() {
     }
   }
 
-  const openStoryFromReview = (targetStoryId, targetTitle) => {
-    const idx = stories.findIndex(
-      s => (targetStoryId && storyId(s) === targetStoryId) || (targetTitle && displayHeadline(s) === targetTitle)
-    )
+  const openStoryFromReview = async (targetStoryId, targetTitle) => {
+    const matchStory = s =>
+      (targetStoryId && storyId(s) === targetStoryId) || (targetTitle && displayHeadline(s) === targetTitle)
+    const idx = storiesRef.current.findIndex(matchStory)
     if (idx >= 0) {
+      storyIndexRef.current = idx
       setStoryIndex(idx)
       setPage(0)
       setPageMotion(null)
+    } else {
+      let found = (targetStoryId && catalogByIdRef.current.get(targetStoryId))
+        || [...catalogByIdRef.current.values()].find(matchStory)
+      if (!found) {
+        const pool = poolsRef.current?.[0]
+        if (pool?.cache instanceof Map) {
+          for (const shardItems of pool.cache.values()) {
+            const hit = Array.isArray(shardItems) ? shardItems.find(matchStory) : null
+            if (hit) { found = hit; break }
+          }
+        }
+        if (!found && Array.isArray(pool?.index)) {
+          const entry = pool.index.find(e => (targetStoryId && e.id === targetStoryId) || (targetTitle && e.title === targetTitle))
+          if (entry?.shard && /^\d{4,}$/.test(entry.shard)) {
+            try {
+              const res = await fetch(`${import.meta.env.BASE_URL}${pool.path}/${entry.shard}.json`)
+              if (res.ok) {
+                const shardItems = await res.json()
+                if (Array.isArray(shardItems)) found = shardItems.find(matchStory) || null
+              }
+            } catch { /* fall through to archive shards */ }
+          }
+        }
+      }
+      if (!found && manifestArchives.length) {
+        await ensureArchiveShardsLoaded()
+        found = (targetStoryId && catalogByIdRef.current.get(targetStoryId))
+          || [...catalogByIdRef.current.values()].find(matchStory)
+      }
+      if (found) {
+        const prepared = paginateStory(applyNewsLevel(found, readingLevelRef.current))
+        catalogByIdRef.current.set(storyId(prepared), prepared)
+        setStories(old => {
+          const existingIdx = old.findIndex(s => storyId(s) === storyId(prepared))
+          if (existingIdx >= 0) {
+            storyIndexRef.current = existingIdx
+            setStoryIndex(existingIdx)
+            return old
+          }
+          storyIndexRef.current = 0
+          setStoryIndex(0)
+          return [prepared, ...old]
+        })
+        setPage(0)
+        setPageMotion(null)
+      }
     }
     setTabSwitchedToRead(true)
     setTab('read')
@@ -2574,9 +2782,26 @@ function App() {
             </div>
           ) : (
             <div className="feed-empty">
-              <h2>{feedDone ? 'You’re all caught up.' : 'Unable to load stories right now.'}</h2>
-              <p>{feedDone ? 'You have read every available story for now. Check back soon for new editions.' : 'Please check your connection and try again.'}</p>
-              <button className="primary" onClick={refreshFeed}>{feedDone ? 'Check for new stories' : 'Try again'}</button>
+              <h2>{feedDone || completedEntries.length > 0 ? 'All caught up.' : 'Unable to load stories right now.'}</h2>
+              <p>{feedDone || completedEntries.length > 0 ? 'You have read every available story for now.' : 'Please check your connection and try again.'}</p>
+              {feedDone || completedEntries.length > 0 ? (
+                <div className="review-complete-actions">
+                  {dueCount > 0 && (
+                    <button type="button" className="primary" onClick={() => openTab('review')}>
+                      Review due words ({dueCount})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={dueCount > 0 ? 'outline' : 'primary'}
+                    onClick={() => openTab('profile')}
+                  >
+                    Open reading archive →
+                  </button>
+                </div>
+              ) : (
+                <button className="primary" onClick={refreshFeed}>Try again</button>
+              )}
             </div>
           ))}
         </div>}
@@ -3039,19 +3264,85 @@ function App() {
             <header className="section-header">
               <h1>Profile<span className="period">.</span></h1>
             </header>
-            <section className="profile-summary-strip" aria-label="Vocabulary summary">
+            <section className="profile-summary-strip" aria-label="Reading summary">
+              <div className="profile-stat">
+                <strong className="profile-stat-value">{completedEntries.length}</strong>
+                <span className="profile-stat-label">Stories read</span>
+              </div>
               <div className="profile-stat">
                 <strong className="profile-stat-value">{groupedWords.length}</strong>
-                <span className="profile-stat-label">Saved words</span>
+                <span className="profile-stat-label">Words saved</span>
               </div>
               <div className="profile-stat">
-                <strong className="profile-stat-value">{words.length}</strong>
-                <span className="profile-stat-label">Meanings</span>
+                <strong className="profile-stat-value">{readingStreak}</strong>
+                <span className="profile-stat-label">Streak</span>
               </div>
-              <div className="profile-stat">
-                <strong className="profile-stat-value">{dueCount}</strong>
-                <span className="profile-stat-label">Due today</span>
+            </section>
+            <section className="profile-section" aria-label="Reading archive">
+              <div className="profile-archive-head">
+                <h2 className="profile-section-title">Reading archive</h2>
+                {completedEntries.length > 0 && (
+                  <span className="profile-archive-count">{completedEntries.length}</span>
+                )}
               </div>
+              {completedEntries.length === 0 ? (
+                <p className="profile-section-copy">Stories you finish will appear here so you can reopen them anytime.</p>
+              ) : (
+                <>
+                  {archiveCategories.length > 1 && (
+                    <div className="vocab-chip-row" role="group" aria-label="Filter archive by category">
+                      <button
+                        type="button"
+                        className={'vocab-chip' + (archiveCategory === 'all' ? ' is-active' : '')}
+                        aria-pressed={archiveCategory === 'all'}
+                        onClick={() => setArchiveCategory('all')}
+                      >
+                        All
+                      </button>
+                      {archiveCategories.map(cat => (
+                        <button
+                          key={cat}
+                          type="button"
+                          className={'vocab-chip' + (archiveCategory === cat ? ' is-active' : '')}
+                          aria-pressed={archiveCategory === cat}
+                          onClick={() => setArchiveCategory(cat)}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <ul className="profile-archive-list">
+                    {filteredArchiveEntries.map(entry => {
+                      const dateLabel = entry.completedAt
+                        ? new Date(entry.completedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+                        : ''
+                      return (
+                        <li key={entry.storyId} className="profile-archive-item">
+                          <button
+                            type="button"
+                            className="profile-archive-open"
+                            onClick={() => openStoryFromReview(entry.storyId, entry.title)}
+                          >
+                            <span className="profile-archive-title">{entry.title || 'Untitled story'}</span>
+                            <span className="profile-archive-meta">
+                              {entry.category || 'General'}
+                              {dateLabel ? ` · ${dateLabel}` : ''}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className="profile-archive-unread"
+                            onClick={() => markStoryUnread(entry.storyId)}
+                          >
+                            Mark unread
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </>
+              )}
             </section>
             <section className="profile-section" aria-label="Reading preferences">
               <h2 className="profile-section-title">Preferences</h2>

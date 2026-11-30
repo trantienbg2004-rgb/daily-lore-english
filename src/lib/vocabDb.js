@@ -5,9 +5,10 @@
 import { makeSenseId, normalizeWordKey } from './vocabStudy.js'
 
 export const VOCAB_DB_NAME = 'saga_vocab_db'
-export const VOCAB_DB_VERSION = 1
+export const VOCAB_DB_VERSION = 2
 export const LEGACY_WORDS_KEY = 'dailyLoreWords'
 export const FALLBACK_PREFS_KEY = 'sagaVocabPrefsV1'
+export const FALLBACK_PROGRESS_KEY = 'sagaReadingProgressV1'
 const MIGRATION_PREF_KEY = 'migrated_from_localstorage_v1'
 
 export const DEFAULT_PREFERENCES = Object.freeze({
@@ -15,6 +16,63 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   speechRate: 1.0,
   reducedMotionOverride: false,
 })
+
+export const DEFAULT_READING_PROGRESS = Object.freeze({
+  completed: {},
+  streakDates: [],
+  inProgress: null,
+})
+
+export function todayDateKey(now = Date.now()) {
+  const d = new Date(now)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+export function computeReadingStreak(streakDates, now = Date.now()) {
+  const unique = [...new Set((Array.isArray(streakDates) ? streakDates : []).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort()
+  if (!unique.length) return 0
+  const set = new Set(unique)
+  const today = todayDateKey(now)
+  const yesterday = todayDateKey(now - 86400000)
+  let cursor = set.has(today) ? now : set.has(yesterday) ? now - 86400000 : null
+  if (cursor === null) return 0
+  let streak = 0
+  while (set.has(todayDateKey(cursor))) {
+    streak += 1
+    cursor -= 86400000
+  }
+  return streak
+}
+
+export function normalizeReadingProgress(raw) {
+  if (!raw || typeof raw !== 'object') return { completed: {}, streakDates: [], inProgress: null }
+  const completed = {}
+  if (raw.completed && typeof raw.completed === 'object') {
+    for (const [id, entry] of Object.entries(raw.completed)) {
+      if (!id || !entry || typeof entry !== 'object') continue
+      completed[id] = {
+        storyId: String(entry.storyId || id),
+        completedAt: Number.isFinite(Number(entry.completedAt)) ? Number(entry.completedAt) : Date.now(),
+        level: String(entry.level || 'B1-B2'),
+        title: String(entry.title || '').trim(),
+        category: String(entry.category || '').trim(),
+        cardCount: Number.isFinite(Number(entry.cardCount)) ? Number(entry.cardCount) : 0,
+      }
+    }
+  }
+  const streakDates = [...new Set((Array.isArray(raw.streakDates) ? raw.streakDates : []).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort()
+  const inProgress = raw.inProgress && typeof raw.inProgress === 'object' && raw.inProgress.storyId
+    ? {
+        storyId: String(raw.inProgress.storyId),
+        cardIndex: Math.max(0, Number(raw.inProgress.cardIndex) || 0),
+        updatedAt: Number.isFinite(Number(raw.inProgress.updatedAt)) ? Number(raw.inProgress.updatedAt) : Date.now(),
+      }
+    : null
+  return { completed, streakDates, inProgress }
+}
 
 export function foldVietnamese(value) {
   return String(value || '')
@@ -319,6 +377,9 @@ function openVocabIdb(indexedDBImpl) {
       if (!db.objectStoreNames.contains('preferences')) {
         db.createObjectStore('preferences', { keyPath: 'key' })
       }
+      if (!db.objectStoreNames.contains('reading_progress')) {
+        db.createObjectStore('reading_progress', { keyPath: 'key' })
+      }
     }
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error || new Error('IndexedDB open failed'))
@@ -397,11 +458,34 @@ export function createVocabStore({
     }
   }
 
+  const readFallbackProgress = () => {
+    if (!storage) return normalizeReadingProgress(null)
+    try {
+      return normalizeReadingProgress(JSON.parse(storage.getItem(FALLBACK_PROGRESS_KEY) || '{}'))
+    } catch {
+      return normalizeReadingProgress(null)
+    }
+  }
+
+  const writeFallbackProgress = progress => {
+    if (!storage) return
+    try {
+      storage.setItem(FALLBACK_PROGRESS_KEY, JSON.stringify(normalizeReadingProgress(progress)))
+    } catch {
+      // Ignore quota / private mode errors
+    }
+  }
+
   return {
     async init() {
       const db = await getDb()
       if (!db) {
-        return { senses: readLegacyLocal(), preferences: readFallbackPrefs(), backend: 'localStorage' }
+        return {
+          senses: readLegacyLocal(),
+          preferences: readFallbackPrefs(),
+          readingProgress: readFallbackProgress(),
+          backend: 'localStorage',
+        }
       }
 
       const prefRows = await idbTx(db, 'preferences', 'readonly', store => store.getAll())
@@ -409,6 +493,17 @@ export function createVocabStore({
       let senses = (await idbTx(db, 'senses', 'readonly', store => store.getAll()) || [])
         .map(item => normalizeSenseRecord(item, fallbackDefinition(item?.word)))
         .filter(Boolean)
+
+      const progRows = db.objectStoreNames.contains('reading_progress')
+        ? (await idbTx(db, 'reading_progress', 'readonly', store => store.getAll()) || [])
+        : []
+      const progMap = Object.fromEntries(progRows.map(r => [r.key, r.value]))
+      const fallbackProg = readFallbackProgress()
+      const readingProgress = normalizeReadingProgress({
+        completed: progMap.completed || fallbackProg.completed,
+        streakDates: progMap.streakDates || fallbackProg.streakDates,
+        inProgress: progMap.inProgress !== undefined ? progMap.inProgress : fallbackProg.inProgress,
+      })
 
       // One-time automatic migration from legacy localStorage
       if (!prefMap[MIGRATION_PREF_KEY]) {
@@ -434,7 +529,7 @@ export function createVocabStore({
         ...(Number.isFinite(Number(prefMap.speechRate)) ? { speechRate: Number(prefMap.speechRate) } : {}),
         ...(typeof prefMap.reducedMotionOverride === 'boolean' ? { reducedMotionOverride: prefMap.reducedMotionOverride } : {}),
       }
-      return { senses, preferences, backend: 'indexedDB' }
+      return { senses, preferences, readingProgress, backend: 'indexedDB' }
     },
 
     async replaceAllSenses(senses) {
@@ -459,6 +554,18 @@ export function createVocabStore({
       if (!db) return
       await idbTx(db, 'preferences', 'readwrite', store => {
         store.put({ key, value })
+      })
+    },
+
+    async saveReadingProgress(progress) {
+      const norm = normalizeReadingProgress(progress)
+      writeFallbackProgress(norm)
+      const db = await getDb()
+      if (!db || !db.objectStoreNames.contains('reading_progress')) return
+      await idbTx(db, 'reading_progress', 'readwrite', store => {
+        store.put({ key: 'completed', value: norm.completed })
+        store.put({ key: 'streakDates', value: norm.streakDates })
+        store.put({ key: 'inProgress', value: norm.inProgress })
       })
     },
   }
