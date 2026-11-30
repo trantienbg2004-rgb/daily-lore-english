@@ -1,93 +1,93 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-30T07:11:37.653Z",
+  "updatedAt": "2026-11-30T07:38:53.106Z",
   "total": 1795,
   "counts": {
-    "pending": 1765,
-    "published": 9,
+    "pending": 1742,
+    "published": 15,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 14,
-    "skipped_quality": 7
+    "skipped_no_lead_image": 26,
+    "skipped_quality": 12
   },
   "byTopic": {
     "Politics": {
-      "pending": 178,
-      "published": 0,
+      "pending": 175,
+      "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 2,
+      "skipped_no_lead_image": 3,
       "skipped_quality": 1,
       "total": 181
     },
     "Economy": {
-      "pending": 176,
+      "pending": 173,
       "published": 0,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 3,
+      "skipped_no_lead_image": 6,
       "skipped_quality": 1,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 176,
-      "published": 2,
+      "pending": 174,
+      "published": 4,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 1,
       "skipped_quality": 1,
       "total": 180
     },
     "Society": {
-      "pending": 176,
+      "pending": 173,
       "published": 0,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 3,
+      "skipped_no_lead_image": 6,
       "skipped_quality": 0,
       "total": 179
     },
     "Culture": {
-      "pending": 176,
-      "published": 1,
+      "pending": 173,
+      "published": 2,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 0,
-      "skipped_quality": 2,
+      "skipped_quality": 4,
       "total": 179
     },
     "Science & Technology": {
-      "pending": 178,
+      "pending": 176,
       "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 1,
+      "skipped_no_lead_image": 3,
       "skipped_quality": 0,
       "total": 180
     },
     "Environment": {
-      "pending": 177,
-      "published": 1,
+      "pending": 175,
+      "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 1,
+      "skipped_no_lead_image": 2,
       "skipped_quality": 1,
       "total": 180
     },
     "Health": {
-      "pending": 177,
+      "pending": 175,
       "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 2,
+      "skipped_no_lead_image": 4,
       "skipped_quality": 0,
       "total": 180
     },
     "History & Geography": {
-      "pending": 178,
+      "pending": 177,
       "published": 2,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 0,
-      "skipped_quality": 1,
+      "skipped_quality": 2,
       "total": 181
     },
     "Sports": {
-      "pending": 173,
+      "pending": 171,
       "published": 1,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 1,
-      "skipped_quality": 0,
+      "skipped_quality": 2,
       "total": 175
     }
   },
@@ -205,10 +205,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Assisted_migration",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "publishedAt": "2026-11-30T07:19:43.247Z"
     },
     {
       "title": "History of economic inequality",
@@ -269,10 +270,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Flight_shame",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:30:46.481Z"
     },
     {
       "title": "Greater Albania",
@@ -351,10 +353,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Brazilian_Abolitionist_Confederation",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:15:31.527Z"
     },
     {
       "title": "Peace efforts during World War I",
@@ -378,10 +381,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Feminist_movement",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:15:34.869Z"
     },
     {
       "title": "Climate change and cities",
@@ -445,10 +449,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Charter_for_European_Security",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:27:47.110Z"
     },
     {
       "title": "Free-culture movement",
@@ -458,10 +463,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Free-culture_movement",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:37:31.601Z"
     },
     {
       "title": "History of syphilis",
@@ -485,10 +491,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Clandestine_Insurgent_Rebel_Clown_Army",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "publishedAt": "2026-11-30T07:27:45.144Z"
     },
     {
       "title": "Multi-sport event",
@@ -526,10 +533,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Antibiotic_misuse",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:19:45.826Z"
     },
     {
       "title": "History of malaria",
@@ -539,10 +547,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_malaria",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:30:49.409Z"
     },
     {
       "title": "History of biotechnology",
@@ -620,10 +629,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_the_battery",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:19:49.190Z"
     },
     {
       "title": "Kittanning Path",
@@ -633,10 +643,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Kittanning_Path",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:15:28.295Z"
     },
     {
       "title": "Constantinople",
@@ -686,10 +697,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Anti-war_movement",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "publishedAt": "2026-11-30T07:37:29.861Z"
     },
     {
       "title": "Conservation and restoration of immovable cultural property",
@@ -729,10 +741,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_science_and_technology_in_Africa",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:30:52.747Z"
     },
     {
       "title": "King's Highway (ancient)",
@@ -742,10 +755,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/King's_Highway_(ancient)",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:24:51.144Z"
     },
     {
       "title": "Amber Road",
@@ -755,10 +769,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Amber_Road",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:35:44.436Z"
     },
     {
       "title": "History of radio",
@@ -949,10 +964,18 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Conservation_science_(cultural_property)",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "qualityErrors": [
+        "A1-A2 page 2: body is 228 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)",
+        "A1-A2 page 3: body is 229 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)",
+        "A1-A2 page 4: body is 231 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)",
+        "A1-A2 page 5: body is 232 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)",
+        "B1-B2: headline too long (57 chars; must be <= 44 chars so it never truncates on mobile: \"Scientific Methods Used in Cultural Heritage Preservation\")"
+      ],
+      "checkedAt": "2026-11-30T07:16:58.624Z"
     },
     {
       "title": "History of cartography",
@@ -4653,8 +4676,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Castle",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-11-30T07:23:10.814Z"
     },
     {
       "title": "Battleship",
@@ -4664,8 +4688,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Battleship",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-11-30T07:34:01.180Z"
     },
     {
       "title": "Atomic bombings of Hiroshima and Nagasaki",
@@ -8182,10 +8207,11 @@
       "topic": "Culture",
       "source": "vital4_fa",
       "priority": 1,
-      "sourceUrl": "https://en.wikipedia.org/wiki/Sgt._Pepper%27s_Lonely_Hearts_Club_Band",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Sgt._Pepper's_Lonely_Hearts_Club_Band",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-11-30T07:30:44.049Z"
     },
     {
       "title": "The Simpsons",
@@ -8207,8 +8233,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Philosophy",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 page 5: body is 244 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)"
+      ],
+      "checkedAt": "2026-11-30T07:38:53.106Z"
     },
     {
       "title": "Metaphysics",
@@ -15200,8 +15230,13 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Minneapolis",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2: omits source uncertainty/safety qualification from selected facts",
+        "C1-C2: omits nuance/caveat language for source uncertainty"
+      ],
+      "checkedAt": "2026-11-30T07:35:42.022Z"
     },
     {
       "title": "Bulgaria",
@@ -17131,8 +17166,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Baseball",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 5: body is 313 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)"
+      ],
+      "checkedAt": "2026-11-30T07:21:35.125Z"
     },
     {
       "title": "Snooker",
@@ -17142,8 +17181,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Snooker",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "CEFR descriptor review after targeted retry: A1-A2: descriptor review required a text repair but no page text changed"
+      ],
+      "checkedAt": "2026-11-30T07:32:22.790Z"
     },
     {
       "title": "Formula One",
