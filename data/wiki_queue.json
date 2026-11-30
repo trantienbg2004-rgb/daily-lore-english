@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-30T07:38:53.106Z",
+  "updatedAt": "2026-11-30T07:43:12.909Z",
   "total": 1795,
   "counts": {
-    "pending": 1742,
-    "published": 15,
+    "pending": 1741,
+    "published": 16,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 26,
     "skipped_quality": 12
@@ -19,8 +19,8 @@
       "total": 181
     },
     "Economy": {
-      "pending": 173,
-      "published": 0,
+      "pending": 172,
+      "published": 1,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 6,
       "skipped_quality": 1,
@@ -866,10 +866,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Merchant",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "publishedAt": "2026-11-30T07:43:12.891Z"
     },
     {
       "title": "Critique of work",
