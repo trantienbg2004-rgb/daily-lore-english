@@ -5802,3 +5802,378 @@
   border-color: var(--border-strong);
 }
 
+/* ==========================================================================
+   Sprint 6 — CEFR Reading Profile, Neural Vocabulary Atlas & Baseline Modal
+   ========================================================================== */
+.profile-baseline-trigger {
+  padding: 4px 9px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-paper);
+  color: var(--accent-brand);
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-baseline-trigger:hover {
+  border-color: var(--accent-brand);
+}
+
+.profile-standing-note {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: 15.5px;
+  color: var(--ink-primary);
+}
+
+.cefr-coverage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cefr-coverage-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cefr-coverage-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+}
+
+.cefr-coverage-label {
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.cefr-coverage-band {
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.cefr-coverage-stat {
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cefr-coverage-stat.is-independent {
+  color: var(--status-success);
+  font-weight: 600;
+}
+
+.cefr-bar-track {
+  position: relative;
+  height: 6px;
+  background: var(--bg-surface-strong);
+  border-radius: 1px;
+  overflow: visible;
+}
+
+.cefr-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent-brand);
+  border-radius: 1px;
+  transition: width 220ms ease-out;
+}
+
+.cefr-bar-fill.is-independent {
+  background: var(--status-success);
+}
+
+.cefr-bar-threshold {
+  position: absolute;
+  left: 98%;
+  top: -2px;
+  bottom: -2px;
+  width: 1.5px;
+  background: var(--ink-primary);
+  opacity: 0.45;
+}
+
+.cefr-depth-block {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cefr-depth-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.cefr-depth-title {
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.cefr-depth-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cefr-depth-row {
+  display: grid;
+  grid-template-columns: 28px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+}
+
+.cefr-depth-band {
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.cefr-depth-track {
+  position: relative;
+  height: 6px;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.cefr-depth-learning,
+.cefr-depth-mastered {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+}
+
+.cefr-depth-learning {
+  background: rgba(138, 131, 119, 0.35);
+}
+
+.cefr-depth-mastered {
+  background: var(--accent-brand);
+}
+
+.cefr-depth-count {
+  text-align: right;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.neural-atlas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.neural-atlas-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.neural-back-btn {
+  padding: 4px 8px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.neural-atlas-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.neural-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.neural-dot--mastered {
+  background: var(--accent-brand);
+}
+
+.neural-dot--learning {
+  background: var(--bg-paper);
+  border: 1.5px solid var(--ink-secondary);
+  margin-left: 6px;
+}
+
+.neural-canvas-frame {
+  width: 100%;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.neural-canvas {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.neural-low-note {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.neural-topic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.neural-inspect-card {
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.neural-inspect-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.neural-inspect-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.neural-inspect-word {
+  font-family: var(--font-editorial);
+  font-size: 18px;
+  color: var(--ink-primary);
+}
+
+.neural-inspect-ipa {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.neural-inspect-status {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent-brand);
+}
+
+.neural-inspect-def {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.neural-inspect-vi {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.neural-inspect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.baseline-sheet {
+  max-height: 86dvh;
+  overflow-y: auto;
+}
+
+.baseline-copy {
+  margin: 0 0 12px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.baseline-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.baseline-word-btn {
+  padding: 8px 6px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.baseline-word-btn.is-checked {
+  background: var(--ink-primary);
+  border-color: var(--ink-primary);
+  color: var(--bg-paper);
+  font-weight: 600;
+}
+
+.baseline-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.baseline-submit-btn {
+  margin: 0;
+  padding: 9px 14px;
+  font-size: 13px;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+

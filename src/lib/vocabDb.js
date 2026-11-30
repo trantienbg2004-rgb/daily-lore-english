@@ -5,10 +5,11 @@
 import { makeSenseId, normalizeWordKey } from './vocabStudy.js'
 
 export const VOCAB_DB_NAME = 'saga_vocab_db'
-export const VOCAB_DB_VERSION = 2
+export const VOCAB_DB_VERSION = 3
 export const LEGACY_WORDS_KEY = 'dailyLoreWords'
 export const FALLBACK_PREFS_KEY = 'sagaVocabPrefsV1'
 export const FALLBACK_PROGRESS_KEY = 'sagaReadingProgressV1'
+export const FALLBACK_TELEMETRY_KEY = 'sagaReadingTelemetryV1'
 const MIGRATION_PREF_KEY = 'migrated_from_localstorage_v1'
 
 export const DEFAULT_PREFERENCES = Object.freeze({
@@ -22,6 +23,47 @@ export const DEFAULT_READING_PROGRESS = Object.freeze({
   streakDates: [],
   inProgress: null,
 })
+
+export const DEFAULT_READING_TELEMETRY = Object.freeze({
+  sessions: {},
+  baseline: null,
+})
+
+export function normalizeReadingTelemetry(raw) {
+  if (!raw || typeof raw !== 'object') return { sessions: {}, baseline: null }
+  const sessions = {}
+  if (raw.sessions && typeof raw.sessions === 'object') {
+    for (const [key, entry] of Object.entries(raw.sessions)) {
+      if (!key || !entry || typeof entry !== 'object') continue
+      const level = ['A', 'B', 'C'].includes(entry.level) ? entry.level : 'B'
+      const totalWords = Math.max(0, Number(entry.totalWords) || 0)
+      const tappedWords = [...new Set(
+        (Array.isArray(entry.tappedWords) ? entry.tappedWords : [])
+          .map(w => String(w || '').trim().toLowerCase())
+          .filter(Boolean)
+      )]
+      sessions[key] = {
+        storyId: String(entry.storyId || key.split('::')[0] || ''),
+        level,
+        totalWords,
+        tappedWords,
+        updatedAt: Number.isFinite(Number(entry.updatedAt)) ? Number(entry.updatedAt) : Date.now(),
+      }
+    }
+  }
+  const b = raw.baseline && typeof raw.baseline === 'object' ? raw.baseline : null
+  const baseline = b && b.level
+    ? {
+        level: String(b.level),
+        score: Number.isFinite(Number(b.score)) ? Number(b.score) : 0,
+        falseAlarms: Math.max(0, Number(b.falseAlarms) || 0),
+        knownCount: Math.max(0, Number(b.knownCount) || 0),
+        totalReal: Math.max(1, Number(b.totalReal) || 36),
+        completedAt: Number.isFinite(Number(b.completedAt)) ? Number(b.completedAt) : Date.now(),
+      }
+    : null
+  return { sessions, baseline }
+}
 
 export function todayDateKey(now = Date.now()) {
   const d = new Date(now)
@@ -380,6 +422,9 @@ function openVocabIdb(indexedDBImpl) {
       if (!db.objectStoreNames.contains('reading_progress')) {
         db.createObjectStore('reading_progress', { keyPath: 'key' })
       }
+      if (!db.objectStoreNames.contains('reading_telemetry')) {
+        db.createObjectStore('reading_telemetry', { keyPath: 'key' })
+      }
     }
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error || new Error('IndexedDB open failed'))
@@ -476,6 +521,24 @@ export function createVocabStore({
     }
   }
 
+  const readFallbackTelemetry = () => {
+    if (!storage) return normalizeReadingTelemetry(null)
+    try {
+      return normalizeReadingTelemetry(JSON.parse(storage.getItem(FALLBACK_TELEMETRY_KEY) || '{}'))
+    } catch {
+      return normalizeReadingTelemetry(null)
+    }
+  }
+
+  const writeFallbackTelemetry = telemetry => {
+    if (!storage) return
+    try {
+      storage.setItem(FALLBACK_TELEMETRY_KEY, JSON.stringify(normalizeReadingTelemetry(telemetry)))
+    } catch {
+      // Ignore quota / private mode errors
+    }
+  }
+
   return {
     async init() {
       const db = await getDb()
@@ -484,6 +547,7 @@ export function createVocabStore({
           senses: readLegacyLocal(),
           preferences: readFallbackPrefs(),
           readingProgress: readFallbackProgress(),
+          readingTelemetry: readFallbackTelemetry(),
           backend: 'localStorage',
         }
       }
@@ -503,6 +567,16 @@ export function createVocabStore({
         completed: progMap.completed || fallbackProg.completed,
         streakDates: progMap.streakDates || fallbackProg.streakDates,
         inProgress: progMap.inProgress !== undefined ? progMap.inProgress : fallbackProg.inProgress,
+      })
+
+      const telRows = db.objectStoreNames.contains('reading_telemetry')
+        ? (await idbTx(db, 'reading_telemetry', 'readonly', store => store.getAll()) || [])
+        : []
+      const telMap = Object.fromEntries(telRows.map(r => [r.key, r.value]))
+      const fallbackTel = readFallbackTelemetry()
+      const readingTelemetry = normalizeReadingTelemetry({
+        sessions: telMap.sessions || fallbackTel.sessions,
+        baseline: telMap.baseline !== undefined ? telMap.baseline : fallbackTel.baseline,
       })
 
       // One-time automatic migration from legacy localStorage
@@ -529,7 +603,7 @@ export function createVocabStore({
         ...(Number.isFinite(Number(prefMap.speechRate)) ? { speechRate: Number(prefMap.speechRate) } : {}),
         ...(typeof prefMap.reducedMotionOverride === 'boolean' ? { reducedMotionOverride: prefMap.reducedMotionOverride } : {}),
       }
-      return { senses, preferences, readingProgress, backend: 'indexedDB' }
+      return { senses, preferences, readingProgress, readingTelemetry, backend: 'indexedDB' }
     },
 
     async replaceAllSenses(senses) {
@@ -566,6 +640,17 @@ export function createVocabStore({
         store.put({ key: 'completed', value: norm.completed })
         store.put({ key: 'streakDates', value: norm.streakDates })
         store.put({ key: 'inProgress', value: norm.inProgress })
+      })
+    },
+
+    async saveReadingTelemetry(telemetry) {
+      const norm = normalizeReadingTelemetry(telemetry)
+      writeFallbackTelemetry(norm)
+      const db = await getDb()
+      if (!db || !db.objectStoreNames.contains('reading_telemetry')) return
+      await idbTx(db, 'reading_telemetry', 'readwrite', store => {
+        store.put({ key: 'sessions', value: norm.sessions })
+        store.put({ key: 'baseline', value: norm.baseline })
       })
     },
   }

@@ -25,6 +25,7 @@ import { loadLemmaMap, loadPhraseMap, lookupDictionaryTerm, resolveStaticPhrase,
 import { createDictionaryCache, mergeDictionarySenses, resolveTier1Contextual } from './lib/dictionary.js'
 import { createArticleReaderController, splitPageIntoSentences } from './lib/readerAudio.js'
 import FullArticleModal from './components/FullArticleModal.jsx'
+import NeuralMap from './components/NeuralMap.jsx'
 import { stripCitationMarkers } from './lib/pageContract.js'
 import {
   normalizeWordKey,
@@ -41,6 +42,7 @@ import {
 import {
   DEFAULT_PREFERENCES,
   DEFAULT_READING_PROGRESS,
+  DEFAULT_READING_TELEMETRY,
   computeReadingStreak,
   createVocabStore,
   exportAnkiCsv,
@@ -51,6 +53,15 @@ import {
   parseImportVocabJson,
   todayDateKey,
 } from './lib/vocabDb.js'
+import {
+  computeCefrBandDepth,
+  computeLevelCoverage,
+  countMasteredWords,
+  countStoryWords,
+  estimateReadingStanding,
+  recordTelemetrySession,
+} from './lib/cefrProfile.js'
+import { BASELINE_ITEMS, scoreBaselineChecklist } from './lib/baselineTest.js'
 import { buildDueReviewQueue, previewReviewIntervals, rateSense } from './lib/srs.js'
 import { buildClozeCard } from './lib/cloze.js'
 import {
@@ -908,6 +919,9 @@ function App() {
   const [readingProgress, setReadingProgress] = useState(DEFAULT_READING_PROGRESS)
   const readingProgressRef = useRef(DEFAULT_READING_PROGRESS)
   readingProgressRef.current = readingProgress
+  const [readingTelemetry, setReadingTelemetry] = useState(DEFAULT_READING_TELEMETRY)
+  const [baselineOpen, setBaselineOpen] = useState(false)
+  const [baselineChecked, setBaselineChecked] = useState(() => new Set())
   const catalogByIdRef = useRef(new Map())
   const [manifestArchives, setManifestArchives] = useState([])
   const loadedArchiveMonthsRef = useRef(new Set())
@@ -1469,7 +1483,7 @@ function App() {
     let active = true
     const store = createVocabStore({ fallbackDefinition: offlineMeaning })
     vocabStoreRef.current = store
-    store.init().then(({ senses, preferences, readingProgress: savedProgress }) => {
+    store.init().then(({ senses, preferences, readingProgress: savedProgress, readingTelemetry: savedTelemetry }) => {
       if (!active) return
       vocabReadyRef.current = true
       if (Array.isArray(senses)) {
@@ -1477,6 +1491,7 @@ function App() {
         setReviewDeck(buildDueReviewQueue(senses))
       }
       if (preferences) setPrefs(prev => ({ ...prev, ...preferences }))
+      if (savedTelemetry) setReadingTelemetry(savedTelemetry)
       if (savedProgress) {
         readingProgressRef.current = savedProgress
         setReadingProgress(savedProgress)
@@ -1504,6 +1519,14 @@ function App() {
     })
   }
 
+  const persistTelemetry = updater => {
+    setReadingTelemetry(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : updater
+      if (next !== prev) vocabStoreRef.current?.saveReadingTelemetry(next).catch(() => {})
+      return next
+    })
+  }
+
   const recordTodayStreak = () => {
     const today = todayDateKey()
     persistProgress(prev => {
@@ -1516,6 +1539,13 @@ function App() {
     if (!item) return
     const id = storyId(item)
     const today = todayDateKey()
+    persistTelemetry(prev =>
+      recordTelemetrySession(prev, {
+        storyId: id,
+        level: readingLevelRef.current,
+        totalWords: countStoryWords(item),
+      })
+    )
     persistProgress(prev => {
       if (prev.completed[id]) {
         if (prev.streakDates.includes(today)) return prev
@@ -2159,6 +2189,48 @@ function App() {
     () => computeReadingStreak(readingProgress.streakDates),
     [readingProgress.streakDates]
   )
+  const coverageByLevel = useMemo(
+    () => computeLevelCoverage(readingTelemetry),
+    [readingTelemetry]
+  )
+  const cefrBandDepth = useMemo(
+    () => computeCefrBandDepth(words),
+    [words]
+  )
+  const masteredWordsCount = useMemo(
+    () => countMasteredWords(words),
+    [words]
+  )
+  const readingStanding = useMemo(
+    () => estimateReadingStanding({ coverageByLevel, baseline: readingTelemetry.baseline }),
+    [coverageByLevel, readingTelemetry.baseline]
+  )
+  const openReviewForWord = sense => {
+    if (!sense?.id) return
+    const dueKeys = buildDueReviewQueue(words, { practiceAhead: true })
+    const ordered = [sense.id, ...dueKeys.filter(k => k !== sense.id)]
+    setReviewMode('practice')
+    setReviewDeck(ordered)
+    setReviewIndex(0)
+    setRevealed(false)
+    setShowClozeHint(false)
+    setReviewedCount(0)
+    setFinished(false)
+    setTab('review')
+  }
+  const toggleBaselineWord = id => {
+    setBaselineChecked(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+  const submitBaselineChecklist = () => {
+    const result = scoreBaselineChecklist(baselineChecked)
+    persistTelemetry(prev => ({ ...prev, baseline: result }))
+    setBaselineOpen(false)
+  }
 
   const updatePreference = (key, value) => {
     setPrefs(prev => ({ ...prev, [key]: value }))
@@ -2516,6 +2588,17 @@ function App() {
     setSelectedSurface(surfaceText || word)
     setSelectedSentenceOverride(String(sentenceText || '').trim())
     setSelected(word)
+    const activeStory = fullArticleStory || (tab === 'read' ? story : null)
+    if (activeStory && word) {
+      persistTelemetry(prev =>
+        recordTelemetrySession(prev, {
+          storyId: storyId(activeStory),
+          level: readingLevelRef.current,
+          totalWords: countStoryWords(activeStory),
+          tappedWord: word,
+        })
+      )
+    }
   }
   // Layer 2: Polite sequential image preload + decode (concurrency = 1, 250ms pause)
   // prioritized as: +1 next lead -> current remaining pages -> +2 lead -> -1 lead.
@@ -3270,13 +3353,85 @@ function App() {
                 <span className="profile-stat-label">Stories read</span>
               </div>
               <div className="profile-stat">
-                <strong className="profile-stat-value">{groupedWords.length}</strong>
-                <span className="profile-stat-label">Words saved</span>
+                <strong className="profile-stat-value">{masteredWordsCount}</strong>
+                <span className="profile-stat-label">Words mastered</span>
               </div>
               <div className="profile-stat">
                 <strong className="profile-stat-value">{readingStreak}</strong>
                 <span className="profile-stat-label">Streak</span>
               </div>
+            </section>
+            <section className="profile-section" aria-label="Reading profile and CEFR progress">
+              <div className="profile-archive-head">
+                <h2 className="profile-section-title">CEFR reading profile</h2>
+                <button
+                  type="button"
+                  className="profile-baseline-trigger"
+                  onClick={() => { setBaselineChecked(new Set()); setBaselineOpen(true) }}
+                >
+                  {readingTelemetry.baseline ? 'Retake baseline' : 'Check reading baseline'}
+                </button>
+              </div>
+              <p className="profile-standing-note">{readingStanding.label}</p>
+              <div className="cefr-coverage-list" aria-label="Reading coverage by level">
+                {coverageByLevel.map(row => (
+                  <div key={row.code} className="cefr-coverage-row">
+                    <div className="cefr-coverage-meta">
+                      <span className="cefr-coverage-label">Level {row.code} <span className="cefr-coverage-band">({row.bandLabel})</span></span>
+                      <span className={'cefr-coverage-stat' + (row.status === 'Independent' ? ' is-independent' : '')}>
+                        {row.coveragePct !== null ? `${row.coveragePct.toFixed(1)}% · ${row.status}` : row.status}
+                      </span>
+                    </div>
+                    <div className="cefr-bar-track" aria-hidden="true">
+                      <span
+                        className={'cefr-bar-fill' + (row.status === 'Independent' ? ' is-independent' : '')}
+                        style={{ width: `${row.coveragePct ?? 0}%` }}
+                      />
+                      <span className="cefr-bar-threshold" title="98% independent threshold" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {(() => {
+                const maxBandTotal = Math.max(1, ...cefrBandDepth.map(b => b.total))
+                return (
+                  <div className="cefr-depth-block" aria-label="Lexical depth by CEFR band">
+                    <div className="cefr-depth-head">
+                      <span className="cefr-depth-title">Lexical depth (A2–C2)</span>
+                      <span className="cefr-depth-sub">Mastered / Saved</span>
+                    </div>
+                    <div className="cefr-depth-grid">
+                      {cefrBandDepth.map(b => (
+                        <div key={b.band} className="cefr-depth-row">
+                          <span className="cefr-depth-band">{b.band}</span>
+                          <div className="cefr-depth-track" aria-hidden="true">
+                            <span
+                              className="cefr-depth-learning"
+                              style={{ width: `${(b.total / maxBandTotal) * 100}%` }}
+                            />
+                            <span
+                              className="cefr-depth-mastered"
+                              style={{ width: `${(b.mastered / maxBandTotal) * 100}%` }}
+                            />
+                          </div>
+                          <span className="cefr-depth-count">{b.mastered}/{b.total}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })()}
+            </section>
+            <section className="profile-section" aria-label="Neural vocabulary atlas">
+              <div className="profile-archive-head">
+                <h2 className="profile-section-title">Neural vocabulary atlas</h2>
+                <span className="profile-archive-count">{words.length} saved</span>
+              </div>
+              <NeuralMap
+                senses={words}
+                onReviewWord={openReviewForWord}
+                onOpenStory={openStoryFromReview}
+              />
             </section>
             <section className="profile-section" aria-label="Reading archive">
               <div className="profile-archive-head">
@@ -3401,6 +3556,44 @@ function App() {
         )}
       </main>
       <nav className="bottom-nav" aria-label="Main navigation">{[['read', 'book', 'Read'], ['words', 'bookmark', 'Words'], ['review', 'layers', 'Review'], ['profile', 'user', 'Profile']].map(([key, icon, label]) => <button key={key} className={tab === key ? 'current' : ''} onClick={() => openTab(key)}><Icon name={icon} size={23}/><span>{key === 'read' && tab === 'read' && story && storyIndex === stories.length - 1 ? waitingForNext ? 'Finding…' : feedDone ? 'Check again' : 'Next ↓' : label}</span></button>)}</nav>
+      {baselineOpen && <div className="overlay" onClick={() => setBaselineOpen(false)}>
+        <section
+          className="definition-sheet baseline-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Reading baseline checklist"
+          onClick={event => event.stopPropagation()}
+        >
+          <div className="sheet-header">
+            <span>60-SECOND BASELINE CHECK</span>
+            <button type="button" aria-label="Close baseline check" onClick={() => setBaselineOpen(false)}>×</button>
+          </div>
+          <h2>Tap every word you know</h2>
+          <p className="baseline-copy">Select words you can recognize reliably in a sentence. Skip anything unfamiliar — a few calibration words are included.</p>
+          <div className="baseline-grid">
+            {BASELINE_ITEMS.map(item => {
+              const checked = baselineChecked.has(item.id)
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={'baseline-word-btn' + (checked ? ' is-checked' : '')}
+                  aria-pressed={checked}
+                  onClick={() => toggleBaselineWord(item.id)}
+                >
+                  {item.word}
+                </button>
+              )
+            })}
+          </div>
+          <div className="baseline-actions">
+            <button type="button" className="profile-archive-unread" onClick={() => setBaselineOpen(false)}>Cancel</button>
+            <button type="button" className="primary baseline-submit-btn" onClick={submitBaselineChecklist}>
+              Save baseline ({baselineChecked.size})
+            </button>
+          </div>
+        </section>
+      </div>}
       {showCredits && story && <div className="overlay" onClick={() => setShowCredits(false)}>
         <section className="definition-sheet sources-sheet" role="dialog" aria-label="Sources and licenses" onClick={event => event.stopPropagation()}>
           <div className="sheet-header"><span>ABOUT THIS ARTICLE</span><button aria-label="Close sources" onClick={() => setShowCredits(false)}>×</button></div>

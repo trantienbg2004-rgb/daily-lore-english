@@ -86,7 +86,7 @@ test('partitionMonthlyArchives: keeps <= 40 active with empty archives, splits >
 })
 
 test('vocabDb v2 reading_progress preserves senses & preferences and computes streaks', async () => {
-  assert.equal(VOCAB_DB_VERSION, 2)
+  assert.ok(VOCAB_DB_VERSION >= 2)
 
   const now = Date.parse('2026-11-30T10:00:00.000Z')
   const d0 = todayDateKey(now)

@@ -1,0 +1,121 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  computeCefrBandDepth,
+  computeLevelCoverage,
+  countMasteredWords,
+  estimateReadingStanding,
+  recordTelemetrySession,
+} from '../../src/lib/cefrProfile.js'
+import { BASELINE_ITEMS, scoreBaselineChecklist } from '../../src/lib/baselineTest.js'
+import { VOCAB_DB_VERSION, createVocabStore } from '../../src/lib/vocabDb.js'
+
+test('cefrProfile: Paul Nation 98% coverage threshold & anti-naive saved-word behavior', () => {
+  // Advanced C1 reader: 0 saved words, 300 words read at Level C with only 3 taps (99.0% coverage)
+  let c1Tel = { sessions: {}, baseline: null }
+  c1Tel = recordTelemetrySession(c1Tel, { storyId: 's1', level: 'C1-C2', totalWords: 300, tappedWord: 'ephemeral' })
+  c1Tel = recordTelemetrySession(c1Tel, { storyId: 's1', level: 'C1-C2', totalWords: 300, tappedWord: 'obfuscate' })
+  c1Tel = recordTelemetrySession(c1Tel, { storyId: 's1', level: 'C1-C2', totalWords: 300, tappedWord: 'pragmatic' })
+  // Duplicate tap must not double-count
+  c1Tel = recordTelemetrySession(c1Tel, { storyId: 's1', level: 'C1-C2', totalWords: 300, tappedWord: 'ephemeral' })
+
+  const c1Cov = computeLevelCoverage(c1Tel)
+  const levelC = c1Cov.find(r => r.code === 'C')
+  assert.equal(levelC.uniqueTapped, 3)
+  assert.equal(levelC.coveragePct, 99)
+  assert.equal(levelC.status, 'Independent')
+
+  const c1Standing = estimateReadingStanding({ coverageByLevel: c1Cov, baseline: null })
+  assert.equal(c1Standing.levelCode, 'C')
+  assert.equal(c1Standing.source, 'coverage')
+
+  // Stretching learner: many taps (24 unique taps in 300 words = 92.0% -> Stretching)
+  let a2Tel = { sessions: {}, baseline: null }
+  for (let i = 0; i < 24; i++) {
+    a2Tel = recordTelemetrySession(a2Tel, { storyId: 's2', level: 'B1-B2', totalWords: 300, tappedWord: `word${i}` })
+  }
+  const a2Cov = computeLevelCoverage(a2Tel)
+  const levelB = a2Cov.find(r => r.code === 'B')
+  assert.equal(levelB.coveragePct, 92)
+  assert.equal(levelB.status, 'Stretching')
+  const a2Standing = estimateReadingStanding({ coverageByLevel: a2Cov, baseline: null })
+  assert.equal(a2Standing.levelCode, null)
+})
+
+test('cefrProfile: CEFR band mastery depth aggregates learning vs mastered accurately', () => {
+  const senses = [
+    { id: '1', word: 'ancient', cefr: 'A2', mastered: true },
+    { id: '2', word: 'decade', cefr: 'B1', fsrs: { reps: 3, state: 2, stability: 4 } },
+    { id: '3', word: 'hesitate', cefr: 'B1', fsrs: { reps: 1, state: 1, stability: 1 } },
+    { id: '4', word: 'inevitable', cefr: 'B2', fsrs: { reps: 2, state: 2, stability: 9 } },
+    { id: '5', word: 'pragmatic', cefr: 'C1', fsrs: { reps: 0, state: 0, stability: 0 } },
+    { id: '6', word: 'obfuscate', cefr: 'C2', mastered: true },
+  ]
+  const depth = computeCefrBandDepth(senses)
+  assert.deepEqual(
+    depth.map(d => [d.band, d.mastered, d.learning, d.total]),
+    [
+      ['A2', 1, 0, 1],
+      ['B1', 1, 1, 2],
+      ['B2', 1, 0, 1],
+      ['C1', 0, 1, 1],
+      ['C2', 1, 0, 1],
+    ]
+  )
+  assert.equal(countMasteredWords(senses), 4)
+})
+
+test('baselineTest: 36 real + 3 pseudo words with false-alarm calibration penalty', () => {
+  const real = BASELINE_ITEMS.filter(i => !i.pseudo)
+  const pseudo = BASELINE_ITEMS.filter(i => i.pseudo)
+  assert.equal(real.length, 36)
+  assert.equal(pseudo.length, 3)
+
+  // Honest C1 reader: checks A1–C1 real words, 0 pseudo-words
+  const honestC1 = real.filter(i => i.band !== 'C2').map(i => i.id)
+  const resHonest = scoreBaselineChecklist(honestC1)
+  assert.equal(resHonest.calibrated, true)
+  assert.equal(resHonest.falseAlarms, 0)
+  assert.equal(resHonest.level, 'C1')
+
+  // Overestimating guesser: checks ALL 39 items including all 3 pseudo-words -> penalized down from C2
+  const allChecked = BASELINE_ITEMS.map(i => i.id)
+  const resGuesser = scoreBaselineChecklist(allChecked)
+  assert.equal(resGuesser.calibrated, false)
+  assert.equal(resGuesser.falseAlarms, 3)
+  assert.ok(resGuesser.score <= 65, `Expected false-alarm penalty <= 65, got ${resGuesser.score}`)
+  assert.notEqual(resGuesser.level, 'C2')
+})
+
+test('vocabDb v3 reading_telemetry persists alongside existing senses, preferences, and progress', async () => {
+  assert.equal(VOCAB_DB_VERSION, 3)
+  const mem = new Map()
+  const storage = {
+    getItem: k => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: k => mem.delete(k),
+  }
+  const store1 = createVocabStore({ storage, idb: null })
+  await store1.init()
+  await store1.replaceAllSenses([{ id: 's1', word: 'pragmatic', definition: 'Practical', cefr: 'C1', topic: 'Science' }])
+  await store1.savePreference('defaultLevel', 'C')
+  await store1.saveReadingProgress({
+    completed: { 'story-1': { storyId: 'story-1', title: 'Test', category: 'Science', completedAt: 1000 } },
+    streakDates: ['2026-11-30'],
+    inProgress: null,
+  })
+  await store1.saveReadingTelemetry({
+    sessions: {
+      'story-1::C': { storyId: 'story-1', level: 'C', totalWords: 280, tappedWords: ['pragmatic'], updatedAt: 1000 },
+    },
+    baseline: { level: 'C1', score: 83, falseAlarms: 0, knownCount: 30, totalReal: 36, completedAt: 1000 },
+  })
+
+  const store2 = createVocabStore({ storage, idb: null })
+  const hydrated = await store2.init()
+  assert.equal(hydrated.senses.length, 1)
+  assert.equal(hydrated.preferences.defaultLevel, 'C')
+  assert.equal(Object.keys(hydrated.readingProgress.completed).length, 1)
+  assert.equal(hydrated.readingTelemetry.baseline.level, 'C1')
+  assert.equal(hydrated.readingTelemetry.sessions['story-1::C'].totalWords, 280)
+})
