@@ -3474,19 +3474,12 @@ function App() {
                 example: opt.example || '',
               })
             }
-            const cefrBadge = String(
-              lookup.cefr
-              || activeMeaning?.cefr
-              || displayOptions.find(o => o.cefr)?.cefr
-              || ''
-            ).trim().toUpperCase()
             const savedDefSet = new Set(selectedSavedSenses.map(s => normalizeSenseDef(s.definition)))
             return <>
               <div className="dict-sheet-header">
                 <div className="dict-head-row">
                   <div className="dict-head-title-wrap">
                     <h2>{displayWord}</h2>
-                    {cefrBadge && <span className="dict-cefr-badge">{cefrBadge}</span>}
                     {ipaText && <span className="dict-ipa">{ipaText}</span>}
                     <button type="button" className="dict-speak-btn" onClick={() => speak(headingWord)} aria-label={`Listen to ${headingWord}`} title="Listen">
                       <Icon name="volume" size={16}/>
