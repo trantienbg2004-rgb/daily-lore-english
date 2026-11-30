@@ -96,3 +96,30 @@ test('cefrProfile: prevents premature Independent standing on incomplete 1-tap s
   assert.equal(covDone.find(r => r.code === 'B').status, 'Independent')
   assert.equal(estimateReadingStanding({ coverageByLevel: covDone, baseline: null }).levelCode, 'B')
 })
+
+test('dictionary: -ing standalone noun (building) does not leak root (build) noun senses', async () => {
+  const { lookupDictionaryTerm } = await import('../../src/services/dictionaryService.js')
+  const fs = await import('node:fs/promises')
+  const path = await import('node:path')
+  const fetchLocal = async url => {
+    const clean = String(url).replace(/^\//, '').split('?')[0]
+    const body = await fs.readFile(path.join(process.cwd(), 'public', clean), 'utf8')
+    return { ok: true, json: async () => JSON.parse(body) }
+  }
+  const res = await lookupDictionaryTerm('building', {
+    sentence: 'The historic building stood beside the river.',
+    fetchImpl: fetchLocal,
+    baseUrl: '/',
+  })
+  const merged = mergeDictionarySenses(null, res)
+  assert.ok(merged.options.length > 0)
+  for (const opt of merged.options) {
+    assert.ok(
+      !/shape of your body|version of a computer program/i.test(opt.definition),
+      `Leaked root 'build' noun sense into 'building': ${opt.definition}`
+    )
+    if (opt.partOfSpeech === 'noun') {
+      assert.notEqual(opt.fromLemma, 'build')
+    }
+  }
+})

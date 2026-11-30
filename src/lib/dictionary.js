@@ -415,8 +415,21 @@ export function mergeDictionarySenses(tier1Entry, tier2Result, { maxSenses = 4 }
   }
 
   const rawTier2 = Array.isArray(tier2Result?.options) ? tier2Result.options : []
+  const surfaceNorm = normalizeToken(tier1Entry?.surface || tier2Result?.surface || headword)
+  const hasOwnIngNoun = surfaceNorm.endsWith('ing') && (
+    (tier1Entry && String(tier1Entry.pos || '').toLowerCase() === 'noun' && normalizeToken(tier1Entry.lemma || '') === surfaceNorm) ||
+    rawTier2.some(o => normalizeToken(o?.fromLemma || '') === surfaceNorm && String(o?.partOfSpeech || o?.pos || '').toLowerCase() === 'noun')
+  )
+  const filteredTier2 = hasOwnIngNoun
+    ? rawTier2.filter(o => {
+        const srcLemma = normalizeToken(o?.fromLemma || '')
+        const pos = String(o?.partOfSpeech || o?.pos || '').toLowerCase()
+        if (srcLemma && srcLemma !== surfaceNorm && pos === 'noun') return false
+        return true
+      })
+    : rawTier2
   // Rank everyday senses ahead of archaic/rare/grammar-meta senses while keeping relative order.
-  const rankedTier2 = [...rawTier2].sort((a, b) => {
+  const rankedTier2 = [...filteredTier2].sort((a, b) => {
     const aRare = RARE_SENSE_RE.test(a?.en_def || a?.definition || '') ? 1 : 0
     const bRare = RARE_SENSE_RE.test(b?.en_def || b?.definition || '') ? 1 : 0
     return aRare - bRare

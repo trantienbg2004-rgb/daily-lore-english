@@ -3737,11 +3737,9 @@ function App() {
             const headingWord = (lookup.lemma || lookup.surface || selected) || selected
             const displayWord = headingWord ? headingWord.charAt(0).toUpperCase() + headingWord.slice(1) : ''
             const posBadge = lookup.pos || activeMeaning?.partOfSpeech || ''
-            const cefrBadge = (lookup.cefr || activeMeaning?.cefr || '').toUpperCase()
             const ipaText = sanitizeIpaForHeadword(lookup.ipa || activeMeaning?.phonetic || '', headingWord)
             const showFromNote = Boolean(selectedSurface && selectedSurface.toLowerCase() !== headingWord.toLowerCase())
             const metaParts = [
-              cefrBadge && { key: 'cefr', cls: 'dict-meta-cefr', text: cefrBadge.toUpperCase() },
               ipaText && { key: 'ipa', cls: 'dict-ipa', text: ipaText },
               showFromNote && { key: 'from', cls: 'dict-surface-note', text: `from “${selectedSurface}”` },
             ].filter(Boolean)
@@ -3840,12 +3838,6 @@ function App() {
                               <div className="dict-sense-line">
                                 {opt.partOfSpeech && (
                                   <span className="dict-sense-pos">{opt.partOfSpeech.toLowerCase()}</span>
-                                )}
-                                {opt.cefr && opt.cefr.toUpperCase() !== cefrBadge && (
-                                  <span className="dict-sense-cefr">{opt.cefr.toUpperCase()}</span>
-                                )}
-                                {opt.contextual && (
-                                  <span className="dict-sense-context-tag">In this story</span>
                                 )}
                                 <span className="dict-sense-def">{opt.definition}</span>
                               </div>

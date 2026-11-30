@@ -676,10 +676,17 @@ async function resolveWordFromShards(termKey, lemmaMap, { baseUrl, fetchImpl }) 
 
   if (exactRec) {
     ipa = exactRec.ipa || ''
-    options.push(...formatShardRecord(termKey, exactRec, termKey))
+    const exactOptions = formatShardRecord(termKey, exactRec, termKey)
+    options.push(...exactOptions)
     if (lemmaRec) {
       if (!ipa) ipa = lemmaRec.ipa || ''
-      options.push(...formatShardRecord(mappedLemma, lemmaRec, mappedLemma))
+      const isIngNoun = termKey.endsWith('ing') && exactOptions.some(o => normalizePosCategory(o.partOfSpeech) === 'noun')
+      const lemmaOptions = formatShardRecord(mappedLemma, lemmaRec, mappedLemma)
+      options.push(
+        ...(isIngNoun
+          ? lemmaOptions.filter(o => normalizePosCategory(o.partOfSpeech) !== 'noun')
+          : lemmaOptions)
+      )
     }
   } else if (lemmaRec) {
     resolvedLemma = mappedLemma
