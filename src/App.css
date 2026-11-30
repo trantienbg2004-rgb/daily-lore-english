@@ -6642,6 +6642,12 @@
   text-overflow: ellipsis;
 }
 
+.saved-item-cefr {
+  color: var(--accent-brand);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
 .saved-item-vi,
 .cloze-answer-vi {
   font-family: var(--font-editorial);

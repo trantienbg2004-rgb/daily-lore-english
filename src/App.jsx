@@ -2970,13 +2970,6 @@ function App() {
           <div key="tab-words" className="saga-tab-panel saga-tab-panel--words">
             <header className="section-header words-header">
               <h1>Saved words<span className="period">.</span></h1>
-              {groupedWords.length > 0 && (
-                <p className="saga-tab-meta">
-                  {words.length > groupedWords.length
-                    ? `${groupedWords.length} ${groupedWords.length === 1 ? 'word' : 'words'} · ${words.length} meanings`
-                    : `${words.length} ${words.length === 1 ? 'word' : 'words'} saved`}
-                </p>
-              )}
             </header>
             {groupedWords.length === 0 ? (
               <div className="empty">
@@ -3065,11 +3058,13 @@ function App() {
                             {multi && (
                               <span className="saved-meaning-count">{group.senses.length} meanings</span>
                             )}
-                            {(item.phonetic || (!multi && item.partOfSpeech)) && (
+                            {(item.phonetic || (!multi && (item.partOfSpeech || item.cefr))) && (
                               <span className="saved-item-meta">
                                 {!multi && item.partOfSpeech && <span className="saved-item-pos">{item.partOfSpeech}</span>}
                                 {!multi && item.partOfSpeech && item.phonetic && <span className="saved-item-sep" aria-hidden="true">·</span>}
                                 {item.phonetic && <span className="saved-item-ipa">{item.phonetic}</span>}
+                                {!multi && item.cefr && (item.partOfSpeech || item.phonetic) && <span className="saved-item-sep" aria-hidden="true">·</span>}
+                                {!multi && item.cefr && <span className="saved-item-cefr">{item.cefr}</span>}
                               </span>
                             )}
                             {!multi && isSenseCefrMastered(item) && (
@@ -3101,13 +3096,6 @@ function App() {
                         </div>
                         {!multi ? (
                           <>
-                            {!multi && (item.topic || item.storyTitle) && wordsSort !== 'story' && (
-                              <p className="saved-item-provenance">
-                                {item.topic && <span>{item.topic}</span>}
-                                {item.topic && item.storyTitle && <span aria-hidden="true"> · </span>}
-                                {item.storyTitle && <span className="saved-item-story-ref">{item.storyTitle}</span>}
-                              </p>
-                            )}
                             {(item.definition || offlineMeaning(group.word)) && (
                               <p className="saved-item-def">{item.definition || offlineMeaning(group.word)}</p>
                             )}
