@@ -3098,43 +3098,32 @@ function App() {
                 <button className="primary" onClick={() => { setTabSwitchedToRead(true); setTab('read') }}>Start reading →</button>
               </div>
             ) : (!activeReviewWord || finished) ? (
-              <div className="empty">
-                <Icon name="check" size={40}/>
-                <h2>{reviewedCount > 0 ? 'Session complete.' : 'All caught up.'}</h2>
-                <p>
-                  {reviewedCount > 0
-                    ? `You reviewed ${reviewedCount} ${reviewedCount === 1 ? 'meaning' : 'meanings'} in this session.`
-                    : `No meanings are due right now · ${words.length} saved.`}
-                </p>
-                <div className="review-complete-actions">
-                  <button type="button" className="primary" onClick={() => { setTabSwitchedToRead(true); setTab('read') }}>
-                    Back to reading →
-                  </button>
-                  <button type="button" className="outline" onClick={() => startReviewSession('practice')}>
-                    Practice ahead
-                  </button>
-                </div>
+              <div className="empty review-complete-empty">
+                <h2>Session complete<span className="period">.</span></h2>
+                <button
+                  type="button"
+                  className="review-back-link"
+                  onClick={() => { setTabSwitchedToRead(true); setTab('read') }}
+                >
+                  Back to reading →
+                </button>
               </div>
             ) : (
               <div className="review-stage">
                 <div
-                  className="review-eyebrow"
-                  aria-label={`Card ${Math.min(reviewIndex + 1, effectiveReviewDeck.length)} of ${effectiveReviewDeck.length}`}
+                  className="review-progress-bar"
+                  role="progressbar"
+                  aria-label="Remaining review cards"
+                  aria-valuemin={0}
+                  aria-valuemax={effectiveReviewDeck.length}
+                  aria-valuenow={Math.max(0, effectiveReviewDeck.length - reviewIndex)}
                 >
-                  <span className="review-progress-count">
-                    {Math.min(reviewIndex + 1, effectiveReviewDeck.length)} / {effectiveReviewDeck.length}
-                    {reviewMode === 'practice' && <span className="review-mode-tag"> · Practice</span>}
-                  </span>
-                  <button
-                    type="button"
-                    className="review-shuffle-btn"
-                    disabled={effectiveReviewDeck.length < 2}
-                    onClick={shuffleCurrentReview}
-                    aria-label="Shuffle cards"
-                  >
-                    <Icon name="shuffle" size={13}/>
-                    <span>Shuffle</span>
-                  </button>
+                  <span
+                    className="review-progress-fill"
+                    style={{
+                      width: `${effectiveReviewDeck.length > 0 ? Math.max(0, ((effectiveReviewDeck.length - reviewIndex) / effectiveReviewDeck.length) * 100) : 0}%`,
+                    }}
+                  />
                 </div>
                 <div className="cloze-stage">
                   <div
@@ -3243,17 +3232,13 @@ function App() {
         )}
         {tab === 'profile' && (
           <div key="tab-profile" className="saga-tab-panel saga-tab-panel--profile">
-            <header className="section-header profile-header">
-              <h1>Profile<span className="period">.</span></h1>
-            </header>
-
             <button
               type="button"
               className="profile-signin-row"
               onClick={() => setGoogleAuthNotice(true)}
             >
               <span className="profile-guest-avatar" aria-hidden="true">
-                <Icon name="user" size={18} />
+                <Icon name="user" size={24} />
               </span>
               <span className="profile-signin-copy">
                 <span className="profile-signin-title">Sign in with Google</span>
@@ -3440,11 +3425,24 @@ function App() {
             const displayWord = headingWord ? headingWord.charAt(0).toUpperCase() + headingWord.slice(1) : ''
             const posBadge = lookup.pos || activeMeaning?.partOfSpeech || ''
             const ipaText = sanitizeIpaForHeadword(lookup.ipa || activeMeaning?.phonetic || '', headingWord)
-            const showFromNote = Boolean(selectedSurface && selectedSurface.toLowerCase() !== headingWord.toLowerCase())
-            const metaParts = [
-              ipaText && { key: 'ipa', cls: 'dict-ipa', text: ipaText },
-              showFromNote && { key: 'from', cls: 'dict-surface-note', text: `from “${selectedSurface}”` },
-            ].filter(Boolean)
+            const POS_ABBR = {
+              noun: 'n.',
+              verb: 'v.',
+              adjective: 'adj.',
+              adverb: 'adv.',
+              preposition: 'prep.',
+              conjunction: 'conj.',
+              pronoun: 'pron.',
+              interjection: 'interj.',
+              determiner: 'det.',
+              phrase: 'phr.',
+              idiom: 'phr.',
+              'phrasal verb': 'phr. v.',
+            }
+            const abbreviatePos = raw => {
+              const key = String(raw || '').trim().toLowerCase()
+              return POS_ABBR[key] || key
+            }
             const allOptions = lookup.options || []
             const tier1Def = String(lookup.en_def || activeMeaning?.definition || '').trim()
             const displayOptions = []
@@ -3476,26 +3474,26 @@ function App() {
                 example: opt.example || '',
               })
             }
+            const cefrBadge = String(
+              lookup.cefr
+              || activeMeaning?.cefr
+              || displayOptions.find(o => o.cefr)?.cefr
+              || ''
+            ).trim().toUpperCase()
             const savedDefSet = new Set(selectedSavedSenses.map(s => normalizeSenseDef(s.definition)))
             return <>
               <div className="dict-sheet-header">
                 <div className="dict-head-row">
                   <div className="dict-head-title-wrap">
                     <h2>{displayWord}</h2>
+                    {cefrBadge && <span className="dict-cefr-badge">{cefrBadge}</span>}
+                    {ipaText && <span className="dict-ipa">{ipaText}</span>}
+                    <button type="button" className="dict-speak-btn" onClick={() => speak(headingWord)} aria-label={`Listen to ${headingWord}`} title="Listen">
+                      <Icon name="volume" size={16}/>
+                    </button>
                   </div>
                   <button type="button" className="dict-close-btn" onClick={() => closeDictionary()} aria-label="Close">
                     <Icon name="close" size={20}/>
-                  </button>
-                </div>
-                <div className="dict-meta-row">
-                  {metaParts.map((part, idx) => (
-                    <span key={part.key} className="dict-meta-item">
-                      {idx > 0 && <span className="dict-meta-sep" aria-hidden="true">·</span>}
-                      <span className={part.cls}>{part.text}</span>
-                    </span>
-                  ))}
-                  <button type="button" className="dict-speak-btn" onClick={() => speak(headingWord)} aria-label={`Listen to ${headingWord}`} title="Listen">
-                    <Icon name="volume" size={16}/>
                   </button>
                 </div>
                 {selectedPhraseContext?.word && (
@@ -3536,11 +3534,10 @@ function App() {
                             <div className="dict-sense-body">
                               <div className="dict-sense-line">
                                 {opt.partOfSpeech && (
-                                  <span className="dict-sense-pos">{opt.partOfSpeech.toLowerCase()}</span>
+                                  <span className="dict-sense-pos">{abbreviatePos(opt.partOfSpeech)}</span>
                                 )}
                                 <span className="dict-sense-def">{opt.definition}</span>
                               </div>
-                              {opt.vi && <p className="dict-sense-vi">{opt.vi}</p>}
                             </div>
                             <button
                               type="button"
