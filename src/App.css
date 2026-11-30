@@ -5481,3 +5481,234 @@
   color: var(--status-success);
 }
 
+/* ==========================================================================
+   Sprint 4 — Contextual Cloze Flashcard & ts-fsrs Rating Bar
+   ========================================================================== */
+.cloze-card {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.cloze-card-media {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-surface-strong);
+}
+
+.cloze-card-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-photo);
+  display: block;
+}
+
+.cloze-card-body {
+  padding: 22px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+
+.cloze-prompt {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(19px, 4.8vw, 21px);
+  line-height: 1.5;
+  color: var(--ink-primary);
+}
+
+.cloze-blank {
+  display: inline-block;
+  min-width: 3.4em;
+  padding: 0 4px;
+  text-align: center;
+  color: var(--accent-brand);
+  font-weight: 600;
+  border-bottom: 2px solid var(--accent-brand);
+}
+
+.cloze-cue {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.cloze-cue-pos {
+  font-style: italic;
+  color: var(--ink-muted);
+  margin-right: 7px;
+}
+
+.cloze-front-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.cloze-hint-btn {
+  align-self: flex-start;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cloze-hint-btn:hover {
+  color: var(--ink-primary);
+}
+
+.cloze-reveal-btn {
+  width: 100%;
+  margin: 0;
+  border-radius: var(--radius-control);
+  padding: 12px 16px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.cloze-answer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cloze-answer-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cloze-answer-head .review-word {
+  font-family: var(--font-editorial);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  text-transform: none;
+}
+
+.cloze-answer-meta {
+  margin: -8px 0 0;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.cloze-completed-sentence {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--ink-primary);
+}
+
+.cloze-answer-def {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: 16px;
+  line-height: 1.48;
+  color: var(--ink-secondary);
+}
+
+.cloze-answer-vi {
+  margin: -6px 0 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.cloze-source-link {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-brand);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cloze-rating-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.cloze-rate-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-ui);
+  cursor: pointer;
+}
+
+.cloze-rate-label {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.cloze-rate-interval {
+  font-size: 11px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cloze-rate-again .cloze-rate-label {
+  color: var(--status-danger);
+}
+
+.cloze-rate-hard .cloze-rate-label {
+  color: var(--ink-secondary);
+}
+
+.cloze-rate-good .cloze-rate-label {
+  color: var(--status-success);
+}
+
+.review-complete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.review-complete-actions .primary,
+.review-complete-actions .outline {
+  margin: 0;
+  padding: 11px 16px;
+  font-size: 13px;
+  cursor: pointer;
+}
+

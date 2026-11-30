@@ -195,8 +195,10 @@ export function splitHighlightedContext(sentence, targetWord) {
     const escaped = escapeRegExp(clean)
     if (clean.length >= 4 && clean.endsWith('e')) {
       candidates.push(`${escapeRegExp(clean.slice(0, -1))}(?:ed|es|er|est|ing)`)
+      candidates.push(`${escaped}(?:s|d)`)
     } else if (clean.length >= 4 && clean.endsWith('y')) {
       candidates.push(`${escapeRegExp(clean.slice(0, -1))}(?:ies|ied|ier|iest)`)
+      candidates.push(`${escaped}(?:s|ed|ing|er|est)`)
     } else if (clean.length >= 3) {
       candidates.push(`${escaped}(?:s|es|ed|d|ing|er|est)`)
     }

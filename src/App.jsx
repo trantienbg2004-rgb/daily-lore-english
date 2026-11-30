@@ -48,6 +48,8 @@ import {
   isSenseDue,
   parseImportVocabJson,
 } from './lib/vocabDb.js'
+import { buildDueReviewQueue, previewReviewIntervals, rateSense } from './lib/srs.js'
+import { buildClozeCard } from './lib/cloze.js'
 import {
   IOS_SHEET_EASING,
   SILK_EASING,
@@ -912,9 +914,11 @@ function App() {
   const removeTimersRef = useRef(new Map())
   const savedTokenSet = useMemo(() => buildSavedTokenSet(words, lemmaMap), [words, lemmaMap])
   const [reviewMode, setReviewMode] = useState('learning')
-  const [reviewDeck, setReviewDeck] = useState(() => buildReviewSenseKeys(words, 'learning'))
+  const [reviewDeck, setReviewDeck] = useState(() => buildDueReviewQueue(words))
   const [reviewIndex, setReviewIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
+  const [showClozeHint, setShowClozeHint] = useState(false)
+  const [reviewedCount, setReviewedCount] = useState(0)
   const [finished, setFinished] = useState(false)
   const [reviewMotion, setReviewMotion] = useState('idle')
   const [reviewExitDir, setReviewExitDir] = useState('left')
@@ -1446,7 +1450,7 @@ function App() {
       vocabReadyRef.current = true
       if (Array.isArray(senses)) {
         setWords(senses)
-        setReviewDeck(buildReviewSenseKeys(senses, 'learning'))
+        setReviewDeck(buildDueReviewQueue(senses))
       }
       if (preferences) setPrefs(prev => ({ ...prev, ...preferences }))
     }).catch(() => { vocabReadyRef.current = true })
@@ -2062,6 +2066,14 @@ function App() {
   const activeReviewMeaning = activeReviewWord
     ? (activeReviewWord.definition || offlineMeaning(activeReviewWord.word) || 'No definition yet. Open this word in Words to retry.')
     : ''
+  const activeCloze = useMemo(
+    () => (activeReviewWord ? buildClozeCard(activeReviewWord) : null),
+    [activeReviewWord]
+  )
+  const activeIntervals = useMemo(
+    () => (activeReviewWord ? previewReviewIntervals(activeReviewWord) : null),
+    [activeReviewWord]
+  )
 
   const resetReviewSwipe = () => {
     clearTimeout(reviewReturnTimerRef.current)
@@ -2069,20 +2081,49 @@ function App() {
     setReviewSwipe({ dx: 0, phase: 'idle' })
   }
 
-  const startReviewSession = (mode = 'learning', { shuffle = false, sourceWords = words } = {}) => {
+  const startReviewSession = (mode = 'due', { shuffle = false, sourceWords = words } = {}) => {
     clearTimeout(reviewTimerRef.current)
     resetReviewSwipe()
-    const keys = buildReviewSenseKeys(sourceWords, mode)
+    const keys = buildDueReviewQueue(sourceWords, { practiceAhead: mode === 'practice' || mode === 'mastered' })
     const nextDeck = shuffle ? shuffleDeckKeys(keys) : keys
     setReviewMode(mode)
     setReviewDeck(nextDeck)
     setReviewIndex(0)
     setRevealed(false)
+    setShowClozeHint(false)
+    setReviewedCount(0)
     setFinished(false)
     setReviewMotion(nextDeck.length ? 'entering' : 'idle')
     if (nextDeck.length && !prefersReducedMotion()) {
       reviewTimerRef.current = setTimeout(() => setReviewMotion('idle'), SWIPE_SETTLE_MS)
     }
+  }
+
+  const handleSrsRating = gradeKey => {
+    if (!activeReviewWord) return
+    const updated = rateSense(activeReviewWord, gradeKey)
+    setWords(current => current.map(item => (item.id === activeReviewWord.id ? updated : item)))
+    setReviewedCount(c => c + 1)
+    setRevealed(false)
+    setShowClozeHint(false)
+    if (reviewIndex + 1 >= effectiveReviewDeck.length) {
+      setFinished(true)
+    } else {
+      setReviewIndex(i => i + 1)
+    }
+  }
+
+  const openStoryFromReview = (targetStoryId, targetTitle) => {
+    const idx = stories.findIndex(
+      s => (targetStoryId && storyId(s) === targetStoryId) || (targetTitle && displayHeadline(s) === targetTitle)
+    )
+    if (idx >= 0) {
+      setStoryIndex(idx)
+      setPage(0)
+      setPageMotion(null)
+    }
+    setTabSwitchedToRead(true)
+    setTab('read')
   }
 
   const shuffleCurrentReview = () => {
@@ -2833,37 +2874,23 @@ function App() {
                 <button className="primary" onClick={() => { setTabSwitchedToRead(true); setTab('read') }}>Start reading →</button>
               </div>
             ) : (!activeReviewWord || finished) ? (
-              wordCounts.learning === 0 ? (
-                <div className="empty">
-                  <Icon name="check" size={44}/>
-                  <h2>All words mastered.</h2>
-                  <p>Every saved word is marked mastered. Practice your mastered collection anytime.</p>
-                  <button
-                    type="button"
-                    className="primary"
-                    onClick={() => startReviewSession('mastered')}
-                  >
-                    Review mastered words →
+              <div className="empty">
+                <Icon name="check" size={40}/>
+                <h2>{reviewedCount > 0 ? 'Session complete.' : 'All caught up.'}</h2>
+                <p>
+                  {reviewedCount > 0
+                    ? `You reviewed ${reviewedCount} ${reviewedCount === 1 ? 'meaning' : 'meanings'} in this session.`
+                    : `No meanings are due right now · ${words.length} saved.`}
+                </p>
+                <div className="review-complete-actions">
+                  <button type="button" className="primary" onClick={() => { setTabSwitchedToRead(true); setTab('read') }}>
+                    Back to reading →
+                  </button>
+                  <button type="button" className="outline" onClick={() => startReviewSession('practice')}>
+                    Practice ahead
                   </button>
                 </div>
-              ) : (
-                <div className="empty">
-                  <Icon name="check" size={44}/>
-                  <h2>Beautiful work.</h2>
-                  <p>
-                    {reviewMode === 'mastered'
-                      ? 'You reviewed your mastered words.'
-                      : `${wordCounts.learning} ${wordCounts.learning === 1 ? 'word' : 'words'} still learning · ${wordCounts.mastered} mastered.`}
-                  </p>
-                  <button
-                    type="button"
-                    className="primary"
-                    onClick={() => startReviewSession('learning')}
-                  >
-                    Review again →
-                  </button>
-                </div>
-              )
+              </div>
             ) : (
               <div className="review-stage">
                 <div
@@ -2873,7 +2900,7 @@ function App() {
                   <div className="review-progress-meta">
                     <span className="review-progress-count">
                       {Math.min(reviewIndex + 1, effectiveReviewDeck.length)} / {effectiveReviewDeck.length}
-                      {reviewMode === 'mastered' && <span className="review-mode-tag"> · Mastered</span>}
+                      {reviewMode === 'practice' && <span className="review-mode-tag"> · Practice</span>}
                     </span>
                     <button
                       type="button"
@@ -2893,119 +2920,116 @@ function App() {
                     />
                   </div>
                 </div>
-                {(() => {
-                  const swipeDx = reviewSwipe.phase === 'dragging' ? reviewSwipe.dx : 0
-                  const absDx = Math.abs(swipeDx)
-                  const cueDir = swipeDx > 18 ? 'right' : swipeDx < -18 ? 'left' : null
-                  const cueOpacity = cueDir ? Math.min(1, absDx / 80) : 0
-                  const reduced = prefersReducedMotion()
-                  const dragStyle = reviewSwipe.phase === 'dragging' && !reduced
-                    ? { transform: `translate3d(${swipeDx}px, 0, 0) rotate(${(swipeDx * 0.032).toFixed(2)}deg)` }
-                    : undefined
-                  return (
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      className={
-                        'flashcard review-card' +
-                        (revealed ? ' is-flipped' : '') +
-                        (reviewSwipe.phase === 'dragging' ? ' is-dragging' : '') +
-                        (reviewSwipe.phase === 'returning' ? ' is-returning' : '') +
-                        (cueDir ? ' has-swipe-cue' : '') +
-                        (reviewMotion === 'leaving' ? ` is-gliding-out is-gliding-out-${reviewExitDir}` : '') +
-                        (reviewMotion === 'entering' ? ' is-gliding-in' : '')
-                      }
-                      style={dragStyle}
-                      aria-label={revealed ? 'Show word' : 'Show meaning'}
-                      aria-pressed={revealed}
-                      onPointerDown={onReviewPointerDown}
-                      onPointerMove={onReviewPointerMove}
-                      onPointerUp={event => finishReviewPointer(event, false)}
-                      onPointerCancel={event => finishReviewPointer(event, true)}
-                      onClick={onReviewCardClick}
-                    >
-                      {cueDir && (
-                        <span
-                          className={'review-swipe-cue ' + (cueDir === 'right' ? 'is-gotit' : 'is-learning')}
-                          style={{ opacity: cueOpacity }}
-                          aria-live="polite"
-                        >
-                          {cueDir === 'right' ? 'Got it' : 'Still learning'}
-                        </span>
-                      )}
-                      <span className="review-card-inner">
-                        <span className="review-card-face review-card-front" aria-hidden={revealed}>
-                          <div className="review-card-front-top">
-                            <span className="review-card-meta">
-                              {activeReviewWord.partOfSpeech && <span>{activeReviewWord.partOfSpeech}</span>}
-                              {activeReviewWord.partOfSpeech && activeReviewWord.phonetic && <span aria-hidden="true">·</span>}
-                              {activeReviewWord.phonetic && <span className="review-card-ipa">{activeReviewWord.phonetic}</span>}
-                            </span>
-                            <button
-                              type="button"
-                              className="review-card-speak"
-                              aria-label={`Listen to ${activeReviewWord.word}`}
-                              title="Listen"
-                              onPointerDown={event => event.stopPropagation()}
-                              onClick={event => {
-                                event.stopPropagation()
-                                speak(activeReviewWord.word)
-                              }}
-                              onKeyDown={event => event.stopPropagation()}
-                            >
-                              <Icon name="volume" size={17}/>
-                            </button>
-                          </div>
-                          <div className="review-card-center">
-                            {!revealed ? (
-                              <strong className="review-word">{activeReviewWord.word}</strong>
-                            ) : (
-                              <strong className="review-word-inert">{activeReviewWord.word}</strong>
-                            )}
-                            {activeReviewWord.sentence && (
-                              <p className="review-card-context">
-                                <HighlightedContext sentence={activeReviewWord.sentence} word={activeReviewWord.word} />
-                              </p>
-                            )}
-                          </div>
-                          <span className="review-card-hint">Tap to reveal meaning</span>
-                        </span>
-                        <span className="review-card-face review-card-back" aria-hidden={!revealed}>
-                          <span className="review-card-back-label">{activeReviewWord.word}</span>
-                          <div className="review-card-center">
-                            {revealed ? (
-                              <strong className="review-meaning">{activeReviewMeaning}</strong>
-                            ) : (
-                              <strong className="review-meaning-inert">{activeReviewMeaning}</strong>
-                            )}
-                          </div>
-                          {activeReviewWord.storyTitle ? (
-                            <span className="review-card-source">From: {activeReviewWord.storyTitle}</span>
-                          ) : (
-                            <span className="review-card-hint">Tap to return</span>
-                          )}
-                        </span>
-                      </span>
+                <article className="cloze-card">
+                  {activeReviewWord.photoUrl && (
+                    <div className="cloze-card-media">
+                      <img
+                        className="cloze-card-photo"
+                        src={activeReviewWord.photoUrl}
+                        alt={activeReviewWord.articleTitle || activeReviewWord.word}
+                        decoding="async"
+                      />
                     </div>
-                  )
-                })()}
-                <div className="review-swipe-hint">
-                  <button
-                    type="button"
-                    className="review-hint-trigger review-hint-learning"
-                    onClick={() => handleReviewOutcome(false, { direction: 'left' })}
-                  >
-                    ← Still learning
-                  </button>
-                  <span className="review-hint-sep" aria-hidden="true">·</span>
-                  <button
-                    type="button"
-                    className="review-hint-trigger review-hint-gotit"
-                    onClick={() => handleReviewOutcome(true, { direction: 'right' })}
-                  >
-                    Got it →
-                  </button>
-                </div>
+                  )}
+                  {!revealed ? (
+                    <div className="cloze-card-body">
+                      {activeCloze?.hasCloze ? (
+                        <p className="cloze-prompt">
+                          {activeCloze.before}
+                          <span className="cloze-blank" aria-label="blank">
+                            {showClozeHint ? activeCloze.hint : '_____'}
+                          </span>
+                          {activeCloze.after}
+                        </p>
+                      ) : (
+                        <p className="cloze-prompt">{activeCloze?.fallbackPrompt || activeReviewMeaning}</p>
+                      )}
+                      {(activeReviewWord.pos || activeReviewWord.vietnamese || activeReviewMeaning) && (
+                        <p className="cloze-cue">
+                          {activeReviewWord.pos && <span className="cloze-cue-pos">{activeReviewWord.pos.toLowerCase()}</span>}
+                          <span>{activeReviewWord.vietnamese || activeReviewMeaning}</span>
+                        </p>
+                      )}
+                      <div className="cloze-front-actions">
+                        <button
+                          type="button"
+                          className="cloze-hint-btn"
+                          aria-pressed={showClozeHint}
+                          onClick={() => setShowClozeHint(h => !h)}
+                        >
+                          {showClozeHint ? activeCloze?.hint : 'Hint'}
+                        </button>
+                        <button
+                          type="button"
+                          className="primary cloze-reveal-btn"
+                          onClick={() => setRevealed(true)}
+                        >
+                          Show answer
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="cloze-card-body cloze-card-answer">
+                      <div className="cloze-answer-head">
+                        <div className="cloze-answer-title-row">
+                          <strong className="review-word">{activeReviewWord.displayWord || activeReviewWord.word}</strong>
+                          {activeReviewWord.cefr && <span className="dict-sense-cefr">{activeReviewWord.cefr}</span>}
+                        </div>
+                        <button
+                          type="button"
+                          className="review-card-speak"
+                          aria-label={`Listen to ${activeReviewWord.word}`}
+                          title="Listen"
+                          onClick={() => speak(activeReviewWord.word)}
+                        >
+                          <Icon name="volume" size={17}/>
+                        </button>
+                      </div>
+                      {(activeReviewWord.pos || activeReviewWord.ipa) && (
+                        <p className="cloze-answer-meta">
+                          {activeReviewWord.pos && <span>{activeReviewWord.pos.toLowerCase()}</span>}
+                          {activeReviewWord.pos && activeReviewWord.ipa && <span aria-hidden="true"> · </span>}
+                          {activeReviewWord.ipa && <span className="review-card-ipa">{activeReviewWord.ipa}</span>}
+                        </p>
+                      )}
+                      {activeCloze?.sentence && (
+                        <p className="cloze-completed-sentence">
+                          <HighlightedContext sentence={activeCloze.sentence} word={activeReviewWord.word} />
+                        </p>
+                      )}
+                      <p className="review-meaning cloze-answer-def">{activeReviewMeaning}</p>
+                      {activeReviewWord.vietnamese && (
+                        <p className="cloze-answer-vi">{activeReviewWord.vietnamese}</p>
+                      )}
+                      {activeReviewWord.articleTitle && (
+                        <button
+                          type="button"
+                          className="cloze-source-link"
+                          onClick={() => openStoryFromReview(activeReviewWord.storyId, activeReviewWord.articleTitle)}
+                        >
+                          From: {activeReviewWord.articleTitle} →
+                        </button>
+                      )}
+                      <div className="cloze-rating-row" role="group" aria-label="Rate recall">
+                        {[
+                          ['again', 'Again', activeIntervals?.again || '1m'],
+                          ['hard', 'Hard', activeIntervals?.hard || '6m'],
+                          ['good', 'Good', activeIntervals?.good || '1d'],
+                        ].map(([gradeKey, label, interval]) => (
+                          <button
+                            key={gradeKey}
+                            type="button"
+                            className={`cloze-rate-btn cloze-rate-${gradeKey}`}
+                            onClick={() => handleSrsRating(gradeKey)}
+                          >
+                            <span className="cloze-rate-label">{label}</span>
+                            <span className="cloze-rate-interval">{interval}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </article>
               </div>
             )}
           </div>
