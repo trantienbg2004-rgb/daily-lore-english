@@ -4690,114 +4690,37 @@
 
 .dict-sense-pos {
   display: inline-block;
-  margin-right: 6px;
+  margin-right: 7px;
   font-family: var(--font-ui);
   font-style: italic;
-  color: var(--ink-secondary);
-  font-size: 0.9em;
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 400;
 }
 
-.dict-sense-save-btn {
+.dict-sense-bookmark-btn {
   flex: 0 0 auto;
   display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-surface);
-  color: var(--ink-primary);
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.dict-sense-save-btn.is-saved {
-  border-color: var(--accent-brand);
-  background: var(--accent-soft);
-  color: var(--accent-brand);
-}
-
-.dict-custom-section {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-hairline);
-}
-
-.dict-custom-toggle {
-  padding: 6px 0;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 2px 0 0 8px;
+  margin: -2px 0 0;
   border: 0;
-  background: transparent;
-  color: var(--accent-brand);
-  font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.dict-custom-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.dict-custom-input,
-.dict-custom-pos {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 10px;
   border-radius: var(--radius-control);
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-surface);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+
+.dict-sense-bookmark-btn:hover {
   color: var(--ink-primary);
-  font-family: var(--font-ui);
-  font-size: 14px;
 }
 
-.dict-custom-input:focus,
-.dict-custom-pos:focus {
-  outline: none;
-  border-color: var(--border-strong);
-}
-
-.dict-custom-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.dict-custom-pos {
-  flex: 1 1 auto;
-  font-size: 13px;
-}
-
-.dict-custom-cancel,
-.dict-custom-submit {
-  flex: 0 0 auto;
-  padding: 7px 12px;
-  border-radius: var(--radius-control);
-  font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.dict-custom-cancel {
-  border: 1px solid var(--border-hairline);
-  background: transparent;
-  color: var(--ink-secondary);
-}
-
-.dict-custom-submit {
-  border: 0;
-  background: var(--accent-brand);
-  color: var(--bg-paper);
-}
-
-.dict-custom-submit:disabled {
-  opacity: 0.45;
-  cursor: default;
+.dict-sense-bookmark-btn.is-saved {
+  color: var(--accent-brand);
 }
 
 .saved-sense-list {
@@ -4867,13 +4790,17 @@
   border-top: 1px solid var(--border-hairline);
   border-radius: var(--radius-card) var(--radius-card) 0 0;
   box-shadow: var(--shadow-sheet);
+  padding-top: 20px;
+  gap: 0;
 }
 
-.dictionary-sheet .dict-drag-handle {
-  width: 32px;
-  height: 3px;
-  border-radius: 1px;
-  background: var(--border-strong);
+.dictionary-sheet .dict-sheet-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-hairline);
+  flex: 0 0 auto;
 }
 
 .dictionary-sheet h2 {
@@ -4882,20 +4809,56 @@
   color: var(--ink-primary);
 }
 
-.dictionary-sheet .dict-meta-row,
-.dictionary-sheet .dict-tap-hint {
+.dictionary-sheet .dict-meta-row {
   font-family: var(--font-ui);
   color: var(--ink-secondary);
 }
 
-.dictionary-sheet .dict-sense-row,
-.dictionary-sheet .dict-sense-tappable {
-  border-radius: var(--radius-control);
-  border-bottom: 1px solid var(--border-hairline);
+.dictionary-sheet .lookup-details {
+  padding-top: 16px;
 }
 
-.dictionary-sheet .dict-sense-row.is-saved {
-  background: var(--bg-surface);
+.dictionary-sheet .contextual-meaning,
+.dictionary-sheet .contextual-meaning.dict-tier2-meanings {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.dictionary-sheet .dict-sense-row,
+.dictionary-sheet .dict-sense-tappable {
+  border: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  align-items: flex-start;
+}
+
+.dictionary-sheet .dict-sense-row.is-saved,
+.dictionary-sheet .dict-sense-tappable.is-saved,
+.dictionary-sheet .dict-sense-tappable.is-saved:hover,
+.dictionary-sheet .dict-sense-tappable:hover,
+.dictionary-sheet .dict-sense-tappable:active {
+  background: transparent;
+  transform: none;
+}
+
+.dictionary-sheet .dict-sense-tappable::after,
+.dictionary-sheet .dict-sense-tappable.is-saved::after {
+  content: none;
+  display: none;
+}
+
+.dictionary-sheet .dict-sense-line {
+  font-family: var(--font-editorial);
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--ink-primary);
 }
 
 .dictionary-sheet .dict-close-btn,
@@ -4904,17 +4867,56 @@
   color: var(--ink-secondary);
 }
 
-/* Words Tab */
+/* Identical Shell & Empty-State Geometry for Words and Review */
+.saga-tab-panel--words,
+.saga-tab-panel--review {
+  min-height: calc(100dvh - 114px);
+  display: flex;
+  flex-direction: column;
+}
+
 .saga-tab-panel--words .section-header.words-header,
 .saga-tab-panel--review .section-header {
+  padding: 36px 0 14px;
+  margin: 0;
   border-bottom: 1px solid var(--border-hairline);
-  padding-bottom: 14px;
+  flex: 0 0 auto;
 }
 
 .saga-tab-panel--words .section-header h1,
 .saga-tab-panel--review .section-header h1 {
+  margin: 0;
+  line-height: 1.15;
   font-family: var(--font-editorial);
   color: var(--ink-primary);
+}
+
+.saga-tab-panel--words .empty,
+.saga-tab-panel--review .empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  gap: 14px;
+}
+
+.saga-tab-panel--words .empty h2,
+.saga-tab-panel--review .empty h2 {
+  margin: 4px 0 0;
+}
+
+.saga-tab-panel--words .empty p,
+.saga-tab-panel--review .empty p {
+  max-width: 30ch;
+  margin: 0;
+}
+
+.saga-tab-panel--words .empty .primary,
+.saga-tab-panel--review .empty .primary {
+  margin-top: 10px;
 }
 
 .saga-tab-panel--words .saga-tab-meta {

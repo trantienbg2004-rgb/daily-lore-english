@@ -883,9 +883,6 @@ function App() {
   const [lookup, setLookup] = useState({ status: 'idle', options: [] })
   const [retryCount, setRetryCount] = useState(0)
   const [words, setWords] = useState(initialWords)
-  const [customMeaningOpen, setCustomMeaningOpen] = useState(false)
-  const [customMeaningText, setCustomMeaningText] = useState('')
-  const [customMeaningPos, setCustomMeaningPos] = useState('')
   const [removingWords, setRemovingWords] = useState(() => new Set())
   const removeTimersRef = useRef(new Map())
   const savedTokenSet = useMemo(() => buildSavedTokenSet(words, lemmaMap), [words, lemmaMap])
@@ -1453,9 +1450,6 @@ function App() {
     setSelectedSurface('')
     setSelectedGlossaryEntry(null)
     setSelectedSentenceOverride('')
-    setCustomMeaningOpen(false)
-    setCustomMeaningText('')
-    setCustomMeaningPos('')
   }
 
   const closeDictionary = ({ immediate = false } = {}) => {
@@ -2551,7 +2545,7 @@ function App() {
             </header>
             {words.length === 0 ? (
               <div className="empty">
-                <Icon name="layers" size={42}/>
+                <Icon name="layers" size={40}/>
                 <h2>Nothing to review yet.</h2>
                 <p>Save a few words while reading to start your daily deck.</p>
                 <button className="primary" onClick={() => { setTabSwitchedToRead(true); setTab('read') }}>Start reading →</button>
@@ -2786,7 +2780,6 @@ function App() {
           onTouchEnd={onSheetTouchEnd}
           onTouchCancel={onSheetTouchEnd}
         >
-          <div className="dict-drag-handle" aria-hidden="true" />
           {(() => {
             const headingWord = (lookup.lemma || lookup.surface || selected) || selected
             const displayWord = headingWord ? headingWord.charAt(0).toUpperCase() + headingWord.slice(1) : ''
@@ -2795,7 +2788,6 @@ function App() {
             const ipaText = lookup.ipa || activeMeaning?.phonetic || ''
             const showFromNote = Boolean(selectedSurface && selectedSurface.toLowerCase() !== headingWord.toLowerCase())
             const metaParts = [
-              posBadge && { key: 'pos', cls: 'dict-meta-pos', text: posBadge.toLowerCase() },
               cefrBadge && { key: 'cefr', cls: 'dict-meta-cefr', text: cefrBadge.toUpperCase() },
               ipaText && { key: 'ipa', cls: 'dict-ipa', text: ipaText },
               showFromNote && { key: 'from', cls: 'dict-surface-note', text: `from “${selectedSurface}”` },
@@ -2825,60 +2817,32 @@ function App() {
                 example: opt.example || '',
               })
             }
-            // Also show any saved custom meanings for this word that aren't in dictionary options
-            for (const savedSense of selectedSavedSenses) {
-              const sDef = String(savedSense.definition || '').trim()
-              const key = normalizeSenseDef(sDef)
-              if (!sDef || seenDefs.has(key)) continue
-              seenDefs.add(key)
-              displayOptions.push({
-                definition: sDef,
-                phonetic: savedSense.phonetic || ipaText,
-                partOfSpeech: savedSense.partOfSpeech || posBadge,
-                example: savedSense.example || '',
-              })
-            }
-            const showNumbers = displayOptions.length > 1
             const savedDefSet = new Set(selectedSavedSenses.map(s => normalizeSenseDef(s.definition)))
-            const hasMeanings = lookup.status === 'success' && displayOptions.length > 0
-            const submitCustomMeaning = event => {
-              event.preventDefault()
-              const def = customMeaningText.trim()
-              if (!def) return
-              toggleSaveMeaning({
-                definition: def,
-                phonetic: ipaText,
-                partOfSpeech: customMeaningPos.trim() || posBadge,
-                example: '',
-              })
-              setCustomMeaningText('')
-              setCustomMeaningPos('')
-              setCustomMeaningOpen(false)
-            }
             return <>
-              <div className="dict-head-row">
-                <div className="dict-head-title-wrap">
-                  <h2>{displayWord}</h2>
-                  {selectedSavedSenses.length > 0 && (
-                    <span className="dict-saved-count">{selectedSavedSenses.length} saved</span>
-                  )}
+              <div className="dict-sheet-header">
+                <div className="dict-head-row">
+                  <div className="dict-head-title-wrap">
+                    <h2>{displayWord}</h2>
+                    {selectedSavedSenses.length > 0 && (
+                      <span className="dict-saved-count">{selectedSavedSenses.length} saved</span>
+                    )}
+                  </div>
+                  <button type="button" className="dict-close-btn" onClick={() => closeDictionary()} aria-label="Close">
+                    <Icon name="close" size={20}/>
+                  </button>
                 </div>
-                <button type="button" className="dict-close-btn" onClick={() => closeDictionary()} aria-label="Close">
-                  <Icon name="close" size={20}/>
-                </button>
+                <div className="dict-meta-row">
+                  {metaParts.map((part, idx) => (
+                    <span key={part.key} className="dict-meta-item">
+                      {idx > 0 && <span className="dict-meta-sep" aria-hidden="true">·</span>}
+                      <span className={part.cls}>{part.text}</span>
+                    </span>
+                  ))}
+                  <button type="button" className="dict-speak-btn" onClick={() => speak(headingWord)} aria-label={`Listen to ${headingWord}`} title="Listen">
+                    <Icon name="volume" size={16}/>
+                  </button>
+                </div>
               </div>
-              <div className="dict-meta-row">
-                {metaParts.map((part, idx) => (
-                  <span key={part.key} className="dict-meta-item">
-                    {idx > 0 && <span className="dict-meta-sep" aria-hidden="true">·</span>}
-                    <span className={part.cls}>{part.text}</span>
-                  </span>
-                ))}
-                <button type="button" className="dict-speak-btn" onClick={() => speak(headingWord)} aria-label={`Listen to ${headingWord}`} title="Listen">
-                  <Icon name="volume" size={16}/>
-                </button>
-              </div>
-              {hasMeanings && <p className="dict-tap-hint">Save one or more meanings</p>}
               <div ref={sheetScrollRef} className="lookup-details">
                 {lookup.status === 'loading' && <p className="dict-status-note">Looking up the word...</p>}
                 {lookup.status === 'success' && <>
@@ -2889,13 +2853,12 @@ function App() {
                         return (
                           <div
                             key={`${idx}:${opt.definition.slice(0, 24)}`}
-                            className={'dict-sense-row dict-sense-tappable' + (showNumbers ? ' dict-sense-numbered' : '') + (rowSaved ? ' is-saved' : '')}
+                            className={'dict-sense-row dict-sense-tappable' + (rowSaved ? ' is-saved' : '')}
                             onClick={() => toggleSaveMeaning(opt)}
                           >
-                            {showNumbers && <span className="dict-sense-num">{idx + 1}</span>}
                             <div className="dict-sense-body">
                               <div className="dict-sense-line">
-                                {opt.partOfSpeech && showNumbers && (
+                                {opt.partOfSpeech && (
                                   <span className="dict-sense-pos">{opt.partOfSpeech.toLowerCase()}</span>
                                 )}
                                 <span className="dict-sense-def">{opt.definition}</span>
@@ -2903,15 +2866,17 @@ function App() {
                             </div>
                             <button
                               type="button"
-                              className={'dict-sense-save-btn' + (rowSaved ? ' is-saved' : '')}
+                              className={'dict-sense-bookmark-btn' + (rowSaved ? ' is-saved' : '')}
                               aria-pressed={rowSaved}
-                              aria-label={rowSaved ? `Remove saved meaning ${idx + 1}` : `Save meaning ${idx + 1}`}
+                              aria-label={rowSaved ? 'Remove saved meaning' : 'Save meaning'}
                               onClick={event => {
                                 event.stopPropagation()
                                 toggleSaveMeaning(opt)
                               }}
                             >
-                              {rowSaved ? <><Icon name="check" size={13}/>Saved</> : 'Save'}
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill={rowSaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M6 3.5h12v17l-6-4-6 4v-17Z"/>
+                              </svg>
                             </button>
                           </div>
                         )
@@ -2922,41 +2887,6 @@ function App() {
                       <p>No local definition found for “{selectedSurface || selected}”.</p>
                     </div>
                   )}
-                  <div className="dict-custom-section">
-                    {!customMeaningOpen ? (
-                      <button
-                        type="button"
-                        className="dict-custom-toggle"
-                        onClick={() => setCustomMeaningOpen(true)}
-                      >
-                        + Add custom meaning
-                      </button>
-                    ) : (
-                      <form className="dict-custom-form" onSubmit={submitCustomMeaning}>
-                        <input
-                          type="text"
-                          className="dict-custom-input"
-                          placeholder="Meaning in this context…"
-                          value={customMeaningText}
-                          onChange={e => setCustomMeaningText(e.target.value)}
-                          aria-label="Custom meaning definition"
-                          autoFocus
-                        />
-                        <div className="dict-custom-actions">
-                          <input
-                            type="text"
-                            className="dict-custom-pos"
-                            placeholder="Part of speech (optional)"
-                            value={customMeaningPos}
-                            onChange={e => setCustomMeaningPos(e.target.value)}
-                            aria-label="Part of speech"
-                          />
-                          <button type="button" className="dict-custom-cancel" onClick={() => { setCustomMeaningOpen(false); setCustomMeaningText(''); setCustomMeaningPos('') }}>Cancel</button>
-                          <button type="submit" className="dict-custom-submit" disabled={!customMeaningText.trim()}>Save</button>
-                        </div>
-                      </form>
-                    )}
-                  </div>
                 </>}
                 {lookup.status === 'error' && <><p className="dict-status-note">Dictionary temporarily unavailable.</p><button className="retry-link" onClick={() => setRetryCount(n => n + 1)}>Try again</button></>}
               </div>
