@@ -35,19 +35,19 @@ test('lore-cards-v2: planAnchoredWikiPages returns 1:1 fixed cards without reflo
  assert.deepEqual(out.map(p=>p.text),pages.map(p=>p.text))
 })
 
-test('lore-cards-v2: verifyRealPhoto enforces 0.85..2.1 aspect ratio bounds',()=>{
+test('lore-cards-v2: verifyRealPhoto enforces 0.85..1.9 aspect ratio bounds',()=>{
  const good=verifyRealPhoto({fileTitle:'File:Sample_photo.jpg',caption:'Good'},makeInfo(1600,1000),{minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
  assert.equal(good.ok,true)
- const tooWide=verifyRealPhoto({fileTitle:'File:Sample_photo.jpg',caption:'Wide'},makeInfo(2400,800),{minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
+ const tooWide=verifyRealPhoto({fileTitle:'File:Sample_photo.jpg',caption:'Wide'},makeInfo(2000,1000),{minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
  assert.equal(tooWide.ok,false)
  assert.match(tooWide.reason,/extreme-aspect/)
  const tooTall=verifyRealPhoto({fileTitle:'File:Sample_photo.jpg',caption:'Tall'},makeInfo(700,1200),{minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
  assert.equal(tooTall.ok,false)
 })
 
-test('lore-cards-v2: validateArticleQuality enforces 4-5 cards, 100% unique photos, and 200-295 char bounds',()=>{
+test('lore-cards-v2: validateArticleQuality enforces 4-5 cards, 100% unique photos, and 245-310 char bounds',()=>{
  const makeCard=(prefix,idx)=>{
-  const text=`${prefix} card ${idx+1} explains a concrete historical event in clear prose. Engineers tested the new design across several coastal cities during the late nineteenth century. Their careful records helped later teams build safer bridges.`
+  const text=`${prefix} card ${idx+1} explains a concrete historical event in clear prose. Engineers tested the new design across several coastal cities during the late nineteenth century. Their careful records helped later teams build safer and far more durable steel bridges.`
   assert.ok(text.length>=LORE_CARDS_CHAR_BOUNDS.min&&text.length<=LORE_CARDS_CHAR_BOUNDS.max,`len=${text.length}`)
   return {text,imageId:`IMG_${idx}`,caption:`Historical view number ${idx+1}`,evidenceIds:['P1']}
  }
@@ -62,7 +62,7 @@ test('lore-cards-v2: validateArticleQuality enforces 4-5 cards, 100% unique phot
  shortDraft.variants['A1-A2'].pages[2].text='Too short.'
  const res=validateArticleQuality(shortDraft,'Suspension bridge',{loreCardsV2:true})
  assert.equal(res.ok,false)
- assert.ok(res.errors.some(e=>e.includes('A1-A2 page 3: body is 10 characters; must be 200-295')))
+ assert.ok(res.errors.some(e=>e.includes('A1-A2 page 3: body is 10 characters; must be 245-310')))
 })
 
 test('lore-cards-v2: assignFixedCardPhotos & makeWikiStory validate 100% unique photo cards',()=>{
