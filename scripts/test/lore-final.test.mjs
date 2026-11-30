@@ -134,3 +134,33 @@ test('Review cards show editorial contextual cloze flashcards with audio, shuffl
  assert.match(reviewTab,/Remember →/)
  assert.match(css,/\.cloze-card-scene \.cloze-card\s*\{[\s\S]*?border-radius:\s*16px;/)
 })
+test('Profile tab shows Google sign-in header, flame streak heatmap, and 2 minimalist preferences only',async()=>{
+ const app=await fs.readFile(new URL('../../src/App.jsx',import.meta.url),'utf8')
+ const { buildActivityHeatmap, computeLongestStreak }=await import('../../src/lib/vocabDb.js')
+ const start=app.indexOf("{tab === 'profile' &&")
+ const end=app.indexOf('<nav className="bottom-nav"',start)
+ const profileTab=app.slice(start,end)
+ assert.ok(start>=0 && end>start,'Profile tab markup is present')
+ assert.match(profileTab,/Sign in with Google/)
+ assert.match(profileTab,/Google sign-in coming soon/)
+ assert.match(profileTab,/profile-flame-icon/)
+ assert.match(profileTab,/day streak/)
+ assert.match(profileTab,/profile-heatmap-board/)
+ assert.match(profileTab,/Default reading level/)
+ assert.match(profileTab,/Audio playback speed/)
+ assert.match(profileTab,/type="range"/)
+ assert.doesNotMatch(profileTab,/CEFR reading profile|Neural vocabulary atlas|Reading archive|Data backup|Export JSON|Anki CSV|profile-summary-strip/)
+ const now=new Date(2026,10,30,12,0,0).getTime()
+ assert.equal(computeLongestStreak(['2026-11-10','2026-11-11','2026-11-12','2026-11-29','2026-11-30']),3)
+ const hm=buildActivityHeatmap({
+  readingProgress:{ completed:{ s1:{ completedAt:now } }, streakDates:['2026-11-29','2026-11-30'] },
+  senses:[{ savedAt:now, fsrs:{ last_review:now } }],
+  weeks:16,
+  now,
+ })
+ assert.equal(hm.columns.length,16)
+ assert.equal(hm.currentStreak,2)
+ assert.equal(hm.bestStreak,2)
+ const todayCell=hm.columns.flatMap(c=>c.days).find(d=>d.isToday)
+ assert.ok(todayCell && todayCell.count>=4 && todayCell.level>=3)
+})

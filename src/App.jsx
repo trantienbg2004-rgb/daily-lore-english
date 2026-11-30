@@ -32,7 +32,6 @@ import {
 } from './lib/dictionary.js'
 import { createArticleReaderController, splitPageIntoSentences } from './lib/readerAudio.js'
 import FullArticleModal from './components/FullArticleModal.jsx'
-import NeuralMap from './components/NeuralMap.jsx'
 import { stripCitationMarkers } from './lib/pageContract.js'
 import {
   normalizeWordKey,
@@ -50,26 +49,18 @@ import {
   DEFAULT_PREFERENCES,
   DEFAULT_READING_PROGRESS,
   DEFAULT_READING_TELEMETRY,
-  computeReadingStreak,
+  buildActivityHeatmap,
   createVocabStore,
-  exportAnkiCsv,
-  exportVocabJson,
   filterAndGroupSenses,
   getSavedTopics,
   isSenseDue,
-  parseImportVocabJson,
   todayDateKey,
 } from './lib/vocabDb.js'
 import {
-  computeCefrBandDepth,
-  computeLevelCoverage,
-  countMasteredWords,
   countStoryWords,
-  estimateReadingStanding,
   isSenseCefrMastered,
   recordTelemetrySession,
 } from './lib/cefrProfile.js'
-import { BASELINE_ITEMS, scoreBaselineChecklist } from './lib/baselineTest.js'
 import { buildDueReviewQueue, previewReviewIntervals, rateSense } from './lib/srs.js'
 import { buildClozeCard } from './lib/cloze.js'
 import {
@@ -928,23 +919,17 @@ function App() {
   const [readingProgress, setReadingProgress] = useState(DEFAULT_READING_PROGRESS)
   const readingProgressRef = useRef(DEFAULT_READING_PROGRESS)
   readingProgressRef.current = readingProgress
-  const [readingTelemetry, setReadingTelemetry] = useState(DEFAULT_READING_TELEMETRY)
-  const [baselineOpen, setBaselineOpen] = useState(false)
-  const [baselineChecked, setBaselineChecked] = useState(() => new Set())
-  const [editingName, setEditingName] = useState(false)
-  const [nameDraft, setNameDraft] = useState('')
+  const [, setReadingTelemetry] = useState(DEFAULT_READING_TELEMETRY)
+  const [googleAuthNotice, setGoogleAuthNotice] = useState(false)
   const catalogByIdRef = useRef(new Map())
   const [manifestArchives, setManifestArchives] = useState([])
   const loadedArchiveMonthsRef = useRef(new Set())
-  const [archiveCategory, setArchiveCategory] = useState('all')
   const [wordsQuery, setWordsQuery] = useState('')
   const [wordsStatus, setWordsStatus] = useState('all')
   const [wordsTopic, setWordsTopic] = useState('all')
   const [wordsSort, setWordsSort] = useState('recent')
   const [visibleWordLimit, setVisibleWordLimit] = useState(50)
   const wordsSentinelRef = useRef(null)
-  const importInputRef = useRef(null)
-  const [backupNotice, setBackupNotice] = useState('')
   const [removingWords, setRemovingWords] = useState(() => new Set())
   const removeTimersRef = useRef(new Map())
   const savedTokenSet = useMemo(() => buildSavedTokenSet(words, lemmaMap), [words, lemmaMap])
@@ -2205,59 +2190,10 @@ function App() {
     () => Object.values(readingProgress.completed || {}).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0)),
     [readingProgress.completed]
   )
-  const archiveCategories = useMemo(
-    () => [...new Set(completedEntries.map(e => e.category).filter(Boolean))],
-    [completedEntries]
+  const activityHeatmap = useMemo(
+    () => buildActivityHeatmap({ readingProgress, senses: words, weeks: 16 }),
+    [readingProgress, words]
   )
-  const filteredArchiveEntries = useMemo(
-    () => (archiveCategory === 'all' ? completedEntries : completedEntries.filter(e => e.category === archiveCategory)),
-    [completedEntries, archiveCategory]
-  )
-  const readingStreak = useMemo(
-    () => computeReadingStreak(readingProgress.streakDates),
-    [readingProgress.streakDates]
-  )
-  const coverageByLevel = useMemo(
-    () => computeLevelCoverage(readingTelemetry),
-    [readingTelemetry]
-  )
-  const cefrBandDepth = useMemo(
-    () => computeCefrBandDepth(words),
-    [words]
-  )
-  const masteredWordsCount = useMemo(
-    () => countMasteredWords(words),
-    [words]
-  )
-  const readingStanding = useMemo(
-    () => estimateReadingStanding({ coverageByLevel, baseline: readingTelemetry.baseline }),
-    [coverageByLevel, readingTelemetry.baseline]
-  )
-  const openReviewForWord = sense => {
-    if (!sense?.id) return
-    const dueKeys = buildDueReviewQueue(words, { practiceAhead: true })
-    const ordered = [sense.id, ...dueKeys.filter(k => k !== sense.id)]
-    setReviewMode('practice')
-    setReviewDeck(ordered)
-    setReviewIndex(0)
-    setRevealed(false)
-    setReviewedCount(0)
-    setFinished(false)
-    setTab('review')
-  }
-  const toggleBaselineWord = id => {
-    setBaselineChecked(prev => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
-  const submitBaselineChecklist = () => {
-    const result = scoreBaselineChecklist(baselineChecked)
-    persistTelemetry(prev => ({ ...prev, baseline: result }))
-    setBaselineOpen(false)
-  }
 
   const updatePreference = (key, value) => {
     setPrefs(prev => ({ ...prev, [key]: value }))
@@ -2266,52 +2202,6 @@ function App() {
       const band = value === 'A' ? 'A1-A2' : value === 'C' ? 'C1-C2' : 'B1-B2'
       try { localStorage.setItem(NEWS_LEVEL_KEY, band) } catch { /* private mode */ }
       if (band !== levelTargetRef.current) changeReadingLevel(band)
-    }
-  }
-
-  const triggerDownload = (filename, content, mime) => {
-    const blob = new Blob([content], { type: mime })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
-
-  const handleExportJson = () => {
-    const payload = exportVocabJson(words, prefs)
-    triggerDownload(`saga-vocab-${new Date().toISOString().slice(0, 10)}.json`, payload, 'application/json')
-    setBackupNotice(`Exported ${words.length} ${words.length === 1 ? 'meaning' : 'meanings'} to JSON.`)
-  }
-
-  const handleExportCsv = () => {
-    const csv = exportAnkiCsv(words)
-    triggerDownload(`saga-anki-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8')
-    setBackupNotice(`Exported ${words.length} ${words.length === 1 ? 'meaning' : 'meanings'} to Anki CSV.`)
-  }
-
-  const handleImportJsonFile = async event => {
-    const file = event.target?.files?.[0]
-    if (!file) return
-    try {
-      const text = await file.text()
-      const merged = parseImportVocabJson(text, words)
-      setWords(merged.senses)
-      setReviewDeck(buildReviewSenseKeys(merged.senses, 'learning'))
-      if (merged.preferences) {
-        setPrefs(prev => ({ ...prev, ...merged.preferences }))
-        for (const [k, v] of Object.entries(merged.preferences)) {
-          vocabStoreRef.current?.savePreference(k, v).catch(() => {})
-        }
-      }
-      setBackupNotice(`Imported ${merged.added} new ${merged.added === 1 ? 'meaning' : 'meanings'}${merged.skipped ? ` (${merged.skipped} already saved)` : ''}.`)
-    } catch {
-      setBackupNotice('Could not read that JSON file. Please check the format.')
-    } finally {
-      event.target.value = ''
     }
   }
   const effectiveReviewDeck = useMemo(
@@ -3353,203 +3243,107 @@ function App() {
         )}
         {tab === 'profile' && (
           <div key="tab-profile" className="saga-tab-panel saga-tab-panel--profile">
-            {(() => {
-              const readerName = String(prefs.displayName || 'Reader').trim() || 'Reader'
-              const monogram = readerName.charAt(0).toUpperCase()
-              const mastheadSub = readingStanding.source !== 'none'
-                ? `${readingStanding.label}${readingStreak > 0 ? ` · ${readingStreak}-day streak` : ''}`
-                : `Reading at Level ${prefs.defaultLevel}${readingStreak > 0 ? ` · ${readingStreak}-day streak` : ''}`
-              const commitName = () => {
-                const trimmed = nameDraft.trim() || 'Reader'
-                updatePreference('displayName', trimmed)
-                setEditingName(false)
-              }
-              return (
-                <header className="profile-masthead">
-                  <div className="profile-monogram" aria-hidden="true">{monogram}</div>
-                  <div className="profile-identity">
-                    {editingName ? (
-                      <input
-                        type="text"
-                        className="profile-name-input"
-                        value={nameDraft}
-                        maxLength={32}
-                        autoFocus
-                        aria-label="Display name"
-                        onChange={e => setNameDraft(e.target.value)}
-                        onBlur={commitName}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter') commitName()
-                          if (e.key === 'Escape') setEditingName(false)
-                        }}
-                      />
-                    ) : (
-                      <button
-                        type="button"
-                        className="profile-name-btn"
-                        title="Tap to edit display name"
-                        onClick={() => { setNameDraft(readerName); setEditingName(true) }}
-                      >
-                        <h1 className="profile-name-heading">{readerName}<span className="period">.</span></h1>
-                      </button>
-                    )}
-                    <p className="profile-masthead-sub">{mastheadSub}</p>
-                  </div>
-                </header>
-              )
-            })()}
-            <section className="profile-summary-strip" aria-label="Reading summary">
-              <div className="profile-stat">
-                <strong className="profile-stat-value">{completedEntries.length}</strong>
-                <span className="profile-stat-label">Stories read</span>
-              </div>
-              <div className="profile-stat">
-                <strong className="profile-stat-value">{masteredWordsCount}</strong>
-                <span className="profile-stat-label">Words mastered</span>
-              </div>
-              <div className="profile-stat">
-                <strong className="profile-stat-value">{readingStreak}</strong>
-                <span className="profile-stat-label">Streak</span>
-              </div>
-            </section>
-            <section className="profile-section" aria-label="Reading profile and CEFR progress">
-              <div className="profile-archive-head">
-                <h2 className="profile-section-title">CEFR reading profile</h2>
+            <header className="profile-account-header">
+              <div className="profile-account-row">
+                <div className="profile-guest-avatar" aria-hidden="true">
+                  <Icon name="user" size={20} />
+                </div>
+                <div className="profile-account-meta">
+                  <h1 className="profile-account-name">Guest reader<span className="period">.</span></h1>
+                </div>
                 <button
                   type="button"
-                  className="profile-baseline-trigger"
-                  onClick={() => { setBaselineChecked(new Set()); setBaselineOpen(true) }}
+                  className="profile-google-btn"
+                  onClick={() => setGoogleAuthNotice(true)}
                 >
-                  {readingTelemetry.baseline ? 'Retake baseline →' : 'Check reading baseline →'}
+                  <svg className="profile-google-icon" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
+                    <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z" />
+                    <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.71H.96v2.33A9 9 0 0 0 9 18z" />
+                    <path fill="#FBBC05" d="M3.97 10.71A5.41 5.41 0 0 1 3.69 9c0-.59.1-1.17.28-1.71V4.96H.96A9 9 0 0 0 0 9c0 1.45.35 2.82.96 4.04l3.01-2.33z" />
+                    <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.96l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z" />
+                  </svg>
+                  <span>Sign in with Google</span>
                 </button>
               </div>
-              <div className="cefr-coverage-list" aria-label="Reading coverage by level">
-                {coverageByLevel.map(row => (
-                  <div key={row.code} className="cefr-coverage-row">
-                    <div className="cefr-coverage-meta">
-                      <span className="cefr-coverage-label">Level {row.code} <span className="cefr-coverage-band">({row.bandLabel})</span></span>
-                      <span className={'cefr-coverage-stat' + (row.status === 'Independent' ? ' is-independent' : '')}>
-                        {row.coveragePct !== null ? `${row.coveragePct.toFixed(1)}% · ${row.status}` : row.status}
-                      </span>
-                    </div>
-                    <div className="cefr-bar-track" aria-hidden="true">
-                      <span
-                        className={'cefr-bar-fill' + (row.status === 'Independent' ? ' is-independent' : '')}
-                        style={{ width: `${row.coveragePct ?? 0}%` }}
-                      />
-                      <span className="cefr-bar-threshold" title="98% independent threshold" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {(() => {
-                const maxBandTotal = Math.max(1, ...cefrBandDepth.map(b => b.total))
-                return (
-                  <div className="cefr-depth-block" aria-label="Lexical depth by CEFR band">
-                    <div className="cefr-depth-head">
-                      <span className="cefr-depth-title">Lexical depth (A2–C2)</span>
-                      <span className="cefr-depth-sub">Mastered / Saved</span>
-                    </div>
-                    <div className="cefr-depth-grid">
-                      {cefrBandDepth.map(b => (
-                        <div key={b.band} className="cefr-depth-row">
-                          <span className="cefr-depth-band">{b.band}</span>
-                          <div className="cefr-depth-track" aria-hidden="true">
-                            <span
-                              className="cefr-depth-learning"
-                              style={{ width: `${(b.total / maxBandTotal) * 100}%` }}
-                            />
-                            <span
-                              className="cefr-depth-mastered"
-                              style={{ width: `${(b.mastered / maxBandTotal) * 100}%` }}
-                            />
-                          </div>
-                          <span className="cefr-depth-count">{b.mastered}/{b.total}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )
-              })()}
-            </section>
-            <section className="profile-section" aria-label="Neural vocabulary atlas">
-              <div className="profile-archive-head">
-                <h2 className="profile-section-title">Neural vocabulary atlas</h2>
-                <span className="profile-archive-count">{words.length} saved</span>
-              </div>
-              <NeuralMap
-                senses={words}
-                onReviewWord={openReviewForWord}
-                onOpenStory={openStoryFromReview}
-              />
-            </section>
-            <section className="profile-section" aria-label="Reading archive">
-              <div className="profile-archive-head">
-                <h2 className="profile-section-title">Reading archive</h2>
-                {completedEntries.length > 0 && (
-                  <span className="profile-archive-count">{completedEntries.length}</span>
-                )}
-              </div>
-              {completedEntries.length === 0 ? (
-                <p className="profile-section-copy">Stories you finish will appear here so you can reopen them anytime.</p>
-              ) : (
-                <>
-                  {archiveCategories.length > 1 && (
-                    <div className="vocab-topic-row" role="group" aria-label="Filter archive by category">
-                      <button
-                        type="button"
-                        className={'vocab-topic-link' + (archiveCategory === 'all' ? ' is-active' : '')}
-                        aria-pressed={archiveCategory === 'all'}
-                        onClick={() => setArchiveCategory('all')}
-                      >
-                        All
-                      </button>
-                      {archiveCategories.map(cat => (
-                        <button
-                          key={cat}
-                          type="button"
-                          className={'vocab-topic-link' + (archiveCategory === cat ? ' is-active' : '')}
-                          aria-pressed={archiveCategory === cat}
-                          onClick={() => setArchiveCategory(cat)}
-                        >
-                          {cat}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <ul className="profile-archive-list">
-                    {filteredArchiveEntries.map(entry => {
-                      const dateLabel = entry.completedAt
-                        ? new Date(entry.completedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-                        : ''
-                      return (
-                        <li key={entry.storyId} className="profile-archive-item">
-                          <button
-                            type="button"
-                            className="profile-archive-open"
-                            onClick={() => openStoryFromReview(entry.storyId, entry.title)}
-                          >
-                            <span className="profile-archive-title">{entry.title || 'Untitled story'}</span>
-                            <span className="profile-archive-meta">
-                              {entry.category || 'General'}
-                              {dateLabel ? ` · ${dateLabel}` : ''}
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            className="profile-archive-unread"
-                            onClick={() => markStoryUnread(entry.storyId)}
-                          >
-                            Mark unread
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </>
+              {googleAuthNotice && (
+                <p className="profile-auth-notice" role="status">Google sign-in coming soon</p>
               )}
+            </header>
+
+            <section className="profile-section profile-streak-section" aria-label="Reading streak and activity">
+              <div className="profile-streak-head">
+                <span
+                  className={'profile-flame-wrap' + (activityHeatmap.currentStreak > 0 ? ' is-active' : '')}
+                  aria-hidden="true"
+                >
+                  <svg className="profile-flame-icon" width="32" height="36" viewBox="0 0 24 28" fill="none">
+                    <path
+                      className="profile-flame-outer"
+                      d="M12.7 1.6c.4 3.5-1.4 5.8-3.2 7.8-1.9 2.1-3.5 4.2-3.5 7.4 0 4.2 3.1 7.6 7 7.6 4.1 0 7-3.2 7-7.4 0-3.6-1.9-6.6-3.9-8.8-.3 1.7-1.1 2.9-2.2 3.6.7-2.6.9-6.4-1.2-10.2Z"
+                    />
+                    <path
+                      className="profile-flame-inner"
+                      d="M12.3 13.4c-.2 1.6-1.3 2.5-2.1 3.6-.7 1-.9 2.1-.4 3.2.5 1.1 1.6 1.8 2.9 1.8 1.9 0 3.3-1.5 3.3-3.5 0-2.1-1.4-3.7-3.7-5.1Z"
+                    />
+                  </svg>
+                </span>
+                <div className="profile-streak-copy">
+                  <strong className="profile-streak-count">
+                    {activityHeatmap.currentStreak} day streak
+                  </strong>
+                  <span className="profile-streak-best">
+                    Best: {activityHeatmap.bestStreak} {activityHeatmap.bestStreak === 1 ? 'day' : 'days'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="profile-heatmap-wrap">
+                <div className="profile-heatmap-scroll">
+                  <div className="profile-heatmap-board" role="img" aria-label={`Reading activity heatmap over the last ${activityHeatmap.columns.length} weeks`}>
+                    <div className="profile-heatmap-months" aria-hidden="true">
+                      <span className="profile-heatmap-day-spacer" />
+                      {activityHeatmap.monthLabels.map((label, idx) => (
+                        <span key={idx} className="profile-heatmap-month">{label}</span>
+                      ))}
+                    </div>
+                    <div className="profile-heatmap-body">
+                      <div className="profile-heatmap-days" aria-hidden="true">
+                        <span>M</span>
+                        <span />
+                        <span>W</span>
+                        <span />
+                        <span>F</span>
+                        <span />
+                        <span>S</span>
+                      </div>
+                      <div className="profile-heatmap-cols">
+                        {activityHeatmap.columns.map(col => (
+                          <div key={col.weekIndex} className="profile-heatmap-col">
+                            {col.days.map(day => (
+                              <span
+                                key={day.dateKey}
+                                className={'profile-heatmap-cell' + (day.isToday ? ' is-today' : '') + (day.isFuture ? ' is-future' : '')}
+                                data-level={day.level}
+                                title={day.isFuture ? '' : `${day.dateKey}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`}
+                              />
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="profile-heatmap-legend" aria-hidden="true">
+                  <span>Less</span>
+                  {[0, 1, 2, 3, 4].map(lvl => (
+                    <span key={lvl} className="profile-heatmap-cell" data-level={lvl} />
+                  ))}
+                  <span>More</span>
+                </div>
+              </div>
             </section>
-            <section className="profile-section" aria-label="Reading preferences">
+
+            <section className="profile-section profile-prefs-section" aria-label="Reading preferences">
               <h2 className="profile-section-title">Preferences</h2>
               <div className="profile-pref-row">
                 <span className="profile-pref-label">Default reading level</span>
@@ -3567,85 +3361,28 @@ function App() {
                   ))}
                 </div>
               </div>
-              <div className="profile-pref-row">
-                <span className="profile-pref-label">Audio playback speed</span>
-                <div className="profile-seg-group" role="group" aria-label="Audio playback speed">
-                  {[[0.85, '0.85×'], [1.0, '1.0×']].map(([rate, label]) => (
-                    <button
-                      key={rate}
-                      type="button"
-                      className={'profile-seg-btn' + (Number(prefs.speechRate) === rate ? ' is-active' : '')}
-                      aria-pressed={Number(prefs.speechRate) === rate}
-                      onClick={() => updatePreference('speechRate', rate)}
-                    >
-                      {label}
-                    </button>
-                  ))}
+              <div className="profile-pref-row profile-pref-row--slider">
+                <div className="profile-pref-slider-head">
+                  <label className="profile-pref-label" htmlFor="profile-speed-slider">Audio playback speed</label>
+                  <span className="profile-speed-value">{Number(prefs.speechRate || 1).toFixed(2)}×</span>
                 </div>
-              </div>
-            </section>
-            <footer className="profile-backup-footer" aria-label="Data backup">
-              <div className="profile-backup-line">
-                <span className="profile-backup-label">Data backup</span>
-                <span className="profile-backup-sep" aria-hidden="true">·</span>
-                <button type="button" className="profile-footer-link" onClick={handleExportJson}>Export JSON</button>
-                <span className="profile-backup-sep" aria-hidden="true">·</span>
-                <button type="button" className="profile-footer-link" onClick={handleExportCsv}>Anki CSV</button>
-                <span className="profile-backup-sep" aria-hidden="true">·</span>
-                <button type="button" className="profile-footer-link" onClick={() => importInputRef.current?.click()}>Import</button>
                 <input
-                  ref={importInputRef}
-                  type="file"
-                  accept=".json,application/json"
-                  className="profile-import-input"
-                  onChange={handleImportJsonFile}
-                  aria-label="Import vocabulary JSON file"
+                  id="profile-speed-slider"
+                  type="range"
+                  className="profile-speed-slider"
+                  min="0.7"
+                  max="1.3"
+                  step="0.05"
+                  value={Number(prefs.speechRate || 1)}
+                  aria-label="Audio playback speed"
+                  onChange={e => updatePreference('speechRate', Number(e.target.value))}
                 />
               </div>
-              {backupNotice && <p className="profile-backup-notice" role="status">{backupNotice}</p>}
-            </footer>
+            </section>
           </div>
         )}
       </main>
       <nav className="bottom-nav" aria-label="Main navigation">{[['read', 'book', 'Read'], ['words', 'bookmark', 'Words'], ['review', 'layers', 'Review'], ['profile', 'user', 'Profile']].map(([key, icon, label]) => <button key={key} className={tab === key ? 'current' : ''} onClick={() => openTab(key)}><Icon name={icon} size={23}/><span>{key === 'read' && tab === 'read' && story && storyIndex === stories.length - 1 ? waitingForNext ? 'Finding…' : feedDone ? 'Check again' : 'Next ↓' : label}</span></button>)}</nav>
-      {baselineOpen && <div className="overlay" onClick={() => setBaselineOpen(false)}>
-        <section
-          className="definition-sheet baseline-sheet"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Reading baseline checklist"
-          onClick={event => event.stopPropagation()}
-        >
-          <div className="sheet-header">
-            <span>60-SECOND BASELINE CHECK</span>
-            <button type="button" aria-label="Close baseline check" onClick={() => setBaselineOpen(false)}>×</button>
-          </div>
-          <h2>Tap every word you know</h2>
-          <p className="baseline-copy">Select words you can recognize reliably in a sentence. Skip anything unfamiliar — a few calibration words are included.</p>
-          <div className="baseline-grid">
-            {BASELINE_ITEMS.map(item => {
-              const checked = baselineChecked.has(item.id)
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={'baseline-word-btn' + (checked ? ' is-checked' : '')}
-                  aria-pressed={checked}
-                  onClick={() => toggleBaselineWord(item.id)}
-                >
-                  {item.word}
-                </button>
-              )
-            })}
-          </div>
-          <div className="baseline-actions">
-            <button type="button" className="profile-archive-unread" onClick={() => setBaselineOpen(false)}>Cancel</button>
-            <button type="button" className="primary baseline-submit-btn" onClick={submitBaselineChecklist}>
-              Save baseline ({baselineChecked.size})
-            </button>
-          </div>
-        </section>
-      </div>}
       {showCredits && story && <div className="overlay" onClick={() => setShowCredits(false)}>
         <section className="definition-sheet sources-sheet" role="dialog" aria-label="Sources and licenses" onClick={event => event.stopPropagation()}>
           <div className="sheet-header"><span>ABOUT THIS ARTICLE</span><button aria-label="Close sources" onClick={() => setShowCredits(false)}>×</button></div>

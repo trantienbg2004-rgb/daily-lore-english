@@ -91,6 +91,108 @@ export function computeReadingStreak(streakDates, now = Date.now()) {
   return streak
 }
 
+export function computeLongestStreak(dateKeys) {
+  const unique = [...new Set((Array.isArray(dateKeys) ? dateKeys : []).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort()
+  if (!unique.length) return 0
+  let best = 1
+  let run = 1
+  let prevDay = null
+  for (const key of unique) {
+    const [y, m, d] = key.split('-').map(Number)
+    const dayNum = Math.floor(Date.UTC(y, m - 1, d) / 86400000)
+    if (prevDay !== null) {
+      if (dayNum - prevDay === 1) {
+        run += 1
+        if (run > best) best = run
+      } else {
+        run = 1
+      }
+    }
+    prevDay = dayNum
+  }
+  return best
+}
+
+const HEATMAP_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+export function buildActivityHeatmap({ readingProgress, senses, weeks = 16, now = Date.now() } = {}) {
+  const counts = new Map()
+  const bump = (dateKey, amount = 1) => {
+    if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return
+    counts.set(dateKey, (counts.get(dateKey) || 0) + amount)
+  }
+
+  const completed = readingProgress?.completed && typeof readingProgress.completed === 'object'
+    ? Object.values(readingProgress.completed)
+    : []
+  for (const entry of completed) {
+    if (Number.isFinite(Number(entry?.completedAt))) {
+      bump(todayDateKey(Number(entry.completedAt)), 2)
+    }
+  }
+
+  for (const sense of Array.isArray(senses) ? senses : []) {
+    const savedAt = Number(sense?.savedAt ?? sense?.added)
+    if (Number.isFinite(savedAt) && savedAt > 0) bump(todayDateKey(savedAt), 1)
+    const lastReview = Number(sense?.fsrs?.last_review)
+    if (Number.isFinite(lastReview) && lastReview > 0) bump(todayDateKey(lastReview), 1)
+  }
+
+  for (const d of Array.isArray(readingProgress?.streakDates) ? readingProgress.streakDates : []) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d) && !counts.has(d)) counts.set(d, 1)
+  }
+
+  const activeDates = [...counts.keys()]
+  const currentStreak = computeReadingStreak(activeDates, now)
+  const bestStreak = Math.max(currentStreak, computeLongestStreak(activeDates))
+
+  const today = new Date(now)
+  const todayKey = todayDateKey(now)
+  const mondayOffset = (today.getDay() + 6) % 7
+  const currentWeekMonday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - mondayOffset)
+  const totalWeeks = Math.max(4, Math.min(26, Number(weeks) || 16))
+  const startMonday = new Date(
+    currentWeekMonday.getFullYear(),
+    currentWeekMonday.getMonth(),
+    currentWeekMonday.getDate() - (totalWeeks - 1) * 7
+  )
+
+  const columns = []
+  const monthLabels = []
+  let lastMonth = -1
+  for (let w = 0; w < totalWeeks; w += 1) {
+    const days = []
+    let colMonth = null
+    for (let d = 0; d < 7; d += 1) {
+      const cellDate = new Date(
+        startMonday.getFullYear(),
+        startMonday.getMonth(),
+        startMonday.getDate() + w * 7 + d
+      )
+      const key = todayDateKey(cellDate.getTime())
+      const isFuture = key > todayKey
+      const count = isFuture ? 0 : (counts.get(key) || 0)
+      const level = isFuture ? -1 : count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 6 ? 3 : 4
+      if (colMonth === null && !isFuture) colMonth = cellDate.getMonth()
+      days.push({ dateKey: key, count, level, isFuture, isToday: key === todayKey })
+    }
+    const label = colMonth !== null && colMonth !== lastMonth ? HEATMAP_MONTHS[colMonth] : ''
+    if (colMonth !== null) lastMonth = colMonth
+    monthLabels.push(label)
+    columns.push({ weekIndex: w, days })
+  }
+  // Avoid cramped colliding labels if col 0 and col 1 are different months
+  if (monthLabels[0] && monthLabels[1]) monthLabels[0] = ''
+
+  return {
+    columns,
+    monthLabels,
+    currentStreak,
+    bestStreak,
+    totalActiveDays: activeDates.length,
+  }
+}
+
 export function normalizeReadingProgress(raw) {
   if (!raw || typeof raw !== 'object') return { completed: {}, streakDates: [], inProgress: null }
   const completed = {}
