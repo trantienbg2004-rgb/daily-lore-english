@@ -3268,18 +3268,18 @@ function App() {
                   >
                     <article className="cloze-card" data-revealed={revealed ? 'true' : undefined}>
                       <div className="cloze-face cloze-face--front" aria-hidden={revealed || undefined}>
-                        {activeReviewPhotoUrl && (
-                          <div className="cloze-card-media">
-                            <img
-                              className="cloze-card-photo"
-                              src={activeReviewPhotoUrl}
-                              alt={activeReviewWord.articleTitle || activeReviewWord.word}
-                              decoding="async"
-                              draggable={false}
-                            />
-                          </div>
-                        )}
-                        <div className="cloze-card-body">
+                        <div className="cloze-front-main">
+                          {activeReviewPhotoUrl && (
+                            <div className="cloze-card-media">
+                              <img
+                                className="cloze-card-photo"
+                                src={activeReviewPhotoUrl}
+                                alt={activeReviewWord.articleTitle || activeReviewWord.word}
+                                decoding="async"
+                                draggable={false}
+                              />
+                            </div>
+                          )}
                           {activeCloze?.hasCloze ? (
                             <p className="cloze-prompt">
                               {activeCloze.before}
@@ -3289,9 +3289,9 @@ function App() {
                           ) : (
                             <p className="cloze-prompt">{activeCloze?.fallbackPrompt || activeReviewMeaning}</p>
                           )}
-                          <div className="cloze-front-footer">
-                            <span className="cloze-tap-cue">Tap card to reveal</span>
-                          </div>
+                        </div>
+                        <div className="cloze-front-footer">
+                          <span className="cloze-tap-cue">Tap card to reveal</span>
                         </div>
                       </div>
                       <div className="cloze-face cloze-face--back" aria-hidden={!revealed || undefined}>
@@ -3743,9 +3743,6 @@ function App() {
                 <div className="dict-head-row">
                   <div className="dict-head-title-wrap">
                     <h2>{displayWord}</h2>
-                    {selectedSavedSenses.length > 0 && (
-                      <span className="dict-saved-count">{selectedSavedSenses.length} saved</span>
-                    )}
                   </div>
                   <button type="button" className="dict-close-btn" onClick={() => closeDictionary()} aria-label="Close">
                     <Icon name="close" size={20}/>

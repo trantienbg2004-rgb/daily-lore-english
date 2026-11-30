@@ -4672,7 +4672,6 @@
   min-width: 0;
 }
 
-.dict-saved-count,
 .saved-meaning-count {
   display: inline-flex;
   align-items: center;
@@ -5521,7 +5520,7 @@
 .cloze-prompt {
   margin: 0;
   font-family: var(--font-editorial);
-  font-size: clamp(19px, 4.8vw, 21px);
+  font-size: clamp(21px, 5.4vw, 24px);
   line-height: 1.5;
   color: var(--ink-primary);
 }
@@ -6899,9 +6898,27 @@
   font-weight: 600;
 }
 
+.cloze-front-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+  padding: 18px 20px 0;
+}
+
+.cloze-face--front .cloze-card-media {
+  padding: 0;
+}
+
+.cloze-face--front .cloze-card-photo {
+  max-height: 44dvh;
+}
+
 .cloze-front-footer {
   margin-top: auto;
-  padding-top: 12px;
+  padding: 12px 20px 18px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
