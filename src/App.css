@@ -6205,8 +6205,8 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 6px 0 12px;
-  border-bottom: 1px solid var(--border-hairline);
+  padding: 4px 0 6px;
+  border-bottom: 0;
 }
 
 .vocab-search-box {

@@ -2993,29 +2993,16 @@ function App() {
                     <input
                       type="search"
                       className="vocab-search-input"
-                      placeholder="Search English or Vietnamese…"
+                      placeholder="Search words..."
                       value={wordsQuery}
                       onChange={e => setWordsQuery(e.target.value)}
-                      aria-label="Search saved words"
+                      aria-label="Search words"
                     />
                     {wordsQuery && (
                       <button type="button" className="vocab-search-clear" onClick={() => setWordsQuery('')} aria-label="Clear search">
                         <Icon name="close" size={14}/>
                       </button>
                     )}
-                  </div>
-                  <div className="vocab-sort-row" role="group" aria-label="Sort saved words">
-                    {[['recent', 'Recent'], ['story', 'By Story'], ['az', 'A–Z']].map(([key, label]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        className={'vocab-sort-btn' + (wordsSort === key ? ' is-active' : '')}
-                        aria-pressed={wordsSort === key}
-                        onClick={() => setWordsSort(key)}
-                      >
-                        {label}
-                      </button>
-                    ))}
                   </div>
                   {savedTopics.length > 1 && (
                     <div className="vocab-topic-row" role="group" aria-label="Filter by topic">
