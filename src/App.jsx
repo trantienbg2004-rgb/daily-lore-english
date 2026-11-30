@@ -3114,6 +3114,13 @@ function App() {
                         </div>
                         {!multi ? (
                           <>
+                            {!multi && (item.topic || item.storyTitle) && wordsSort !== 'story' && (
+                              <p className="saved-item-provenance">
+                                {item.topic && <span>{item.topic}</span>}
+                                {item.topic && item.storyTitle && <span aria-hidden="true"> · </span>}
+                                {item.storyTitle && <span className="saved-item-story-ref">{item.storyTitle}</span>}
+                              </p>
+                            )}
                             {(item.definition || offlineMeaning(group.word)) && (
                               <p className="saved-item-def">{item.definition || offlineMeaning(group.word)}</p>
                             )}
@@ -3267,7 +3274,7 @@ function App() {
                     <span>Shuffle</span>
                   </button>
                 </div>
-                <article className="cloze-card">
+                <article className="cloze-card" data-revealed={revealed ? 'true' : undefined}>
                   {activeReviewPhotoUrl && (
                     <div className="cloze-card-media">
                       <img
@@ -3453,7 +3460,6 @@ function App() {
                   {readingTelemetry.baseline ? 'Retake baseline →' : 'Check reading baseline →'}
                 </button>
               </div>
-              <p className="profile-standing-note">{readingStanding.label}</p>
               <div className="cefr-coverage-list" aria-label="Reading coverage by level">
                 {coverageByLevel.map(row => (
                   <div key={row.code} className="cefr-coverage-row">

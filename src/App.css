@@ -6630,3 +6630,103 @@
   color: var(--ink-secondary);
 }
 
+/* --- Sprint 7B+ Craft Polish: Touch Targets, Revealed Review Fit, Unified Gloss Voice --- */
+.saved-item-provenance {
+  margin: -2px 0 2px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.saved-item-vi,
+.cloze-answer-vi {
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+.saved-list .saved-item .saved-item-quote {
+  margin: 4px 0 0;
+  padding-left: 11px;
+  border-left: 2px solid var(--border-hairline);
+}
+
+.saved-list .saved-item .saved-item-icon-btn {
+  width: 38px;
+  height: 38px;
+}
+
+.cloze-card-media {
+  transition: max-height 220ms ease-out;
+  max-height: 220px;
+}
+
+.cloze-card[data-revealed="true"] .cloze-card-media {
+  aspect-ratio: 21 / 8;
+  max-height: 112px;
+}
+
+.cloze-card[data-revealed="true"] .cloze-card-body {
+  padding: 15px 18px 14px;
+  gap: 10px;
+}
+
+.cloze-card[data-revealed="true"] .cloze-answer-head .review-word {
+  font-size: 22px;
+}
+
+.cloze-card[data-revealed="true"] .cloze-completed-sentence {
+  font-size: 15.5px;
+  line-height: 1.44;
+}
+
+.cloze-card[data-revealed="true"] .cloze-answer-def {
+  font-size: 14.5px;
+  line-height: 1.42;
+}
+
+.cloze-rate-btn {
+  min-height: 44px;
+}
+
+.cloze-rate-btn:active {
+  background: rgba(28, 26, 23, 0.07);
+}
+
+.profile-name-btn:hover .profile-name-heading {
+  color: var(--accent-brand);
+}
+
+.profile-baseline-trigger,
+.profile-archive-unread,
+.profile-footer-link {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.profile-seg-btn {
+  min-height: 36px;
+}
+
+.saga-tab-panel--profile {
+  padding-bottom: 36px;
+}
+
+.vocab-sort-btn:focus-visible,
+.vocab-topic-link:focus-visible,
+.profile-name-btn:focus-visible,
+.profile-baseline-trigger:focus-visible,
+.profile-seg-btn:focus-visible,
+.profile-footer-link:focus-visible,
+.cloze-rate-btn:focus-visible,
+.review-shuffle-btn:focus-visible {
+  outline: 2px solid var(--accent-brand);
+  outline-offset: 2px;
+}
+
