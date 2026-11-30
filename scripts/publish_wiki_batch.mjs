@@ -2033,6 +2033,9 @@ export async function callGeminiFlashLite(prompt,{
  }else if(attempts[0].thinkingConfig){
   attempts.push(buildGeminiGenerationConfig(model,{schema,maxOutputTokens,omitThinkingConfig:true}))
  }
+ if((attempts[0].maxOutputTokens||0)>16384){
+  attempts.push(buildGeminiGenerationConfig(model,{schema,maxOutputTokens:16384,omitThinkingConfig:true}))
+ }
 
  let response=null
  let rawText=''
@@ -2075,7 +2078,7 @@ export async function callGeminiFlashLite(prompt,{
    const errMsg=String(explicitErrorObj?.message||rawText||'').slice(0,260)
    const errBlob=`${errStatusStr} ${errMsg}`.trim()
 
-   if((effectiveStatus===400||/\bINVALID_ARGUMENT\b/i.test(errBlob))&&/thinking_?(?:config|budget|level)/i.test(errBlob)&&attemptIdx<attempts.length-1){
+   if((effectiveStatus===400||/\bINVALID_ARGUMENT\b/i.test(errBlob))&&attemptIdx<attempts.length-1){
     continue
    }
 

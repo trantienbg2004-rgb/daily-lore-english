@@ -1575,6 +1575,7 @@ function App() {
       sentence: selectedSentence,
       storyTitle: activeStory ? displayHeadline(activeStory) : (selectedSaved?.storyTitle || ''),
       storyId: activeStory ? storyId(activeStory) : (selectedSaved?.storyId || ''),
+      topic: activeStory?.topic || activeStory?.category || selectedSaved?.topic || '',
       photoUrl: currentPage?.image || selectedSaved?.photoUrl || '',
       level: readingLevel,
       savedAt: Date.now(),
