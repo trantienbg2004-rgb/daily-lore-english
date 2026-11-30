@@ -36,13 +36,13 @@ test('lore-cards-v2: planAnchoredWikiPages returns 1:1 fixed cards without reflo
  assert.deepEqual(out.map(p=>p.text),pages.map(p=>p.text))
 })
 
-test('lore-cards-v2: verifyRealPhoto enforces 0.85..1.9 aspect ratio bounds',()=>{
+test('lore-cards-v2: verifyRealPhoto enforces 1.15..1.75 landscape aspect ratio bounds',()=>{
  const good=verifyRealPhoto({fileTitle:'File:Sample_photo.jpg',caption:'Good'},makeInfo(1600,1000),{minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
  assert.equal(good.ok,true)
- const tooWide=verifyRealPhoto({fileTitle:'File:Sample_photo.jpg',caption:'Wide'},makeInfo(2000,1000),{minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
+ const tooWide=verifyRealPhoto({fileTitle:'File:Sample_photo.jpg',caption:'Wide'},makeInfo(1900,1000),{minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
  assert.equal(tooWide.ok,false)
  assert.match(tooWide.reason,/extreme-aspect/)
- const tooTall=verifyRealPhoto({fileTitle:'File:Sample_photo.jpg',caption:'Tall'},makeInfo(700,1200),{minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
+ const tooTall=verifyRealPhoto({fileTitle:'File:Sample_photo.jpg',caption:'Tall'},makeInfo(1000,1000),{minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
  assert.equal(tooTall.ok,false)
 })
 

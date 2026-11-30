@@ -18,8 +18,8 @@ export const ALLOWED_PHOTO_MIMES=Object.freeze(['image/jpeg','image/png','image/
 export const MIN_PHOTO_WIDTH=640
 export const MIN_PHOTO_HEIGHT=350
 export const MAX_ARTICLE_PHOTOS=3
-export const LORE_CARDS_MIN_ASPECT=0.85
-export const LORE_CARDS_MAX_ASPECT=1.9
+export const LORE_CARDS_MIN_ASPECT=1.15
+export const LORE_CARDS_MAX_ASPECT=1.75
 export const LORE_CARDS_MIN_PHOTOS=4
 export const LORE_CARDS_MAX_PHOTOS=5
 

@@ -148,12 +148,33 @@ function photoFrameSize(mediaWidth,maxHeight,ratio) {
   const imageWidth=Math.max(1,Math.min(mediaWidth*.94-10,420,maxHeight*ratio))
   return {imageWidth,frameWidth:Math.min(mediaWidth,imageWidth+10)}
 }
-function fitPhoto(img) {
+function fitPhoto(img, fallbackSize = null) {
   if (!img) return
   const frame = img.closest('.lore-photo-figure')
   if (frame) frame.style.width = ''
   img.style.width = ''
   img.style.height = ''
+  const wrap = img.closest('.lore-photo-tight-wrap')
+  if (!frame || !wrap) return
+  if (!frame.closest('[data-editorial-layout="lore-cards-v2"]')) {
+    wrap.style.width = ''
+    wrap.style.height = ''
+    return
+  }
+  const stageW = frame.clientWidth
+  const stageH = frame.clientHeight
+  const natW = img.naturalWidth || fallbackSize?.width || 0
+  const natH = img.naturalHeight || fallbackSize?.height || 0
+  if (stageW <= 0 || stageH <= 0 || natW <= 0 || natH <= 0) return
+  const ratio = natW / natH
+  let w = stageW
+  let h = w / ratio
+  if (h > stageH) {
+    h = stageH
+    w = h * ratio
+  }
+  wrap.style.width = `${Math.floor(w * 10) / 10}px`
+  wrap.style.height = `${Math.floor(h * 10) / 10}px`
 }
 
 // V20: NEVER mount an <img> until pixels have loaded. A broken thumbnail
@@ -171,6 +192,8 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
   const retryCountRef = useRef(0)
   const failedUrlsRef = useRef([])
   const mountedRef = useRef(true)
+  const figureRef = useRef(null)
+  const imgRef = useRef(null)
   const label = photoCaption({ image, caption: fullCaption }) || shortLabel
   const openLightbox = () => {
     clearTimeout(lightboxTimerRef.current)
@@ -269,6 +292,16 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
     }
   }, [image, background, photoVersion])
   useEffect(() => {
+    if (!asset?.url) return undefined
+    const sync = () => fitPhoto(imgRef.current, asset)
+    sync()
+    const figure = figureRef.current
+    if (!figure || typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(sync)
+    ro.observe(figure)
+    return () => ro.disconnect()
+  }, [asset?.url, asset?.width, asset?.height])
+  useEffect(() => {
     if (!zoomed) return
     const closeOnEscape = event => { if (event.key === 'Escape') closeLightbox() }
     window.addEventListener('keydown', closeOnEscape)
@@ -314,23 +347,24 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
   if (!asset.url) return null
   const heroWidth = asset.width || 1600
   const heroHeight = asset.height || 900
-  return <><figure className="photo-figure lore-photo-figure hero-media">
-    <img className="hero-photo-backdrop" src={asset.url} alt="" aria-hidden="true" decoding="async" />
-    <img className="hero-photo" src={asset.url} alt={label} decoding="async" loading="eager" fetchPriority={priority}
-      width={heroWidth} height={heroHeight} role="button" tabIndex={0}
-      aria-label={`Enlarge image: ${label || 'article photo'}`}
-      onClick={openLightbox}
-      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLightbox() } }}
-      onLoad={event => { fitPhoto(event.currentTarget); onReady() }}
-      onError={handleImgError} />
-    <button type="button" className="lore-photo-zoom-trigger" aria-label="Enlarge photo" title="Read full image caption" onClick={openLightbox}>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
-        <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
-        <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
-        <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
-      </svg>
-    </button>
+  return <><figure ref={figureRef} className="photo-figure lore-photo-figure hero-media">
+    <div className="lore-photo-tight-wrap">
+      <img ref={imgRef} className="hero-photo" src={asset.url} alt={label} decoding="async" loading="eager" fetchPriority={priority}
+        width={heroWidth} height={heroHeight} role="button" tabIndex={0}
+        aria-label={`Enlarge image: ${label || 'article photo'}`}
+        onClick={openLightbox}
+        onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLightbox() } }}
+        onLoad={event => { fitPhoto(event.currentTarget); onReady() }}
+        onError={handleImgError} />
+      <button type="button" className="lore-photo-zoom-trigger" aria-label="Enlarge photo" title="Read full image caption" onClick={openLightbox}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+          <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+          <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+        </svg>
+      </button>
+    </div>
     {zoomed && createPortal(<div className={'lore-lightbox' + (lightboxClosing ? ' is-closing' : '')} role="dialog" aria-modal="true" aria-label="Enlarged article photograph" onClick={event => { event.stopPropagation(); closeLightbox() }}>
       <button type="button" className="lore-lightbox-close" aria-label="Close enlarged photograph" onClick={event => { event.stopPropagation(); closeLightbox() }}>×</button>
       <img src={asset.url} alt={label} decoding="async" loading="eager" width={heroWidth} height={heroHeight} onClick={event => event.stopPropagation()} />
