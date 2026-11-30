@@ -952,7 +952,6 @@ function App() {
   const [reviewDeck, setReviewDeck] = useState(() => buildDueReviewQueue(words))
   const [reviewIndex, setReviewIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
-  const [showClozeHint, setShowClozeHint] = useState(false)
   const [reviewedCount, setReviewedCount] = useState(0)
   const [finished, setFinished] = useState(false)
   const [reviewMotion, setReviewMotion] = useState('idle')
@@ -2242,7 +2241,6 @@ function App() {
     setReviewDeck(ordered)
     setReviewIndex(0)
     setRevealed(false)
-    setShowClozeHint(false)
     setReviewedCount(0)
     setFinished(false)
     setTab('review')
@@ -2370,7 +2368,6 @@ function App() {
     setReviewDeck(nextDeck)
     setReviewIndex(0)
     setRevealed(false)
-    setShowClozeHint(false)
     setReviewedCount(0)
     setFinished(false)
     setReviewMotion(nextDeck.length ? 'entering' : 'idle')
@@ -2386,7 +2383,6 @@ function App() {
     recordTodayStreak()
     setReviewedCount(c => c + 1)
     setRevealed(false)
-    setShowClozeHint(false)
     if (reviewIndex + 1 >= effectiveReviewDeck.length) {
       setFinished(true)
     } else {
@@ -2481,7 +2477,6 @@ function App() {
     setReviewedCount(c => c + 1)
     const deckLen = effectiveReviewDeck.length
     const advanceNow = () => {
-      setShowClozeHint(false)
       if (reviewIndex + 1 >= deckLen) {
         setFinished(true)
         setRevealed(false)
@@ -2508,7 +2503,7 @@ function App() {
   const onReviewPointerDown = event => {
     if (reviewMotion === 'leaving' || !activeReviewWord) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
-    if (event.target?.closest?.('.review-card-speak, .cloze-hint-btn')) return
+    if (event.target?.closest?.('.review-card-speak')) return
     clearTimeout(reviewReturnTimerRef.current)
     clearTimeout(suppressReviewTimerRef.current)
     suppressReviewClickRef.current = false
@@ -2583,7 +2578,7 @@ function App() {
   }
 
   const onReviewCardClick = event => {
-    if (event.target?.closest?.('.review-card-speak, .cloze-hint-btn')) return
+    if (event.target?.closest?.('.review-card-speak')) return
     if (suppressReviewClickRef.current) {
       suppressReviewClickRef.current = false
       return
@@ -3251,127 +3246,106 @@ function App() {
                     <span>Shuffle</span>
                   </button>
                 </div>
-                <div
-                  className={
-                    'cloze-card-scene'
-                    + (reviewMotion === 'leaving' ? ` is-leaving is-leaving-${reviewExitDir}` : '')
-                    + (reviewMotion === 'entering' ? ' is-entering' : '')
-                    + (reviewSwipe.phase === 'dragging' ? ' is-dragging' : '')
-                    + (reviewSwipe.phase === 'returning' ? ' is-returning' : '')
-                  }
-                  style={
-                    reviewSwipe.phase === 'dragging'
-                      ? { transform: `translate3d(${reviewSwipe.dx}px, 0, 0) rotate(${(reviewSwipe.dx * 0.04).toFixed(2)}deg)` }
-                      : undefined
-                  }
-                  onPointerDown={onReviewPointerDown}
-                  onPointerMove={onReviewPointerMove}
-                  onPointerUp={e => finishReviewPointer(e, false)}
-                  onPointerCancel={e => finishReviewPointer(e, true)}
-                  onClick={onReviewCardClick}
-                >
-                  {reviewSwipe.phase === 'dragging' && Math.abs(reviewSwipe.dx) > 16 && (
-                    <span
-                      className={'cloze-swipe-stamp ' + (reviewSwipe.dx < 0 ? 'cloze-swipe-stamp--again' : 'cloze-swipe-stamp--good')}
-                      style={{ opacity: Math.min(1, Math.abs(reviewSwipe.dx) / 90) }}
-                      aria-hidden="true"
-                    >
-                      {reviewSwipe.dx < 0 ? 'Again' : 'Good'}
-                    </span>
-                  )}
-                  <article className="cloze-card" data-revealed={revealed ? 'true' : undefined}>
-                    <div className="cloze-face cloze-face--front" aria-hidden={revealed || undefined}>
-                      {activeReviewPhotoUrl && (
-                        <div className="cloze-card-media">
-                          <img
-                            className="cloze-card-photo"
-                            src={activeReviewPhotoUrl}
-                            alt={activeReviewWord.articleTitle || activeReviewWord.word}
-                            decoding="async"
-                            draggable={false}
-                          />
-                        </div>
-                      )}
-                      <div className="cloze-card-body">
-                        {activeCloze?.hasCloze ? (
-                          <p className="cloze-prompt">
-                            {activeCloze.before}
-                            <span className="cloze-blank" aria-label="blank">
-                              {showClozeHint ? activeCloze.hint : '___'}
-                            </span>
-                            {activeCloze.after}
-                          </p>
-                        ) : (
-                          <p className="cloze-prompt">{activeCloze?.fallbackPrompt || activeReviewMeaning}</p>
+                <div className="cloze-stage">
+                  <div
+                    className={
+                      'cloze-card-scene'
+                      + (reviewMotion === 'leaving' ? ` is-leaving is-leaving-${reviewExitDir}` : '')
+                      + (reviewMotion === 'entering' ? ' is-entering' : '')
+                      + (reviewSwipe.phase === 'dragging' ? ' is-dragging' : '')
+                      + (reviewSwipe.phase === 'returning' ? ' is-returning' : '')
+                    }
+                    style={
+                      reviewSwipe.phase === 'dragging'
+                        ? { transform: `translate3d(${reviewSwipe.dx}px, 0, 0) rotate(${(reviewSwipe.dx * 0.04).toFixed(2)}deg)` }
+                        : undefined
+                    }
+                    onPointerDown={onReviewPointerDown}
+                    onPointerMove={onReviewPointerMove}
+                    onPointerUp={e => finishReviewPointer(e, false)}
+                    onPointerCancel={e => finishReviewPointer(e, true)}
+                    onClick={onReviewCardClick}
+                  >
+                    <article className="cloze-card" data-revealed={revealed ? 'true' : undefined}>
+                      <div className="cloze-face cloze-face--front" aria-hidden={revealed || undefined}>
+                        {activeReviewPhotoUrl && (
+                          <div className="cloze-card-media">
+                            <img
+                              className="cloze-card-photo"
+                              src={activeReviewPhotoUrl}
+                              alt={activeReviewWord.articleTitle || activeReviewWord.word}
+                              decoding="async"
+                              draggable={false}
+                            />
+                          </div>
                         )}
-                        {(activeReviewWord.pos || activeReviewWord.vietnamese || activeReviewMeaning) && (
-                          <p className="cloze-cue">
-                            {activeReviewWord.pos && <span className="cloze-cue-pos">{activeReviewWord.pos.toLowerCase()}</span>}
-                            <span>{activeReviewWord.vietnamese || activeReviewMeaning}</span>
-                          </p>
-                        )}
-                        <div className="cloze-front-footer">
-                          <button
-                            type="button"
-                            className="cloze-hint-btn"
-                            aria-pressed={showClozeHint}
-                            onPointerDown={e => e.stopPropagation()}
-                            onClick={e => { e.stopPropagation(); setShowClozeHint(h => !h) }}
-                          >
-                            {showClozeHint ? activeCloze?.hint : 'Hint'}
-                          </button>
-                          <span className="cloze-tap-cue">Tap card to reveal</span>
+                        <div className="cloze-card-body">
+                          {activeCloze?.hasCloze ? (
+                            <p className="cloze-prompt">
+                              {activeCloze.before}
+                              <span className="cloze-blank" aria-label="blank">___</span>
+                              {activeCloze.after}
+                            </p>
+                          ) : (
+                            <p className="cloze-prompt">{activeCloze?.fallbackPrompt || activeReviewMeaning}</p>
+                          )}
+                          <div className="cloze-front-footer">
+                            <span className="cloze-tap-cue">Tap card to reveal</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <div className="cloze-face cloze-face--back" aria-hidden={!revealed || undefined}>
-                      {activeReviewPhotoUrl && (
-                        <div className="cloze-card-media">
-                          <img
-                            className="cloze-card-photo"
-                            src={activeReviewPhotoUrl}
-                            alt={activeReviewWord.articleTitle || activeReviewWord.word}
-                            decoding="async"
-                            draggable={false}
-                          />
+                      <div className="cloze-face cloze-face--back" aria-hidden={!revealed || undefined}>
+                        {activeReviewPhotoUrl && (
+                          <div className="cloze-card-media">
+                            <img
+                              className="cloze-card-photo"
+                              src={activeReviewPhotoUrl}
+                              alt={activeReviewWord.articleTitle || activeReviewWord.word}
+                              decoding="async"
+                              draggable={false}
+                            />
+                          </div>
+                        )}
+                        <div className="cloze-card-body cloze-card-answer">
+                          <div className="cloze-answer-head">
+                            <strong className="review-word">{activeReviewWord.displayWord || activeReviewWord.word}</strong>
+                            <button
+                              type="button"
+                              className="review-card-speak"
+                              aria-label={`Listen to ${activeReviewWord.word}`}
+                              title="Listen"
+                              onPointerDown={e => e.stopPropagation()}
+                              onClick={e => { e.stopPropagation(); speak(activeReviewWord.word) }}
+                            >
+                              <Icon name="volume" size={18}/>
+                            </button>
+                          </div>
+                          {(activeReviewWord.pos || activeReviewWord.ipa || activeReviewWord.cefr) && (
+                            <p className="cloze-answer-meta">
+                              {activeReviewWord.pos && <span>{activeReviewWord.pos.toLowerCase()}</span>}
+                              {activeReviewWord.pos && activeReviewWord.ipa && <span aria-hidden="true"> · </span>}
+                              {activeReviewWord.ipa && <span className="review-card-ipa">{activeReviewWord.ipa}</span>}
+                              {activeReviewWord.cefr && (activeReviewWord.pos || activeReviewWord.ipa) && <span aria-hidden="true"> · </span>}
+                              {activeReviewWord.cefr && <span className="saved-item-cefr">{activeReviewWord.cefr}</span>}
+                            </p>
+                          )}
+                          {activeCloze?.sentence && (
+                            <p className="cloze-completed-sentence">
+                              <HighlightedContext sentence={activeCloze.sentence} word={activeReviewWord.word} />
+                            </p>
+                          )}
+                          <p className="review-meaning cloze-answer-def">{activeReviewMeaning}</p>
+                          {activeReviewWord.vietnamese && (
+                            <p className="cloze-answer-vi">{activeReviewWord.vietnamese}</p>
+                          )}
+                          <div className="cloze-swipe-cue" aria-hidden="true">
+                            <span>← Don&apos;t remember</span>
+                            <span>Remember →</span>
+                          </div>
                         </div>
-                      )}
-                      <div className="cloze-card-body cloze-card-answer">
-                        <div className="cloze-answer-head">
-                          <strong className="review-word">{activeReviewWord.displayWord || activeReviewWord.word}</strong>
-                          <button
-                            type="button"
-                            className="review-card-speak"
-                            aria-label={`Listen to ${activeReviewWord.word}`}
-                            title="Listen"
-                            onPointerDown={e => e.stopPropagation()}
-                            onClick={e => { e.stopPropagation(); speak(activeReviewWord.word) }}
-                          >
-                            <Icon name="volume" size={18}/>
-                          </button>
-                        </div>
-                        {(activeReviewWord.pos || activeReviewWord.ipa || activeReviewWord.cefr) && (
-                          <p className="cloze-answer-meta">
-                            {activeReviewWord.pos && <span>{activeReviewWord.pos.toLowerCase()}</span>}
-                            {activeReviewWord.pos && activeReviewWord.ipa && <span aria-hidden="true"> · </span>}
-                            {activeReviewWord.ipa && <span className="review-card-ipa">{activeReviewWord.ipa}</span>}
-                            {activeReviewWord.cefr && (activeReviewWord.pos || activeReviewWord.ipa) && <span aria-hidden="true"> · </span>}
-                            {activeReviewWord.cefr && <span className="saved-item-cefr">{activeReviewWord.cefr}</span>}
-                          </p>
-                        )}
-                        {activeCloze?.sentence && (
-                          <p className="cloze-completed-sentence">
-                            <HighlightedContext sentence={activeCloze.sentence} word={activeReviewWord.word} />
-                          </p>
-                        )}
-                        <p className="review-meaning cloze-answer-def">{activeReviewMeaning}</p>
-                        {activeReviewWord.vietnamese && (
-                          <p className="cloze-answer-vi">{activeReviewWord.vietnamese}</p>
-                        )}
-                        <p className="cloze-swipe-cue">← Swipe left: Again · Swipe right: Good →</p>
                       </div>
-                    </div>
-                  </article>
+                    </article>
+                  </div>
                 </div>
               </div>
             )}
