@@ -23,6 +23,7 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const CEFR_THRESHOLDS={
  'A1-A2':{
   maxFkgl:6.8,
+  maxAvgSentenceLength:13.5,
   minA1A2Pct:78,
   maxC1C2OrUnlistedPct:7
  },
@@ -34,6 +35,7 @@ export const CEFR_THRESHOLDS={
  },
  'C1-C2':{
   minFkgl:10.5,
+  maxFkgl:17.5,
   minFkglGapAboveB1:1.5
  }
 }
@@ -405,7 +407,8 @@ export function evaluateArticleCEFR(variants,{
  sourceTitle='',
  thresholds=CEFR_THRESHOLDS,
  wordlist=null,
- lemmaMap=null
+ lemmaMap=null,
+ enforceC1C2Ceiling=false
 }={}){
  const profiles={}
  const errors=[]
@@ -426,6 +429,11 @@ export function evaluateArticleCEFR(variants,{
   const diff=Number((a.fkgl-tA.maxFkgl).toFixed(2))
   penalty+=diff*4
   errors.push(`A1-A2 CEFR gate failed: FKGL ${a.fkgl} exceeds max ${tA.maxFkgl} (avg sentence ${a.avgSentenceLength}w; shorten sentences and use simpler everyday A1-A2 words)`)
+ }
+ if(tA.maxAvgSentenceLength&&a.avgSentenceLength>tA.maxAvgSentenceLength){
+  const diff=Number((a.avgSentenceLength-tA.maxAvgSentenceLength).toFixed(2))
+  penalty+=diff*3
+  errors.push(`A1-A2 CEFR sentence-length gate failed: avg sentence ${a.avgSentenceLength}w exceeds max ${tA.maxAvgSentenceLength}w (split long sentences into shorter A1-A2 clauses)`)
  }
  if(a.lexicalProfile.a1a2Pct<tA.minA1A2Pct){
   const diff=Number((tA.minA1A2Pct-a.lexicalProfile.a1a2Pct).toFixed(1))
@@ -468,6 +476,11 @@ export function evaluateArticleCEFR(variants,{
   const diff=Number((tC.minFkgl-c.fkgl).toFixed(2))
   penalty+=diff*3.5
   errors.push(`C1-C2 CEFR gate failed: FKGL ${c.fkgl} is below min ${tC.minFkgl} (avg sentence ${c.avgSentenceLength}w; use richer academic syntax and advanced C1-C2 vocabulary)`)
+ }
+ if(enforceC1C2Ceiling&&tC.maxFkgl&&c.fkgl>tC.maxFkgl){
+  const diff=Number((c.fkgl-tC.maxFkgl).toFixed(2))
+  penalty+=diff*3
+  errors.push(`C1-C2 CEFR ceiling gate failed: FKGL ${c.fkgl} exceeds max ${tC.maxFkgl} (avg sentence ${c.avgSentenceLength}w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)`)
  }
  if(!(c.lexicalProfile.b2PlusC1C2OrUnlistedPct>b.lexicalProfile.b2PlusC1C2OrUnlistedPct)){
   const diff=Math.max(0.5,b.lexicalProfile.b2PlusC1C2OrUnlistedPct-c.lexicalProfile.b2PlusC1C2OrUnlistedPct+0.5)

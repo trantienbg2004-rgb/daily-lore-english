@@ -40,7 +40,9 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
+    env:
+      SAGA_EDITORIAL_LAYOUT: '4'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -73,7 +75,7 @@ jobs:
           fi
 
       - name: Install Chromium and build the editorial measurement reader
-        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' && env.SAGA_EDITORIAL_LAYOUT != '4' }}
         run: |
           npx playwright install --with-deps chromium webkit
           npm run build
@@ -88,13 +90,14 @@ jobs:
           SAGA_IMAGE_TEST_API_KEY: ${{ secrets.SAGA_IMAGE_TEST_API_KEY }}
           GEMINI_MODEL: gemini-3.5-flash-lite
           SAGA_EDITORIAL_LAYOUT: '4'
+          SAGA_VISION_FILTER: '1'
           SAGA_PAGE_CONTRACT: '0'
           SAGA_STRICT_FILL: '0'
           SAGA_EDITORIAL_BASE_URL: http://127.0.0.1:4173
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           MAX_ARTICLES: ${{ inputs.count || inputs.max_articles || github.event.inputs.count || github.event.inputs.max_articles || '' }}
           GEMINI_DELAY_MS: '8000'
-          MAX_RUNTIME_MS: '1440000'
+          MAX_RUNTIME_MS: '2700000'
           DRY_RUN: ${{ (inputs.dry_run == true || github.event.inputs.dry_run == 'true') && 'true' || 'false' }}
         run: |
           if [ "$DRY_RUN" != "true" ] && [ -z "$GEMINI_API_KEY" ] && [ -z "$GEMINI_API_KEY_2" ] && [ -z "$GEMINI_API_KEY_3" ] && [ -z "$SAGA_IMAGE_TEST_API_KEY" ]; then
@@ -109,11 +112,13 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then
             node scripts/publish_wiki_batch.mjs --dry-run
           else
-            npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/saga-publish-preview.log 2>&1 &
-            PREVIEW_PID=$!
-            trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
-            for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
-            curl -fsS http://127.0.0.1:4173/ > /dev/null
+            if [ "${SAGA_EDITORIAL_LAYOUT:-4}" != "4" ]; then
+              npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/saga-publish-preview.log 2>&1 &
+              PREVIEW_PID=$!
+              trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
+              for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+              curl -fsS http://127.0.0.1:4173/ > /dev/null
+            fi
             # Reserve the daily 06 UTC slot for gradual upgrades of outdated,
             # CEFR-failing, under-length, or over-imaged articles; the other
             # slots continue new measured articles. Rotate past rejected

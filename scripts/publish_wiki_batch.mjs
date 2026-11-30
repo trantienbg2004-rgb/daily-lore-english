@@ -17,7 +17,7 @@ import {fileURLToPath} from 'node:url'
 import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {fetchWikipediaParsePage,WikiApiPause} from './wiki/source.mjs'
 import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,makeWikiStory,readWikiCatalog,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
-import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,findMainSubjectFallbackPhoto,formatCompleteCaption} from './wiki/batch-media.mjs'
+import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption} from './wiki/batch-media.mjs'
 import {CEFR_THRESHOLDS,evaluateArticleCEFR} from './wiki/cefrProfiler.mjs'
 import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-prompts.mjs'
 
@@ -30,6 +30,18 @@ export const DEFAULT_GEMINI_FALLBACK_MODELS=[
  'gemini-3.6-flash',
  'gemini-3.8-flash'
 ]
+export const DEFAULT_CEFR_REVIEW_MODEL='gemini-3.1-flash-lite'
+export const DEFAULT_CEFR_REVIEW_FALLBACK_MODELS=[
+ 'gemini-3.5-flash-lite',
+ 'gemini-3.6-flash',
+ 'gemini-3.8-flash',
+ 'gemini-4-hydrogen'
+]
+export const DEFAULT_VISION_MODEL='gemini-3.1-flash-lite'
+export const DEFAULT_VISION_FALLBACK_MODELS=[
+ 'gemini-3.5-flash-lite',
+ 'gemini-3.6-flash'
+]
 export const DEFAULT_UNAVAILABLE_RETRY_MS=5000
 export const DEFAULT_MAX_ARTICLES=15
 export const DEFAULT_REGENERATE_MAX_ARTICLES=3
@@ -38,7 +50,7 @@ export const BOOTSTRAP_MAX_ARTICLES=8
 export const BOOTSTRAP_MAX_CANDIDATES=24
 export const STEADY_STATE_MAX_ARTICLES=14
 export const DEFAULT_DELAY_MS=8000
-export const DEFAULT_MAX_RUNTIME_MS=24*60*1000
+export const DEFAULT_MAX_RUNTIME_MS=45*60*1000
 export const DEFAULT_GEMINI_TIMEOUT_MS=60_000
 export const MIN_CANDIDATE_BUDGET_MS=45_000
 export const MIN_RETRY_BUDGET_MS=20_000
@@ -1089,7 +1101,8 @@ export function validateArticleQuality(draft,sourceTitle,{
  requireLevelPlans=false,
  editorialRhythm=false,
  measuredLayout=false,
- loreCardsV2=false
+ loreCardsV2=false,
+ enforceC1C2Ceiling=false
 }={}){
  const effectiveMinPages=loreCardsV2?LORE_CARDS_PAGE_BOUNDS.min:minPages
  const effectiveMaxPages=loreCardsV2?LORE_CARDS_PAGE_BOUNDS.max:maxPages
@@ -1252,7 +1265,7 @@ export function validateArticleQuality(draft,sourceTitle,{
    heuristicComplexity:{a:a.complexityScore,b:b.complexityScore,c:c.complexityScore},
    note:'Diagnostics only. CEFR level is not determined by sentence length or a single complexity score.'
   }
-  cefr=evaluateArticleCEFR(draft.variants,{sourceTitle})
+  cefr=evaluateArticleCEFR(draft.variants,{sourceTitle,enforceC1C2Ceiling})
   for(const level of LEVELS){
    const prof=cefr.profiles[level]
    if(prof&&metrics[level]){
@@ -1360,7 +1373,7 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '- C2 readers can understand abstract and structurally complex texts, appreciating subtle distinctions of style and implicit as well as explicit meaning.',
   '- Use the source real intellectual depth: precise specialist vocabulary where it adds meaning, layered relationships, qualifications, contrasting interpretations, implications and nuanced distinctions.',
   '- Vary syntax and cohesion naturally; make reasoning and evidence relationships visible. Preserve uncertainty and distinguish established facts from interpretations.',
-  '- Do NOT simulate advanced English with artificial academic jargon, rare-word stuffing, needless subordinate clauses, padding or thesaurus synonyms. Complexity must come from the actual ideas and their relationships.',
+  '- Do NOT simulate advanced English with artificial academic jargon, rare-word stuffing, needless subordinate clauses, padding or thesaurus synonyms. Aim for natural journalistic sophistication (target FKGL 11.0–16.5 with natural sentence cadence) rather than cramming ultra-long jargon into short sentences.',
   '',
   'STEP 4 — WRITE EACH VERSION FROM ITS OWN PLAN',
   '- A1-A2 must follow levelPlans[A1-A2]; B1-B2 must follow levelPlans[B1-B2]; C1-C2 must follow levelPlans[C1-C2].',
@@ -1574,7 +1587,7 @@ export function buildCEFRReviewRepairPrompt(source,topic,evidence,previousDraft,
   '6. Specialist-term density and whether essential terms are explained in context.',
   '',
   'IMPORTANT CALIBRATION RULES',
-  '- Do not award a higher level merely for longer sentences, long words, rare synonyms or academic-sounding phrases. C1/C2 must be precise and nuanced, not thesaurus-stuffed.',
+  '- Do not award a higher level merely for longer sentences, long words, rare synonyms or academic-sounding phrases. C1/C2 must be precise and nuanced, targeting natural journalistic sophistication (FKGL 11.0–16.5, natural sentence cadence), not thesaurus-stuffed jargon crammed into short sentences.',
   '- Do not lower a text merely because it contains a necessary proper noun, date, acronym or one essential technical term that is clearly explained.',
   '- The internal CEFR-J/Octanove wordlist and FKGL are imperfect screening signals. Word-level CEFR assignment is sense- and corpus-dependent; an unlisted word is NOT automatically C1/C2. Use the exact examples and the whole reading experience.',
   '- Assess the article body, not the glossary. A glossary can support learning but cannot make an otherwise inaccessible article A1/A2.',
@@ -2051,7 +2064,8 @@ export async function callGeminiFlashLite(prompt,{
  schema=BATCH_STORY_SCHEMA,
  maxOutputTokens=null,
  thinkingConfigOverride=null,
- omitThinkingConfig=false
+ omitThinkingConfig=false,
+ extraParts=[]
 }={}){
  if(!apiKey)throw Error('GEMINI_API_KEY is required (set env GEMINI_API_KEY or pass --dry-run)')
  const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
@@ -2084,7 +2098,7 @@ export async function callGeminiFlashLite(prompt,{
     headers:{'content-type':'application/json','x-goog-api-key':apiKey},
     signal:AbortSignal.timeout(effectiveTimeoutMs),
     body:JSON.stringify({
-     contents:[{role:'user',parts:[{text:prompt}]}],
+     contents:[{role:'user',parts:[{text:prompt},...(Array.isArray(extraParts)?extraParts:[])]}],
      generationConfig
     })
    })
@@ -2235,6 +2249,7 @@ export async function callGeminiWithFailover(
   deadlineMs=Infinity,
   minCallBudgetMs=12_000,
   schema=BATCH_STORY_SCHEMA,
+  extraParts=[],
   nowFn=()=>Date.now(),
   waitImpl=sleep,
   fetchImpl=fetch,
@@ -2325,6 +2340,7 @@ export async function callGeminiWithFailover(
      fetchImpl,
      timeoutMs:clampedTimeoutMs,
      schema,
+     ...(Array.isArray(extraParts)&&extraParts.length?{extraParts}:{}),
      ...(activeMaxOutputTokens?{maxOutputTokens:activeMaxOutputTokens}:{}),
      ...(activeThinkingOverride?{thinkingConfigOverride:activeThinkingOverride}:{})
     })
@@ -2835,7 +2851,7 @@ export function classifyQualityErrorBucket(errMsg){
   const kind=/photo page/i.test(msg)?'photo':'text'
   return `${lvl} ${kind} word bounds`
  }
- if(/CEFR gate failed: FKGL/i.test(msg)){
+ if(/CEFR (?:gate|ceiling gate) failed: FKGL/i.test(msg)){
   const lvl=msg.match(/^(A1-A2|B1-B2|C1-C2)/)?.[1]||'level'
   return `${lvl} CEFR FKGL`
  }
@@ -2845,7 +2861,7 @@ export function classifyQualityErrorBucket(errMsg){
  }
  if(/CEFR FKGL separation/i.test(msg))return 'CEFR FKGL separation'
  if(/CEFR (?:sentence-length|difficulty) progression/i.test(msg))return 'CEFR progression'
- if(/average sentence length/i.test(msg))return 'avg sentence length'
+ if(/CEFR sentence-length gate failed|average sentence length/i.test(msg))return 'avg sentence length'
  if(/caption too long/i.test(msg))return 'caption length'
  if(/dry encyclopedia opening/i.test(msg))return 'dry Page 1 opening'
  if(/headline/i.test(msg))return 'headline'
@@ -2930,6 +2946,11 @@ export async function writeGithubStepSummary(summary,summaryPath=process.env.GIT
  return true
 }
 
+let lastRunProgress={generatedCount:0,addedToCatalog:0,replacedInCatalog:0,queuePersisted:false,catalogTotal:0,scannedCount:0}
+const isCheapDeterministicCefrOrCharError=errors=>(errors||[]).some(err=>
+ /CEFR (?:gate|ceiling gate|lexical|over-level|FKGL|sentence-length)|body is \d+ characters; must be \d+-\d+/i.test(String(err||''))
+)
+
 export async function runPublishWikiBatch({
  root=ROOT,
  outputRoot=null,
@@ -2969,7 +2990,8 @@ export async function runPublishWikiBatch({
  waitImpl=sleep,
  fetchPageImpl=fetchWikipediaParsePage,
  collectPhotosImpl=null,
- callGeminiImpl=callGeminiFlashLite
+ callGeminiImpl=callGeminiFlashLite,
+ progressRef=null
 }={}){
  const effectiveRegenerateExisting=Boolean(regenerateExisting||rewriteOutdated)
  const effectiveLoreCardsV2=Boolean(loreCardsV2)
@@ -3050,11 +3072,15 @@ export async function runPublishWikiBatch({
  }
 
  const keyState=ensureKeyState({keys:resolvedKeys,activeIndex:0,exhaustedKeys:new Set()})
- // Use a separate, stronger model route for CEFR assessment so the generator does not grade its own work.
- const reviewerModel=String(process.env.CEFR_REVIEW_MODEL||'gemini-3.6-flash').trim()
- const reviewerFallbacks=process.env.CEFR_REVIEW_FALLBACK_MODELS||['gemini-3.8-flash','gemini-3.1-flash-lite','gemini-4-hydrogen']
+ // Use a separate 500-RPD model route for CEFR assessment so the generator does not grade its own work.
+ const reviewerModel=String(process.env.CEFR_REVIEW_MODEL||DEFAULT_CEFR_REVIEW_MODEL).trim()
+ const reviewerFallbacks=process.env.CEFR_REVIEW_FALLBACK_MODELS||DEFAULT_CEFR_REVIEW_FALLBACK_MODELS
  const reviewerModelChain=resolveGeminiModelChain({model:reviewerModel,fallbackModels:reviewerFallbacks})
  const reviewerKeyState=ensureKeyState({...keyState,activeIndex:0,preferredModel:null,lastModelTried:null})
+ const visionModel=String(process.env.SAGA_VISION_MODEL||DEFAULT_VISION_MODEL).trim()
+ const visionFallbacks=process.env.SAGA_VISION_FALLBACK_MODELS||DEFAULT_VISION_FALLBACK_MODELS
+ const visionModelChain=resolveGeminiModelChain({model:visionModel,fallbackModels:visionFallbacks})
+ const visionKeyState=ensureKeyState({...keyState,activeIndex:0,preferredModel:null,lastModelTried:null})
  const sourceUsedPageIds=new Set(sourceCatalog.stories.map(s=>s.sourcePageId))
  const targetUsedPageIds=new Set(targetCatalog.stories.map(s=>s.sourcePageId))
  const usedPageIds=new Set([...sourceUsedPageIds,...targetUsedPageIds])
@@ -3142,6 +3168,12 @@ export async function runPublishWikiBatch({
  let infrastructureFailed=false
  let consecutiveInfraFailures=0
  let geminiCalls=0
+ const syncProgress=()=>{
+  const snap={generatedCount:generatedStories.length,addedToCatalog,replacedInCatalog,queuePersisted,catalogTotal,scannedCount}
+  lastRunProgress=snap
+  if(progressRef&&typeof progressRef==='object')Object.assign(progressRef,snap)
+ }
+ syncProgress()
 
  const recordQualityHistogram=errors=>{
   for(const e of errors||[]){
@@ -3156,13 +3188,14 @@ export async function runPublishWikiBatch({
   await saveQueueAtomic(queueFile,queue)
   queueDirty=false
   queuePersisted=true
+  syncProgress()
  }
 
  if(queueDirty&&canMutateQueue){
   await checkpointQueue()
  }
 
- const invokeGeminiWithDelay=async(prompt,{reserveMs=minRetryBudgetMs,schema=BATCH_STORY_SCHEMA,modelChainOverride=null,keyStateOverride=keyState}={})=>{
+ const invokeGeminiWithDelay=async(prompt,{reserveMs=minRetryBudgetMs,schema=BATCH_STORY_SCHEMA,modelChainOverride=null,keyStateOverride=keyState,extraParts=[]}={})=>{
   if(geminiCalls>0&&delayMs>0){
    const rem=remainingBudget()
    if(Number.isFinite(deadlineMs)&&rem<delayMs+reserveMs){
@@ -3177,6 +3210,7 @@ export async function runPublishWikiBatch({
    model:activeModelChain[0],
    fallbackModels:activeModelChain.slice(1),
    schema,
+   extraParts,
    unavailableRetryMs,
    maxCooldownMs,
    requestTimeoutMs,
@@ -3225,7 +3259,7 @@ export async function runPublishWikiBatch({
   try{
    const mergedRaw=mergeTargetedRepairs(normalizedDraft,retryRes.draft,repairTargets)
    const repairedDraft=prepareEditorial({draft:normalizeDraftForCatalog(mergedRaw,{source,evidence:trimmed.evidence,verifiedPhotos}),source,trimmed,verifiedPhotos})
-   let repairedQuality=validateArticleQuality(repairedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:!dryRun&&callGeminiImpl===callGeminiFlashLite,loreCardsV2:effectiveLoreCardsV2})
+   let repairedQuality=validateArticleQuality(repairedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:!dryRun&&callGeminiImpl===callGeminiFlashLite,loreCardsV2:effectiveLoreCardsV2,enforceC1C2Ceiling:!dryRun})
    repairedQuality=await auditEditorial(repairedDraft,repairedQuality)
    return {
     budgetHit:false,
@@ -3285,22 +3319,45 @@ export async function runPublishWikiBatch({
 
    // Cover / Two-Tier Photo Gate
    const mediaCheck=await resolvedCollectPhotosImpl(source,{usedImages:candidateUsedImages,fetchImpl,spacingMs:250})
-   const verifiedPhotos=mediaCheck.photos||[]
-   const leadPhotos=Array.isArray(mediaCheck.leadPhotos)
-    ?mediaCheck.leadPhotos
-    :verifiedPhotos.filter(p=>p.sectionIndex===0||p.isLeadImage)
-   const bodyPhotos=Array.isArray(mediaCheck.bodyPhotos)
-    ?mediaCheck.bodyPhotos
-    :verifiedPhotos.filter(p=>p.sectionIndex>0&&!p.isLeadImage)
-   const mainSubjectFallbackPhoto=mediaCheck.mainSubjectFallbackPhoto!==undefined
+   let verifiedPhotos=mediaCheck.photos||[]
+   let visionRejected=[]
+   if(effectiveLoreCardsV2&&!dryRun&&process.env.SAGA_VISION_FILTER!=='0'&&verifiedPhotos.length>=LORE_CARDS_PAGE_BOUNDS.min){
+    const visionRes=await filterPhotosWithVision(verifiedPhotos,{
+     source,
+     topic:item.topic,
+     fetchImpl,
+     callVision:async(prompt,schema,extraParts)=>{
+      const res=await invokeGeminiWithDelay(prompt,{reserveMs:minRetryBudgetMs,schema,extraParts,modelChainOverride:visionModelChain,keyStateOverride:visionKeyState})
+      consecutiveInfraFailures=0
+      return res.draft
+     }
+    })
+    verifiedPhotos=visionRes.photos
+    visionRejected=visionRes.rejected||[]
+    if(visionRejected.length){
+     console.log(`[batch]   -> Vision gatekeeper kept ${verifiedPhotos.length}, rejected ${visionRejected.length}: ${visionRejected.slice(0,4).map(r=>`${r.imageId||r.fileTitle}:${r.reason}`).join(', ')}`)
+    }
+   }
+   const leadPhotos=visionRejected.length
+    ?verifiedPhotos.filter(p=>p.sectionIndex===0||p.isLeadImage)
+    :(Array.isArray(mediaCheck.leadPhotos)
+     ?mediaCheck.leadPhotos
+     :verifiedPhotos.filter(p=>p.sectionIndex===0||p.isLeadImage))
+   const bodyPhotos=visionRejected.length
+    ?verifiedPhotos.filter(p=>p.sectionIndex>0&&!p.isLeadImage)
+    :(Array.isArray(mediaCheck.bodyPhotos)
+     ?mediaCheck.bodyPhotos
+     :verifiedPhotos.filter(p=>p.sectionIndex>0&&!p.isLeadImage))
+   const mainSubjectFallbackPhoto=mediaCheck.mainSubjectFallbackPhoto!==undefined&&!visionRejected.length
     ?mediaCheck.mainSubjectFallbackPhoto
     :(leadPhotos.length===0?findMainSubjectFallbackPhoto(bodyPhotos,source):null)
-   const hasCoverPhoto=mediaCheck.hasCoverPhoto!==undefined
+   const hasCoverPhoto=mediaCheck.hasCoverPhoto!==undefined&&!visionRejected.length
     ?Boolean(mediaCheck.hasCoverPhoto)
     :(leadPhotos.length>0||Boolean(mainSubjectFallbackPhoto))
 
    if(effectiveLoreCardsV2&&verifiedPhotos.length<LORE_CARDS_PAGE_BOUNDS.min){
-    console.log(`[batch]   -> SKIPPED_INSUFFICIENT_PHOTOS (need >= ${LORE_CARDS_PAGE_BOUNDS.min} relevant open-license photos; got ${verifiedPhotos.length} [tier1=${mediaCheck.tier1Count??verifiedPhotos.length}, tier2=${mediaCheck.tier2Count??0}], rejected=${(mediaCheck.rejected||[]).length}).`)
+    const skipReason=visionRejected.length?'vision_filtered_under_5':'insufficient_photos'
+    console.log(`[batch]   -> SKIPPED_INSUFFICIENT_PHOTOS (${skipReason}; need >= ${LORE_CARDS_PAGE_BOUNDS.min} relevant open-license photos; got ${verifiedPhotos.length} [tier1=${mediaCheck.tier1Count??verifiedPhotos.length}, tier2=${mediaCheck.tier2Count??0}], rejected=${(mediaCheck.rejected||[]).length+visionRejected.length}).`)
     if(!item._regenerate){
      item.status='skipped_no_lead_image'
      item.pageId=source.pageId
@@ -3347,13 +3404,13 @@ export async function runPublishWikiBatch({
     usedModel=firstRes.model||usedModel
     generationModelsUsed.add(usedModel)
     normalizedDraft=prepareEditorial({draft:normalizeDraftForCatalog(firstRes.draft,{source,evidence:trimmed.evidence,verifiedPhotos}),source,trimmed,verifiedPhotos,usedImages:candidateUsedImages})
-    quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),loreCardsV2:effectiveLoreCardsV2})
+    quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),loreCardsV2:effectiveLoreCardsV2,enforceC1C2Ceiling:!dryRun})
 
-    // Keep the existing structural rebuild only for page/image parity failures.
-    // CEFR, language and editorial mismatches are handled by the mandatory descriptor reviewer below.
+    // Run pre-reviewer cheap repair on the generator for structural parity OR deterministic CEFR / char-bound issues
+    // before spending the independent CEFR reviewer call.
     quality=await auditEditorial(normalizedDraft,quality)
     let initialRepairTargets=identifyRepairTargets(normalizedDraft,quality)
-    while(!quality.ok&&(initialRepairTargets.structuralParityFailed||callGeminiImpl!==callGeminiFlashLite)&&canRunRepairRound()){
+    while(!quality.ok&&(initialRepairTargets.structuralParityFailed||isCheapDeterministicCefrOrCharError(quality.errors)||callGeminiImpl!==callGeminiFlashLite)&&canRunRepairRound()){
      const repairOutcome=await runOneTargetedRepair({source,item,trimmed,verifiedPhotos,normalizedDraft,quality})
      if(repairOutcome.budgetHit){
       console.warn(`[batch]   -> Runtime budget reached before structural repair (${Math.max(0,Math.round(remainingBudget()/1000))}s left). Leaving "${item.title}" ${prevQueueStatus||'pending'} and stopping gracefully.`)
@@ -3395,7 +3452,7 @@ export async function runPublishWikiBatch({
      if(qualityFailedBeforeReview||(reviewRes.draft?.repairs||[]).length)repairRounds++
      const reviewOutcome=applyCEFRReviewRepairs(normalizedDraft,reviewRes.draft,{requiredRepairLevels:[...requiredRepairLevels],validEvidenceIds:new Set(trimmed.evidence.map(e=>e.id))})
      normalizedDraft=normalizeDraftForCatalog(reviewOutcome.draft,{source,evidence:trimmed.evidence,verifiedPhotos})
-     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:true,loreCardsV2:effectiveLoreCardsV2})
+     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:true,loreCardsV2:effectiveLoreCardsV2,enforceC1C2Ceiling:!dryRun})
      quality=await auditEditorial(normalizedDraft,quality)
      quality.cefrReview=reviewOutcome.finalAssessment||null
      if(!reviewOutcome.ok){
@@ -3444,7 +3501,7 @@ export async function runPublishWikiBatch({
      consecutiveInfraFailures=0
      const retryReviewOutcome=applyCEFRReviewRepairs(normalizedDraft,retryReviewRes.draft,{requiredRepairLevels:[...retryRequiredRepairLevels],validEvidenceIds:new Set(trimmed.evidence.map(e=>e.id))})
      normalizedDraft=normalizeDraftForCatalog(retryReviewOutcome.draft,{source,evidence:trimmed.evidence,verifiedPhotos})
-     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:true,loreCardsV2:effectiveLoreCardsV2})
+     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:true,loreCardsV2:effectiveLoreCardsV2,enforceC1C2Ceiling:!dryRun})
      quality=await auditEditorial(normalizedDraft,quality)
      quality.cefrReview=retryReviewOutcome.finalAssessment||null
      if(!retryReviewOutcome.ok){
@@ -3636,6 +3693,7 @@ export async function runPublishWikiBatch({
      catalogTotal=stepCatalog.total
      targetStoryIds.add(story.id)
     }
+    syncProgress()
    }
 
    // Track used IDs/images across this batch
@@ -3858,6 +3916,30 @@ export function parseArgs(argv){
  return opts
 }
 
+export function buildFatalPublishSummary(err,opts={},progress=lastRunProgress){
+ const hasPartialChanges=!opts.dryRun&&(progress.addedToCatalog>0||progress.replacedInCatalog>0||progress.queuePersisted)
+ return {
+  dryRun:Boolean(opts.dryRun),
+  rewriteOutdated:Boolean(opts.rewriteOutdated),
+  includeOldV3:Boolean(opts.includeOldV3),
+  schedulePlan:{stage:'fatal'},
+  stopReason:'infrastructure_failure',
+  hasValidChanges:hasPartialChanges,
+  generatedCount:progress.generatedCount||0,
+  regeneratedCount:progress.replacedInCatalog||0,
+  rewrittenCount:progress.replacedInCatalog||0,
+  failedCount:0,
+  catalogTotal:progress.catalogTotal||0,
+  scannedCount:progress.scannedCount||0,
+  skippedNoLeadImageCount:0,
+  skippedQualityCount:0,
+  apiErrorCounts:{fatal:1},
+  qualityErrorHistogram:{},
+  elapsedSeconds:0,
+  errors:[{title:'fatal',error:err?.message||String(err)}]
+ }
+}
+
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const opts=parseArgs(process.argv.slice(2))
  const run=async()=>{
@@ -3880,26 +3962,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   })
   .catch(async err=>{
    console.error('[batch] Fatal error:',err.message)
-   const fatalSummary={
-    dryRun:opts.dryRun,
-    rewriteOutdated:Boolean(opts.rewriteOutdated),
-    includeOldV3:Boolean(opts.includeOldV3),
-    schedulePlan:{stage:'fatal'},
-    stopReason:'infrastructure_failure',
-    hasValidChanges:false,
-    generatedCount:0,
-    regeneratedCount:0,
-    rewrittenCount:0,
-    failedCount:0,
-    catalogTotal:0,
-    scannedCount:0,
-    skippedNoLeadImageCount:0,
-    skippedQualityCount:0,
-    apiErrorCounts:{fatal:1},
-    qualityErrorHistogram:{},
-    elapsedSeconds:0,
-    errors:[{title:'fatal',error:err.message}]
-   }
+   const fatalSummary=buildFatalPublishSummary(err,opts,lastRunProgress)
    await writeGithubOutputs(fatalSummary).catch(()=>{})
    await writeGithubStepSummary(fatalSummary).catch(()=>{})
    process.exit(1)

@@ -138,7 +138,7 @@ function makeBrokenQualityDraft(title){
 }
 
 test('reliability constants, bootstrap candidate cap, and model generation config match Fix 01 contract',()=>{
- assert.equal(DEFAULT_MAX_RUNTIME_MS,24*60*1000)
+ assert.equal(DEFAULT_MAX_RUNTIME_MS,45*60*1000)
  assert.equal(BOOTSTRAP_MAX_ARTICLES,8)
  assert.equal(BOOTSTRAP_MAX_CANDIDATES,24)
  assert.deepEqual(DEFAULT_GEMINI_FALLBACK_MODELS,[
@@ -595,8 +595,8 @@ test('auto-wiki-publish.yml enforces timeout, concurrency, push gating, and fina
  const yml=await fs.readFile(workflowPath,'utf8')
 
  // Structural workflow invariants
- assert.match(yml,/timeout-minutes:\s*35/)
- assert.match(yml,/MAX_RUNTIME_MS:\s*['"]?1440000['"]?/)
+ assert.match(yml,/timeout-minutes:\s*55/)
+ assert.match(yml,/MAX_RUNTIME_MS:\s*['"]?2700000['"]?/)
  assert.match(yml,/group:\s*auto-wiki-publish/)
  assert.match(yml,/cancel-in-progress:\s*false/)
  assert.match(yml,/id:\s*publish/)

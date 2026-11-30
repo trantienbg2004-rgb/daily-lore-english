@@ -887,6 +887,145 @@ export async function searchCommonsRelevantPhotos(source,{
  return {photos,rejected}
 }
 
+export const VISION_FILTER_SCHEMA={
+ type:'object',
+ properties:{
+  decisions:{
+   type:'array',
+   items:{
+    type:'object',
+    properties:{
+     imageId:{type:'string'},
+     keep:{type:'boolean'},
+     score:{type:'integer'},
+     rejectType:{type:'string',enum:['none','text_scan','map_or_diagram','era_mismatch','irrelevant','low_quality']},
+     reason:{type:'string'}
+    },
+    required:['imageId','keep','score','rejectType']
+   }
+  }
+ },
+ required:['decisions']
+}
+
+/**
+ * Single batched Vision relevance gatekeeper for candidate photos.
+ * Fetches up to `maxImages` verified thumbnails as base64 inlineData, sends them
+ * in ONE JSON-schema Gemini call, keeps only `keep === true && score >= 4 && rejectType === 'none'`,
+ * and re-indexes surviving photos `IMG_0..IMG_k`.
+ */
+export async function filterPhotosWithVision(photos,{
+ source={},
+ topic='',
+ callVision,
+ fetchImpl=fetch,
+ maxImages=10,
+ timeoutMs=8000,
+ maxBytes=2*1024*1024
+}={}){
+ if(!Array.isArray(photos)||!photos.length||typeof callVision!=='function'){
+  return {photos:Array.isArray(photos)?photos:[],rejected:[],fallbackUsed:false}
+ }
+
+ const candidates=photos.slice(0,maxImages).map((p,idx)=>({...p,imageId:p.imageId||`IMG_${idx}`}))
+ const extraParts=[]
+ const fetchedPhotos=[]
+ const rejected=[]
+
+ for(const photo of candidates){
+  if(!photo?.url){
+   rejected.push({fileTitle:photo?.fileTitle||'',imageId:photo.imageId,reason:'vision:missing-url'})
+   continue
+  }
+  try{
+   const res=await fetchImpl(photo.url,{signal:AbortSignal.timeout(timeoutMs)})
+   if(!res?.ok){
+    rejected.push({fileTitle:photo.fileTitle,imageId:photo.imageId,reason:`vision:download-http-${res?.status||0}`})
+    continue
+   }
+   const contentLen=Number(res.headers?.get?.('content-length')||0)
+   if(contentLen>maxBytes){
+    rejected.push({fileTitle:photo.fileTitle,imageId:photo.imageId,reason:'vision:download-too-large'})
+    continue
+   }
+   const buf=Buffer.from(await res.arrayBuffer())
+   if(!buf.byteLength||buf.byteLength>maxBytes){
+    rejected.push({fileTitle:photo.fileTitle,imageId:photo.imageId,reason:'vision:download-size-invalid'})
+    continue
+   }
+   const headerMime=String(res.headers?.get?.('content-type')||'').split(';')[0].trim().toLowerCase()
+   const mimeType=ALLOWED_PHOTO_MIMES.includes(headerMime)?headerMime:(ALLOWED_PHOTO_MIMES.includes(photo.mime)?photo.mime:'image/jpeg')
+   extraParts.push({inlineData:{mimeType,data:buf.toString('base64')}})
+   fetchedPhotos.push(photo)
+  }catch{
+   rejected.push({fileTitle:photo.fileTitle,imageId:photo.imageId,reason:'vision:download-failed'})
+  }
+ }
+
+ if(!fetchedPhotos.length){
+  console.warn('[batch]   -> Vision filter skipped (all thumbnail downloads failed); falling back to metadata-verified pool.')
+  return {photos,rejected:[],fallbackUsed:true}
+ }
+
+ const leadSnippet=String((source?.paragraphs||[]).slice(0,2).join(' ')||source?.leadText||'').replace(/\s+/g,' ').trim().slice(0,600)
+ const eraMatches=(`${source?.sourceTitle||''} ${leadSnippet}`.match(/\b(?:\d{1,4}\s*(?:BCE|BC|CE|AD)|\d{1,2}(?:st|nd|rd|th)\s+century|ancient|medieval|antiquity|1[0-9]{3}|20[0-9]{2})\b/gi)||[])
+ const eraHint=[...new Set(eraMatches)].slice(0,10).join(', ')||'unspecified'
+ const manifest=fetchedPhotos.map((p,i)=>`Image #${i+1}: ${p.imageId} | ${p.fileTitle} | caption: "${String(p.wikiCaption||p.caption||'').slice(0,160)}"`).join('\n')
+
+ const prompt=[
+  `Evaluate these ${fetchedPhotos.length} candidate photos for an editorial learning article about "${source?.sourceTitle||''}" (Category: ${topic||'General'}).`,
+  `Era / period context: ${eraHint}`,
+  leadSnippet?`Article summary: ${leadSnippet}`:'',
+  '',
+  'Attached images in exact order:',
+  manifest,
+  '',
+  'For EACH imageId, score 1..5 for visual quality & editorial relevance, set keep=true ONLY if it is a clean, relevant, era-appropriate photograph/artwork (score >= 4, rejectType="none").',
+  'Reject with rejectType:',
+  '- "text_scan": dense book pages, manuscripts, treaties, newspapers, plaques, or text-heavy documents.',
+  '- "map_or_diagram": maps, charts, graphs, diagrams, schematics, or UI screenshots.',
+  '- "era_mismatch": modern buildings/vehicles/signs/crowds mismatched onto an ancient or medieval historical topic (unless it is clearly a well-framed authentic historical artifact/ruin/museum piece).',
+  '- "irrelevant": tangential portraits, unrelated objects, watermarks, or off-topic scenes.',
+  '- "low_quality": blurry, heavily cropped, or visually cluttered/unreadable.',
+  'Return JSON only matching {"decisions":[{"imageId":"IMG_0","keep":true,"score":5,"rejectType":"none","reason":"..."}]}.'
+ ].filter(Boolean).join('\n')
+
+ let result
+ try{
+  result=await callVision(prompt,VISION_FILTER_SCHEMA,extraParts)
+ }catch(err){
+  if(err?.isQuota||err?.name==='GeminiQuotaExhausted')throw err
+  console.warn(`[batch]   -> Vision filter failed (${err?.message||err}); falling back to metadata-verified pool.`)
+  return {photos,rejected:[],fallbackUsed:true}
+ }
+
+ const decisions=new Map()
+ for(const row of result?.decisions||[]){
+  const id=String(row?.imageId||'').trim().toUpperCase()
+  if(id)decisions.set(id,row)
+ }
+
+ const surviving=[]
+ for(const photo of fetchedPhotos){
+  const d=decisions.get(photo.imageId.toUpperCase())
+  const keep=Boolean(d&&d.keep===true&&Number(d.score)>=4&&d.rejectType==='none')
+  if(keep){
+   surviving.push(photo)
+  }else{
+   const rejectType=d?.rejectType||'unscored'
+   const score=d?.score??0
+   rejected.push({
+    fileTitle:photo.fileTitle,
+    imageId:photo.imageId,
+    reason:`vision:${rejectType}(score=${score})`
+   })
+  }
+ }
+
+ const reindexed=surviving.map((photo,idx)=>({...photo,imageId:`IMG_${idx}`}))
+ return {photos:reindexed,rejected,fallbackUsed:false}
+}
+
 /**
  * Two-Tier Relevant & License-Clean Image Sourcing for lore-cards-v2:
  * - Tier 1: Source Wikipedia HTML photos (width >= 640, 0.85 <= ratio <= 2.1, open license).
