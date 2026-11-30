@@ -66,6 +66,7 @@ import {
   countMasteredWords,
   countStoryWords,
   estimateReadingStanding,
+  isSenseCefrMastered,
   recordTelemetrySession,
 } from './lib/cefrProfile.js'
 import { BASELINE_ITEMS, scoreBaselineChecklist } from './lib/baselineTest.js'
@@ -930,6 +931,8 @@ function App() {
   const [readingTelemetry, setReadingTelemetry] = useState(DEFAULT_READING_TELEMETRY)
   const [baselineOpen, setBaselineOpen] = useState(false)
   const [baselineChecked, setBaselineChecked] = useState(() => new Set())
+  const [editingName, setEditingName] = useState(false)
+  const [nameDraft, setNameDraft] = useState('')
   const catalogByIdRef = useRef(new Map())
   const [manifestArchives, setManifestArchives] = useState([])
   const loadedArchiveMonthsRef = useRef(new Set())
@@ -3001,57 +3004,42 @@ function App() {
                       </button>
                     )}
                   </div>
-                  <div className="vocab-chip-row" role="group" aria-label="Filter by status">
-                    {[['all', 'All'], ['due', 'Due'], ['new', 'New'], ['hard', 'Hard'], ['mastered', 'Mastered']].map(([key, label]) => (
+                  <div className="vocab-sort-row" role="group" aria-label="Sort saved words">
+                    {[['recent', 'Recent'], ['story', 'By Story'], ['az', 'A–Z']].map(([key, label]) => (
                       <button
                         key={key}
                         type="button"
-                        className={'vocab-chip' + (wordsStatus === key ? ' is-active' : '')}
-                        aria-pressed={wordsStatus === key}
-                        onClick={() => setWordsStatus(key)}
+                        className={'vocab-sort-btn' + (wordsSort === key ? ' is-active' : '')}
+                        aria-pressed={wordsSort === key}
+                        onClick={() => setWordsSort(key)}
                       >
                         {label}
                       </button>
                     ))}
                   </div>
-                  <div className="vocab-controls-row">
-                    {savedTopics.length > 0 && (
-                      <div className="vocab-chip-row vocab-topic-row" role="group" aria-label="Filter by topic">
+                  {savedTopics.length > 1 && (
+                    <div className="vocab-topic-row" role="group" aria-label="Filter by topic">
+                      <button
+                        type="button"
+                        className={'vocab-topic-link' + (wordsTopic === 'all' ? ' is-active' : '')}
+                        aria-pressed={wordsTopic === 'all'}
+                        onClick={() => setWordsTopic('all')}
+                      >
+                        All topics
+                      </button>
+                      {savedTopics.map(t => (
                         <button
+                          key={t}
                           type="button"
-                          className={'vocab-chip' + (wordsTopic === 'all' ? ' is-active' : '')}
-                          aria-pressed={wordsTopic === 'all'}
-                          onClick={() => setWordsTopic('all')}
+                          className={'vocab-topic-link' + (wordsTopic === t ? ' is-active' : '')}
+                          aria-pressed={wordsTopic === t}
+                          onClick={() => setWordsTopic(t)}
                         >
-                          All topics
-                        </button>
-                        {savedTopics.map(t => (
-                          <button
-                            key={t}
-                            type="button"
-                            className={'vocab-chip' + (wordsTopic === t ? ' is-active' : '')}
-                            aria-pressed={wordsTopic === t}
-                            onClick={() => setWordsTopic(t)}
-                          >
-                            {t}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    <div className="vocab-sort-row" role="group" aria-label="Sort saved words">
-                      {[['recent', 'Recent'], ['story', 'By Story'], ['az', 'A–Z']].map(([key, label]) => (
-                        <button
-                          key={key}
-                          type="button"
-                          className={'vocab-sort-btn' + (wordsSort === key ? ' is-active' : '')}
-                          aria-pressed={wordsSort === key}
-                          onClick={() => setWordsSort(key)}
-                        >
-                          {label}
+                          {t}
                         </button>
                       ))}
                     </div>
-                  </div>
+                  )}
                 </div>
                 {wordsView.groups.length === 0 ? (
                   <div className="vocab-no-matches">
@@ -3061,7 +3049,7 @@ function App() {
                 ) : (() => {
                   const renderGroupCard = (group, idx) => {
                     const multi = group.senses.length > 1
-                    const allMastered = group.senses.every(s => s.mastered)
+                    const allMastered = group.senses.every(s => isSenseCefrMastered(s))
                     const item = group.senses[0]
                     return (
                       <article
@@ -3097,6 +3085,9 @@ function App() {
                                 {item.phonetic && <span className="saved-item-ipa">{item.phonetic}</span>}
                               </span>
                             )}
+                            {!multi && isSenseCefrMastered(item) && (
+                              <span className="saved-mastered-tag">Mastered</span>
+                            )}
                           </div>
                           <div className="saved-item-actions">
                             <button
@@ -3108,17 +3099,7 @@ function App() {
                             >
                               <Icon name="volume" size={16}/>
                             </button>
-                            {!multi && <>
-                              <button
-                                type="button"
-                                className={'saved-item-icon-btn saved-item-master' + (item.mastered ? ' is-mastered' : '')}
-                                aria-pressed={Boolean(item.mastered)}
-                                aria-label={item.mastered ? `Mark ${group.word} as learning` : `Mark ${group.word} as mastered`}
-                                title={item.mastered ? 'Mastered' : 'Mark as mastered'}
-                                onClick={() => toggleWordMastered(item.id)}
-                              >
-                                <Icon name="check" size={16}/>
-                              </button>
+                            {!multi && (
                               <button
                                 type="button"
                                 className="saved-item-icon-btn saved-item-remove"
@@ -3128,7 +3109,7 @@ function App() {
                               >
                                 <Icon name="close" size={16}/>
                               </button>
-                            </>}
+                            )}
                           </div>
                         </div>
                         {!multi ? (
@@ -3150,24 +3131,15 @@ function App() {
                               return (
                                 <div
                                   key={sense.id}
-                                  className={'saved-sense-item' + (sense.mastered ? ' is-mastered' : '') + (removingWords.has(sense.id) ? ' is-removing' : '')}
+                                  className={'saved-sense-item' + (isSenseCefrMastered(sense) ? ' is-mastered' : '') + (removingWords.has(sense.id) ? ' is-removing' : '')}
                                 >
                                   <div className="saved-sense-head">
                                     <span className="saved-sense-meta">
                                       <span className="saved-sense-idx">{sIdx + 1}.</span>
                                       {sense.partOfSpeech && <span className="saved-item-pos">{sense.partOfSpeech}</span>}
+                                      {isSenseCefrMastered(sense) && <span className="saved-mastered-tag">Mastered</span>}
                                     </span>
                                     <div className="saved-item-actions">
-                                      <button
-                                        type="button"
-                                        className={'saved-item-icon-btn saved-item-master' + (sense.mastered ? ' is-mastered' : '')}
-                                        aria-pressed={Boolean(sense.mastered)}
-                                        aria-label={sense.mastered ? `Mark meaning ${sIdx + 1} of ${group.word} as learning` : `Mark meaning ${sIdx + 1} of ${group.word} as mastered`}
-                                        title={sense.mastered ? 'Mastered' : 'Mark as mastered'}
-                                        onClick={() => toggleWordMastered(sense.id)}
-                                      >
-                                        <Icon name="check" size={15}/>
-                                      </button>
                                       <button
                                         type="button"
                                         className="saved-item-icon-btn saved-item-remove"
@@ -3277,31 +3249,23 @@ function App() {
             ) : (
               <div className="review-stage">
                 <div
-                  className="review-progress"
+                  className="review-eyebrow"
                   aria-label={`Card ${Math.min(reviewIndex + 1, effectiveReviewDeck.length)} of ${effectiveReviewDeck.length}`}
                 >
-                  <div className="review-progress-meta">
-                    <span className="review-progress-count">
-                      {Math.min(reviewIndex + 1, effectiveReviewDeck.length)} / {effectiveReviewDeck.length}
-                      {reviewMode === 'practice' && <span className="review-mode-tag"> · Practice</span>}
-                    </span>
-                    <button
-                      type="button"
-                      className="review-shuffle-btn"
-                      disabled={effectiveReviewDeck.length < 2}
-                      onClick={shuffleCurrentReview}
-                      aria-label="Shuffle cards"
-                    >
-                      <Icon name="shuffle" size={13}/>
-                      <span>Shuffle</span>
-                    </button>
-                  </div>
-                  <div className="review-progress-track" aria-hidden="true">
-                    <span
-                      className="review-progress-fill"
-                      style={{ transform: `scaleX(${Math.min(reviewIndex + 1, effectiveReviewDeck.length) / effectiveReviewDeck.length})` }}
-                    />
-                  </div>
+                  <span className="review-progress-count">
+                    {Math.min(reviewIndex + 1, effectiveReviewDeck.length)} / {effectiveReviewDeck.length}
+                    {reviewMode === 'practice' && <span className="review-mode-tag"> · Practice</span>}
+                  </span>
+                  <button
+                    type="button"
+                    className="review-shuffle-btn"
+                    disabled={effectiveReviewDeck.length < 2}
+                    onClick={shuffleCurrentReview}
+                    aria-label="Shuffle cards"
+                  >
+                    <Icon name="shuffle" size={13}/>
+                    <span>Shuffle</span>
+                  </button>
                 </div>
                 <article className="cloze-card">
                   {activeReviewPhotoUrl && (
@@ -3419,9 +3383,51 @@ function App() {
         )}
         {tab === 'profile' && (
           <div key="tab-profile" className="saga-tab-panel saga-tab-panel--profile">
-            <header className="section-header">
-              <h1>Profile<span className="period">.</span></h1>
-            </header>
+            {(() => {
+              const readerName = String(prefs.displayName || 'Reader').trim() || 'Reader'
+              const monogram = readerName.charAt(0).toUpperCase()
+              const mastheadSub = readingStanding.source !== 'none'
+                ? `${readingStanding.label}${readingStreak > 0 ? ` · ${readingStreak}-day streak` : ''}`
+                : `Reading at Level ${prefs.defaultLevel}${readingStreak > 0 ? ` · ${readingStreak}-day streak` : ''}`
+              const commitName = () => {
+                const trimmed = nameDraft.trim() || 'Reader'
+                updatePreference('displayName', trimmed)
+                setEditingName(false)
+              }
+              return (
+                <header className="profile-masthead">
+                  <div className="profile-monogram" aria-hidden="true">{monogram}</div>
+                  <div className="profile-identity">
+                    {editingName ? (
+                      <input
+                        type="text"
+                        className="profile-name-input"
+                        value={nameDraft}
+                        maxLength={32}
+                        autoFocus
+                        aria-label="Display name"
+                        onChange={e => setNameDraft(e.target.value)}
+                        onBlur={commitName}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') commitName()
+                          if (e.key === 'Escape') setEditingName(false)
+                        }}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        className="profile-name-btn"
+                        title="Tap to edit display name"
+                        onClick={() => { setNameDraft(readerName); setEditingName(true) }}
+                      >
+                        <h1 className="profile-name-heading">{readerName}<span className="period">.</span></h1>
+                      </button>
+                    )}
+                    <p className="profile-masthead-sub">{mastheadSub}</p>
+                  </div>
+                </header>
+              )
+            })()}
             <section className="profile-summary-strip" aria-label="Reading summary">
               <div className="profile-stat">
                 <strong className="profile-stat-value">{completedEntries.length}</strong>
@@ -3444,7 +3450,7 @@ function App() {
                   className="profile-baseline-trigger"
                   onClick={() => { setBaselineChecked(new Set()); setBaselineOpen(true) }}
                 >
-                  {readingTelemetry.baseline ? 'Retake baseline' : 'Check reading baseline'}
+                  {readingTelemetry.baseline ? 'Retake baseline →' : 'Check reading baseline →'}
                 </button>
               </div>
               <p className="profile-standing-note">{readingStanding.label}</p>
@@ -3520,10 +3526,10 @@ function App() {
               ) : (
                 <>
                   {archiveCategories.length > 1 && (
-                    <div className="vocab-chip-row" role="group" aria-label="Filter archive by category">
+                    <div className="vocab-topic-row" role="group" aria-label="Filter archive by category">
                       <button
                         type="button"
-                        className={'vocab-chip' + (archiveCategory === 'all' ? ' is-active' : '')}
+                        className={'vocab-topic-link' + (archiveCategory === 'all' ? ' is-active' : '')}
                         aria-pressed={archiveCategory === 'all'}
                         onClick={() => setArchiveCategory('all')}
                       >
@@ -3533,7 +3539,7 @@ function App() {
                         <button
                           key={cat}
                           type="button"
-                          className={'vocab-chip' + (archiveCategory === cat ? ' is-active' : '')}
+                          className={'vocab-topic-link' + (archiveCategory === cat ? ' is-active' : '')}
                           aria-pressed={archiveCategory === cat}
                           onClick={() => setArchiveCategory(cat)}
                         >
@@ -3609,13 +3615,15 @@ function App() {
                 </div>
               </div>
             </section>
-            <section className="profile-section" aria-label="Data backup">
-              <h2 className="profile-section-title">Data backup</h2>
-              <p className="profile-section-copy">Export your vocabulary collection or merge a previous JSON backup without duplicating saved meanings.</p>
-              <div className="profile-backup-actions">
-                <button type="button" className="profile-action-btn" onClick={handleExportJson}>Export JSON</button>
-                <button type="button" className="profile-action-btn" onClick={handleExportCsv}>Export Anki CSV</button>
-                <button type="button" className="profile-action-btn" onClick={() => importInputRef.current?.click()}>Import JSON</button>
+            <footer className="profile-backup-footer" aria-label="Data backup">
+              <div className="profile-backup-line">
+                <span className="profile-backup-label">Data backup</span>
+                <span className="profile-backup-sep" aria-hidden="true">·</span>
+                <button type="button" className="profile-footer-link" onClick={handleExportJson}>Export JSON</button>
+                <span className="profile-backup-sep" aria-hidden="true">·</span>
+                <button type="button" className="profile-footer-link" onClick={handleExportCsv}>Anki CSV</button>
+                <span className="profile-backup-sep" aria-hidden="true">·</span>
+                <button type="button" className="profile-footer-link" onClick={() => importInputRef.current?.click()}>Import</button>
                 <input
                   ref={importInputRef}
                   type="file"
@@ -3626,7 +3634,7 @@ function App() {
                 />
               </div>
               {backupNotice && <p className="profile-backup-notice" role="status">{backupNotice}</p>}
-            </section>
+            </footer>
           </div>
         )}
       </main>

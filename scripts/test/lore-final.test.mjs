@@ -110,9 +110,9 @@ test('Saved words list displays borderless tonal context cards directly without 
  assert.match(wordsTab,/item\.phonetic/)
  assert.match(wordsTab,/item\.definition/)
  assert.match(wordsTab,/item\.sentence/)
- assert.match(wordsTab,/toggleWordMastered/)
+ assert.doesNotMatch(wordsTab,/saved-item-master/)
  assert.doesNotMatch(wordsTab,/YOUR PERSONAL COLLECTION|Small discoveries|COLLECTED/)
- assert.match(css,/\.saved-list \.saved-item\s*\{[\s\S]*?background:\s*#efede6;[\s\S]*?border:\s*none;/)
+ assert.match(css,/\.saved-list \.saved-item\s*\{[\s\S]*?border-bottom:\s*1px solid var\(--border-hairline\);/)
 })
 test('Review cards show editorial contextual cloze flashcards with audio, shuffle, and FSRS ratings',async()=>{
  const app=await fs.readFile(new URL('../../src/App.jsx',import.meta.url),'utf8')

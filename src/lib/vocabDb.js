@@ -16,6 +16,7 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   defaultLevel: 'B',
   speechRate: 1.0,
   reducedMotionOverride: false,
+  displayName: 'Reader',
 })
 
 export const DEFAULT_READING_PROGRESS = Object.freeze({
@@ -605,6 +606,7 @@ export function createVocabStore({
         ...(prefMap.defaultLevel ? { defaultLevel: prefMap.defaultLevel } : {}),
         ...(Number.isFinite(Number(prefMap.speechRate)) ? { speechRate: Number(prefMap.speechRate) } : {}),
         ...(typeof prefMap.reducedMotionOverride === 'boolean' ? { reducedMotionOverride: prefMap.reducedMotionOverride } : {}),
+        ...(typeof prefMap.displayName === 'string' && prefMap.displayName.trim() ? { displayName: prefMap.displayName.trim() } : {}),
       }
       return { senses, preferences, readingProgress, readingTelemetry, backend: 'indexedDB' }
     },

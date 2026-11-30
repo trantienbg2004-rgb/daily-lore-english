@@ -6194,3 +6194,439 @@
   text-decoration: underline;
 }
 
+/* ==========================================================================
+   Sprint 7B — Holistic Print-Editorial UI/UX Unification
+   Flat warm paper #f8f8f2, horizontal hairlines, underline active states,
+   tactile elevation reserved for photos & active Review flashcard.
+   ========================================================================== */
+
+/* --- Words: Calm Editorial Lexicon --- */
+.vocab-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 0 12px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.vocab-search-box {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  border-radius: 0;
+  padding: 6px 2px 8px;
+}
+
+.vocab-search-box:focus-within {
+  border-bottom-color: var(--ink-primary);
+}
+
+.vocab-sort-row {
+  border: 0;
+  border-radius: 0;
+  gap: 18px;
+  background: transparent;
+  overflow: visible;
+}
+
+.vocab-sort-btn {
+  padding: 4px 0 6px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.vocab-sort-btn.is-active {
+  background: transparent;
+  color: var(--ink-primary);
+  font-weight: 600;
+  border-bottom-color: var(--accent-brand);
+}
+
+.vocab-topic-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.vocab-topic-row::-webkit-scrollbar {
+  display: none;
+}
+
+.vocab-topic-link {
+  flex: 0 0 auto;
+  padding: 2px 0 4px;
+  border: 0;
+  border-bottom: 1.5px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vocab-topic-link.is-active {
+  color: var(--ink-primary);
+  font-weight: 600;
+  border-bottom-color: var(--accent-brand);
+}
+
+.saved-list {
+  gap: 0;
+  margin-top: 4px;
+}
+
+.saga-tab-panel--words .saved-list .saved-item,
+.saved-list .saved-item {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  border-radius: 0;
+  padding: 18px 0;
+  box-shadow: none;
+}
+
+.saga-tab-panel--words .saved-list .saved-item:hover,
+.saved-list .saved-item:hover {
+  background: transparent;
+}
+
+.saved-mastered-tag {
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-size: 12px;
+  color: var(--status-success);
+}
+
+/* --- Review: Quiet Eyebrow & Tactile Editorial Flashcard --- */
+.review-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.review-eyebrow .review-progress-count {
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.review-eyebrow .review-shuffle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.review-eyebrow .review-shuffle-btn:hover:not(:disabled) {
+  color: var(--ink-primary);
+}
+
+.review-eyebrow .review-shuffle-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cloze-card {
+  background: #fffdf8;
+  border: 1px solid rgba(28, 26, 23, 0.08);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-photo);
+}
+
+.cloze-hint-btn {
+  color: var(--accent-brand);
+}
+
+.cloze-hint-btn:hover {
+  color: var(--ink-primary);
+}
+
+.cloze-rating-row {
+  gap: 0;
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 10px;
+}
+
+.cloze-rate-btn {
+  border: 0;
+  border-right: 1px solid var(--border-hairline);
+  border-radius: 0;
+  background: transparent;
+  padding: 8px 6px;
+}
+
+.cloze-rate-btn:last-child {
+  border-right: 0;
+}
+
+.cloze-rate-btn:hover {
+  background: rgba(28, 26, 23, 0.035);
+}
+
+/* --- Profile: Reader Identity Masthead & Unboxed Sections --- */
+.saga-tab-panel--profile {
+  gap: 0;
+}
+
+.profile-masthead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 0 22px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.profile-monogram {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-control);
+  font-family: var(--font-editorial);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.profile-identity {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.profile-name-btn {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-name-heading {
+  margin: 0;
+  font-family: var(--font-head, var(--font-editorial));
+  font-size: clamp(26px, 6.8vw, 31px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+
+.profile-name-input {
+  width: 100%;
+  max-width: 240px;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--ink-primary);
+  background: transparent;
+  font-family: var(--font-head, var(--font-editorial));
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  outline: none;
+}
+
+.profile-masthead-sub {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.profile-summary-strip {
+  gap: 0;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.profile-stat {
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--border-hairline);
+  border-radius: 0;
+  padding: 4px 8px;
+}
+
+.profile-stat:last-child {
+  border-right: 0;
+}
+
+.profile-stat-value {
+  font-size: 29px;
+}
+
+.profile-section {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  border-radius: 0;
+  padding: 26px 0;
+  gap: 14px;
+}
+
+.profile-baseline-trigger {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-brand);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.profile-baseline-trigger:hover {
+  text-decoration: underline;
+}
+
+.neural-canvas-frame {
+  border-radius: 0;
+}
+
+.neural-topic-chips {
+  gap: 12px;
+}
+
+.neural-topic-chips .vocab-chip {
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+.neural-topic-chips .vocab-chip:hover {
+  color: var(--accent-brand);
+}
+
+.profile-archive-unread {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.profile-archive-unread:hover {
+  color: var(--accent-brand);
+}
+
+.profile-seg-group {
+  border: 0;
+  border-radius: 0;
+  gap: 16px;
+  background: transparent;
+  overflow: visible;
+}
+
+.profile-seg-btn {
+  min-width: 0;
+  padding: 4px 2px 5px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.profile-seg-btn.is-active {
+  background: transparent;
+  color: var(--ink-primary);
+  font-weight: 700;
+  border-bottom-color: var(--accent-brand);
+}
+
+.profile-backup-footer {
+  padding: 22px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.profile-backup-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.profile-backup-label {
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.profile-backup-sep {
+  opacity: 0.45;
+}
+
+.profile-footer-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.profile-footer-link:hover {
+  color: var(--ink-primary);
+  text-decoration: underline;
+}
+
+/* --- Dictionary Sheet Final Polish --- */
+.dictionary-sheet .lookup-details {
+  padding-bottom: 28px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(28, 26, 23, 0.18) transparent;
+}
+
+.dictionary-sheet .lookup-details::-webkit-scrollbar {
+  width: 4px;
+}
+
+.dictionary-sheet .lookup-details::-webkit-scrollbar-thumb {
+  background: rgba(28, 26, 23, 0.18);
+  border-radius: 2px;
+}
+
+.dict-sense-vi {
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
