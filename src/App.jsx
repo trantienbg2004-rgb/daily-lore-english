@@ -14,7 +14,7 @@ import { evictPhoto, resolvePhoto, photoResult } from './lib/photoLoad.js'
 import { buildPreloadQueue, collectPreloadPlan, isDataSaverEnabled, startSequentialPreload } from './lib/imagePreload.js'
 import { createPaginationCache, makePaginationCacheKey } from './lib/paginationCache.js'
 import { prefetchFullArticle } from './services/fullArticleService.js'
-import { displayHeadline, readerSection } from './lib/editorial.js'
+import { displayHeadline, preventHeadlineWidow, readerSection } from './lib/editorial.js'
 import { loadRecommendationProfile, rememberReading, rankRecommendations } from './lib/recommendationEngine.js'
 import { handleReaderArrowKey } from './lib/readerKeyboard.js'
 import {NEWS_LEVELS, NEWS_LEVEL_KEY, isNewsLevel, loadNewsLevel, applyNewsLevel} from './lib/newsLevels.js'
@@ -2198,7 +2198,7 @@ function App() {
         </div><div className="story-end-next">Swipe up for the next story</div>
       </section> : <>
       <div className={'post-head article-heading lore-article-heading ' + (pagePhotoMissing ? 'post-head--no-image ' : '') + (coverPhotoMissing ? 'post-head--cover-no-image ' : '') + (pageNumber > 0 ? 'post-head--continued ' : '') + (pageNumber > 0 && item.contentType !== 'news' ? 'article-heading-continued' : '')}>
-        <h1 className={displayHeadline(item).length > 45 ? 'lore-headline-long' : ''} title={displayHeadline(item)} aria-live={item.contentType === 'news' ? 'polite' : undefined}>{displayHeadline(item)}</h1>
+        <h1 className={displayHeadline(item).length > 45 ? 'lore-headline-long' : ''} title={displayHeadline(item)} aria-live={item.contentType === 'news' ? 'polite' : undefined}>{preventHeadlineWidow(displayHeadline(item))}</h1>
         {pageNumber === 0 && editorialDeck(item) && <p className="deck lore-deck">{editorialDeck(item)}</p>}
       </div>
       <div className={"article-media " + (pagePhotoMissing ? "article-media-empty" : "")}>

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import {planAnchoredWikiPages} from '../../src/lib/readerPagination.js'
 import {readableStory} from '../../src/lib/feedQueue.js'
 import {tokenizeWithGlossary} from '../../src/utils/dictionaryTokenizer.js'
+import {preventHeadlineWidow} from '../../src/lib/editorial.js'
 import {LORE_CARDS_MAX_ASPECT,LORE_CARDS_MIN_ASPECT,assignFixedCardPhotos,verifyRealPhoto} from '../wiki/batch-media.mjs'
 import {EDITORIAL_PROFILE_LORE_CARDS_V2,makeWikiStory,validateWikiStory} from '../wiki/catalog.mjs'
-import {LORE_CARDS_CHAR_BOUNDS,validateArticleQuality} from '../publish_wiki_batch.mjs'
+import {LORE_CARDS_CHAR_BOUNDS,toEditorialTitleCase,validateArticleQuality} from '../publish_wiki_batch.mjs'
 
 const makeInfo=(width,height,url='https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample.jpg')=>({
  title:'File:Sample_photo.jpg',
@@ -110,4 +111,35 @@ test('dictionaryTokenizer preserves intact alphanumeric tokens like 1300s, 1970s
  const plain=tokens.filter(t=>t.kind==='text').map(t=>t.text).join('')
  assert.ok(!words.includes('s')&&!words.includes('th'))
  assert.ok(plain.includes('1300s')&&plain.includes('1970s')&&plain.includes('20th'))
+})
+
+test('preventHeadlineWidow joins final two short words with NBSP without altering short or long-tail titles',()=>{
+ assert.equal(preventHeadlineWidow('Exploring Darmstadt and its rich history'),'Exploring Darmstadt and its rich\u00A0history')
+ assert.equal(preventHeadlineWidow('Analyzing the Dynamics of Cultural Legacy'),'Analyzing the Dynamics of Cultural\u00A0Legacy')
+ assert.equal(preventHeadlineWidow('Humanitarian Law and Modern Security'),'Humanitarian Law and Modern\u00A0Security')
+ assert.equal(preventHeadlineWidow('Short Title Only'),'Short Title Only')
+ assert.equal(preventHeadlineWidow('Advanced Methods for Susceptibility Testing'),'Advanced Methods for Susceptibility Testing')
+})
+
+test('toEditorialTitleCase normalizes minor words while preserving acronyms and hyphens',()=>{
+ assert.equal(toEditorialTitleCase('exploring darmstadt and its rich history'),'Exploring Darmstadt and Its Rich History')
+ assert.equal(toEditorialTitleCase('how NASA and the UK use AI and DNA in WWII research'),'How NASA and the UK Use AI and DNA in WWII Research')
+ assert.equal(toEditorialTitleCase('state-of-the-art bridges of the nineteenth-century world'),'State-of-the-Art Bridges of the Nineteenth-Century World')
+ assert.equal(toEditorialTitleCase('darmstadt: science, culture, and history'),'Darmstadt: Science, Culture, and History')
+})
+
+test('verifyRealPhoto rejects graphic clinical and injury close-ups',()=>{
+ const barotraumaInfo=makeInfo(1200,900)
+ barotraumaInfo.title='File:Mask_squeeze_barotrauma.jpg'
+ barotraumaInfo.imageinfo[0].extmetadata.ImageDescription={value:'Mild barotrauma caused by mask squeeze with bloodshot eye.'}
+ const res1=verifyRealPhoto({fileTitle:'File:Mask_squeeze_barotrauma.jpg',caption:'Mild barotrauma caused by mask squeeze'},barotraumaInfo,{minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
+ assert.equal(res1.ok,false)
+ assert.equal(res1.reason,'blocked-clinical-graphic')
+
+ const woundInfo=makeInfo(1200,900)
+ woundInfo.title='File:Clinical_wound_example.jpg'
+ woundInfo.imageinfo[0].extmetadata.ImageDescription={value:'Close-up of an open wound after trauma.'}
+ const res2=verifyRealPhoto({fileTitle:'File:Clinical_wound_example.jpg',caption:'Clinical close-up'},woundInfo,{minAspect:LORE_CARDS_MIN_ASPECT,maxAspect:LORE_CARDS_MAX_ASPECT})
+ assert.equal(res2.ok,false)
+ assert.equal(res2.reason,'blocked-clinical-graphic')
 })

@@ -27,6 +27,7 @@ const BLOCKED_EXT=/\.(?:svg|gif|tif|tiff|ogv|webm|mp4|pdf|djvu|xcf)$/i
 const BLOCKED_FILE_NAME=/(?:^|[\s_\-/])(?:logo|icon|flag|coat[\s_-]*of[\s_-]*arms|seal[\s_-]*of|emblem|crest|insignia|symbol|question[\s_-]*mark|wikimedia|wikipedia|commons[\s_-]*logo|blank[\s_-]*map|location[\s_-]*map|locator[\s_-]*map|outline[\s_-]*map|political[\s_-]*map|world[\s_-]*map|relief[\s_-]*location|map[\s_-]*of|diagram|chart|graph|plot|flowchart|schematic|signature|autograph|wordmark|badge|stub|placeholder|nuvola|ambox|crystal[\s_-]*clear|edit[\s_-]*clear|gnome[\s_-]*|tango[\s_-]*|increase|decrease|steady|p[\s_-]*vip|red[\s_-]*pog|blue[\s_-]*pog|dot[\s_-]*yellow)(?:$|[\s_\-/.0-9])/i
 const BLOCKED_META=/\b(?:non.?commercial|no.?derivatives|fair use|all rights reserved|permission required|copyrighted free use|reuters|getty|shutterstock|alamy|associated press|agencia efe|afp|istock|dreamstime|by-nc|by-nd)\b/i
 const BLOCKED_GRAPHIC_DESC=/\b(?:blank map|locator map|location map|outline map|coat of arms|official logo|company logo|flag of|diagram showing|flowchart|bar chart|pie chart|line graph|scatter plot|vector graphic|svg version|signature of)\b/i
+const BLOCKED_CLINICAL_GRAPHIC=/\b(?:barotrauma|mask[\s_-]*squeeze|subconjunctival|bloodshot|h?aemorrhag(?:e|ic)|hemorrhag(?:e|ic)|open[\s_-]*wound|gunshot[\s_-]*wound|stab[\s_-]*wound|laceration|ulcer(?:ation)?|abscess|pustule|skin[\s_-]*lesion|lesions?\b|rash(?:es)?\b|eczema|dermatitis|necrosis|gangrene|autopsy|cadaver|corpse|dissection|surgical[\s_-]*incision|open[\s_-]*surgery|amputation|bloody|gore|gory|myiasis|botfly|maggots?[\s_-]*in|tick[\s_-]*on[\s_-]*skin|parasite[\s_-]*on[\s_-]*skin|eye[\s_-]*injury|infected[\s_-]*eye|bruised[\s_-]*eye|black[\s_-]*eye)\b/i
 const APPROVED_LICENSE_URL=/^https:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa)\/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain\/(?:zero|mark)\/1\.0)(?:\/|$|[?#])/i
 const PHOTO_STOPWORDS=new Set('about above after again also among article being between caption century commons during first from history image images into large main many other people photo picture shown shows some source their these this those through under which while with world years view file thumb right left center near area part'.split(' '))
 
@@ -102,6 +103,8 @@ export function verifyRealPhoto(figure,infoPage,{sourceUrl='',sourceRevisionUrl=
  if(/^true$/i.test(nonFreeFlag))return {ok:false,reason:'non-free-flag',fileTitle}
  if(BLOCKED_META.test(`${license} ${usageTerms} ${restrictions} ${categories}`))return {ok:false,reason:'blocked-rights-terms',fileTitle}
  if(BLOCKED_GRAPHIC_DESC.test(`${description} ${figure?.caption||''} ${figure?.wikiCaption||''} ${categories}`))return {ok:false,reason:'blocked-graphic-description',fileTitle}
+ if(BLOCKED_CLINICAL_GRAPHIC.test(`${fileTitle.replace(/^File:/i,'').replace(/_/g,' ')} ${objectName} ${description} ${figure?.caption||''} ${figure?.wikiCaption||''} ${categories}`))
+  return {ok:false,reason:'blocked-clinical-graphic',fileTitle}
  if(mime==='image/png'&&/\b(?:map|chart|graph|diagram|logo|flag|icon|screenshot|interface)\b/i.test(`${fileTitle} ${description} ${categories}`))
   return {ok:false,reason:'blocked-png-graphic',fileTitle}
 

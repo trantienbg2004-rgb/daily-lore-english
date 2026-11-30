@@ -4231,6 +4231,7 @@
   padding: 0;
   white-space: normal;
   text-transform: none;
+  text-wrap: balance;
 }
 
 @media (min-width: 520px) {
@@ -4487,6 +4488,7 @@
   margin: 0;
   padding: 0;
   text-align: left;
+  text-wrap: balance;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head .deck,

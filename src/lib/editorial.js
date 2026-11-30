@@ -8,6 +8,14 @@ export function displayHeadline(item) {
   // Recover the publisher's original casing when it is available.
   return original || 'Untitled article'
 }
+export function preventHeadlineWidow(text) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim()
+  const words = clean.split(' ')
+  if (words.length < 4) return clean
+  const lastTwo = words[words.length - 2] + ' ' + words[words.length - 1]
+  if (lastTwo.length > 18) return clean
+  return `${words.slice(0, -2).join(' ')} ${words[words.length - 2]}\u00A0${words[words.length - 1]}`
+}
 export function readerSection(item) {
   const source = lower(item?.sourceUrl)
   if (item?.contentType === 'lore') return 'DISCOVER · ' + String(item.category || 'KNOWLEDGE').toUpperCase()

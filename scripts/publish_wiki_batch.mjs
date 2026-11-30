@@ -154,6 +154,33 @@ const measuredGuidance=budgets=>budgets?[
 const EDITORIAL_CARD_GUIDANCE='Use 260–420 characters (at least '+PAGE_MIN_WORDS.photo+' words, aim 42–56w) of natural body prose on EACH cover/photo page (target ~340 chars), and 440–660 characters (at least '+PAGE_MIN_WORDS.text+' words, aim 62–86w) on EACH text-only page (target ~540 chars; spaces included, caption excluded), including the final page. Aim for ~220–320 total words in EACH level including C1-C2 (never cut C1-C2 into a 130–150w stub). Count the actual characters and words of each completed body before returning JSON; do not count the caption, headline or evidence IDs. Revise any page outside the stated range before submitting. Use 1–2 coherent paragraphs on cover/photo pages and 1–3 coherent paragraphs on text-only pages, separated by a blank line. Expand with source-supported explanation and concrete detail, not repetition or filler. These are visual budgets, NOT CEFR criteria.'
 export const HEADLINE_WORD_BOUNDS=Object.freeze({min:5,max:11})
 export const HEADLINE_MAX_CHARS=44
+const TITLE_CASE_MINOR_WORDS=new Set(['a','an','the','and','but','or','nor','for','yet','so','as','at','by','in','of','on','to','per','via'])
+
+/** Normalize an English headline into clean editorial Title Case while preserving acronyms and hyphenated compounds. */
+export function toEditorialTitleCase(headline){
+ const clean=String(headline||'').replace(/\s+/g,' ').trim()
+ if(!clean)return ''
+ const tokens=clean.split(' ')
+ const formatPart=(part,isEdge,afterBreak)=>{
+  const m=part.match(/^([^A-Za-z0-9]*)([A-Za-z0-9.''’]+)([^A-Za-z0-9]*)$/)
+  if(!m)return part
+  const [,lead,core,trail]=m
+  // Preserve acronyms (UK, US, DNA, AI, NASA, WWII, U.S.) and intentional mixed-case brands (iOS, eBay, McDonald)
+  if(/^[A-Z0-9]{2,}(?:['’]s)?$/.test(core)||/^(?:[A-Z]\.){2,}$/.test(core)||(/[a-z]/.test(core)&&/[A-Z]/.test(core.slice(1))))return part
+  const lower=core.toLowerCase()
+  if(!isEdge&&!afterBreak&&TITLE_CASE_MINOR_WORDS.has(lower))return `${lead}${lower}${trail}`
+  return `${lead}${lower.charAt(0).toUpperCase()}${lower.slice(1)}${trail}`
+ }
+ return tokens.map((token,idx)=>{
+  const isEdge=idx===0||idx===tokens.length-1
+  const afterBreak=idx>0&&/[:—–!?]$/.test(tokens[idx-1])
+  if(token.includes('-')){
+   const parts=token.split('-')
+   return parts.map((p,pi)=>formatPart(p,isEdge&&(pi===0||pi===parts.length-1),afterBreak&&pi===0)).join('-')
+  }
+  return formatPart(token,isEdge,afterBreak)
+ }).join(' ')
+}
 export const CAPTION_LIMITS=Object.freeze({minWords:3,maxWords:10,maxChars:65,targetMinWords:5,targetMaxWords:8,targetMaxChars:48})
 export const LEVEL_WORD_BOUNDS=Object.freeze({
  'A1-A2':{photo:[42,58],text:[65,88]},
@@ -1337,7 +1364,7 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '- A1-A2 must follow levelPlans[A1-A2]; B1-B2 must follow levelPlans[B1-B2]; C1-C2 must follow levelPlans[C1-C2].',
   adaptive?ADAPTIVE_MAP_GUIDANCE:'- Each version has '+cardCountMin+'–'+cardCountMax+' pages and the same imageId at each corresponding pageIndex, but its own facts, emphasis, explanation depth and natural wording.',
   '- Do not simply paraphrase one master article three times. Do not make B/C harder only by increasing sentence length or replacing words with rarer synonyms.',
-  '- Every headline must be 5 to 11 words (aim 5–8 words AND at most '+HEADLINE_MAX_CHARS+' characters so the full headline always displays on 2 mobile lines with zero "..." truncation), distinct across levels, and must not repeat the raw Wikipedia title.',
+  '- Every headline must be in clean English Title Case (capitalize major words plus first and last word; keep short minor words like "of", "in", "to", "the", "and" lowercase in the middle), 5 to 11 words (aim 5–8 words AND at most '+HEADLINE_MAX_CHARS+' characters so the full headline always displays on 2 mobile lines with zero "..." truncation), distinct across levels, and must not repeat the raw Wikipedia title.',
   '- Page 1 should open with an engaging, factual hook, not a dry X-is-a definition or an invented scene. The final page should give a source-grounded takeaway.',
   ...(loreCardsV2
    ?['- CHARACTER-COUNT LOCK (MANDATORY FOR EVERY CARD IN A1-A2, B1-B2, AND C1-C2): Write ONE cohesive paragraph of 2–4 complete sentences ending cleanly with ".", "!", or "?" per card. Every single card body MUST be '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' characters (target sweet spot: '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' characters, spaces included, headline & caption excluded). Count actual characters of every card before returning JSON so switching A ↔ B ↔ C has identical visual density.',
@@ -1349,11 +1376,11 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   'STEP 5 — IMAGE AND CAPTION BINDING',
   ...(loreCardsV2
    ?['- EVERY card (Page 1 through Page '+cardCountMax+') MUST have a UNIQUE verified imageId from AVAILABLE IMAGES below (100% photo coverage, 0 text-only cards, 0 duplicate imageIds).',
-     '- Match each imageId to the exact card whose text describes that image’s concrete subject. Reject/avoid any off-topic or generic image.',
-     '- Captions must be accurate, natural, '+CAPTION_LIMITS.targetMinWords+'–'+CAPTION_LIMITS.targetMaxWords+' words, and at most 52 chars so they fit cleanly on a single line.']
+     '- Match each imageId to the exact card whose text describes that image’s concrete subject. Reject/avoid any off-topic, generic, visually unpleasant, gory, or graphic medical/injury close-up photo in favor of clean editorial imagery.',
+     '- Captions must be accurate, natural, '+CAPTION_LIMITS.targetMinWords+'–'+CAPTION_LIMITS.targetMaxWords+' words, and at most 52 chars so they fit cleanly on a single line. Every caption MUST strictly align with both the actual photo AND the historical period/focus of its paired card text (if an archival image predates the event discussed in the card, either explain the connection naturally in the card text or phrase the caption cleanly without a confusing date contradiction).']
    :['- Page 1 must use a verified lead/infobox photo ('+(leadIds.length?'one of '+leadIds.join(', '):'the verified main-subject fallback '+coverHint)+').',
      adaptive?'- Use at most 3 distinct verified images in total (Page 1 cover + at most 2 interior pages); leave remaining pages as text-only (imageId: null) so pages stay rich and balanced.':'- Use at most 3 distinct verified images in total across the article (Page 1 cover + at most 2 interior pages) that depict the subject for ALL three levels; leave remaining pages as text-only (imageId: null) so pages stay rich and balanced.',
-     '- Never reuse an imageId. Captions must be accurate, natural, '+CAPTION_LIMITS.targetMinWords+'–'+CAPTION_LIMITS.targetMaxWords+' words where possible, and no more than '+CAPTION_LIMITS.maxChars+' chars. Text-only pages use an empty caption.']),
+     '- Never reuse an imageId. Avoid visually unpleasant, gory, or graphic medical/injury close-up photos. Captions must be accurate, natural, '+CAPTION_LIMITS.targetMinWords+'–'+CAPTION_LIMITS.targetMaxWords+' words where possible, no more than '+CAPTION_LIMITS.maxChars+' chars, and strictly aligned with both the photo and the paired card’s historical period/focus. Text-only pages use an empty caption.']),
   '',
   'STEP 6 — SOURCE ACCURACY',
   '- Every page must cite valid evidenceIds from the supplied passage IDs. Every selectedFactId must be covered by the article and at least one page in that version must cite one of that fact’s own evidenceIds. Do not select a fact unless the version actually explains it.',
@@ -1532,7 +1559,7 @@ export function applyCEFRReviewRepairs(previousDraft,reviewPayload,{requiredRepa
      }
     })
     if(typeof patch.headline==='string'&&patch.headline.trim()){
-     const candidateHeadline=patch.headline.replace(/\s+/g,' ').trim()
+     const candidateHeadline=toEditorialTitleCase(patch.headline)
      const candidateWords=wordCount(candidateHeadline)
      if(candidateWords<HEADLINE_WORD_BOUNDS.min||candidateWords>HEADLINE_WORD_BOUNDS.max){
       warnings.push(level+': ignored reviewer headline outside '+HEADLINE_WORD_BOUNDS.min+'-'+HEADLINE_WORD_BOUNDS.max+' words; preserved the existing headline')
@@ -1736,7 +1763,7 @@ TARGETED RULES:
 - ${editorialRhythm?'Preserve each level\'s page count, image placement, planned focus, dates, numbers, uncertainty/safety conditions, and evidence IDs. Do not add or remove images. Format paragraphs with "\\n\\n" to satisfy every page\'s requiredParagraphs (1–2 paragraphs on cover/photo pages; 1–3 paragraphs on text-only pages — merge excess paragraphs whenever a failed check flags paragraph count).':'Preserve the shared page/image map, each level\'s own planned focus, paragraph boundaries ("\\n\\n"), dates, numbers, uncertainty/safety conditions, and evidence IDs. Do not add or remove images.'}
 ${loreCardsV2?`- CHARACTER-COUNT LOCK (MANDATORY): Rewrite each failing card body to ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, 2-4 complete sentences ending with ".", "!", or "?"). Keep headlines <= ${HEADLINE_MAX_CHARS} chars and preserve every card's unique imageId.`:editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Photo section pacing: ${photoLine} (minimum ${PAGE_MIN_WORDS.photo} words per photo page)\n- Text-only section pacing: ${textLine} (minimum ${PAGE_MIN_WORDS.text} words per text-only page)\n- Total article length: aim 220-320 words per level (hard floor ${ARTICLE_MIN_WORDS['A1-A2']}w for A1-A2/B1-B2 and ${ARTICLE_MIN_WORDS['C1-C2']}w for C1-C2); expand with source-grounded Wikipedia detail rather than filler.`}
 ${editorialRhythm?'- Layout / line / overflow / imbalance fixes: for any failed check flagging overflow, utilization too low/high, too few rendered lines (<3 on cover/photo or <5 on text-only), or same-type visual imbalance, rewrite that page to match the approximate character/word target stated in the failed check while keeping 0px overflow on compact 375x667 screens and natural source-grounded prose.':''}
-- Headlines: ${HEADLINE_WORD_BOUNDS.min}-${HEADLINE_WORD_BOUNDS.max} words, distinct across all 3 levels, never matching "${source.sourceTitle}".
+- Headlines: clean English Title Case, ${HEADLINE_WORD_BOUNDS.min}-${HEADLINE_WORD_BOUNDS.max} words (<= ${HEADLINE_MAX_CHARS} chars), distinct across all 3 levels, never matching "${source.sourceTitle}".
 - Captions on photo pages: complete natural phrase (${CAPTION_LIMITS.targetMinWords}-${CAPTION_LIMITS.targetMaxWords} words, max ${CAPTION_LIMITS.maxChars} chars, never truncated mid-word).
 - If a failed check flags a dry encyclopedia opening, rewrite pageIndex 0 so its FIRST sentence does not begin with the source title/topic followed by “is/was a/an/the”. Use a natural reader-facing question, a concrete source-supported moment, or an action that draws the reader into the subject. Do not merely move the same dictionary definition to sentence two; preserve the assigned CEFR band and do not invent a scene or fact.
 
@@ -2397,7 +2424,7 @@ export function normalizeDraftForCatalog(rawDraft,{source,evidence,verifiedPhoto
   if(!srcVar||!Array.isArray(srcVar.pages)||srcVar.pages.length<PAGE_COUNT_BOUNDS.min){
    throw Error(`Missing or incomplete ${level} variant in Gemini output`)
   }
-  const headline=String(srcVar.headline||'').replace(/\s+/g,' ').trim()
+  const headline=toEditorialTitleCase(srcVar.headline)
 
   const pages=srcVar.pages.map(page=>{
    const text=normalizeParagraphText(page?.text,page?.paragraphs,{ensureTerminalPunctuation:true})
