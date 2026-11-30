@@ -45,10 +45,14 @@ export const DEFAULT_VISION_FALLBACK_MODELS=[
 export const DEFAULT_UNAVAILABLE_RETRY_MS=5000
 export const DEFAULT_MAX_ARTICLES=15
 export const DEFAULT_REGENERATE_MAX_ARTICLES=3
-export const BOOTSTRAP_THRESHOLD=1000
-export const BOOTSTRAP_MAX_ARTICLES=8
-export const BOOTSTRAP_MAX_CANDIDATES=24
-export const STEADY_STATE_MAX_ARTICLES=14
+export const BOOTSTRAP_THRESHOLD=200
+export const GROWTH_THRESHOLD=1000
+export const BOOTSTRAP_MAX_ARTICLES=25
+export const BOOTSTRAP_MAX_CANDIDATES=50
+export const GROWTH_MAX_ARTICLES=15
+export const GROWTH_MAX_CANDIDATES=35
+export const MAINTENANCE_MAX_ARTICLES=3
+export const MAINTENANCE_MAX_CANDIDATES=10
 export const DEFAULT_DELAY_MS=8000
 export const DEFAULT_MAX_RUNTIME_MS=45*60*1000
 export const DEFAULT_GEMINI_TIMEOUT_MS=60_000
@@ -206,12 +210,21 @@ export const LEVEL_SENTENCE_BOUNDS=Object.freeze({
 })
 export const wordRangeMidpoint=([min,max])=>Math.round((min+max)/2)
 
+const CRON_SLOTS=[1,9,13,17]
+const resolveCronSlotUtcHour=utcHour=>{
+ let best=CRON_SLOTS[0],bestDist=24
+ for(const slot of CRON_SLOTS){
+  const dist=Math.min(Math.abs(utcHour-slot),24-Math.abs(utcHour-slot))
+  if(dist<bestDist){bestDist=dist;best=slot}
+ }
+ return best
+}
+
 /**
- * Automatic 2-stage Free-Tier publishing schedule planner ($0, zero manual maintenance).
- * - Stage 1 (Bootstrap Mode, catalogTotal < 1000): runs all 4 daily UTC slots (00, 06, 12, 18),
- *   targeting 8 published/run and scanning at most 24 candidates within the 24-minute budget.
- * - Stage 2 (Steady-State Mode, catalogTotal >= 1000): skips off-peak UTC slots (06:00 & 18:00),
- *   runs primary slots (00:00 & 12:00) targeting 14 published/run.
+ * Automatic 3-phase Zero-Touch Autopilot schedule planner ($0, zero manual maintenance).
+ * - Phase 1 (BOOTSTRAP, catalogTotal < 200): runs 01:00, 09:00, 17:00 UTC (25 articles/run, maxCandidates 50).
+ * - Phase 2 (GROWTH, 200 <= catalogTotal < 1000): runs 01:00, 13:00 UTC (15 articles/run, maxCandidates 35).
+ * - Phase 3 (MAINTENANCE, catalogTotal >= 1000): runs 01:00 UTC only (3 articles/run, maxCandidates 10).
  * - Any explicit manual maxArticles override always runs with that exact count.
  */
 export function resolveAutoSchedulePlan({
@@ -219,11 +232,11 @@ export function resolveAutoSchedulePlan({
  eventName='',
  explicitMaxArticles=null,
  now=new Date(),
- bootstrapThreshold=BOOTSTRAP_THRESHOLD
+ bootstrapThreshold=BOOTSTRAP_THRESHOLD,
+ growthThreshold=GROWTH_THRESHOLD
 }={}){
  const utcHour=now instanceof Date?now.getUTCHours():new Date(now).getUTCHours()
- // Map UTC hour to nearest 6-hour scheduled slot (0, 6, 12, 18) to tolerate GitHub cron delays cleanly
- const slotUtcHour=(Math.floor(((utcHour+3)%24)/6)*6)%24
+ const slotUtcHour=resolveCronSlotUtcHour(utcHour)
  const parsedOverride=explicitMaxArticles!==null&&explicitMaxArticles!==undefined&&String(explicitMaxArticles).trim()!==''
   ?Number(explicitMaxArticles)
   :NaN
@@ -232,44 +245,45 @@ export function resolveAutoSchedulePlan({
   const maxArticles=Math.floor(parsedOverride)
   return {
    shouldRun:true,
+   phase:'MANUAL',
    stage:'manual',
    maxArticles,
    maxCandidates:maxArticles*4,
    slotUtcHour,
+   activeSlots:CRON_SLOTS,
    reason:'manual-override'
   }
  }
 
  const isScheduled=String(eventName||'').trim().toLowerCase()==='schedule'
- if(catalogTotal<bootstrapThreshold){
-  return {
-   shouldRun:true,
-   stage:'bootstrap',
-   maxArticles:BOOTSTRAP_MAX_ARTICLES,
-   maxCandidates:BOOTSTRAP_MAX_CANDIDATES,
-   slotUtcHour,
-   reason:'stage1-bootstrap'
-  }
- }
+ const spec=catalogTotal<bootstrapThreshold
+  ?{phase:'BOOTSTRAP',stage:'bootstrap',activeSlots:[1,9,17],maxArticles:BOOTSTRAP_MAX_ARTICLES,maxCandidates:BOOTSTRAP_MAX_CANDIDATES,reason:'phase1-bootstrap'}
+  :catalogTotal<growthThreshold
+   ?{phase:'GROWTH',stage:'growth',activeSlots:[1,13],maxArticles:GROWTH_MAX_ARTICLES,maxCandidates:GROWTH_MAX_CANDIDATES,reason:'phase2-growth'}
+   :{phase:'MAINTENANCE',stage:'maintenance',activeSlots:[1],maxArticles:MAINTENANCE_MAX_ARTICLES,maxCandidates:MAINTENANCE_MAX_CANDIDATES,reason:'phase3-maintenance'}
 
- if(isScheduled&&(slotUtcHour===6||slotUtcHour===18)){
+ if(isScheduled&&!spec.activeSlots.includes(slotUtcHour)){
   return {
    shouldRun:false,
-   stage:'steady_state',
+   phase:spec.phase,
+   stage:spec.stage,
    maxArticles:0,
    maxCandidates:0,
    slotUtcHour,
-   reason:'stage2-offpeak-slot-skipped'
+   activeSlots:spec.activeSlots,
+   reason:`${spec.stage}-inactive-slot-skipped`
   }
  }
 
  return {
   shouldRun:true,
-  stage:'steady_state',
-  maxArticles:STEADY_STATE_MAX_ARTICLES,
-  maxCandidates:STEADY_STATE_MAX_ARTICLES*3,
+  phase:spec.phase,
+  stage:spec.stage,
+  maxArticles:spec.maxArticles,
+  maxCandidates:spec.maxCandidates,
   slotUtcHour,
-  reason:'stage2-primary-slot'
+  activeSlots:spec.activeSlots,
+  reason:spec.reason
  }
 }
 
@@ -2894,12 +2908,11 @@ export function formatPublishStepSummary(summary){
   '',
   '| Metric | Value |',
   '| --- | --- |',
-  `| Mode / Stage | \`${summary.dryRun?'dry-run':'live'}\` / \`${summary.schedulePlan?.stage||'unknown'}\` |`,
+  `| Active Phase | \`${summary.schedulePlan?.phase||summary.phase||'UNKNOWN'}\` (\`${summary.dryRun?'dry-run':'live'}\`) |`,
+  `| Newly Published | **${summary.generatedCount}** |`,
+  `| Skipped (by reason) | no lead image: ${summary.skippedNoLeadImageCount??0}, quality gate: ${summary.skippedQualityCount??0}, errors: ${summary.errors?.length??0} (scanned: ${summary.scannedCount??0}) |`,
+  `| Total Catalog Size | **${summary.catalogTotal} / ${GROWTH_THRESHOLD}** |`,
   `| Stop Reason | \`${summary.stopReason}\` |`,
-  `| Published Articles | **${summary.generatedCount}** (catalog total: **${summary.catalogTotal}**) |`,
-  `| Candidates Scanned | ${summary.scannedCount??0} |`,
-  `| Skipped (No Lead Image) | ${summary.skippedNoLeadImageCount} |`,
-  `| Skipped (Quality Gate) | ${summary.skippedQualityCount} |`,
   `| Valid Repo Changes | \`${Boolean(summary.hasValidChanges)}\` |`,
   `| Elapsed Time | ${summary.elapsedSeconds??0}s |`
  ]
@@ -2925,6 +2938,7 @@ export async function writeGithubOutputs(summary,outputPath=process.env.GITHUB_O
  const failedCount=Number(summary.failedCount??((summary.skippedNoLeadImageCount||0)+(summary.skippedQualityCount||0)+(summary.errors?.length||0)))
  const payload=[
   `published_count=${Number(summary.generatedCount||0)}`,
+  `active_phase=${String(summary.schedulePlan?.phase||summary.phase||'UNKNOWN')}`,
   `rewritten_count=${rewrittenCount}`,
   `failed_count=${failedCount}`,
   ...(summary.remainingOutdatedCount!==undefined&&summary.remainingOutdatedCount!==null?[`remaining_outdated_count=${Number(summary.remainingOutdatedCount)}`]:[]),
@@ -3036,12 +3050,13 @@ export async function runPublishWikiBatch({
  })
 
  if(!schedulePlan.shouldRun){
-  console.log(`[batch] Stage 2 Steady-State Mode (total=${catalogTotal} >= ${bootstrapThreshold}): skipping off-peak ${String(schedulePlan.slotUtcHour).padStart(2,'0')}:00 UTC slot without calling Gemini.`)
+  console.log(`[batch] Phase ${schedulePlan.phase} (total=${catalogTotal}): skipping inactive ${String(schedulePlan.slotUtcHour).padStart(2,'0')}:00 UTC slot without calling Gemini.`)
   return finalizeAndReport({
    dryRun,
    isolatedPilot:isIsolatedPilot,
    regenerateExisting,
    skippedBySchedule:true,
+   phase:schedulePlan.phase,
    schedulePlan,
    stopReason:'schedule_skipped',
    hasValidChanges:false,
@@ -3150,7 +3165,7 @@ export async function runPublishWikiBatch({
   ?schedule.length
   :Math.min(schedule.length,configuredScanCap)
 
- console.log(`[batch] Starting ${dryRun?'DRY-RUN ':''}${rewriteOutdated?'REWRITE-OUTDATED ':effectiveRegenerateExisting?'REGENERATE ':''}${isIsolatedPilot?'ISOLATED-PILOT ':''}publish [stage=${schedulePlan.stage}]: targetPublished=${targetPublished}, maxCandidates=${maxCandidatesToScan}, budget=${Number.isFinite(maxRuntimeMs)?Math.round(maxRuntimeMs/1000)+'s':'unbounded'}, model=${modelChain[0]}, fallbacks=[${modelChain.slice(1).join(', ')}], keys=${resolvedKeys.length}, candidates=${schedule.length}${rewriteOutdated?`, initialOutdated=${initialOutdatedCount}, includeOldV3=${Boolean(includeOldV3)}`:''}, catalogTotal=${catalogTotal}`)
+ console.log(`[batch] Starting ${dryRun?'DRY-RUN ':''}${rewriteOutdated?'REWRITE-OUTDATED ':effectiveRegenerateExisting?'REGENERATE ':''}${isIsolatedPilot?'ISOLATED-PILOT ':''}publish [phase=${schedulePlan.phase}, stage=${schedulePlan.stage}]: targetPublished=${targetPublished}, maxCandidates=${maxCandidatesToScan}, budget=${Number.isFinite(maxRuntimeMs)?Math.round(maxRuntimeMs/1000)+'s':'unbounded'}, model=${modelChain[0]}, fallbacks=[${modelChain.slice(1).join(', ')}], keys=${resolvedKeys.length}, candidates=${schedule.length}${rewriteOutdated?`, initialOutdated=${initialOutdatedCount}, includeOldV3=${Boolean(includeOldV3)}`:''}, catalogTotal=${catalogTotal}`)
 
  const generatedStories=[]
  const publishedItems=[]
@@ -3816,6 +3831,7 @@ export async function runPublishWikiBatch({
   rewriteOutdated:Boolean(rewriteOutdated),
   includeOldV3:Boolean(includeOldV3),
   skippedBySchedule:false,
+  phase:schedulePlan.phase,
   schedulePlan,
   stopReason,
   hasValidChanges,
@@ -3956,7 +3972,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
    if(summary.rewriteOutdated){
     console.log(`[batch] Done (rewrite-outdated): stop_reason=${summary.stopReason}, rewritten=${summary.rewrittenCount}, failed=${summary.failedCount}, remaining_outdated=${summary.remainingOutdatedCount}, scanned=${summary.scannedCount}, has_valid_changes=${summary.hasValidChanges}, elapsed=${summary.elapsedSeconds}s.`)
    }else{
-    console.log(`[batch] Done: stop_reason=${summary.stopReason}, published=${summary.generatedCount}, scanned=${summary.scannedCount}, skipped_no_lead_image=${summary.skippedNoLeadImageCount}, skipped_quality=${summary.skippedQualityCount}, has_valid_changes=${summary.hasValidChanges}, elapsed=${summary.elapsedSeconds}s.`)
+    console.log(`[batch] Done [phase=${summary.schedulePlan?.phase||summary.phase||'UNKNOWN'}]: stop_reason=${summary.stopReason}, published=${summary.generatedCount}, scanned=${summary.scannedCount}, skipped_no_lead_image=${summary.skippedNoLeadImageCount}, skipped_quality=${summary.skippedQualityCount}, has_valid_changes=${summary.hasValidChanges}, elapsed=${summary.elapsedSeconds}s.`)
    }
    process.exit(summary.stopReason==='infrastructure_failure'?1:0)
   })

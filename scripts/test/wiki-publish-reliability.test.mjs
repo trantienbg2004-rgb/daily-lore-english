@@ -139,8 +139,8 @@ function makeBrokenQualityDraft(title){
 
 test('reliability constants, bootstrap candidate cap, and model generation config match Fix 01 contract',()=>{
  assert.equal(DEFAULT_MAX_RUNTIME_MS,45*60*1000)
- assert.equal(BOOTSTRAP_MAX_ARTICLES,8)
- assert.equal(BOOTSTRAP_MAX_CANDIDATES,24)
+ assert.equal(BOOTSTRAP_MAX_ARTICLES,25)
+ assert.equal(BOOTSTRAP_MAX_CANDIDATES,50)
  assert.deepEqual(DEFAULT_GEMINI_FALLBACK_MODELS,[
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
@@ -158,11 +158,12 @@ test('reliability constants, bootstrap candidate cap, and model generation confi
  assert.deepEqual(gen4Cfg.thinkingConfig,{thinkingLevel:'LOW'})
  assert.equal(gen4Cfg.responseMimeType,'application/json')
 
- const bootstrapPlan=resolveAutoSchedulePlan({catalogTotal:20,eventName:'schedule'})
+ const bootstrapPlan=resolveAutoSchedulePlan({catalogTotal:20,eventName:'schedule',now:new Date(Date.UTC(2026,10,21,1,15,0))})
  assert.equal(bootstrapPlan.shouldRun,true)
+ assert.equal(bootstrapPlan.phase,'BOOTSTRAP')
  assert.equal(bootstrapPlan.stage,'bootstrap')
- assert.equal(bootstrapPlan.maxArticles,8)
- assert.equal(bootstrapPlan.maxCandidates,24)
+ assert.equal(bootstrapPlan.maxArticles,25)
+ assert.equal(bootstrapPlan.maxCandidates,50)
 
  assert.equal(parseRetryAfterMs('12'),12_000)
  assert.equal(parseRetryAfterMs(null),null)
@@ -264,13 +265,13 @@ test('deadline enforcement stops before next candidate, before quality retry, an
  }
 })
 
-test('auto bootstrap enforces max 24 scanned candidates cap and preserves queue-only progress',async()=>{
+test('auto bootstrap enforces max 50 scanned candidates cap and preserves queue-only progress',async()=>{
  const tmpDir=await fs.mkdtemp(path.join(os.tmpdir(),'saga-rel-cap-'))
  const queueFile=path.join(tmpDir,'data','wiki_queue.json')
  await fs.mkdir(path.dirname(queueFile),{recursive:true})
 
  try{
-  const items=Array.from({length:35},(_,i)=>({
+  const items=Array.from({length:60},(_,i)=>({
    title:`No Lead Item ${i+1}`,
    pageId:6000+i,
    topic:'Science & Technology',
@@ -285,6 +286,7 @@ test('auto bootstrap enforces max 24 scanned candidates cap and preserves queue-
    root:tmpDir,
    queueFile,
    eventName:'schedule',
+   now:new Date(Date.UTC(2026,10,21,1,15,0)),
    apiKeys:[{label:'GEMINI_API_KEY',key:'test-key'}],
    delayMs:0,
    waitImpl:async()=>{},
@@ -299,19 +301,20 @@ test('auto bootstrap enforces max 24 scanned candidates cap and preserves queue-
    }
   })
 
+  assert.equal(summary.schedulePlan.phase,'BOOTSTRAP')
   assert.equal(summary.schedulePlan.stage,'bootstrap')
-  assert.equal(summary.schedulePlan.maxArticles,8)
-  assert.equal(summary.schedulePlan.maxCandidates,24)
-  assert.equal(summary.scannedCount,24)
-  assert.equal(summary.skippedNoLeadImageCount,24)
+  assert.equal(summary.schedulePlan.maxArticles,25)
+  assert.equal(summary.schedulePlan.maxCandidates,50)
+  assert.equal(summary.scannedCount,50)
+  assert.equal(summary.skippedNoLeadImageCount,50)
   assert.equal(summary.generatedCount,0)
   assert.equal(summary.stopReason,'no_eligible_candidates')
   assert.equal(summary.hasValidChanges,true)
   assert.equal(geminiCalls,0)
 
   const savedQueue=JSON.parse(await fs.readFile(queueFile,'utf8'))
-  assert.equal(savedQueue.counts.skipped_no_lead_image,24)
-  assert.equal(savedQueue.counts.pending,11)
+  assert.equal(savedQueue.counts.skipped_no_lead_image,50)
+  assert.equal(savedQueue.counts.pending,10)
  }finally{
   await fs.rm(tmpDir,{recursive:true,force:true})
  }
@@ -595,6 +598,10 @@ test('auto-wiki-publish.yml enforces timeout, concurrency, push gating, and fina
  const yml=await fs.readFile(workflowPath,'utf8')
 
  // Structural workflow invariants
+ assert.match(yml,/cron:\s*['"]0 1,9,13,17 \* \* \*['"]/)
+ assert.match(yml,/node scripts\/lore-verify\.mjs/)
+ assert.match(yml,/npm run build/)
+ assert.match(yml,/git pull --rebase --autostash origin main/)
  assert.match(yml,/timeout-minutes:\s*55/)
  assert.match(yml,/MAX_RUNTIME_MS:\s*['"]?2700000['"]?/)
  assert.match(yml,/group:\s*auto-wiki-publish/)

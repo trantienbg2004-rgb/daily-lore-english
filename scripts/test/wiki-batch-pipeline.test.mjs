@@ -1089,55 +1089,91 @@ test('validateArticleQuality allows flexible length on secondary photo pages whi
  assert.ok(brokenRes.errors.some(e=>/A1-A2 page 3: must end with a complete sentence/i.test(e)))
 })
 
-test('resolveAutoSchedulePlan switches cleanly between Stage 1 (Bootstrap <1000) and Stage 2 (Steady-State >=1000)',()=>{
- // Stage 1: catalogTotal < 1000 -> runs ALL 4 UTC slots with maxArticles = 8 and maxCandidates = 24
- for(const utcHour of [0,6,12,18]){
+test('resolveAutoSchedulePlan switches cleanly across Phase 1 (BOOTSTRAP <200), Phase 2 (GROWTH 200-999), and Phase 3 (MAINTENANCE >=1000)',()=>{
+ // Phase 1: catalogTotal < 200 -> runs 01:00, 09:00, 17:00 UTC (25/run, maxCandidates 50); skips 13:00 UTC
+ for(const utcHour of [1,9,17]){
   const plan=resolveAutoSchedulePlan({
    catalogTotal:89,
    eventName:'schedule',
    explicitMaxArticles:null,
    now:new Date(Date.UTC(2026,10,21,utcHour,15,0))
   })
-  assert.equal(plan.shouldRun,true,`Expected Stage 1 slot ${utcHour}:00 UTC to run`)
+  assert.equal(plan.shouldRun,true,`Expected Phase 1 slot ${utcHour}:00 UTC to run`)
+  assert.equal(plan.phase,'BOOTSTRAP')
   assert.equal(plan.stage,'bootstrap')
-  assert.equal(plan.maxArticles,8)
-  assert.equal(plan.maxCandidates,24)
+  assert.equal(plan.maxArticles,25)
+  assert.equal(plan.maxCandidates,50)
  }
+ const p1Inactive=resolveAutoSchedulePlan({
+  catalogTotal:199,
+  eventName:'schedule',
+  explicitMaxArticles:null,
+  now:new Date(Date.UTC(2026,10,21,13,20,0))
+ })
+ assert.equal(p1Inactive.shouldRun,false)
+ assert.equal(p1Inactive.phase,'BOOTSTRAP')
+ assert.equal(p1Inactive.maxArticles,0)
 
- // Stage 2: catalogTotal >= 1000 -> skips 06:00 and 18:00 UTC (even with 40-min GitHub Actions cron delay)
- for(const [h,m] of [[6,0],[6,42],[18,5],[18,50]]){
+ // Phase 2: 200 <= catalogTotal < 1000 -> runs 01:00 and 13:00 UTC (15/run, maxCandidates 35); skips 09:00 and 17:00 UTC
+ for(const [h,m] of [[1,0],[1,40],[13,0],[13,35]]){
   const plan=resolveAutoSchedulePlan({
-   catalogTotal:1000,
+   catalogTotal:200,
    eventName:'schedule',
    explicitMaxArticles:null,
    now:new Date(Date.UTC(2026,10,21,h,m,0))
   })
-  assert.equal(plan.shouldRun,false,`Expected Stage 2 off-peak ${h}:${m} UTC to skip`)
-  assert.equal(plan.stage,'steady_state')
+  assert.equal(plan.shouldRun,true,`Expected Phase 2 slot ${h}:${m} UTC to run`)
+  assert.equal(plan.phase,'GROWTH')
+  assert.equal(plan.stage,'growth')
+  assert.equal(plan.maxArticles,15)
+  assert.equal(plan.maxCandidates,35)
+ }
+ for(const [h,m] of [[9,0],[9,42],[17,5],[17,50]]){
+  const plan=resolveAutoSchedulePlan({
+   catalogTotal:999,
+   eventName:'schedule',
+   explicitMaxArticles:null,
+   now:new Date(Date.UTC(2026,10,21,h,m,0))
+  })
+  assert.equal(plan.shouldRun,false,`Expected Phase 2 inactive ${h}:${m} UTC to skip`)
+  assert.equal(plan.phase,'GROWTH')
   assert.equal(plan.maxArticles,0)
  }
 
- // Stage 2 primary slots: 00:00 and 12:00 UTC -> runs with maxArticles = 14
- for(const [h,m] of [[0,0],[0,35],[12,0],[12,25]]){
+ // Phase 3: catalogTotal >= 1000 -> runs 01:00 UTC only (3/run, maxCandidates 10); skips 09:00, 13:00, 17:00 UTC
+ const p3Active=resolveAutoSchedulePlan({
+  catalogTotal:1000,
+  eventName:'schedule',
+  explicitMaxArticles:null,
+  now:new Date(Date.UTC(2026,10,21,1,25,0))
+ })
+ assert.equal(p3Active.shouldRun,true)
+ assert.equal(p3Active.phase,'MAINTENANCE')
+ assert.equal(p3Active.stage,'maintenance')
+ assert.equal(p3Active.maxArticles,3)
+ assert.equal(p3Active.maxCandidates,10)
+
+ for(const utcHour of [9,13,17]){
   const plan=resolveAutoSchedulePlan({
    catalogTotal:1250,
    eventName:'schedule',
    explicitMaxArticles:null,
-   now:new Date(Date.UTC(2026,10,21,h,m,0))
+   now:new Date(Date.UTC(2026,10,21,utcHour,10,0))
   })
-  assert.equal(plan.shouldRun,true,`Expected Stage 2 primary ${h}:${m} UTC to run`)
-  assert.equal(plan.stage,'steady_state')
-  assert.equal(plan.maxArticles,14)
+  assert.equal(plan.shouldRun,false,`Expected Phase 3 inactive ${utcHour}:00 UTC to skip`)
+  assert.equal(plan.phase,'MAINTENANCE')
+  assert.equal(plan.maxArticles,0)
  }
 
- // Manual workflow_dispatch override always runs even on an off-peak Stage 2 slot
+ // Manual workflow_dispatch override always runs even on an inactive Phase 3 slot
  const manual=resolveAutoSchedulePlan({
   catalogTotal:1500,
   eventName:'workflow_dispatch',
   explicitMaxArticles:7,
-  now:new Date(Date.UTC(2026,10,21,6,0,0))
+  now:new Date(Date.UTC(2026,10,21,13,0,0))
  })
  assert.equal(manual.shouldRun,true)
+ assert.equal(manual.phase,'MANUAL')
  assert.equal(manual.stage,'manual')
  assert.equal(manual.maxArticles,7)
 })

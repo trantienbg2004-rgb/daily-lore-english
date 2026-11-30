@@ -2,11 +2,12 @@ name: Auto Wiki Publish
 
 on:
   schedule:
-    # Run 4 daily UTC slots: 00:00, 06:00, 12:00, 18:00 UTC (07:00, 13:00, 19:00, 01:00 Vietnam time)
-    # Automatic 2-stage throttling inside scripts/publish_wiki_batch.mjs:
-    # - Stage 1 (Bootstrap, total < 1000): all 4 slots, 8 published articles/run, max 24 candidates, 24-min budget
-    # - Stage 2 (Steady-State, total >= 1000): skips 06:00 & 18:00 UTC, runs 00:00 & 12:00 UTC, 14 published/run
-    - cron: '0 0,6,12,18 * * *'
+    # Run 4 daily UTC slots: 01:00, 09:00, 13:00, 17:00 UTC
+    # Automatic 3-Phase Zero-Touch Autopilot inside scripts/publish_wiki_batch.mjs:
+    # - Phase 1 (BOOTSTRAP, total < 200): 01:00, 09:00, 17:00 UTC (25 articles/run, maxCandidates 50)
+    # - Phase 2 (GROWTH, 200 <= total < 1000): 01:00, 13:00 UTC (15 articles/run, maxCandidates 35)
+    # - Phase 3 (MAINTENANCE, total >= 1000): 01:00 UTC only (3 articles/run, maxCandidates 10)
+    - cron: '0 1,9,13,17 * * *'
   workflow_dispatch:
     inputs:
       count:
@@ -143,7 +144,51 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/build-reader-index.mjs
+          node scripts/lore-verify.mjs
           node -e "const q=JSON.parse(require('fs').readFileSync('data/wiki_queue.json','utf8')); if(!Array.isArray(q.items)||!q.counts) throw new Error('Invalid data/wiki_queue.json');"
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import { execSync } from "node:child_process";
+            const status = execSync("git status --porcelain -- public/wiki-reader", { encoding: "utf8" });
+            const files = status.split(/\r?\n/).filter(Boolean).map(l => l.slice(3).trim().replace(/^"|"$/g, ""))
+              .filter(f => /^public\/wiki-reader\/(\d{4}|archive\/\d{4}-\d{2})\.json$/.test(f));
+            const urls = new Map();
+            for (const file of files) {
+              if (!fs.existsSync(file)) continue;
+              const cur = JSON.parse(fs.readFileSync(file, "utf8"));
+              const prevUrls = new Set();
+              try {
+                const old = JSON.parse(execSync(`git show HEAD:${file}`, { encoding: "utf8", stdio: ["pipe", "pipe", "ignore"] }));
+                for (const s of Array.isArray(old) ? old : []) {
+                  for (const p of s.pages || []) if (p?.image) prevUrls.add(p.image);
+                  for (const v of Object.values(s.levelVariants || {})) for (const p of v?.pages || []) if (p?.image) prevUrls.add(p.image);
+                }
+              } catch {}
+              for (const s of Array.isArray(cur) ? cur : []) {
+                for (const p of s.pages || []) if (p?.image && !prevUrls.has(p.image)) urls.set(p.image, s.id || file);
+                for (const v of Object.values(s.levelVariants || {})) for (const p of v?.pages || []) if (p?.image && !prevUrls.has(p.image)) urls.set(p.image, s.id || file);
+              }
+            }
+            if (!urls.size) { console.log("Image QA: 0 new/modified story images to check."); process.exit(0); }
+            console.log(`Image QA: verifying ${urls.size} new image URL(s) via HEAD/GET (8s timeout)...`);
+            const dead = [];
+            for (const [url, storyId] of urls) {
+              let ok = false;
+              for (const method of ["HEAD", "GET"]) {
+                try {
+                  const res = await fetch(url, { method, redirect: "follow", signal: AbortSignal.timeout(8000), headers: { "user-agent": "SAGA-QA/1.0" } });
+                  await res.body?.cancel().catch(() => {});
+                  if (res.status === 200) { ok = true; break; }
+                } catch {}
+              }
+              if (!ok) dead.push({ storyId, url });
+            }
+            if (dead.length) {
+              console.error("ERROR: Dead image URL(s) detected in new/modified stories:", JSON.stringify(dead, null, 2));
+              process.exit(1);
+            }
+            console.log(`Image QA: all ${urls.size} new image URL(s) returned HTTP 200.`);
+          '
           CHANGES=$(git status --porcelain -- public/wiki-reader data/wiki_queue.json)
           if [ -n "$CHANGES" ]; then
             echo "has_git_changes=true" >> "$GITHUB_OUTPUT"
@@ -151,6 +196,7 @@ jobs:
               echo "ERROR: Dry-run modified tracked catalog or queue files."
               exit 1
             fi
+            npm run build
           else
             echo "has_git_changes=false" >> "$GITHUB_OUTPUT"
           fi
@@ -178,12 +224,20 @@ jobs:
             MSG="chore(wiki): checkpoint queue progress (${TOTAL} total articles, ${STOP_REASON})"
           fi
           git commit -m "$MSG"
-          if ! git pull --rebase origin main; then
-            git rebase --abort || true
-            echo "ERROR: git pull --rebase failed."
-            exit 1
-          fi
-          git push origin HEAD:main
+          for attempt in 1 2 3; do
+            if git pull --rebase --autostash origin main; then
+              if git push origin HEAD:main; then
+                echo "Push succeeded on attempt ${attempt}."
+                exit 0
+              fi
+            else
+              git rebase --abort || true
+            fi
+            echo "Push attempt ${attempt} failed; retrying in 3s..."
+            sleep 3
+          done
+          echo "ERROR: git pull --rebase --autostash + push failed after 3 attempts."
+          exit 1
 
       - name: Final publishing status check
         id: final_status
