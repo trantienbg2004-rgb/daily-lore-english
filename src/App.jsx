@@ -26,10 +26,15 @@ import { createArticleReaderController, splitPageIntoSentences } from './lib/rea
 import FullArticleModal from './components/FullArticleModal.jsx'
 import { stripCitationMarkers } from './lib/pageContract.js'
 import {
-  normalizeSavedWord,
+  normalizeWordKey,
+  normalizeSenseDef,
+  migrateSavedWords,
+  toggleSavedSense,
+  removeSavedSense,
+  groupSavedWords,
   countWordStates,
   splitHighlightedContext,
-  buildReviewDeckKeys,
+  buildReviewSenseKeys,
   shuffleDeckKeys,
 } from './lib/vocabStudy.js'
 import {
@@ -161,8 +166,8 @@ function fitPhoto(img, fallbackSize = null) {
     wrap.style.height = ''
     return
   }
-  const stageW = frame.clientWidth
-  const stageH = frame.clientHeight
+  const stageW = Math.max(1, frame.clientWidth - 8)
+  const stageH = Math.max(1, frame.clientHeight - 12)
   const natW = img.naturalWidth || fallbackSize?.width || 0
   const natH = img.naturalHeight || fallbackSize?.height || 0
   if (stageW <= 0 || stageH <= 0 || natW <= 0 || natH <= 0) return
@@ -732,9 +737,7 @@ const offlineMeaning = word => {
 const initialWords = () => {
   try {
     const saved = JSON.parse(localStorage.getItem('dailyLoreWords') || '[]')
-    return Array.isArray(saved)
-      ? saved.map(item => normalizeSavedWord(item, offlineMeaning(item?.word))).filter(Boolean)
-      : []
+    return migrateSavedWords(saved, offlineMeaning)
   } catch { return [] }
 }
 
@@ -766,6 +769,12 @@ function App() {
   const [tab, setTab] = useState('read')
   const [storyIndex, setStoryIndex] = useState(0)
   const [readingLevel, setReadingLevel] = useState(() => loadNewsLevel(typeof localStorage === 'undefined' ? null : localStorage))
+  const [indicatorLevel, setIndicatorLevel] = useState(readingLevel)
+  const [levelPhase, setLevelPhase] = useState('idle')
+  const levelTargetRef = useRef(readingLevel)
+  const levelTimerRef = useRef(null)
+  const levelRafRef = useRef(0)
+  const levelRaf2Ref = useRef(0)
   const readingLevelRef = useRef(readingLevel)
   readingLevelRef.current = readingLevel
   const [stories, setStories] = useState([])
@@ -874,11 +883,14 @@ function App() {
   const [lookup, setLookup] = useState({ status: 'idle', options: [] })
   const [retryCount, setRetryCount] = useState(0)
   const [words, setWords] = useState(initialWords)
+  const [customMeaningOpen, setCustomMeaningOpen] = useState(false)
+  const [customMeaningText, setCustomMeaningText] = useState('')
+  const [customMeaningPos, setCustomMeaningPos] = useState('')
   const [removingWords, setRemovingWords] = useState(() => new Set())
   const removeTimersRef = useRef(new Map())
   const savedTokenSet = useMemo(() => buildSavedTokenSet(words, lemmaMap), [words, lemmaMap])
   const [reviewMode, setReviewMode] = useState('learning')
-  const [reviewDeck, setReviewDeck] = useState(() => buildReviewDeckKeys(words, 'learning'))
+  const [reviewDeck, setReviewDeck] = useState(() => buildReviewSenseKeys(words, 'learning'))
   const [reviewIndex, setReviewIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
   const [finished, setFinished] = useState(false)
@@ -898,26 +910,26 @@ function App() {
   const lastNavigationGesture = useRef(0)
   const [slide, setSlide] = useState(null)
   const slideTimer = useRef(null)
-  const toggleWordMastered = word => {
-    if (!word) return
+  const toggleWordMastered = senseId => {
+    if (!senseId) return
     setWords(current =>
       current.map(item =>
-        item.word === word ? { ...item, mastered: !item.mastered } : item
+        (item.id === senseId || item.word === senseId) ? { ...item, mastered: !item.mastered } : item
       )
     )
   }
-  const removeSavedWord = word => {
-    if (!word || removingWords.has(word)) return
+  const removeSavedWord = senseId => {
+    if (!senseId || removingWords.has(senseId)) return
     const finalize = () => {
-      removeTimersRef.current.delete(word)
+      removeTimersRef.current.delete(senseId)
       setRemovingWords(prev => {
-        if (!prev.has(word)) return prev
+        if (!prev.has(senseId)) return prev
         const next = new Set(prev)
-        next.delete(word)
+        next.delete(senseId)
         return next
       })
-      setWords(current => current.filter(w => w.word !== word))
-      setReviewDeck(prev => prev.filter(key => key !== word))
+      setWords(current => removeSavedSense(current, senseId))
+      setReviewDeck(prev => prev.filter(key => key !== senseId))
       setReviewIndex(0)
       setFinished(false)
       setRevealed(false)
@@ -928,11 +940,11 @@ function App() {
     }
     setRemovingWords(prev => {
       const next = new Set(prev)
-      next.add(word)
+      next.add(senseId)
       return next
     })
     const timer = setTimeout(finalize, WORDS_REMOVE_MS)
-    removeTimersRef.current.set(word, timer)
+    removeTimersRef.current.set(senseId, timer)
   }
   useEffect(() => () => {
     articleReaderRef.current?.stop()
@@ -941,6 +953,9 @@ function App() {
     clearTimeout(reviewReturnTimerRef.current)
     clearTimeout(suppressReviewTimerRef.current)
     clearTimeout(slideTimer.current)
+    clearTimeout(levelTimerRef.current)
+    cancelAnimationFrame(levelRafRef.current)
+    cancelAnimationFrame(levelRaf2Ref.current)
     removeTimersRef.current.forEach(timer => clearTimeout(timer))
     removeTimersRef.current.clear()
   }, [])
@@ -1006,9 +1021,7 @@ function App() {
   const pagesSignature = pages =>
     (Array.isArray(pages) ? pages : []).map(p => `${p.image}|${p.density || ''}|${p.readingScale || ''}|${p.microFit ? `${p.microFit.bodyPx || ''}/${p.microFit.lineHeight || ''}/${p.microFit.photoMaxPx || ''}` : ''}|${p.text}`).join('\u0000')
 
-  const changeReadingLevel = level => {
-    if (!isNewsLevel(level) || level === readingLevel) return
-    stopSpeech()
+  const commitReadingLevel = level => {
     const prevStory = stories[storyIndex] || null
     const prevPages = prevStory?.pages || []
     const prevPageIndex = page
@@ -1040,6 +1053,35 @@ function App() {
     }
     setPageMotion(null)
     setLevelSettleKey(k => k + 1)
+  }
+
+  const changeReadingLevel = level => {
+    if (!isNewsLevel(level) || level === levelTargetRef.current) return
+    clearTimeout(levelTimerRef.current)
+    cancelAnimationFrame(levelRafRef.current)
+    cancelAnimationFrame(levelRaf2Ref.current)
+    levelTargetRef.current = level
+    setIndicatorLevel(level)
+    stopSpeech()
+    if (prefersReducedMotion() || tab !== 'read') {
+      setLevelPhase('idle')
+      commitReadingLevel(level)
+      return
+    }
+    setLevelPhase('out')
+    levelTimerRef.current = setTimeout(() => {
+      levelTimerRef.current = null
+      commitReadingLevel(level)
+      levelRafRef.current = requestAnimationFrame(() => {
+        levelRaf2Ref.current = requestAnimationFrame(() => {
+          setLevelPhase('in')
+          levelTimerRef.current = setTimeout(() => {
+            levelTimerRef.current = null
+            setLevelPhase('idle')
+          }, 185)
+        })
+      })
+    }, 85)
   }
 
   // Recalculate before paint when dimensions change; hit pagination cache in O(1)
@@ -1378,8 +1420,11 @@ function App() {
     catch (error) { console.warn('Saved words could not be stored on this device:', error) }
   }, [words])
   useEffect(() => { setWords(current => current.map(item => !item.definition && offlineMeaning(item.word) ? { ...item, definition: offlineMeaning(item.word) } : item)) }, [])
-  const selectedSaved = words.find(w => w.word === selected)
-  const isSaved = Boolean(selectedSaved)
+  const selectedSavedSenses = useMemo(() => {
+    const key = normalizeWordKey(selected)
+    return key ? words.filter(w => normalizeWordKey(w.word) === key) : []
+  }, [words, selected])
+  const selectedSaved = selectedSavedSenses[0] || null
   const activeMeaning = selectContextualMeaning(lookup.options || [])
   const activeGlossary = Array.isArray(story?.glossary) ? story.glossary : null
   const highlightTarget = selectedSurface || selected
@@ -1408,6 +1453,9 @@ function App() {
     setSelectedSurface('')
     setSelectedGlossaryEntry(null)
     setSelectedSentenceOverride('')
+    setCustomMeaningOpen(false)
+    setCustomMeaningText('')
+    setCustomMeaningPos('')
   }
 
   const closeDictionary = ({ immediate = false } = {}) => {
@@ -1482,29 +1530,24 @@ function App() {
     if (!selected) return
     const def = String(meaning?.definition || offlineMeaning(selected) || '').trim()
     if (!def) return
-    const willSave = !(selectedSaved && String(selectedSaved.definition || '').trim() === def)
-    setWords(current => {
-      const existing = current.find(w => w.word === selected)
-      if (existing && String(existing.definition || '').trim() === def) {
-        return current.filter(w => w.word !== selected)
-      }
-      const nextItem = {
-        word: selected,
-        definition: def,
-        phonetic: meaning?.phonetic || lookup.ipa || '',
-        partOfSpeech: meaning?.partOfSpeech || lookup.pos || '',
-        example: meaning?.example || '',
-        sentence: selectedSentence,
-        storyTitle: existing?.storyTitle || (fullArticleStory ? displayHeadline(fullArticleStory) : tab === 'read' && story ? displayHeadline(story) : ''),
-        mastered: existing?.mastered ?? false,
-        added: existing?.added || Date.now(),
-      }
-      if (existing) {
-        return current.map(w => w.word === selected ? nextItem : w)
-      }
-      return [...current, nextItem]
-    })
-    if (willSave) {
+    const alreadySaved = selectedSavedSenses.some(
+      s => normalizeSenseDef(s.definition) === normalizeSenseDef(def)
+    )
+    const activeStory = fullArticleStory || (tab === 'read' ? story : null)
+    const payload = {
+      word: selected,
+      definition: def,
+      phonetic: meaning?.phonetic || lookup.ipa || '',
+      partOfSpeech: meaning?.partOfSpeech || lookup.pos || '',
+      example: meaning?.example || '',
+      sentence: selectedSentence,
+      storyTitle: activeStory ? displayHeadline(activeStory) : (selectedSaved?.storyTitle || ''),
+      storyId: activeStory ? storyId(activeStory) : (selectedSaved?.storyId || ''),
+      level: readingLevel,
+      savedAt: Date.now(),
+    }
+    setWords(current => toggleSavedSense(current, payload).words)
+    if (!alreadySaved) {
       setJustSavedWord(selected.toLowerCase())
       clearTimeout(justSavedTimerRef.current)
       justSavedTimerRef.current = setTimeout(() => setJustSavedWord(''), 420)
@@ -1852,7 +1895,8 @@ function App() {
     pointerGesture.current = null
     finishNavigationGesture(state, event.clientX, event.clientY)
   }
-  const wordsByKey = useMemo(() => new Map(words.map(w => [w.word, w])), [words])
+  const wordsByKey = useMemo(() => new Map(words.map(w => [w.id, w])), [words])
+  const groupedWords = useMemo(() => groupSavedWords(words), [words])
   const wordCounts = useMemo(() => countWordStates(words), [words])
   const effectiveReviewDeck = useMemo(
     () => reviewDeck.filter(key => wordsByKey.has(key)),
@@ -1875,7 +1919,7 @@ function App() {
   const startReviewSession = (mode = 'learning', { shuffle = false, sourceWords = words } = {}) => {
     clearTimeout(reviewTimerRef.current)
     resetReviewSwipe()
-    const keys = buildReviewDeckKeys(sourceWords, mode)
+    const keys = buildReviewSenseKeys(sourceWords, mode)
     const nextDeck = shuffle ? shuffleDeckKeys(keys) : keys
     setReviewMode(mode)
     setReviewDeck(nextDeck)
@@ -1904,13 +1948,13 @@ function App() {
 
   const handleReviewOutcome = (markMastered, { direction } = {}) => {
     if (reviewMotion === 'leaving' || !activeReviewWord) return
-    const targetKey = activeReviewWord.word
+    const targetKey = activeReviewWord.id
     const exitDirection = direction || (markMastered ? 'right' : 'left')
     resetReviewSwipe()
     setReviewExitDir(exitDirection)
     setWords(current =>
       current.map(item =>
-        item.word === targetKey ? { ...item, mastered: Boolean(markMastered) } : item
+        item.id === targetKey ? { ...item, mastered: Boolean(markMastered) } : item
       )
     )
     const deckLen = effectiveReviewDeck.length
@@ -2214,7 +2258,7 @@ function App() {
       <header className="topbar lore-reader-topbar">
         <div className="saga-topbar-slot saga-topbar-left">
           {interactive && item.levelVariants && (
-            <LevelSegmentedControl readingLevel={readingLevel} onChange={changeReadingLevel} />
+            <LevelSegmentedControl readingLevel={indicatorLevel} onChange={changeReadingLevel} />
           )}
         </div>
         <span className="saga-toolbar-story" title={topicLabel}>{topicLabel}</span>
@@ -2222,7 +2266,7 @@ function App() {
           {interactive && <button type="button" className={'icon-button saga-toolbar-audio' + (articlePlaying ? ' is-speaking' : '')} onClick={toggleArticleAudio} aria-pressed={articlePlaying} aria-label={articlePlaying ? 'Stop reading aloud' : 'Read aloud'} title={articlePlaying ? 'Stop reading aloud' : 'Read aloud'}><span className="audio-label" aria-hidden="true">{articlePlaying ? 'STOP' : 'LISTEN'}</span><Icon name="volume" size={18}/></button>}
         </div>
       </header>
-      <div key={`${index}:${pageNumber}`} style={itemPage?.microFit ? {
+      <div key={`${index}:${pageNumber}`} data-level-phase={interactive ? levelPhase : 'idle'} style={itemPage?.microFit ? {
         ...(itemPage.microFit.bodyPx ? {'--saga-fit-body-size': `${itemPage.microFit.bodyPx}px`} : {}),
         ...(itemPage.microFit.lineHeight ? {'--saga-fit-line-height': String(itemPage.microFit.lineHeight)} : {}),
         ...(itemPage.microFit.photoMaxPx ? {'--saga-fit-photo-max-h': `${itemPage.microFit.photoMaxPx}px`} : {}),
@@ -2346,13 +2390,15 @@ function App() {
           <div key="tab-words" className="saga-tab-panel saga-tab-panel--words">
             <header className="section-header words-header">
               <h1>Saved words<span className="period">.</span></h1>
-              {words.length > 0 && (
+              {groupedWords.length > 0 && (
                 <p className="saga-tab-meta">
-                  {words.length} {words.length === 1 ? 'word' : 'words'} saved
+                  {words.length > groupedWords.length
+                    ? `${groupedWords.length} ${groupedWords.length === 1 ? 'word' : 'words'} · ${words.length} meanings`
+                    : `${words.length} ${words.length === 1 ? 'word' : 'words'} saved`}
                 </p>
               )}
             </header>
-            {words.length === 0 ? (
+            {groupedWords.length === 0 ? (
               <div className="empty">
                 <Icon name="bookmark" size={40}/>
                 <h2>Your collection begins here.</h2>
@@ -2361,14 +2407,15 @@ function App() {
               </div>
             ) : (
               <div className="saved-list">
-                {words.map((item, idx) => {
-                  const defText = item.definition || offlineMeaning(item.word)
-                  const metaBits = [item.partOfSpeech, item.phonetic].filter(Boolean)
+                {groupedWords.map((group, idx) => {
+                  const multi = group.senses.length > 1
+                  const allMastered = group.senses.every(s => s.mastered)
+                  const item = group.senses[0]
                   return (
                     <article
-                      className={'saved-item' + (item.mastered ? ' is-mastered' : '') + (removingWords.has(item.word) ? ' is-removing' : '')}
+                      className={'saved-item' + (allMastered ? ' is-mastered' : '') + (!multi && removingWords.has(item.id) ? ' is-removing' : '')}
                       style={{ '--stagger-idx': Math.min(idx, 7) }}
-                      key={item.word}
+                      key={group.key}
                     >
                       <div className="saved-item-top">
                         <div className="saved-item-head">
@@ -2382,16 +2429,19 @@ function App() {
                                 setSheetClosing(false)
                                 setSelectedGlossaryEntry(null)
                                 setSelectedSurface('')
-                                setSelected(item.word)
+                                setSelected(group.word)
                               }}
                             >
-                              {item.word}
+                              {group.word}
                             </button>
                           </h2>
-                          {metaBits.length > 0 && (
+                          {multi && (
+                            <span className="saved-meaning-count">{group.senses.length} meanings</span>
+                          )}
+                          {(item.phonetic || (!multi && item.partOfSpeech)) && (
                             <span className="saved-item-meta">
-                              {item.partOfSpeech && <span className="saved-item-pos">{item.partOfSpeech}</span>}
-                              {item.partOfSpeech && item.phonetic && <span className="saved-item-sep" aria-hidden="true">·</span>}
+                              {!multi && item.partOfSpeech && <span className="saved-item-pos">{item.partOfSpeech}</span>}
+                              {!multi && item.partOfSpeech && item.phonetic && <span className="saved-item-sep" aria-hidden="true">·</span>}
                               {item.phonetic && <span className="saved-item-ipa">{item.phonetic}</span>}
                             </span>
                           )}
@@ -2400,38 +2450,92 @@ function App() {
                           <button
                             type="button"
                             className="saved-item-icon-btn saved-item-speak"
-                            onClick={() => speak(item.word)}
-                            aria-label={`Listen to ${item.word}`}
+                            onClick={() => speak(group.word)}
+                            aria-label={`Listen to ${group.word}`}
                             title="Listen"
                           >
                             <Icon name="volume" size={16}/>
                           </button>
-                          <button
-                            type="button"
-                            className={'saved-item-icon-btn saved-item-master' + (item.mastered ? ' is-mastered' : '')}
-                            aria-pressed={Boolean(item.mastered)}
-                            aria-label={item.mastered ? `Mark ${item.word} as learning` : `Mark ${item.word} as mastered`}
-                            title={item.mastered ? 'Mastered' : 'Mark as mastered'}
-                            onClick={() => toggleWordMastered(item.word)}
-                          >
-                            <Icon name="check" size={16}/>
-                          </button>
-                          <button
-                            type="button"
-                            className="saved-item-icon-btn saved-item-remove"
-                            onClick={() => removeSavedWord(item.word)}
-                            aria-label={`Remove ${item.word}`}
-                            title="Remove"
-                          >
-                            <Icon name="close" size={16}/>
-                          </button>
+                          {!multi && <>
+                            <button
+                              type="button"
+                              className={'saved-item-icon-btn saved-item-master' + (item.mastered ? ' is-mastered' : '')}
+                              aria-pressed={Boolean(item.mastered)}
+                              aria-label={item.mastered ? `Mark ${group.word} as learning` : `Mark ${group.word} as mastered`}
+                              title={item.mastered ? 'Mastered' : 'Mark as mastered'}
+                              onClick={() => toggleWordMastered(item.id)}
+                            >
+                              <Icon name="check" size={16}/>
+                            </button>
+                            <button
+                              type="button"
+                              className="saved-item-icon-btn saved-item-remove"
+                              onClick={() => removeSavedWord(item.id)}
+                              aria-label={`Remove ${group.word}`}
+                              title="Remove"
+                            >
+                              <Icon name="close" size={16}/>
+                            </button>
+                          </>}
                         </div>
                       </div>
-                      {defText && <p className="saved-item-def">{defText}</p>}
-                      {item.sentence && (
-                        <blockquote className="saved-item-quote">
-                          <HighlightedContext sentence={item.sentence} word={item.word} />
-                        </blockquote>
+                      {!multi ? (
+                        <>
+                          {(item.definition || offlineMeaning(group.word)) && (
+                            <p className="saved-item-def">{item.definition || offlineMeaning(group.word)}</p>
+                          )}
+                          {item.sentence && (
+                            <blockquote className="saved-item-quote">
+                              <HighlightedContext sentence={item.sentence} word={group.word} />
+                            </blockquote>
+                          )}
+                        </>
+                      ) : (
+                        <div className="saved-sense-list">
+                          {group.senses.map((sense, sIdx) => {
+                            const defText = sense.definition || offlineMeaning(group.word)
+                            return (
+                              <div
+                                key={sense.id}
+                                className={'saved-sense-item' + (sense.mastered ? ' is-mastered' : '') + (removingWords.has(sense.id) ? ' is-removing' : '')}
+                              >
+                                <div className="saved-sense-head">
+                                  <span className="saved-sense-meta">
+                                    <span className="saved-sense-idx">{sIdx + 1}.</span>
+                                    {sense.partOfSpeech && <span className="saved-item-pos">{sense.partOfSpeech}</span>}
+                                  </span>
+                                  <div className="saved-item-actions">
+                                    <button
+                                      type="button"
+                                      className={'saved-item-icon-btn saved-item-master' + (sense.mastered ? ' is-mastered' : '')}
+                                      aria-pressed={Boolean(sense.mastered)}
+                                      aria-label={sense.mastered ? `Mark meaning ${sIdx + 1} of ${group.word} as learning` : `Mark meaning ${sIdx + 1} of ${group.word} as mastered`}
+                                      title={sense.mastered ? 'Mastered' : 'Mark as mastered'}
+                                      onClick={() => toggleWordMastered(sense.id)}
+                                    >
+                                      <Icon name="check" size={15}/>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="saved-item-icon-btn saved-item-remove"
+                                      onClick={() => removeSavedWord(sense.id)}
+                                      aria-label={`Remove meaning ${sIdx + 1} of ${group.word}`}
+                                      title="Remove meaning"
+                                    >
+                                      <Icon name="close" size={15}/>
+                                    </button>
+                                  </div>
+                                </div>
+                                {defText && <p className="saved-item-def">{defText}</p>}
+                                {sense.sentence && (
+                                  <blockquote className="saved-item-quote">
+                                    <HighlightedContext sentence={sense.sentence} word={group.word} />
+                                  </blockquote>
+                                )}
+                              </div>
+                            )
+                          })}
+                        </div>
                       )}
                     </article>
                   )
@@ -2697,20 +2801,68 @@ function App() {
               showFromNote && { key: 'from', cls: 'dict-surface-note', text: `from “${selectedSurface}”` },
             ].filter(Boolean)
             const allOptions = lookup.options || []
-            const showNumbers = allOptions.length > 1
-            const savedDef = String(selectedSaved?.definition || '').trim()
             const tier1Def = String(lookup.en_def || activeMeaning?.definition || '').trim()
-            const tier1Saved = Boolean(isSaved && tier1Def && savedDef === tier1Def)
-            const hasMeanings = lookup.status === 'success' && (lookup.tier === 1 || allOptions.length > 0)
-            const handleRowKeyDown = (event, meaningObj) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                toggleSaveMeaning(meaningObj)
-              }
+            const displayOptions = []
+            const seenDefs = new Set()
+            if (lookup.tier === 1 && tier1Def) {
+              seenDefs.add(normalizeSenseDef(tier1Def))
+              displayOptions.push({
+                definition: tier1Def,
+                phonetic: ipaText,
+                partOfSpeech: posBadge,
+                example: activeMeaning?.example || '',
+              })
+            }
+            for (const opt of allOptions) {
+              const optDef = String(opt.en_def || opt.definition || '').trim()
+              const key = normalizeSenseDef(optDef)
+              if (!optDef || seenDefs.has(key)) continue
+              seenDefs.add(key)
+              displayOptions.push({
+                definition: optDef,
+                phonetic: opt.phonetic || ipaText,
+                partOfSpeech: opt.partOfSpeech || posBadge,
+                example: opt.example || '',
+              })
+            }
+            // Also show any saved custom meanings for this word that aren't in dictionary options
+            for (const savedSense of selectedSavedSenses) {
+              const sDef = String(savedSense.definition || '').trim()
+              const key = normalizeSenseDef(sDef)
+              if (!sDef || seenDefs.has(key)) continue
+              seenDefs.add(key)
+              displayOptions.push({
+                definition: sDef,
+                phonetic: savedSense.phonetic || ipaText,
+                partOfSpeech: savedSense.partOfSpeech || posBadge,
+                example: savedSense.example || '',
+              })
+            }
+            const showNumbers = displayOptions.length > 1
+            const savedDefSet = new Set(selectedSavedSenses.map(s => normalizeSenseDef(s.definition)))
+            const hasMeanings = lookup.status === 'success' && displayOptions.length > 0
+            const submitCustomMeaning = event => {
+              event.preventDefault()
+              const def = customMeaningText.trim()
+              if (!def) return
+              toggleSaveMeaning({
+                definition: def,
+                phonetic: ipaText,
+                partOfSpeech: customMeaningPos.trim() || posBadge,
+                example: '',
+              })
+              setCustomMeaningText('')
+              setCustomMeaningPos('')
+              setCustomMeaningOpen(false)
             }
             return <>
               <div className="dict-head-row">
-                <h2>{displayWord}</h2>
+                <div className="dict-head-title-wrap">
+                  <h2>{displayWord}</h2>
+                  {selectedSavedSenses.length > 0 && (
+                    <span className="dict-saved-count">{selectedSavedSenses.length} saved</span>
+                  )}
+                </div>
                 <button type="button" className="dict-close-btn" onClick={() => closeDictionary()} aria-label="Close">
                   <Icon name="close" size={20}/>
                 </button>
@@ -2726,64 +2878,41 @@ function App() {
                   <Icon name="volume" size={16}/>
                 </button>
               </div>
-              {hasMeanings && <p className="dict-tap-hint">Tap a meaning to save</p>}
+              {hasMeanings && <p className="dict-tap-hint">Save one or more meanings</p>}
               <div ref={sheetScrollRef} className="lookup-details">
                 {lookup.status === 'loading' && <p className="dict-status-note">Looking up the word...</p>}
                 {lookup.status === 'success' && <>
-                  {lookup.tier === 1 ? (
-                    <div
-                      className={'contextual-meaning dict-tier1-meaning dict-sense-tappable' + (tier1Saved ? ' is-saved' : '')}
-                      role="button"
-                      tabIndex={0}
-                      aria-pressed={tier1Saved}
-                      onClick={() => toggleSaveMeaning({
-                        definition: tier1Def,
-                        phonetic: ipaText,
-                        partOfSpeech: posBadge,
-                        example: activeMeaning?.example || '',
-                      })}
-                      onKeyDown={event => handleRowKeyDown(event, {
-                        definition: tier1Def,
-                        phonetic: ipaText,
-                        partOfSpeech: posBadge,
-                        example: activeMeaning?.example || '',
-                      })}
-                    >
-                      <div className="dict-sense-row-head">
-                        <div className="dict-tier1-copy">
-                          {tier1Def && <p className="dict-en-meaning">{tier1Def}</p>}
-                        </div>
-                        {tier1Saved && <span className="dict-saved-badge"><Icon name="check" size={13}/>Saved</span>}
-                      </div>
-                    </div>
-                  ) : allOptions.length > 0 ? (
+                  {displayOptions.length > 0 ? (
                     <div className="contextual-meaning dict-tier2-meanings">
-                      {allOptions.map((opt, idx) => {
-                        const optDef = String(opt.en_def || opt.definition || '').trim()
-                        const rowSaved = Boolean(isSaved && savedDef === optDef)
-                        const payload = {
-                          definition: optDef,
-                          phonetic: opt.phonetic || ipaText,
-                          partOfSpeech: opt.partOfSpeech || posBadge,
-                          example: opt.example || '',
-                        }
+                      {displayOptions.map((opt, idx) => {
+                        const rowSaved = savedDefSet.has(normalizeSenseDef(opt.definition))
                         return (
                           <div
-                            key={idx}
-                            role="button"
-                            tabIndex={0}
-                            aria-pressed={rowSaved}
+                            key={`${idx}:${opt.definition.slice(0, 24)}`}
                             className={'dict-sense-row dict-sense-tappable' + (showNumbers ? ' dict-sense-numbered' : '') + (rowSaved ? ' is-saved' : '')}
-                            onClick={() => toggleSaveMeaning(payload)}
-                            onKeyDown={event => handleRowKeyDown(event, payload)}
+                            onClick={() => toggleSaveMeaning(opt)}
                           >
                             {showNumbers && <span className="dict-sense-num">{idx + 1}</span>}
                             <div className="dict-sense-body">
                               <div className="dict-sense-line">
-                                <span className="dict-sense-def">{optDef}</span>
+                                {opt.partOfSpeech && showNumbers && (
+                                  <span className="dict-sense-pos">{opt.partOfSpeech.toLowerCase()}</span>
+                                )}
+                                <span className="dict-sense-def">{opt.definition}</span>
                               </div>
                             </div>
-                            {rowSaved && <span className="dict-saved-badge"><Icon name="check" size={13}/>Saved</span>}
+                            <button
+                              type="button"
+                              className={'dict-sense-save-btn' + (rowSaved ? ' is-saved' : '')}
+                              aria-pressed={rowSaved}
+                              aria-label={rowSaved ? `Remove saved meaning ${idx + 1}` : `Save meaning ${idx + 1}`}
+                              onClick={event => {
+                                event.stopPropagation()
+                                toggleSaveMeaning(opt)
+                              }}
+                            >
+                              {rowSaved ? <><Icon name="check" size={13}/>Saved</> : 'Save'}
+                            </button>
                           </div>
                         )
                       })}
@@ -2793,6 +2922,41 @@ function App() {
                       <p>No local definition found for “{selectedSurface || selected}”.</p>
                     </div>
                   )}
+                  <div className="dict-custom-section">
+                    {!customMeaningOpen ? (
+                      <button
+                        type="button"
+                        className="dict-custom-toggle"
+                        onClick={() => setCustomMeaningOpen(true)}
+                      >
+                        + Add custom meaning
+                      </button>
+                    ) : (
+                      <form className="dict-custom-form" onSubmit={submitCustomMeaning}>
+                        <input
+                          type="text"
+                          className="dict-custom-input"
+                          placeholder="Meaning in this context…"
+                          value={customMeaningText}
+                          onChange={e => setCustomMeaningText(e.target.value)}
+                          aria-label="Custom meaning definition"
+                          autoFocus
+                        />
+                        <div className="dict-custom-actions">
+                          <input
+                            type="text"
+                            className="dict-custom-pos"
+                            placeholder="Part of speech (optional)"
+                            value={customMeaningPos}
+                            onChange={e => setCustomMeaningPos(e.target.value)}
+                            aria-label="Part of speech"
+                          />
+                          <button type="button" className="dict-custom-cancel" onClick={() => { setCustomMeaningOpen(false); setCustomMeaningText(''); setCustomMeaningPos('') }}>Cancel</button>
+                          <button type="submit" className="dict-custom-submit" disabled={!customMeaningText.trim()}>Save</button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
                 </>}
                 {lookup.status === 'error' && <><p className="dict-status-note">Dictionary temporarily unavailable.</p><button className="retry-link" onClick={() => setRetryCount(n => n + 1)}>Try again</button></>}
               </div>
