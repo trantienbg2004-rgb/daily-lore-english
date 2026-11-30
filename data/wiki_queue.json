@@ -1,28 +1,28 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-29T20:33:30.479Z",
+  "updatedAt": "2026-11-30T07:11:37.653Z",
   "total": 1795,
   "counts": {
-    "pending": 1768,
+    "pending": 1765,
     "published": 9,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 11,
+    "skipped_no_lead_image": 14,
     "skipped_quality": 7
   },
   "byTopic": {
     "Politics": {
-      "pending": 179,
+      "pending": 178,
       "published": 0,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 1,
+      "skipped_no_lead_image": 2,
       "skipped_quality": 1,
       "total": 181
     },
     "Economy": {
-      "pending": 177,
+      "pending": 176,
       "published": 0,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 2,
+      "skipped_no_lead_image": 3,
       "skipped_quality": 1,
       "total": 180
     },
@@ -35,10 +35,10 @@
       "total": 180
     },
     "Society": {
-      "pending": 177,
+      "pending": 176,
       "published": 0,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 2,
+      "skipped_no_lead_image": 3,
       "skipped_quality": 0,
       "total": 179
     },
@@ -282,10 +282,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Greater_Albania",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:11:35.866Z"
     },
     {
       "title": "Climate inertia",
@@ -336,10 +337,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Diversity_of_tactics",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:11:37.653Z"
     },
     {
       "title": "Brazilian Abolitionist Confederation",
@@ -577,10 +579,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Lhasa_Newar",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-11-30T07:11:33.051Z"
     },
     {
       "title": "History of rockets",
