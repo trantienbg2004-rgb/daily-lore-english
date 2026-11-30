@@ -22,6 +22,7 @@ import { selectContextualMeaning } from './lib/contextualDictionary.js'
 import { tokenizeWithGlossary } from './utils/dictionaryTokenizer.js'
 import { buildSavedTokenSet, isTokenSaved } from './lib/savedWordsMatch.js'
 import { loadLemmaMap, loadPhraseMap, lookupDictionaryTerm, resolveStaticPhrase, resolveTier1Glossary } from './services/dictionaryService.js'
+import { createDictionaryCache, mergeDictionarySenses, resolveTier1Contextual } from './lib/dictionary.js'
 import { createArticleReaderController, splitPageIntoSentences } from './lib/readerAudio.js'
 import FullArticleModal from './components/FullArticleModal.jsx'
 import { stripCitationMarkers } from './lib/pageContract.js'
@@ -765,6 +766,8 @@ function Icon({ name, size = 24 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
 
+const dictLookupCache = createDictionaryCache()
+
 function App() {
   const [tab, setTab] = useState('read')
   const [storyIndex, setStoryIndex] = useState(0)
@@ -1488,15 +1491,38 @@ function App() {
 
   useEffect(() => {
     if (!selected) return
-    // Tier 1 (0ms synchronous): article glossary match
-    const tier1 = resolveTier1Glossary(selectedSurface || selected, activeGlossary, selectedGlossaryEntry)
+    const rawTerm = selectedSurface || selected
+    const activeStoryObj = fullArticleStory || story
+    // Tier 1 (0ms synchronous): build-time contextual glossary + inflections + morphological lemmatizer
+    const tier1 = resolveTier1Contextual(rawTerm, activeStoryObj)
+      || resolveTier1Glossary(rawTerm, activeGlossary, selectedGlossaryEntry)
+    const cacheKey = tier1?.lemma || rawTerm
+    const cachedTier2 = dictLookupCache.get(cacheKey)
+
     if (tier1) {
-      setLookup({ status: 'success', ...tier1 })
-      return
+      setLookup({ status: 'success', ...(cachedTier2 ? mergeDictionarySenses(tier1, cachedTier2) : tier1) })
+      if (cachedTier2) return
+      let active = true
+      lookupDictionaryTerm(tier1.lemma || rawTerm, {
+        sentence: selectedSentence,
+        glossary: null,
+        glossaryEntry: null,
+        phraseMap: staticPhrases,
+        offlineFallback: offlineMeaning,
+      })
+        .then(result => {
+          if (result?.options?.length) dictLookupCache.set(cacheKey, result)
+          if (active && result?.options?.length) {
+            setLookup({ status: 'success', ...mergeDictionarySenses(tier1, result) })
+          }
+        })
+        .catch(() => {})
+      return () => { active = false }
     }
+
     // Tier 1.5 (0ms synchronous): static multi-word phrase match
     const tier15 = resolveStaticPhrase(
-      selectedSurface || selected,
+      rawTerm,
       staticPhrases,
       lemmaMap,
       selectedGlossaryEntry,
@@ -1506,19 +1532,29 @@ function App() {
       setLookup({ status: 'success', ...tier15 })
       return
     }
+
+    // Tier 2 cached hit (0ms synchronous)
+    if (cachedTier2) {
+      setLookup({ status: 'success', ...cachedTier2 })
+      return
+    }
+
     let active = true
     setLookup({ status: 'loading', options: [] })
-    lookupDictionaryTerm(selectedSurface || selected, {
+    lookupDictionaryTerm(rawTerm, {
       sentence: selectedSentence,
       glossary: activeGlossary,
       glossaryEntry: selectedGlossaryEntry,
       phraseMap: staticPhrases,
       offlineFallback: offlineMeaning,
     })
-      .then(result => { if (active) setLookup({ status: 'success', ...result }) })
+      .then(result => {
+        if (result?.options?.length) dictLookupCache.set(result.lemma || rawTerm, result)
+        if (active) setLookup({ status: 'success', ...result })
+      })
       .catch(() => { if (active) setLookup({ status: 'error', options: [] }) })
     return () => { active = false }
-  }, [selected, selectedSurface, selectedGlossaryEntry, selectedSentence, activeGlossary, staticPhrases, lemmaMap, retryCount])
+  }, [selected, selectedSurface, selectedGlossaryEntry, selectedSentence, activeGlossary, story, fullArticleStory, staticPhrases, lemmaMap, retryCount])
 
   const toggleSaveMeaning = meaning => {
     if (!selected) return
@@ -1531,12 +1567,15 @@ function App() {
     const payload = {
       word: selected,
       definition: def,
+      vietnamese: meaning?.vi || '',
+      cefr: meaning?.cefr || lookup.cefr || '',
       phonetic: meaning?.phonetic || lookup.ipa || '',
       partOfSpeech: meaning?.partOfSpeech || lookup.pos || '',
       example: meaning?.example || '',
       sentence: selectedSentence,
       storyTitle: activeStory ? displayHeadline(activeStory) : (selectedSaved?.storyTitle || ''),
       storyId: activeStory ? storyId(activeStory) : (selectedSaved?.storyId || ''),
+      photoUrl: currentPage?.image || selectedSaved?.photoUrl || '',
       level: readingLevel,
       savedAt: Date.now(),
     }
@@ -2800,6 +2839,9 @@ function App() {
               seenDefs.add(normalizeSenseDef(tier1Def))
               displayOptions.push({
                 definition: tier1Def,
+                vi: String(lookup.vi || activeMeaning?.vi || '').trim(),
+                cefr: String(lookup.cefr || activeMeaning?.cefr || '').trim(),
+                contextual: Boolean(lookup.contextual || lookup.tier === 1),
                 phonetic: ipaText,
                 partOfSpeech: posBadge,
                 example: activeMeaning?.example || '',
@@ -2812,6 +2854,9 @@ function App() {
               seenDefs.add(key)
               displayOptions.push({
                 definition: optDef,
+                vi: String(opt.vi || '').trim(),
+                cefr: String(opt.cefr || '').trim(),
+                contextual: Boolean(opt.contextual),
                 phonetic: opt.phonetic || ipaText,
                 partOfSpeech: opt.partOfSpeech || posBadge,
                 example: opt.example || '',
@@ -2861,8 +2906,15 @@ function App() {
                                 {opt.partOfSpeech && (
                                   <span className="dict-sense-pos">{opt.partOfSpeech.toLowerCase()}</span>
                                 )}
+                                {opt.cefr && (
+                                  <span className="dict-sense-cefr">{opt.cefr.toUpperCase()}</span>
+                                )}
+                                {opt.contextual && (
+                                  <span className="dict-sense-context-tag">In this story</span>
+                                )}
                                 <span className="dict-sense-def">{opt.definition}</span>
                               </div>
+                              {opt.vi && <p className="dict-sense-vi">{opt.vi}</p>}
                             </div>
                             <button
                               type="button"

@@ -20,8 +20,8 @@ export const MIN_PHOTO_HEIGHT=350
 export const MAX_ARTICLE_PHOTOS=3
 export const LORE_CARDS_MIN_ASPECT=1.15
 export const LORE_CARDS_MAX_ASPECT=1.75
-export const LORE_CARDS_MIN_PHOTOS=4
-export const LORE_CARDS_MAX_PHOTOS=5
+export const LORE_CARDS_MIN_PHOTOS=5
+export const LORE_CARDS_MAX_PHOTOS=6
 
 const BLOCKED_EXT=/\.(?:svg|gif|tif|tiff|ogv|webm|mp4|pdf|djvu|xcf)$/i
 const BLOCKED_FILE_NAME=/(?:^|[\s_\-/])(?:logo|icon|flag|coat[\s_-]*of[\s_-]*arms|seal[\s_-]*of|emblem|crest|insignia|symbol|question[\s_-]*mark|wikimedia|wikipedia|commons[\s_-]*logo|blank[\s_-]*map|location[\s_-]*map|locator[\s_-]*map|outline[\s_-]*map|political[\s_-]*map|world[\s_-]*map|relief[\s_-]*location|map[\s_-]*of|diagram|chart|graph|plot|flowchart|schematic|signature|autograph|wordmark|badge|stub|placeholder|nuvola|ambox|crystal[\s_-]*clear|edit[\s_-]*clear|gnome[\s_-]*|tango[\s_-]*|increase|decrease|steady|p[\s_-]*vip|red[\s_-]*pog|blue[\s_-]*pog|dot[\s_-]*yellow)(?:$|[\s_\-/.0-9])/i

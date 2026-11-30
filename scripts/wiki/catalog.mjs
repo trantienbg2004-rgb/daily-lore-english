@@ -31,13 +31,18 @@ export function makeWikiStory({source,topic,draft,photos,evidence=[],now=new Dat
   sourcePageId:source.pageId,sourceRevisionId:source.sourceRevisionId,sourceRevisionUrl:source.sourceRevisionUrl,
   sourceRetrievedAt:source.sourceRetrievedAt,contentType:'wiki',readingKind:'full',editorialVersion:2,
   ...(draft.readerLayoutVersion===4?{readerLayoutVersion:4}:draft.readerLayoutVersion===3?{readerLayoutVersion:3}:{}),
+  ...(draft.cardFloorVersion===2?{cardFloorVersion:2}:{}),
   ...(draft.pageContractVersion===1?{pageContractVersion:1}:{}),
   ...(nonempty(draft.editorialProfile)?{editorialProfile:draft.editorialProfile.trim()}:{}),
   ...(nonempty(draft.slug)?{slug:draft.slug.trim()}:{}),
   category:topic,publishedAt:now.toISOString(),license:'CC BY-SA 4.0',licenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/',
   attribution:'Adapted from English Wikipedia contributors; see pinned revision and history. SAGA AI-assisted adaptation under CC BY-SA 4.0. Wikipedia does not endorse SAGA.',
   levelVariants:variants,pages:variants['B1-B2'].pages.map(page=>({...page})),
-  ...(variants['B1-B2'].glossary?{glossary:variants['B1-B2'].glossary.map(item=>({...item}))}:{}),
+  ...(draft.glossary&&typeof draft.glossary==='object'&&!Array.isArray(draft.glossary)&&Object.keys(draft.glossary).length
+   ?{glossary:draft.glossary}
+   :(variants['B1-B2'].glossary?{glossary:variants['B1-B2'].glossary.map(item=>({...item}))}:{})),
+  ...(draft.inflections&&typeof draft.inflections==='object'&&!Array.isArray(draft.inflections)&&Object.keys(draft.inflections).length
+   ?{inflections:draft.inflections}:{}),
   sourceEvidence:evidence.map(row=>({id:row.id,hash:row.hash,excerpt:row.excerpt,...(row.heading?{heading:row.heading}:{})})),
   editorialState:'Source-grounded automated checks; not a guarantee of semantic accuracy'}
  const gate=validateWikiStory(story)
@@ -62,8 +67,9 @@ export function validateWikiStory(story){
  const levelImageLists=[]
  for(const level of levels){
   const variant=story?.levelVariants?.[level],pages=variant?.pages
-  const maxAllowed=isV4?5:(story.readerLayoutVersion===3?8:7)
-  if(!nonempty(variant?.headline)||!Array.isArray(pages)||pages.length<4||pages.length>maxAllowed){errors.push(level+':structure');continue}
+  const minAllowed=isV4&&story?.cardFloorVersion>=2?5:4
+  const maxAllowed=isV4?6:(story.readerLayoutVersion===3?8:7)
+  if(!nonempty(variant?.headline)||!Array.isArray(pages)||pages.length<minAllowed||pages.length>maxAllowed){errors.push(level+':structure');continue}
   for(const [pageIndex,page] of pages.entries()){
    if(!nonempty(page?.text)||!Array.isArray(page.evidenceIds)||!page.evidenceIds.length||
     page.evidenceIds.some(id=>!evidenceIds.has(id)))errors.push(level+':page-evidence')

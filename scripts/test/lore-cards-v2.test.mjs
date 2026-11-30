@@ -46,7 +46,7 @@ test('lore-cards-v2: verifyRealPhoto enforces 1.15..1.75 landscape aspect ratio 
  assert.equal(tooTall.ok,false)
 })
 
-test('lore-cards-v2: validateArticleQuality enforces 4-5 cards, 100% unique photos, and 245-310 char bounds',()=>{
+test('lore-cards-v2: validateArticleQuality enforces 5-6 cards, 100% unique photos, and 245-310 char bounds',()=>{
  const makeCard=(prefix,idx)=>{
   const text=`${prefix} card ${idx+1} explains a concrete historical event in clear prose. Engineers tested the new design across several coastal cities during the late nineteenth century. Their careful records helped later teams build safer and far more durable steel bridges.`
   assert.ok(text.length>=LORE_CARDS_CHAR_BOUNDS.min&&text.length<=LORE_CARDS_CHAR_BOUNDS.max,`len=${text.length}`)
@@ -54,9 +54,9 @@ test('lore-cards-v2: validateArticleQuality enforces 4-5 cards, 100% unique phot
  }
  const draft={
   variants:{
-   'A1-A2':{headline:'How Early Bridges Changed City Travel',pages:[0,1,2,3].map(i=>makeCard('Simple',i))},
-   'B1-B2':{headline:'Engineering Milestones Behind Modern Suspension Bridges',pages:[0,1,2,3].map(i=>makeCard('Detailed',i))},
-   'C1-C2':{headline:'Structural Innovation in Nineteenth-Century Bridge Design',pages:[0,1,2,3].map(i=>makeCard('Analytical',i))}
+   'A1-A2':{headline:'How Early Bridges Changed City Travel',pages:[0,1,2,3,4].map(i=>makeCard('Simple',i))},
+   'B1-B2':{headline:'Engineering Milestones Behind Modern Suspension Bridges',pages:[0,1,2,3,4].map(i=>makeCard('Detailed',i))},
+   'C1-C2':{headline:'Structural Innovation in Nineteenth-Century Bridge Design',pages:[0,1,2,3,4].map(i=>makeCard('Analytical',i))}
   }
  }
  const shortDraft=structuredClone(draft)
@@ -66,14 +66,14 @@ test('lore-cards-v2: validateArticleQuality enforces 4-5 cards, 100% unique phot
  assert.ok(res.errors.some(e=>e.includes('A1-A2 page 3: body is 10 characters; must be 245-310')))
 })
 
-test('lore-cards-v2: assignFixedCardPhotos & makeWikiStory validate 100% unique photo cards',()=>{
+test('lore-cards-v2: assignFixedCardPhotos & makeWikiStory validate 100% unique 5-card photo stories',()=>{
  const source={
   pageId:999001,sourceRevisionId:1234567,sourceTitle:'Sample Topic',
   sourceUrl:'https://en.wikipedia.org/wiki/Sample_Topic',
   sourceRevisionUrl:'https://en.wikipedia.org/w/index.php?oldid=1234567',
   sourceRetrievedAt:new Date().toISOString()
  }
- const photos=[0,1,2,3].map(i=>({
+ const photos=[0,1,2,3,4].map(i=>({
   imageId:`IMG_${i}`,
   url:`https://upload.wikimedia.org/wikipedia/commons/a/a${i}/Photo_${i}.jpg`,
   fileTitle:`File:Photo_${i}.jpg`,
@@ -88,7 +88,7 @@ test('lore-cards-v2: assignFixedCardPhotos & makeWikiStory validate 100% unique 
   }
  }))
  const cardText='In the early 1970s, researchers studied how coastal currents shaped harbor sandbars over time. Their field maps showed steady winter erosion and spring recovery along the outer channel. Those findings guided safer port planning.'
- const makePages=()=>[0,1,2,3].map(i=>({text:cardText,imageId:`IMG_${i}`,caption:`View of harbor section ${i+1}`,evidenceIds:['P1']}))
+ const makePages=()=>[0,1,2,3,4].map(i=>({text:cardText,imageId:`IMG_${i}`,caption:`View of harbor section ${i+1}`,evidenceIds:['P1']}))
  const assigned=assignFixedCardPhotos({
   'A1-A2':{headline:'How Ocean Currents Shape Busy Harbors',pages:makePages()},
   'B1-B2':{headline:'Coastal Currents and Shifting Harbor Sandbars',pages:makePages()},
@@ -97,7 +97,7 @@ test('lore-cards-v2: assignFixedCardPhotos & makeWikiStory validate 100% unique 
  assert.equal(assigned.ok,true)
  const story=makeWikiStory({
   source,topic:'Science & Technology',
-  draft:{variants:assigned.levelVariants,readerLayoutVersion:4,editorialProfile:EDITORIAL_PROFILE_LORE_CARDS_V2},
+  draft:{variants:assigned.levelVariants,readerLayoutVersion:4,cardFloorVersion:2,editorialProfile:EDITORIAL_PROFILE_LORE_CARDS_V2},
   photos:assigned.photos,
   evidence:[{id:'P1',hash:'a'.repeat(64),excerpt:cardText}]
  })

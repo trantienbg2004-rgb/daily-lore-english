@@ -4698,6 +4698,40 @@
   font-weight: 400;
 }
 
+.dict-sense-cefr {
+  display: inline-block;
+  margin-right: 7px;
+  padding: 0 5px;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-strong);
+  color: var(--ink-secondary);
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  vertical-align: 1px;
+}
+
+.dict-sense-context-tag {
+  display: inline-block;
+  margin-right: 7px;
+  color: var(--accent-brand);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  vertical-align: 1px;
+}
+
+.dict-sense-vi {
+  margin: 4px 0 0;
+  min-height: 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
 .dict-sense-bookmark-btn {
   flex: 0 0 auto;
   display: inline-flex;

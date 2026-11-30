@@ -47,7 +47,7 @@ export const MAX_COOLDOWN_MS=15_000
 export const MAX_UNAVAILABLE_MODELS_PER_CALL=3
 const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:4,max:6})
-export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:4,max:5})
+export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:5,max:6})
 export const LORE_CARDS_CHAR_BOUNDS=Object.freeze({min:245,max:310,targetMin:260,targetMax:295})
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Layout budget, not a CEFR definition. Character length predicts rendered
@@ -1310,7 +1310,9 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
  const coverHint=leadIds.length?leadIds.join(' or '):(fallbackCover?.imageId||'IMG_0')
  const {photoLine,textLine}=formatWordBoundsSummary()
  const cardCountMin=loreCardsV2?LORE_CARDS_PAGE_BOUNDS.min:PAGE_COUNT_BOUNDS.min
- const cardCountMax=loreCardsV2?LORE_CARDS_PAGE_BOUNDS.max:PAGE_COUNT_BOUNDS.max
+ const cardCountMax=loreCardsV2
+  ?Math.min(LORE_CARDS_PAGE_BOUNDS.max,Math.max(LORE_CARDS_PAGE_BOUNDS.min,verifiedPhotos.length||LORE_CARDS_PAGE_BOUNDS.max))
+  :PAGE_COUNT_BOUNDS.max
  return [
   'Write ONE source-grounded English learner feature article with THREE genuinely level-appropriate versions. Return pure JSON only.',
   '',
@@ -1332,7 +1334,7 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '- Each slot has pageIndex, a broad visual subject/focus, imageId and imageReason. Fact selection belongs only in each levelPlan.',
   '- Do NOT force all levels to explain the same facts at the same depth or in the same order. The level-specific plans below control content selection and depth.',
   loreCardsV2
-   ?'- LORE-CARDS-V2 PHOTO RULE (MANDATORY): Choose 4 or 5 cards (identical count across A1-A2, B1-B2, and C1-C2). EVERY card (100% of cards) MUST have a UNIQUE, strictly relevant imageId from AVAILABLE IMAGES below that directly illustrates that card’s concrete subject. NEVER use imageId: null and NEVER select generic, tangential, or off-topic images.'
+   ?`- LORE-CARDS-V2 PHOTO RULE (MANDATORY): Choose ${cardCountMin}${cardCountMax>cardCountMin?` or ${cardCountMax}`:''} cards (identical count across A1-A2, B1-B2, and C1-C2; target ~250–330 words across ${cardCountMin}–${cardCountMax} cards). Only use 6 cards if at least 6 distinct, high-resolution, era-accurate landscape images are available in AVAILABLE IMAGES; if only 5 qualify, stop cleanly at 5 cards. EVERY card (100% of cards) MUST have a UNIQUE, strictly relevant imageId from AVAILABLE IMAGES below that directly illustrates that card’s concrete subject. NEVER use imageId: null and NEVER select generic, tangential, or off-topic images.`
    :'- The same imageId (or null) must remain at the same pageIndex across all three variants. Only choose an image if it remains relevant to all versions of that page.']),
   '',
   'STEP 3 — THREE INDEPENDENT READING PLANS (levelPlans)',
@@ -1399,6 +1401,103 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   'SOURCE PASSAGES (evidence IDs are authoritative)',
   passages
  ].join('\n')
+}
+
+export const STORY_GLOSSARY_SCHEMA={
+ type:'object',
+ properties:{
+  entries:{
+   type:'array',
+   items:{
+    type:'object',
+    properties:{
+     lemma:{type:'string'},
+     ipa:{type:'string'},
+     pos:{type:'string'},
+     cefr:{type:'string'},
+     en:{type:'string'},
+     vi:{type:'string'}
+    },
+    required:['lemma','ipa','pos','cefr','en','vi']
+   }
+  },
+  inflections:{
+   type:'array',
+   items:{
+    type:'object',
+    properties:{
+     surface:{type:'string'},
+     lemma:{type:'string'}
+    },
+    required:['surface','lemma']
+   }
+  }
+ },
+ required:['entries','inflections']
+}
+
+export function normalizeStoryGlossary(raw){
+ const glossary={}
+ const inflections={}
+ const rawEntries=Array.isArray(raw?.entries)?raw.entries:(raw?.glossary&&typeof raw.glossary==='object'&&!Array.isArray(raw.glossary)?Object.values(raw.glossary):[])
+ for(const item of rawEntries){
+  const lemma=String(item?.lemma||'').trim().toLowerCase().replace(/^[^a-z]+|[^a-z'-]+$/g,'')
+  const en=String(item?.en||item?.definition||'').trim()
+  const vi=String(item?.vi||'').trim()
+  if(!lemma||!en||glossary[lemma])continue
+  glossary[lemma]={
+   lemma,
+   ipa:String(item?.ipa||'').trim(),
+   pos:String(item?.pos||item?.partOfSpeech||'').trim().toLowerCase(),
+   cefr:String(item?.cefr||'').trim().toUpperCase(),
+   en,
+   vi
+  }
+ }
+ const rawInf=raw?.inflections
+ if(Array.isArray(rawInf)){
+  for(const row of rawInf){
+   const surface=String(row?.surface||'').trim().toLowerCase().replace(/^[^a-z]+|[^a-z'-]+$/g,'')
+   const lemma=String(row?.lemma||'').trim().toLowerCase().replace(/^[^a-z]+|[^a-z'-]+$/g,'')
+   if(surface&&lemma&&surface!==lemma&&glossary[lemma])inflections[surface]=lemma
+  }
+ }else if(rawInf&&typeof rawInf==='object'){
+  for(const [k,v] of Object.entries(rawInf)){
+   const surface=String(k||'').trim().toLowerCase().replace(/^[^a-z]+|[^a-z'-]+$/g,'')
+   const lemma=String(v||'').trim().toLowerCase().replace(/^[^a-z]+|[^a-z'-]+$/g,'')
+   if(surface&&lemma&&surface!==lemma&&glossary[lemma])inflections[surface]=lemma
+  }
+ }
+ return {glossary,inflections}
+}
+
+export function buildStoryGlossaryPrompt(sourceTitle,variants){
+ const blocks=LEVELS.map(level=>{
+  const v=variants?.[level]
+  if(!v)return ''
+  return `${level} (${v.headline||''}):\n${(v.pages||[]).map((p,i)=>`[${i+1}] ${p.text||''}`).join('\n')}`
+ }).filter(Boolean).join('\n\n')
+ return [
+  `Build a compact contextual learner glossary for the SAGA article "${sourceTitle}". Return pure JSON only.`,
+  '- Select 25–45 distinct learnable base lemmas appearing across Levels A1-A2, B1-B2, and C1-C2 (prioritize B1–C2 vocabulary, domain concepts, and key verbs/adjectives/nouns used in the cards).',
+  '- For each entry provide: lemma (lowercase base form), ipa (e.g. "/prəˈpʌlʃn/"), pos ("noun", "verb", "adj", "adv", "prep", etc.), cefr ("A2", "B1", "B2", "C1", or "C2"), en (concise English definition matching how the word is used in THIS story), vi (concise natural Vietnamese meaning matching the exact story context).',
+  '- In inflections, map every inflected surface form appearing in the cards (e.g. {"surface":"deployed","lemma":"deploy"}, {"surface":"casings","lemma":"casing"}) to its matching lemma in entries.',
+  '',
+  'ARTICLE CARDS:',
+  blocks
+ ].join('\n')
+}
+
+export async function enrichStoryGlossary({sourceTitle,variants,callGemini}){
+ if(typeof callGemini!=='function')return {glossary:{},inflections:{}}
+ try{
+  const prompt=buildStoryGlossaryPrompt(sourceTitle,variants)
+  const raw=await callGemini(prompt,STORY_GLOSSARY_SCHEMA)
+  return normalizeStoryGlossary(raw)
+ }catch(err){
+  console.warn(`[batch]   Glossary enrichment skipped (non-fatal): ${err?.message||err}`)
+  return {glossary:{},inflections:{}}
+ }
 }
 
 export function buildCEFRReviewRepairPrompt(source,topic,evidence,previousDraft,qualityResult,{editorialRhythm=false,budgets=null,loreCardsV2=false}={}){
@@ -3445,12 +3544,27 @@ export async function runPublishWikiBatch({
     const errors=await editorialMeter.audit(assigned.levelVariants)
     if(errors.length){recordQualityHistogram(errors);console.warn('[batch] Final actual-image layout rejected: '+errors.slice(0,3).join(' | '));skippedQuality.push(item.title);continue}
    }
+   let enrichedGlossary={glossary:{},inflections:{}}
+   if(effectiveLoreCardsV2&&!dryRun){
+    enrichedGlossary=await enrichStoryGlossary({
+     sourceTitle:source.sourceTitle,
+     variants:assigned.levelVariants,
+     callGemini:async(prompt,schema)=>(await invokeGeminiWithDelay(prompt,{schema})).draft
+    })
+    console.log(`[batch]   Contextual glossary enriched: ${Object.keys(enrichedGlossary.glossary).length} lemmas, ${Object.keys(enrichedGlossary.inflections).length} inflections.`)
+   }
    const builtStory=makeWikiStory({
     source,
     topic:item.topic,
     draft:{
      variants:assigned.levelVariants,
-     ...(effectiveLoreCardsV2?{readerLayoutVersion:4,editorialProfile:EDITORIAL_PROFILE_LORE_CARDS_V2}:effectiveEditorialRhythm&&!dryRun?{readerLayoutVersion:3,editorialProfile:CURRENT_EDITORIAL_PROFILE}:{}),
+     ...(effectiveLoreCardsV2?{
+      readerLayoutVersion:4,
+      cardFloorVersion:2,
+      editorialProfile:EDITORIAL_PROFILE_LORE_CARDS_V2,
+      glossary:enrichedGlossary.glossary,
+      inflections:enrichedGlossary.inflections
+     }:effectiveEditorialRhythm&&!dryRun?{readerLayoutVersion:3,editorialProfile:CURRENT_EDITORIAL_PROFILE}:{}),
      ...(effectivePageContract?{pageContractVersion:1}:{})
     },
     photos:assigned.photos,
