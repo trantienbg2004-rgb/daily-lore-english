@@ -4427,7 +4427,7 @@
 
 /* ==========================================================================
    v4 Lore-Cards-v2 — Fixed-Card Architecture (1 JSON Card = 1 Screen Page)
-   Full-height flex card with auto-filling photo frame (zero bottom void),
+   Fixed 3:2 photo frame with uncropped object-fit: contain + soft backdrop,
    single uniform body typography across all cards and all 3 CEFR levels.
    ========================================================================== */
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] {
@@ -4463,6 +4463,10 @@
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head.post-head--continued {
   width: 100%;
   max-width: var(--saga-shell-w, 430px);
+  min-height: calc(clamp(21px, 5.4vw, 25px) * 2.32 + 14px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   margin: 0;
   padding: 6px 0 8px;
   border: 0;
@@ -4496,6 +4500,10 @@
   display: none;
 }
 
+.app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure img.hero-photo-backdrop {
+  display: none;
+}
+
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media:not(.article-media-empty) {
   display: flex;
   flex-direction: column;
@@ -4504,46 +4512,71 @@
   width: 100%;
   max-width: var(--saga-shell-w, 430px);
   margin: 0 0 10px;
-  flex: 1 1 0%;
-  min-height: 0;
+  flex: 0 0 auto;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure.hero-media {
   position: relative;
   display: block;
-  flex: 1 1 0%;
+  flex: 0 0 auto;
   width: 100%;
   max-width: 100%;
-  min-height: 190px;
-  max-height: 48dvh;
+  aspect-ratio: 3 / 2;
+  min-height: 0;
+  max-height: 29.5dvh;
   height: auto;
-  aspect-ratio: auto;
   overflow: hidden;
   border-radius: 12px;
   margin: 0;
   padding: 0;
-  background: rgba(28, 26, 23, 0.05);
+  background: #eceae0;
   box-shadow:
     0 0 0 1px hsl(var(--saga-photo-shadow-color, 42deg 18% 18%) / 0.08),
     0 2px 10px -1px hsl(var(--saga-photo-shadow-color, 42deg 18% 18%) / 0.09);
 }
 
-@media (min-width: 768px) {
+@media (max-height: 699px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure,
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure.hero-media {
-    max-height: 400px;
+    max-height: 24.5dvh;
   }
 }
 
-.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img,
+@media (min-width: 768px) {
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure,
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure.hero-media {
+    max-height: 380px;
+  }
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo-backdrop {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+  filter: blur(18px) brightness(0.96);
+  transform: scale(1.12);
+  opacity: 0.42;
+  pointer-events: none;
+  z-index: 0;
+  margin: 0;
+}
+
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   max-width: 100%;
   max-height: 100%;
-  object-fit: cover;
-  object-position: center 25%;
+  object-fit: contain;
+  object-position: center;
   display: block;
   margin: 0;
 }
@@ -4572,7 +4605,7 @@
   border-top: 0;
   box-shadow: none;
   margin: 0;
-  padding: 2px 0 18px;
+  padding: 2px 0 8px;
   text-align: left;
 }
 

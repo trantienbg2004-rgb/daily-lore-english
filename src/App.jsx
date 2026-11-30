@@ -315,6 +315,7 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
   const heroWidth = asset.width || 1600
   const heroHeight = asset.height || 900
   return <><figure className="photo-figure lore-photo-figure hero-media">
+    <img className="hero-photo-backdrop" src={asset.url} alt="" aria-hidden="true" decoding="async" />
     <img className="hero-photo" src={asset.url} alt={label} decoding="async" loading="eager" fetchPriority={priority}
       width={heroWidth} height={heroHeight} role="button" tabIndex={0}
       aria-label={`Enlarge image: ${label || 'article photo'}`}
