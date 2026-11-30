@@ -115,7 +115,7 @@ export function computeLongestStreak(dateKeys) {
 
 const HEATMAP_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-export function buildActivityHeatmap({ readingProgress, senses, weeks = 16, now = Date.now() } = {}) {
+export function buildActivityHeatmap({ readingProgress, senses, months = 5, now = Date.now() } = {}) {
   const counts = new Map()
   const bump = (dateKey, amount = 1) => {
     if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return
@@ -148,45 +148,51 @@ export function buildActivityHeatmap({ readingProgress, senses, weeks = 16, now 
 
   const today = new Date(now)
   const todayKey = todayDateKey(now)
-  const mondayOffset = (today.getDay() + 6) % 7
-  const currentWeekMonday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - mondayOffset)
-  const totalWeeks = Math.max(4, Math.min(26, Number(weeks) || 16))
-  const startMonday = new Date(
-    currentWeekMonday.getFullYear(),
-    currentWeekMonday.getMonth(),
-    currentWeekMonday.getDate() - (totalWeeks - 1) * 7
-  )
+  const totalMonths = Math.max(3, Math.min(12, Number(months) || 5))
+  const monthBlocks = []
 
-  const columns = []
-  const monthLabels = []
-  let lastMonth = -1
-  for (let w = 0; w < totalWeeks; w += 1) {
-    const days = []
-    let colMonth = null
-    for (let d = 0; d < 7; d += 1) {
-      const cellDate = new Date(
-        startMonday.getFullYear(),
-        startMonday.getMonth(),
-        startMonday.getDate() + w * 7 + d
-      )
-      const key = todayDateKey(cellDate.getTime())
-      const isFuture = key > todayKey
-      const count = isFuture ? 0 : (counts.get(key) || 0)
+  for (let offset = totalMonths - 1; offset >= 0; offset -= 1) {
+    const ref = new Date(today.getFullYear(), today.getMonth() - offset, 1)
+    const year = ref.getFullYear()
+    const month = ref.getMonth()
+    const daysInMonth = new Date(year, month + 1, 0).getDate()
+    const leadingPad = (ref.getDay() + 6) % 7
+    const weekCount = Math.ceil((leadingPad + daysInMonth) / 7)
+    const totalSlots = weekCount * 7
+    const cells = []
+
+    for (let slot = 0; slot < totalSlots; slot += 1) {
+      const dayNum = slot - leadingPad + 1
+      if (dayNum < 1 || dayNum > daysInMonth) {
+        cells.push({ key: `${year}-${month}-pad-${slot}`, isEmpty: true, isFuture: false, isToday: false, count: 0, level: -1 })
+        continue
+      }
+      const cellDate = new Date(year, month, dayNum)
+      const dateKey = todayDateKey(cellDate.getTime())
+      const isFuture = dateKey > todayKey
+      const count = isFuture ? 0 : (counts.get(dateKey) || 0)
       const level = isFuture ? -1 : count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 6 ? 3 : 4
-      if (colMonth === null && !isFuture) colMonth = cellDate.getMonth()
-      days.push({ dateKey: key, count, level, isFuture, isToday: key === todayKey })
+      cells.push({
+        key: dateKey,
+        dateKey,
+        count,
+        level,
+        isEmpty: false,
+        isFuture,
+        isToday: dateKey === todayKey,
+      })
     }
-    const label = colMonth !== null && colMonth !== lastMonth ? HEATMAP_MONTHS[colMonth] : ''
-    if (colMonth !== null) lastMonth = colMonth
-    monthLabels.push(label)
-    columns.push({ weekIndex: w, days })
+
+    monthBlocks.push({
+      id: `${year}-${String(month + 1).padStart(2, '0')}`,
+      label: HEATMAP_MONTHS[month],
+      weekCount,
+      cells,
+    })
   }
-  // Avoid cramped colliding labels if col 0 and col 1 are different months
-  if (monthLabels[0] && monthLabels[1]) monthLabels[0] = ''
 
   return {
-    columns,
-    monthLabels,
+    monthBlocks,
     currentStreak,
     bestStreak,
     totalActiveDays: activeDates.length,

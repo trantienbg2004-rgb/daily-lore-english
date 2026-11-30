@@ -2191,7 +2191,7 @@ function App() {
     [readingProgress.completed]
   )
   const activityHeatmap = useMemo(
-    () => buildActivityHeatmap({ readingProgress, senses: words, weeks: 16 }),
+    () => buildActivityHeatmap({ readingProgress, senses: words, months: 5 }),
     [readingProgress, words]
   )
 
@@ -3292,45 +3292,53 @@ function App() {
                     {activityHeatmap.currentStreak} day streak
                   </strong>
                   <span className="profile-streak-best">
-                    Best: {activityHeatmap.bestStreak} {activityHeatmap.bestStreak === 1 ? 'day' : 'days'}
+                    Longest streak: {activityHeatmap.bestStreak} {activityHeatmap.bestStreak === 1 ? 'day' : 'days'}
                   </span>
                 </div>
               </div>
 
               <div className="profile-heatmap-wrap">
-                <div className="profile-heatmap-scroll">
-                  <div className="profile-heatmap-board" role="img" aria-label={`Reading activity heatmap over the last ${activityHeatmap.columns.length} weeks`}>
-                    <div className="profile-heatmap-months" aria-hidden="true">
-                      <span className="profile-heatmap-day-spacer" />
-                      {activityHeatmap.monthLabels.map((label, idx) => (
-                        <span key={idx} className="profile-heatmap-month">{label}</span>
-                      ))}
+                <div
+                  className="profile-heatmap-board"
+                  role="img"
+                  aria-label={`Reading activity heatmap over the last ${activityHeatmap.monthBlocks.length} months`}
+                >
+                  <div className="profile-heatmap-days" aria-hidden="true">
+                    <span className="profile-heatmap-day-header" />
+                    <div className="profile-heatmap-day-list">
+                      <span>M</span>
+                      <span />
+                      <span>W</span>
+                      <span />
+                      <span>F</span>
+                      <span />
+                      <span>S</span>
                     </div>
-                    <div className="profile-heatmap-body">
-                      <div className="profile-heatmap-days" aria-hidden="true">
-                        <span>M</span>
-                        <span />
-                        <span>W</span>
-                        <span />
-                        <span>F</span>
-                        <span />
-                        <span>S</span>
+                  </div>
+                  <div className="profile-heatmap-months-row">
+                    {activityHeatmap.monthBlocks.map(block => (
+                      <div
+                        key={block.id}
+                        className="profile-heatmap-month-block"
+                        style={{ flex: `${block.weekCount} 1 0%`, '--cols': block.weekCount }}
+                      >
+                        <span className="profile-heatmap-month-label" aria-hidden="true">{block.label}</span>
+                        <div className="profile-heatmap-month-grid">
+                          {block.cells.map(day => (
+                            <span
+                              key={day.key}
+                              className={
+                                'profile-heatmap-cell'
+                                + (day.isToday ? ' is-today' : '')
+                                + (day.isEmpty || day.isFuture ? ' is-future' : '')
+                              }
+                              data-level={day.level}
+                              title={day.isEmpty || day.isFuture ? '' : `${day.dateKey}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`}
+                            />
+                          ))}
+                        </div>
                       </div>
-                      <div className="profile-heatmap-cols">
-                        {activityHeatmap.columns.map(col => (
-                          <div key={col.weekIndex} className="profile-heatmap-col">
-                            {col.days.map(day => (
-                              <span
-                                key={day.dateKey}
-                                className={'profile-heatmap-cell' + (day.isToday ? ' is-today' : '') + (day.isFuture ? ' is-future' : '')}
-                                data-level={day.level}
-                                title={day.isFuture ? '' : `${day.dateKey}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`}
-                              />
-                            ))}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                    ))}
                   </div>
                 </div>
                 <div className="profile-heatmap-legend" aria-hidden="true">

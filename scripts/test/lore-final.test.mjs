@@ -145,7 +145,8 @@ test('Profile tab shows Google sign-in header, flame streak heatmap, and 2 minim
  assert.match(profileTab,/Google sign-in coming soon/)
  assert.match(profileTab,/profile-flame-icon/)
  assert.match(profileTab,/day streak/)
- assert.match(profileTab,/profile-heatmap-board/)
+ assert.match(profileTab,/Longest streak:/)
+ assert.match(profileTab,/profile-heatmap-month-block/)
  assert.match(profileTab,/Default reading level/)
  assert.match(profileTab,/Audio playback speed/)
  assert.match(profileTab,/type="range"/)
@@ -155,12 +156,12 @@ test('Profile tab shows Google sign-in header, flame streak heatmap, and 2 minim
  const hm=buildActivityHeatmap({
   readingProgress:{ completed:{ s1:{ completedAt:now } }, streakDates:['2026-11-29','2026-11-30'] },
   senses:[{ savedAt:now, fsrs:{ last_review:now } }],
-  weeks:16,
+  months:5,
   now,
  })
- assert.equal(hm.columns.length,16)
+ assert.equal(hm.monthBlocks.length,5)
  assert.equal(hm.currentStreak,2)
  assert.equal(hm.bestStreak,2)
- const todayCell=hm.columns.flatMap(c=>c.days).find(d=>d.isToday)
+ const todayCell=hm.monthBlocks.flatMap(b=>b.cells).find(d=>d.isToday)
  assert.ok(todayCell && todayCell.count>=4 && todayCell.level>=3)
 })
