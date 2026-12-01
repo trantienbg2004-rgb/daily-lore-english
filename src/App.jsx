@@ -917,7 +917,14 @@ function App() {
   const [words, setWords] = useState(initialWords)
   const vocabStoreRef = useRef(null)
   const vocabReadyRef = useRef(false)
-  const [prefs, setPrefs] = useState(DEFAULT_PREFERENCES)
+  const [prefs, setPrefs] = useState(() => {
+    let savedTheme = DEFAULT_PREFERENCES.readingTheme
+    try {
+      const stored = localStorage.getItem('sagaReadingTheme')
+      if (stored && ['paper', 'ft', 'sepia', 'night'].includes(stored)) savedTheme = stored
+    } catch { /* private mode */ }
+    return { ...DEFAULT_PREFERENCES, readingTheme: savedTheme }
+  })
   const [readingProgress, setReadingProgress] = useState(DEFAULT_READING_PROGRESS)
   const readingProgressRef = useRef(DEFAULT_READING_PROGRESS)
   readingProgressRef.current = readingProgress
@@ -2199,9 +2206,26 @@ function App() {
     [readingProgress, words]
   )
 
+  const READING_THEMES = [
+    { id: 'paper', label: 'Paper', swatch: '#F7F6F2' },
+    { id: 'ft', label: 'FT Cream', swatch: '#FFF1E0' },
+    { id: 'sepia', label: 'Sepia', swatch: '#F4ECD8' },
+    { id: 'night', label: 'Night', swatch: '#18181A' },
+  ]
+
+  useEffect(() => {
+    const themeId = prefs.readingTheme || 'paper'
+    document.documentElement.dataset.theme = themeId
+    const metaColor = READING_THEMES.find(t => t.id === themeId)?.swatch || '#F7F6F2'
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', metaColor)
+  }, [prefs.readingTheme])
+
   const updatePreference = (key, value) => {
     setPrefs(prev => ({ ...prev, [key]: value }))
     vocabStoreRef.current?.savePreference(key, value).catch(() => {})
+    if (key === 'readingTheme') {
+      try { localStorage.setItem('sagaReadingTheme', value) } catch { /* private mode */ }
+    }
     if (key === 'defaultLevel') {
       const band = value === 'A' ? 'A1-A2' : value === 'C' ? 'C1-C2' : 'B1-B2'
       try { localStorage.setItem(NEWS_LEVEL_KEY, band) } catch { /* private mode */ }
@@ -3397,6 +3421,26 @@ function App() {
                   aria-label="Audio playback speed"
                   onChange={e => updatePreference('speechRate', Number(e.target.value))}
                 />
+              </div>
+              <div className="profile-pref-row profile-pref-row--theme">
+                <span className="profile-pref-label">Reading background</span>
+                <div className="profile-theme-group" role="group" aria-label="Reading background">
+                  {READING_THEMES.map(theme => {
+                    const active = (prefs.readingTheme || 'paper') === theme.id
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        className={'profile-theme-btn' + (active ? ' is-active' : '')}
+                        aria-pressed={active}
+                        onClick={() => updatePreference('readingTheme', theme.id)}
+                      >
+                        <span className="profile-theme-swatch" style={{ background: theme.swatch }} aria-hidden="true" />
+                        <span>{theme.label}</span>
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             </section>
           </div>

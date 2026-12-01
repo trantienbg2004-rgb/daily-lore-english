@@ -7118,8 +7118,8 @@
 
 .editorial-flashcard .cloze-swipe-cue {
   margin: auto 0 0;
-  padding-top: 8px;
-  border-top: 1px solid #D6D4CC;
+  padding-top: 6px;
+  border-top: 0;
 }
 
 .editorial-card-media {
@@ -7350,13 +7350,11 @@
   height: 100%;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  background: #F7F6F2;
-  border: 0;
-  border-top: 1px solid #D6D4CC;
-  border-bottom: 1px solid #D6D4CC;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
   border-radius: 0;
   box-shadow: none;
-  padding: 12px 0 14px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -7822,5 +7820,119 @@
   outline: 2px solid var(--accent-brand);
   outline-offset: 4px;
   border-radius: 4px;
+}
+
+/* --- Profile: Editorial Reading Background Selector --- */
+.profile-pref-row--theme {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.profile-theme-group {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.profile-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 6px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.profile-theme-btn:hover {
+  color: var(--ink-primary);
+  border-color: var(--ink-secondary);
+}
+
+.profile-theme-btn.is-active {
+  border-color: var(--accent-brand);
+  color: var(--ink-primary);
+  font-weight: 700;
+  background: var(--accent-soft);
+}
+
+.profile-theme-swatch {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border: 1px solid var(--border-strong);
+}
+
+/* --- Dynamic Theme Surface & Ink Binding across All Tabs --- */
+html[data-theme],
+html[data-theme] body,
+html[data-theme] .app-shell,
+html[data-theme] .bottom-nav,
+html[data-theme] .definition-sheet,
+html[data-theme] .dictionary-sheet {
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  border-color: var(--border-hairline);
+}
+
+html[data-theme] .app-shell h1,
+html[data-theme] .app-shell h2,
+html[data-theme] .app-shell .article-text,
+html[data-theme] .app-shell .bottom-nav button.current,
+html[data-theme] .app-shell .saved-item-cefr,
+html[data-theme] .app-shell .saved-item-def,
+html[data-theme] .app-shell .editorial-flashcard .cloze-prompt,
+html[data-theme] .app-shell .editorial-flashcard .cloze-answer-head .review-word,
+html[data-theme] .app-shell .editorial-flashcard .review-meaning.cloze-answer-def,
+html[data-theme] .app-shell .editorial-meta-primary {
+  color: var(--ink-primary);
+}
+
+html[data-theme] .app-shell .deck,
+html[data-theme] .app-shell .photo-caption,
+html[data-theme] .app-shell .bottom-nav button,
+html[data-theme] .app-shell .editorial-card-counter,
+html[data-theme] .app-shell .editorial-flashcard .cloze-completed-sentence,
+html[data-theme] .app-shell .editorial-flashcard .cloze-answer-vi,
+html[data-theme] .app-shell .cloze-meaning-label,
+html[data-theme] .app-shell .cloze-swipe-cue,
+html[data-theme] .app-shell .saved-item-meta,
+html[data-theme] .app-shell .saved-item-vi {
+  color: var(--ink-secondary);
+}
+
+html[data-theme] .app-shell .topbar,
+html[data-theme] .app-shell .bottom-nav,
+html[data-theme] .app-shell .section-header,
+html[data-theme] .app-shell .profile-section,
+html[data-theme] .app-shell .profile-pref-row,
+html[data-theme] .app-shell .editorial-flashcard .cloze-completed-sentence {
+  border-color: var(--border-hairline);
+}
+
+html[data-theme="night"] .saga-tab-panel--words .saved-list .saved-item {
+  border-bottom-color: var(--border-strong);
+}
+
+html[data-theme="night"] .profile-heatmap-cell[data-level="0"] {
+  background: var(--bg-surface-strong);
+}
+
+html[data-theme="night"] .profile-speed-slider::-webkit-slider-runnable-track,
+html[data-theme="night"] .profile-speed-slider::-moz-range-track {
+  background: var(--border-strong);
+}
+
+html[data-theme] .profile-speed-slider::-webkit-slider-thumb,
+html[data-theme] .profile-speed-slider::-moz-range-thumb {
+  border-color: var(--bg-paper);
 }
 

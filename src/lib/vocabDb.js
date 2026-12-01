@@ -15,6 +15,7 @@ const MIGRATION_PREF_KEY = 'migrated_from_localstorage_v1'
 export const DEFAULT_PREFERENCES = Object.freeze({
   defaultLevel: 'B',
   speechRate: 1.0,
+  readingTheme: 'paper',
   reducedMotionOverride: false,
   displayName: 'Reader',
 })

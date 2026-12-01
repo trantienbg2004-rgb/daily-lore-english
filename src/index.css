@@ -11,20 +11,20 @@
   --saga-font-editorial: var(--font-body);
   --saga-font-display: var(--font-head);
 
-  /* Colors */
-  --saga-bg-desk: #F7F6F2;
-  --saga-bg-paper: #F7F6F2;
-  --saga-bg-surface: #ECEBE6;
-  --saga-bg-pill: #ECEBE6;
-  --saga-ink: #141414;
-  --saga-ink-heading: #141414;
-  --saga-ink-body: #141414;
-  --saga-ink-muted: #595751;
-  --saga-ink-subtle: #595751;
-  --saga-accent: #7C1D24;
-  --saga-accent-deep: #5E151B;
-  --saga-border: #D6D4CC;
-  --saga-border-subtle: #D6D4CC;
+  /* Colors (linked to theme tokens in tokens.css) */
+  --saga-bg-desk: var(--bg-paper, #F7F6F2);
+  --saga-bg-paper: var(--bg-paper, #F7F6F2);
+  --saga-bg-surface: var(--bg-surface, #ECEBE6);
+  --saga-bg-pill: var(--bg-surface, #ECEBE6);
+  --saga-ink: var(--ink-primary, #141414);
+  --saga-ink-heading: var(--ink-primary, #141414);
+  --saga-ink-body: var(--ink-primary, #141414);
+  --saga-ink-muted: var(--ink-muted, #595751);
+  --saga-ink-subtle: var(--ink-secondary, #595751);
+  --saga-accent: var(--accent-brand, #7C1D24);
+  --saga-accent-deep: var(--accent-hover, #5E151B);
+  --saga-border: var(--border-hairline, #D6D4CC);
+  --saga-border-subtle: var(--border-hairline, #D6D4CC);
   --saga-white: #ffffff;
 
   /* Fluid typography (rem + clamp, body >= 16px) */

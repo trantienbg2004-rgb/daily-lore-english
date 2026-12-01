@@ -139,7 +139,7 @@ test('Review cards show editorial contextual cloze flashcards with audio, shuffl
  assert.match(frontFace,/className="cloze-prompt"/)
  assert.match(frontFace,/className="cloze-blank"/)
  assert.doesNotMatch(frontFace,/className="review-word"|cloze-answer-def/)
- assert.match(css,/\.cloze-face\s*\{[\s\S]*?background:\s*#F7F6F2;[\s\S]*?border-radius:\s*0;/)
+ assert.match(css,/\.cloze-face\s*\{[\s\S]*?background:\s*var\(--bg-surface\);[\s\S]*?border-radius:\s*0;/)
  assert.match(css,/\.cloze-card-scene \.cloze-card\[data-revealed="true"\]\s*\{\s*transform:\s*rotateY\(180deg\);/)
 })
 test('Profile tab shows Google sign-in header, flame streak heatmap, and 2 minimalist preferences only',async()=>{
