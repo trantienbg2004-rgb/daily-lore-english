@@ -1090,8 +1090,8 @@ test('validateArticleQuality allows flexible length on secondary photo pages whi
 })
 
 test('resolveAutoSchedulePlan switches cleanly across Phase 1 (BOOTSTRAP <200), Phase 2 (GROWTH 200-999), and Phase 3 (MAINTENANCE >=1000)',()=>{
- // Phase 1: catalogTotal < 200 -> runs 01:00, 09:00, 17:00 UTC (25/run, maxCandidates 50); skips 13:00 UTC
- for(const utcHour of [1,9,17]){
+ // Phase 1: catalogTotal < 200 -> runs all 4 slots 01:00, 09:00, 13:00, 17:00 UTC (25/run, maxCandidates 50)
+ for(const utcHour of [1,9,13,17]){
   const plan=resolveAutoSchedulePlan({
    catalogTotal:89,
    eventName:'schedule',
@@ -1104,15 +1104,6 @@ test('resolveAutoSchedulePlan switches cleanly across Phase 1 (BOOTSTRAP <200), 
   assert.equal(plan.maxArticles,25)
   assert.equal(plan.maxCandidates,50)
  }
- const p1Inactive=resolveAutoSchedulePlan({
-  catalogTotal:199,
-  eventName:'schedule',
-  explicitMaxArticles:null,
-  now:new Date(Date.UTC(2026,10,21,13,20,0))
- })
- assert.equal(p1Inactive.shouldRun,false)
- assert.equal(p1Inactive.phase,'BOOTSTRAP')
- assert.equal(p1Inactive.maxArticles,0)
 
  // Phase 2: 200 <= catalogTotal < 1000 -> runs 01:00 and 13:00 UTC (15/run, maxCandidates 35); skips 09:00 and 17:00 UTC
  for(const [h,m] of [[1,0],[1,40],[13,0],[13,35]]){

@@ -1,0 +1,383 @@
+#!/usr/bin/env node
+/**
+ * SAGA External Bulk-Import Pipeline (Track 2 — Google AI Studio / Antigravity).
+ *
+ * Usage:
+ *   npm run import:batch                         # Import all *.json files in content-inbox/
+ *   npm run import:batch -- --dry-run            # Validate without modifying public/wiki-reader/
+ *   npm run import:batch -- --file=my-batch.json # Import a specific JSON batch file
+ *
+ * Supports two item shapes:
+ *   1. External LLM Draft: { wikipediaTitle | sourceUrl, topic, variants: { "A1-A2", "B1-B2", "C1-C2" } }
+ *      -> Automatically fetches pinned Wikipedia revision + ONLY verified article-relevant embedded photos.
+ *   2. Pre-hydrated SAGA Story: full wiki story JSON (validated directly via validateWikiStory).
+ */
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { WIKI_TOPICS } from './wiki/discovery.mjs'
+import { fetchWikipediaParsePage } from './wiki/source.mjs'
+import { collectTwoTierArticlePhotos, formatCompleteCaption } from './wiki/batch-media.mjs'
+import {
+  EDITORIAL_PROFILE_LORE_V1,
+  appendWikiStories,
+  makeWikiStory,
+  readWikiCatalog,
+  validateWikiStory,
+} from './wiki/catalog.mjs'
+import { evaluateArticleCEFR } from './wiki/cefrProfiler.mjs'
+import { verifyWikiRelease } from './build-reader-index.mjs'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const DEFAULT_INBOX = path.join(ROOT, 'content-inbox')
+const LEVELS = ['A1-A2', 'B1-B2', 'C1-C2']
+const MIN_LEVEL_WORDS = { 'A1-A2': 190, 'B1-B2': 190, 'C1-C2': 185 }
+const MIN_PAGE_WORDS = 28
+
+const wordCount = text => String(text || '').trim().split(/\s+/).filter(Boolean).length
+const normalizeTitle = s => String(s || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+const normalizeUrl = s => String(s || '').trim().replace(/\/+$/, '').toLowerCase()
+const sha256 = s => createHash('sha256').update(String(s || '')).digest('hex')
+
+export function parseExternalBatchJson(rawText) {
+  const cleaned = String(rawText || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim()
+  const parsed = JSON.parse(cleaned)
+  if (Array.isArray(parsed)) return parsed
+  if (Array.isArray(parsed?.articles)) return parsed.articles
+  if (Array.isArray(parsed?.stories)) return parsed.stories
+  if (parsed && typeof parsed === 'object' && (parsed.variants || parsed.levelVariants)) return [parsed]
+  throw new Error('Batch JSON must be an array of articles or an object with an "articles" array.')
+}
+
+function validateVariantsProse(variants, { strictCefr = true, sourceTitle = '' } = {}) {
+  const errors = []
+  if (!variants || typeof variants !== 'object') return ['missing_variants']
+  for (const level of LEVELS) {
+    const v = variants[level]
+    if (!v || typeof v.headline !== 'string' || !v.headline.trim()) {
+      errors.push(`${level}:missing_headline`)
+      continue
+    }
+    if (!Array.isArray(v.pages) || v.pages.length < 4 || v.pages.length > 6) {
+      errors.push(`${level}:page_count_must_be_4_to_6`)
+      continue
+    }
+    let total = 0
+    for (let i = 0; i < v.pages.length; i++) {
+      const wc = wordCount(v.pages[i]?.text)
+      total += wc
+      if (wc < MIN_PAGE_WORDS) errors.push(`${level}:page_${i + 1}_too_short(${wc}w)`)
+    }
+    if (total < MIN_LEVEL_WORDS[level]) {
+      errors.push(`${level}:total_words_too_short(${total}w<${MIN_LEVEL_WORDS[level]}w)`)
+    }
+  }
+  if (!errors.length && strictCefr) {
+    const cefr = evaluateArticleCEFR(variants, { sourceTitle })
+    if (!cefr.ok) {
+      const reasons = (cefr.errors || []).slice(0, 3).join('; ')
+      errors.push(`cefr_gate_failed:${reasons || 'band_mismatch'}`)
+    }
+  }
+  return errors
+}
+
+function extractWikiTitle(item) {
+  if (typeof item?.wikipediaTitle === 'string' && item.wikipediaTitle.trim()) {
+    return item.wikipediaTitle.trim()
+  }
+  const url = String(item?.sourceUrl || '').trim()
+  const match = url.match(/en\.wikipedia\.org\/wiki\/([^#?]+)/i)
+  if (match) return decodeURIComponent(match[1]).replace(/_/g, ' ').trim()
+  return ''
+}
+
+function buildEvidenceFromParsed(parsed) {
+  const sections = Array.isArray(parsed?.sections) ? parsed.sections : []
+  const chunks = []
+  for (const sec of sections) {
+    const text = String(sec?.text || '').trim()
+    if (!text) continue
+    chunks.push({ heading: sec.heading || 'Lead', excerpt: text.slice(0, 420) })
+    if (chunks.length >= 6) break
+  }
+  if (!chunks.length) {
+    const fallback = String(parsed?.extract || parsed?.sourceTitle || '').trim()
+    if (fallback) chunks.push({ heading: 'Lead', excerpt: fallback.slice(0, 420) })
+  }
+  return chunks.map((row, idx) => ({
+    id: `P${idx + 1}`,
+    hash: sha256(row.excerpt),
+    excerpt: row.excerpt,
+    ...(row.heading ? { heading: row.heading } : {}),
+  }))
+}
+
+async function hydrateExternalDraft(item, {
+  usedImages,
+  strictCefr = true,
+  fetchPageImpl = fetchWikipediaParsePage,
+  collectPhotosImpl = collectTwoTierArticlePhotos,
+} = {}) {
+  const topic = String(item?.topic || item?.category || '').trim()
+  if (!WIKI_TOPICS.includes(topic)) {
+    return { ok: false, reason: `invalid_topic:${topic || 'missing'}` }
+  }
+  const variantsInput = item?.variants || item?.levelVariants
+  const wikiTitle = extractWikiTitle(item)
+  if (!wikiTitle) {
+    return { ok: false, reason: 'missing_wikipediaTitle_or_sourceUrl' }
+  }
+
+  const proseErrors = validateVariantsProse(variantsInput, { strictCefr, sourceTitle: wikiTitle })
+  if (proseErrors.length) {
+    return { ok: false, reason: proseErrors.join(' | ') }
+  }
+
+  const parsed = await fetchPageImpl(wikiTitle)
+  if (!parsed?.pageId || !parsed?.revisionId) {
+    return { ok: false, reason: `wikipedia_fetch_failed:${wikiTitle}` }
+  }
+
+  const photoResult = await collectPhotosImpl(parsed, { usedImages })
+  const photos = (photoResult?.photos || []).filter(p => p?.image && !usedImages.has(p.image))
+  if (!photos.length) {
+    return { ok: false, reason: 'no_verified_article_relevant_photo' }
+  }
+
+  const evidence = buildEvidenceFromParsed(parsed)
+  if (!evidence.length) {
+    return { ok: false, reason: 'no_source_evidence_extracted' }
+  }
+
+  const primaryEvidenceId = evidence[0].id
+  const coverPhoto = photos[0]
+  const usablePhotos = photos.slice(0, 3)
+
+  const variants = {}
+  for (const level of LEVELS) {
+    const v = variantsInput[level]
+    variants[level] = {
+      headline: v.headline.trim(),
+      pages: v.pages.map((p, pageIdx) => {
+        const photo = pageIdx === 0 ? coverPhoto : (usablePhotos[pageIdx] || null)
+        const basePage = {
+          text: String(p.text || '').trim(),
+          image: '',
+          caption: '',
+          evidenceIds: [evidence[Math.min(pageIdx, evidence.length - 1)]?.id || primaryEvidenceId],
+        }
+        if (photo) {
+          basePage.image = photo.image
+          basePage.caption = formatCompleteCaption(photo.caption || photo.description || parsed.sourceTitle)
+          basePage.imageProvenance = {
+            ...photo.imageProvenance,
+            sourceImageUrl: parsed.sourceUrl,
+            sourceRevisionUrl: parsed.sourceRevisionUrl,
+            evidence: {
+              ...(photo.imageProvenance?.evidence || {}),
+              sourcePageId: parsed.pageId,
+              sourceRevisionId: parsed.revisionId,
+              pageIndex: pageIdx,
+              fileTitle: photo.fileTitle || photo.imageProvenance?.evidence?.fileTitle || '',
+            },
+          }
+        }
+        return basePage
+      }),
+      ...(Array.isArray(v.glossary) && v.glossary.length ? { glossary: v.glossary } : {}),
+    }
+  }
+
+  const story = makeWikiStory({
+    source: {
+      pageId: parsed.pageId,
+      sourceTitle: parsed.sourceTitle || wikiTitle,
+      sourceUrl: parsed.sourceUrl,
+      sourceRevisionId: parsed.revisionId,
+      sourceRevisionUrl: parsed.sourceRevisionUrl,
+      sourceRetrievedAt: parsed.sourceRetrievedAt || new Date().toISOString(),
+    },
+    topic,
+    draft: {
+      editorialProfile: EDITORIAL_PROFILE_LORE_V1,
+      readerLayoutVersion: 3,
+      variants,
+    },
+    photos: usablePhotos,
+    evidence,
+  })
+  return { ok: true, story }
+}
+
+function isPreHydratedWikiStory(item) {
+  return Boolean(
+    item?.contentType === 'wiki'
+    && Number.isSafeInteger(item?.sourcePageId)
+    && Number.isSafeInteger(item?.sourceRevisionId)
+    && Array.isArray(item?.sourceEvidence)
+    && item?.levelVariants
+  )
+}
+
+export async function importExternalBatch({
+  root = ROOT,
+  inboxDir = path.join(root, 'content-inbox'),
+  files = [],
+  dryRun = false,
+  strictCefr = true,
+  verifyCli = false,
+  fetchPageImpl = fetchWikipediaParsePage,
+  collectPhotosImpl = collectTwoTierArticlePhotos,
+} = {}) {
+  let targetFiles = Array.isArray(files) ? [...files] : []
+  if (!targetFiles.length) {
+    try {
+      const entries = await fs.readdir(inboxDir)
+      targetFiles = entries
+        .filter(name => name.endsWith('.json'))
+        .sort()
+        .map(name => path.join(inboxDir, name))
+    } catch {
+      targetFiles = []
+    }
+  }
+
+  const existing = await readWikiCatalog(root)
+  const seenPageIds = new Set(existing.stories.map(s => s.sourcePageId))
+  const seenUrls = new Set(existing.stories.map(s => normalizeUrl(s.sourceUrl)).filter(Boolean))
+  const seenTitles = new Set(existing.stories.map(s => normalizeTitle(s.title)).filter(Boolean))
+  const usedImages = new Set()
+  for (const s of existing.stories) {
+    for (const p of s.pages || []) if (p?.image) usedImages.add(p.image)
+  }
+
+  const accepted = []
+  const skippedDuplicates = []
+  const rejected = []
+
+  for (const file of targetFiles) {
+    let items
+    try {
+      const raw = await fs.readFile(file, 'utf8')
+      items = parseExternalBatchJson(raw)
+    } catch (err) {
+      rejected.push({ file: path.basename(file), title: '(parse error)', reason: err.message })
+      continue
+    }
+
+    for (const item of items) {
+      const label = item?.title || item?.wikipediaTitle || item?.variants?.['B1-B2']?.headline || '(untitled)'
+      const incomingUrl = normalizeUrl(item?.sourceUrl)
+      const incomingTitle = normalizeTitle(item?.title || item?.variants?.['B1-B2']?.headline)
+
+      if ((Number.isSafeInteger(item?.sourcePageId) && seenPageIds.has(item.sourcePageId))
+        || (incomingUrl && seenUrls.has(incomingUrl))
+        || (incomingTitle && seenTitles.has(incomingTitle))) {
+        skippedDuplicates.push({ file: path.basename(file), title: label, reason: 'already_published_or_duplicate' })
+        continue
+      }
+
+      let story = null
+      if (isPreHydratedWikiStory(item)) {
+        const proseErrors = validateVariantsProse(item.levelVariants, { strictCefr, sourceTitle: item.sourceTitle || item.title })
+        if (proseErrors.length) {
+          rejected.push({ file: path.basename(file), title: label, reason: proseErrors.join(' | ') })
+          continue
+        }
+        const gate = validateWikiStory(item)
+        if (!gate.accepted) {
+          rejected.push({ file: path.basename(file), title: label, reason: `schema_gate:${gate.errors.join(',')}` })
+          continue
+        }
+        story = item
+      } else {
+        try {
+          const res = await hydrateExternalDraft(item, { usedImages, strictCefr, fetchPageImpl, collectPhotosImpl })
+          if (!res.ok) {
+            rejected.push({ file: path.basename(file), title: label, reason: res.reason })
+            continue
+          }
+          story = res.story
+        } catch (err) {
+          rejected.push({ file: path.basename(file), title: label, reason: err.message })
+          continue
+        }
+      }
+
+      // Post-hydration deduplication (pageId, URL, title, and cross-story image uniqueness)
+      const storyUrl = normalizeUrl(story.sourceUrl)
+      const storyTitleNorm = normalizeTitle(story.title)
+      const storyImages = (story.pages || []).map(p => p.image).filter(Boolean)
+      if (seenPageIds.has(story.sourcePageId) || (storyUrl && seenUrls.has(storyUrl)) || (storyTitleNorm && seenTitles.has(storyTitleNorm))) {
+        skippedDuplicates.push({ file: path.basename(file), title: story.title, reason: 'duplicate_source_or_title' })
+        continue
+      }
+      if (storyImages.some(img => usedImages.has(img))) {
+        rejected.push({ file: path.basename(file), title: story.title, reason: 'reused_image_across_catalog' })
+        continue
+      }
+
+      seenPageIds.add(story.sourcePageId)
+      if (storyUrl) seenUrls.add(storyUrl)
+      if (storyTitleNorm) seenTitles.add(storyTitleNorm)
+      for (const img of storyImages) usedImages.add(img)
+      accepted.push(story)
+    }
+  }
+
+  let catalogTotal = existing.stories.length
+  if (!dryRun && accepted.length > 0) {
+    const writeRes = await appendWikiStories(root, accepted)
+    catalogTotal = writeRes.total
+    await verifyWikiRelease(root)
+    if (verifyCli) {
+      execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'lore-verify.mjs')], { cwd: root, stdio: 'inherit' })
+    }
+  }
+
+  return {
+    filesScanned: targetFiles.length,
+    imported: accepted.length,
+    skippedDuplicates: skippedDuplicates.length,
+    rejected: rejected.length,
+    dryRun,
+    catalogTotal,
+    details: { accepted: accepted.map(s => s.title), skippedDuplicates, rejected },
+  }
+}
+
+async function main() {
+  const args = process.argv.slice(2)
+  const dryRun = args.includes('--dry-run')
+  const fileArgs = args
+    .filter(a => a.startsWith('--file='))
+    .map(a => path.resolve(ROOT, a.slice('--file='.length)))
+  const summary = await importExternalBatch({
+    root: ROOT,
+    inboxDir: DEFAULT_INBOX,
+    files: fileArgs,
+    dryRun,
+    verifyCli: !dryRun,
+  })
+  console.log(JSON.stringify(summary, null, 2))
+  if (summary.filesScanned === 0) {
+    console.log('No JSON batch files found in content-inbox/. Drop a batch file and re-run: npm run import:batch')
+  }
+  if (summary.rejected > 0 && summary.imported === 0) {
+    process.exitCode = 1
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(err => {
+    console.error('[import:batch] ERROR:', err.message)
+    process.exitCode = 1
+  })
+}

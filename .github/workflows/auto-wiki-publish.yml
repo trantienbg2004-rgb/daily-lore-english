@@ -2,11 +2,11 @@ name: Auto Wiki Publish
 
 on:
   schedule:
-    # Run 4 daily UTC slots: 01:00, 09:00, 13:00, 17:00 UTC
+    # Run 4 daily UTC slots: 01:00, 09:00, 13:00, 17:00 UTC (08:00, 16:00, 20:00, 00:00 UTC+7)
     # Automatic 3-Phase Zero-Touch Autopilot inside scripts/publish_wiki_batch.mjs:
-    # - Phase 1 (BOOTSTRAP, total < 200): 01:00, 09:00, 17:00 UTC (25 articles/run, maxCandidates 50)
-    # - Phase 2 (GROWTH, 200 <= total < 1000): 01:00, 13:00 UTC (15 articles/run, maxCandidates 35)
-    # - Phase 3 (MAINTENANCE, total >= 1000): 01:00 UTC only (3 articles/run, maxCandidates 10)
+    # - Phase 1 (BOOTSTRAP, total < 200): 4 runs/day (01:00, 09:00, 13:00, 17:00 UTC = 120 builds/mo max, 25 articles/run, maxCandidates 50)
+    # - Phase 2 (GROWTH, 200 <= total < 1000): 2 runs/day (01:00, 13:00 UTC = 60 builds/mo, 15 articles/run, maxCandidates 35)
+    # - Phase 3 (MAINTENANCE, total >= 1000): 1 run/day (01:00 UTC = 30 builds/mo, 3 articles/run, maxCandidates 10)
     - cron: '0 1,9,13,17 * * *'
   workflow_dispatch:
     inputs:
@@ -97,7 +97,7 @@ jobs:
           SAGA_EDITORIAL_BASE_URL: http://127.0.0.1:4173
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           MAX_ARTICLES: ${{ inputs.count || inputs.max_articles || github.event.inputs.count || github.event.inputs.max_articles || '' }}
-          GEMINI_DELAY_MS: '8000'
+          GEMINI_DELAY_MS: '4500'
           MAX_RUNTIME_MS: '2700000'
           DRY_RUN: ${{ (inputs.dry_run == true || github.event.inputs.dry_run == 'true') && 'true' || 'false' }}
         run: |

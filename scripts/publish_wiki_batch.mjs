@@ -222,9 +222,9 @@ const resolveCronSlotUtcHour=utcHour=>{
 
 /**
  * Automatic 3-phase Zero-Touch Autopilot schedule planner ($0, zero manual maintenance).
- * - Phase 1 (BOOTSTRAP, catalogTotal < 200): runs 01:00, 09:00, 17:00 UTC (25 articles/run, maxCandidates 50).
- * - Phase 2 (GROWTH, 200 <= catalogTotal < 1000): runs 01:00, 13:00 UTC (15 articles/run, maxCandidates 35).
- * - Phase 3 (MAINTENANCE, catalogTotal >= 1000): runs 01:00 UTC only (3 articles/run, maxCandidates 10).
+ * - Phase 1 (BOOTSTRAP, catalogTotal < 200): runs 01:00, 09:00, 13:00, 17:00 UTC (08:00, 16:00, 20:00, 00:00 UTC+7; 25 articles/run, maxCandidates 50).
+ * - Phase 2 (GROWTH, 200 <= catalogTotal < 1000): runs 01:00, 13:00 UTC (08:00, 20:00 UTC+7; 15 articles/run, maxCandidates 35).
+ * - Phase 3 (MAINTENANCE, catalogTotal >= 1000): runs 01:00 UTC only (08:00 UTC+7; 3 articles/run, maxCandidates 10).
  * - Any explicit manual maxArticles override always runs with that exact count.
  */
 export function resolveAutoSchedulePlan({
@@ -257,7 +257,7 @@ export function resolveAutoSchedulePlan({
 
  const isScheduled=String(eventName||'').trim().toLowerCase()==='schedule'
  const spec=catalogTotal<bootstrapThreshold
-  ?{phase:'BOOTSTRAP',stage:'bootstrap',activeSlots:[1,9,17],maxArticles:BOOTSTRAP_MAX_ARTICLES,maxCandidates:BOOTSTRAP_MAX_CANDIDATES,reason:'phase1-bootstrap'}
+  ?{phase:'BOOTSTRAP',stage:'bootstrap',activeSlots:[1,9,13,17],maxArticles:BOOTSTRAP_MAX_ARTICLES,maxCandidates:BOOTSTRAP_MAX_CANDIDATES,reason:'phase1-bootstrap'}
   :catalogTotal<growthThreshold
    ?{phase:'GROWTH',stage:'growth',activeSlots:[1,13],maxArticles:GROWTH_MAX_ARTICLES,maxCandidates:GROWTH_MAX_CANDIDATES,reason:'phase2-growth'}
    :{phase:'MAINTENANCE',stage:'maintenance',activeSlots:[1],maxArticles:MAINTENANCE_MAX_ARTICLES,maxCandidates:MAINTENANCE_MAX_CANDIDATES,reason:'phase3-maintenance'}

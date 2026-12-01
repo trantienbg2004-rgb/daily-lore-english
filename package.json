@@ -19,7 +19,8 @@
     "wiki:batch": "node scripts/publish_wiki_batch.mjs",
     "audit:dict": "node scripts/audit_missing_words.mjs",
     "wiki:refit": "node scripts/wiki/refit-catalog.mjs",
-    "wiki:probe": "node tools/build-probe.mjs"
+    "wiki:probe": "node tools/build-probe.mjs",
+    "import:batch": "node scripts/import_external_batch.mjs"
   },
   "dependencies": {
     "cheerio": "^1.2.0",
