@@ -3147,6 +3147,9 @@ function App() {
                     <article className="cloze-card editorial-flashcard" data-revealed={revealed ? 'true' : undefined}>
                       {(() => {
                         const counterLabel = `${Math.min(reviewIndex + 1, effectiveReviewDeck.length)} / ${effectiveReviewDeck.length}`
+                        const displayPos = activeReviewWord.pos
+                          ? activeReviewWord.pos.trim().toLowerCase().replace(/^proper\s+noun$/i, 'noun')
+                          : ''
                         const mediaBlock = (
                           <div className="editorial-card-media">
                             {activeReviewPhotoUrl && !reviewImgFailed ? (
@@ -3175,10 +3178,10 @@ function App() {
                               </div>
                               <div className="cloze-front-main">
                                 {mediaBlock}
-                                {(activeReviewWord.pos || activeReviewWord.cefr) && (
+                                {(displayPos || activeReviewWord.cefr) && (
                                   <p className="editorial-card-meta">
-                                    {activeReviewWord.pos && <span className="editorial-meta-primary">{activeReviewWord.pos.toLowerCase()}</span>}
-                                    {activeReviewWord.pos && activeReviewWord.cefr && <span className="editorial-meta-sep" aria-hidden="true">|</span>}
+                                    {displayPos && <span className="editorial-meta-primary">{displayPos}</span>}
+                                    {displayPos && activeReviewWord.cefr && <span className="editorial-meta-sep" aria-hidden="true">|</span>}
                                     {activeReviewWord.cefr && <span className="saved-item-cefr">{activeReviewWord.cefr}</span>}
                                   </p>
                                 )}
@@ -3212,12 +3215,12 @@ function App() {
                                     <Icon name="volume" size={18}/>
                                   </button>
                                 </div>
-                                {(activeReviewWord.pos || activeReviewWord.ipa || activeReviewWord.cefr) && (
+                                {(displayPos || activeReviewWord.ipa || activeReviewWord.cefr) && (
                                   <p className="editorial-card-meta cloze-answer-meta">
-                                    {activeReviewWord.pos && <span className="editorial-meta-primary">{activeReviewWord.pos.toLowerCase()}</span>}
-                                    {activeReviewWord.pos && activeReviewWord.ipa && <span className="editorial-meta-sep" aria-hidden="true">|</span>}
+                                    {displayPos && <span className="editorial-meta-primary">{displayPos}</span>}
+                                    {displayPos && activeReviewWord.ipa && <span className="editorial-meta-sep" aria-hidden="true">|</span>}
                                     {activeReviewWord.ipa && <span className="review-card-ipa">{activeReviewWord.ipa}</span>}
-                                    {activeReviewWord.cefr && (activeReviewWord.pos || activeReviewWord.ipa) && <span className="editorial-meta-sep" aria-hidden="true">|</span>}
+                                    {activeReviewWord.cefr && (displayPos || activeReviewWord.ipa) && <span className="editorial-meta-sep" aria-hidden="true">|</span>}
                                     {activeReviewWord.cefr && <span className="saved-item-cefr">{activeReviewWord.cefr}</span>}
                                   </p>
                                 )}
@@ -3226,7 +3229,9 @@ function App() {
                                     <HighlightedContext sentence={activeCloze.sentence} word={activeReviewWord.word} />
                                   </p>
                                 )}
-                                <p className="review-meaning cloze-answer-def">{activeReviewMeaning}</p>
+                                <p className="review-meaning cloze-answer-def">
+                                  <span className="cloze-meaning-label">Meaning:</span> {activeReviewMeaning}
+                                </p>
                                 {activeReviewWord.vietnamese && (
                                   <p className="cloze-answer-vi">{activeReviewWord.vietnamese}</p>
                                 )}
