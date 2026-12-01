@@ -7779,3 +7779,201 @@
   border-radius: 4px;
 }
 
+/* ==========================================================================
+   Saved Words — Flat Archival Cards, Single-Open Accordion & Multi-Sense Nesting
+   ========================================================================== */
+.saga-tab-panel--words .saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding-bottom: 16px;
+}
+
+.saga-tab-panel--words .saved-list .saved-item.saved-item--card {
+  background: #ECEBE6;
+  border: 1px solid #D6D4CC;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 13px 15px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.saga-tab-panel--words .saved-list .saved-item.saved-item--card:hover {
+  border-color: #595751;
+}
+
+.saga-tab-panel--words .saved-list .saved-item.saved-item--card.is-expanded {
+  border-color: #141414;
+  gap: 10px;
+}
+
+.saved-item--card .saved-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+}
+
+.saved-item--card .saved-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.saved-item--card .saved-word-title {
+  margin: 0;
+  font-family: var(--font-head, 'Playfair Display', Georgia, serif);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #141414;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+
+.saved-item--card .saved-item-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: #595751;
+}
+
+.saved-item--card .saved-multi-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid rgba(124, 29, 36, 0.35);
+  background: rgba(124, 29, 36, 0.09);
+  color: #7C1D24;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+
+.saved-item--card .saved-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.saved-item--card .saved-item-chevron {
+  font-size: 18px;
+  line-height: 1;
+  color: #595751;
+  padding: 4px 6px;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms ease;
+}
+
+.saved-item--card.is-expanded .saved-item-chevron {
+  transform: rotate(90deg);
+  color: #7C1D24;
+}
+
+.saved-item--card .saved-item-def--preview {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #595751;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.saved-item--card .saved-item-details {
+  padding-top: 8px;
+  border-top: 1px solid #D6D4CC;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.saved-item--card .saved-item-def {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  color: #141414;
+}
+
+.saved-item--card .saved-item-vi {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #595751;
+  font-style: italic;
+}
+
+.saved-item--card .saved-item-quote {
+  margin: 2px 0 0;
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid #D6D4CC;
+  font-family: var(--font-editorial);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #595751;
+}
+
+.saved-item--card .saved-sense-list {
+  margin-top: 4px;
+  padding-left: 12px;
+  border-left: 2px solid #7C1D24;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.saved-item--card .saved-sense-item {
+  padding: 10px 0;
+  border-top: 1px dashed #D6D4CC;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.saved-item--card .saved-sense-item:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.saved-item--card .saved-sense-item:last-child {
+  padding-bottom: 2px;
+}
+
+.saved-item--card .saved-sense-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.saved-item--card .saved-sense-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: #595751;
+}
+
+.saved-item--card .saved-sense-idx {
+  font-weight: 700;
+  color: #7C1D24;
+}
+
