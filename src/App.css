@@ -6958,7 +6958,7 @@
 .editorial-flashcard .editorial-card-media {
   width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: clamp(120px, 22dvh, 180px);
+  max-height: clamp(140px, 25dvh, 200px);
   flex-shrink: 0;
   overflow: hidden;
   border-radius: 0;
@@ -6973,13 +6973,6 @@
   object-fit: cover;
   border-radius: 0;
   display: block;
-}
-
-.editorial-flashcard .cloze-face--front .editorial-card-media {
-  flex: 0 0 44%;
-  aspect-ratio: auto;
-  min-height: 165px;
-  max-height: 46%;
 }
 
 .editorial-flashcard .cloze-front-main {
