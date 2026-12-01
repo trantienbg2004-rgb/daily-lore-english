@@ -6792,32 +6792,40 @@
 
 .empty-text-link,
 .review-back-link {
-  margin-top: 8px;
-  padding: 4px 0;
-  border: 0;
-  border-bottom: 1px solid rgba(28, 26, 23, 0.35);
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  padding: 11px 22px;
+  border: none;
+  border-radius: 10px;
+  background: #181818;
+  color: #f8f8f2;
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: 0.92rem;
   font-weight: 500;
-  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-decoration: none;
   box-shadow: none;
   cursor: pointer;
-  transition: border-color 160ms ease, opacity 160ms ease;
+  transition: opacity 160ms ease, transform 160ms ease;
 }
 
 .empty-text-link:hover,
 .review-back-link:hover {
-  border-bottom-color: var(--ink-primary);
+  opacity: 0.88;
+}
+
+.empty-text-link:active,
+.review-back-link:active {
   opacity: 0.78;
+  transform: scale(0.99);
 }
 
 .empty-text-link:focus-visible,
 .review-back-link:focus-visible {
-  outline: 2px solid var(--ink-primary);
-  outline-offset: 4px;
+  outline: 2px solid #181818;
+  outline-offset: 3px;
 }
 
 .dict-head-title-wrap {
