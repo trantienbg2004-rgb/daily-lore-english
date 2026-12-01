@@ -1,29 +1,29 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01T18:20:22.605Z",
+  "updatedAt": "2026-12-01T18:34:18.665Z",
   "total": 1795,
   "counts": {
-    "pending": 1696,
-    "published": 22,
+    "pending": 1689,
+    "published": 23,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 54,
-    "skipped_quality": 23
+    "skipped_no_lead_image": 58,
+    "skipped_quality": 25
   },
   "byTopic": {
     "Politics": {
-      "pending": 171,
+      "pending": 170,
       "published": 3,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 5,
+      "skipped_no_lead_image": 6,
       "skipped_quality": 2,
       "total": 181
     },
     "Economy": {
-      "pending": 167,
+      "pending": 166,
       "published": 1,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 8,
-      "skipped_quality": 4,
+      "skipped_quality": 5,
       "total": 180
     },
     "Conflict & Security": {
@@ -35,26 +35,26 @@
       "total": 180
     },
     "Society": {
-      "pending": 167,
+      "pending": 166,
       "published": 0,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 10,
-      "skipped_quality": 2,
+      "skipped_quality": 3,
       "total": 179
     },
     "Culture": {
-      "pending": 168,
+      "pending": 167,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 5,
+      "skipped_no_lead_image": 6,
       "skipped_quality": 4,
       "total": 179
     },
     "Science & Technology": {
-      "pending": 171,
+      "pending": 170,
       "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 8,
+      "skipped_no_lead_image": 9,
       "skipped_quality": 0,
       "total": 180
     },
@@ -67,16 +67,16 @@
       "total": 180
     },
     "Health": {
-      "pending": 171,
+      "pending": 170,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 7,
+      "skipped_no_lead_image": 8,
       "skipped_quality": 0,
       "total": 180
     },
     "History & Geography": {
-      "pending": 173,
-      "published": 2,
+      "pending": 172,
+      "published": 3,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 1,
       "skipped_quality": 5,
@@ -836,10 +836,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_typhoid_fever",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T18:30:47.712Z"
     },
     {
       "title": "History of tuberculosis",
@@ -1185,8 +1186,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Domestic_violence",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T18:34:18.665Z"
     },
     {
       "title": "Sexual harassment",
@@ -2981,8 +2983,13 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Glass",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 CEFR gate failed: FKGL 11.61 outside target band 6.8-10.8 (avg sentence 12.2w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 18.33 exceeds max 17.5 (avg sentence 10.13w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-01T18:27:22.982Z"
     },
     {
       "title": "Domestication",
@@ -6561,8 +6568,13 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Air_pollution",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 CEFR gate failed: FKGL 13.19 outside target band 6.8-10.8 (avg sentence 10.82w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 20.33 exceeds max 17.5 (avg sentence 12w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-01T18:25:30.685Z"
     },
     {
       "title": "Birth control",
@@ -8382,8 +8394,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Romeo_and_Juliet",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T18:27:41.378Z"
     },
     {
       "title": "Rastafari",
@@ -10024,8 +10037,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Moon",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T18:27:37.557Z"
     },
     {
       "title": "Periodic table",
@@ -15378,8 +15392,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Australia",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-01T18:33:52.242Z"
     },
     {
       "title": "Boston",
