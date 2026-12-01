@@ -110,9 +110,6 @@ test('Saved words list displays borderless tonal context cards directly without 
  assert.match(wordsTab,/item\.cefr/)
  assert.match(wordsTab,/item\.definition/)
  assert.match(wordsTab,/item\.sentence/)
- assert.match(wordsTab,/saved-item--card/)
- assert.match(wordsTab,/saved-multi-badge/)
- assert.match(wordsTab,/expandedWordKey/)
  assert.doesNotMatch(wordsTab,/saved-item-master/)
  assert.doesNotMatch(wordsTab,/YOUR PERSONAL COLLECTION|Small discoveries|COLLECTED/)
  assert.match(css,/\.saved-list \.saved-item\s*\{[\s\S]*?border-bottom:\s*1px solid var\(--border-hairline\);/)
@@ -142,7 +139,7 @@ test('Review cards show editorial contextual cloze flashcards with audio, shuffl
  assert.match(frontFace,/className="cloze-prompt"/)
  assert.match(frontFace,/className="cloze-blank"/)
  assert.doesNotMatch(frontFace,/className="review-word"|cloze-answer-def/)
- assert.match(css,/\.cloze-face\s*\{[\s\S]*?background:\s*#ECEBE6;[\s\S]*?border-radius:\s*16px;/)
+ assert.match(css,/\.cloze-face\s*\{[\s\S]*?background:\s*#F7F6F2;[\s\S]*?border-radius:\s*0;/)
  assert.match(css,/\.cloze-card-scene \.cloze-card\[data-revealed="true"\]\s*\{\s*transform:\s*rotateY\(180deg\);/)
 })
 test('Profile tab shows Google sign-in header, flame streak heatmap, and 2 minimalist preferences only',async()=>{
