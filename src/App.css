@@ -6975,19 +6975,27 @@
   display: block;
 }
 
+.editorial-flashcard .cloze-face--front .editorial-card-media {
+  flex: 0 0 44%;
+  aspect-ratio: auto;
+  min-height: 165px;
+  max-height: 46%;
+}
+
 .editorial-flashcard .cloze-front-main {
   flex: 1 1 auto;
+  min-height: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 12px;
+  gap: 16px;
 }
 
 .editorial-flashcard .cloze-prompt {
   margin: auto 0;
   font-family: var(--font-editorial);
-  font-size: clamp(18px, 2.6dvh, 22px);
+  font-size: clamp(20px, 3dvh, 25px);
   line-height: 1.5;
   color: #141414;
   overflow-wrap: anywhere;

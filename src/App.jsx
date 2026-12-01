@@ -3178,13 +3178,6 @@ function App() {
                               </div>
                               <div className="cloze-front-main">
                                 {mediaBlock}
-                                {(displayPos || activeReviewWord.cefr) && (
-                                  <p className="editorial-card-meta">
-                                    {displayPos && <span className="editorial-meta-primary">{displayPos}</span>}
-                                    {displayPos && activeReviewWord.cefr && <span className="editorial-meta-sep" aria-hidden="true">|</span>}
-                                    {activeReviewWord.cefr && <span className="saved-item-cefr">{activeReviewWord.cefr}</span>}
-                                  </p>
-                                )}
                                 {activeCloze?.hasCloze ? (
                                   <p className="cloze-prompt">
                                     {activeCloze.before}
