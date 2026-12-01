@@ -262,3 +262,31 @@ export function shuffleDeckKeys(keys, rng = Math.random) {
   }
   return arr
 }
+
+/** Resolve an existing local article image URL for a saved vocabulary word, or '' for monogram fallback. */
+export function resolveFlashcardImage(word, { stories = [], catalogById = null, poolCache = null, getStoryId = null, getHeadline = null } = {}) {
+  if (!word) return ''
+  const direct = String(word.photoUrl || word.imageUrl || '').trim()
+  if (direct) return direct
+  const sid = String(word.storyId || word.articleId || '').trim()
+  const title = String(word.articleTitle || word.storyTitle || word.sourceTitle || '').trim()
+  const idOf = s => (getStoryId ? getStoryId(s) : (s?.id || s?.slug || ''))
+  const titleOf = s => (getHeadline ? getHeadline(s) : (s?.title || s?.headline || ''))
+  const imageOf = s => s?.pages?.find(p => p?.image)?.image || s?.image || s?.coverImage || ''
+  const match = s => Boolean(s) && ((sid && idOf(s) === sid) || (title && titleOf(s) === title))
+
+  const fromCatalog = (sid && catalogById instanceof Map && catalogById.get(sid))
+    || (Array.isArray(stories) ? stories.find(match) : null)
+    || (catalogById instanceof Map ? [...catalogById.values()].find(match) : null)
+  const catalogImg = imageOf(fromCatalog)
+  if (catalogImg) return catalogImg
+
+  if (poolCache instanceof Map) {
+    for (const items of poolCache.values()) {
+      const hit = Array.isArray(items) ? items.find(match) : null
+      const hitImg = imageOf(hit)
+      if (hitImg) return hitImg
+    }
+  }
+  return ''
+}

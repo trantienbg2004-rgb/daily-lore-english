@@ -44,6 +44,7 @@ import {
   splitHighlightedContext,
   buildReviewSenseKeys,
   shuffleDeckKeys,
+  resolveFlashcardImage,
 } from './lib/vocabStudy.js'
 import {
   DEFAULT_PREFERENCES,
@@ -937,6 +938,7 @@ function App() {
   const [reviewDeck, setReviewDeck] = useState(() => buildDueReviewQueue(words))
   const [reviewIndex, setReviewIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
+  const [reviewImgFailed, setReviewImgFailed] = useState(false)
   const [reviewedCount, setReviewedCount] = useState(0)
   const [finished, setFinished] = useState(false)
   const [reviewMotion, setReviewMotion] = useState('idle')
@@ -2212,25 +2214,16 @@ function App() {
     ? effectiveReviewDeck[Math.min(reviewIndex, effectiveReviewDeck.length - 1)]
     : null
   const activeReviewWord = activeReviewKey ? (wordsByKey.get(activeReviewKey) || null) : null
-  const activeReviewPhotoUrl = useMemo(() => {
-    if (!activeReviewWord) return ''
-    if (activeReviewWord.photoUrl) return activeReviewWord.photoUrl
-    const sid = activeReviewWord.storyId
-    const title = activeReviewWord.articleTitle || activeReviewWord.storyTitle
-    const match = s => (sid && storyId(s) === sid) || (title && displayHeadline(s) === title)
-    const fromCatalog = (sid && catalogByIdRef.current.get(sid))
-      || stories.find(match)
-      || [...catalogByIdRef.current.values()].find(match)
-    if (fromCatalog?.pages?.[0]?.image) return fromCatalog.pages[0].image
-    const pool = poolsRef.current?.[0]
-    if (pool?.cache instanceof Map) {
-      for (const items of pool.cache.values()) {
-        const hit = Array.isArray(items) ? items.find(match) : null
-        if (hit?.pages?.[0]?.image) return hit.pages[0].image
-      }
-    }
-    return ''
-  }, [activeReviewWord, stories])
+  const activeReviewPhotoUrl = useMemo(() => resolveFlashcardImage(activeReviewWord, {
+    stories,
+    catalogById: catalogByIdRef.current,
+    poolCache: poolsRef.current?.[0]?.cache,
+    getStoryId: storyId,
+    getHeadline: displayHeadline,
+  }), [activeReviewWord, stories])
+  useEffect(() => {
+    setReviewImgFailed(false)
+  }, [activeReviewKey, activeReviewPhotoUrl])
   const activeReviewMeaning = activeReviewWord
     ? (activeReviewWord.definition || offlineMeaning(activeReviewWord.word) || 'No definition yet. Open this word in Words to retry.')
     : ''
@@ -2412,7 +2405,7 @@ function App() {
   const onReviewPointerDown = event => {
     if (reviewMotion === 'leaving' || !activeReviewWord) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
-    if (event.target?.closest?.('.review-card-speak')) return
+    if (event.target?.closest?.('.review-card-speak, .editorial-reveal-btn, .cloze-rate-btn')) return
     clearTimeout(reviewReturnTimerRef.current)
     clearTimeout(suppressReviewTimerRef.current)
     suppressReviewClickRef.current = false
@@ -2498,7 +2491,7 @@ function App() {
   }
 
   const onReviewCardClick = event => {
-    if (event.target?.closest?.('.review-card-speak')) return
+    if (event.target?.closest?.('.review-card-speak, .editorial-reveal-btn, .cloze-rate-btn')) return
     if (suppressReviewClickRef.current) {
       suppressReviewClickRef.current = false
       return
@@ -3151,47 +3144,33 @@ function App() {
                     onPointerCancel={e => finishReviewPointer(e, true)}
                     onClick={onReviewCardClick}
                   >
-                    <article className="cloze-card" data-revealed={revealed ? 'true' : undefined}>
-                      <div className="cloze-face cloze-face--front" aria-hidden={revealed || undefined}>
-                        <div className="cloze-front-main">
-                          {activeReviewPhotoUrl && (
-                            <div className="cloze-card-media">
-                              <img
-                                className="cloze-card-photo"
-                                src={activeReviewPhotoUrl}
-                                alt={activeReviewWord.articleTitle || activeReviewWord.word}
-                                decoding="async"
-                                draggable={false}
-                              />
-                            </div>
-                          )}
-                          {activeCloze?.hasCloze ? (
-                            <p className="cloze-prompt">
-                              {activeCloze.before}
-                              <span className="cloze-blank" aria-label="blank">___</span>
-                              {activeCloze.after}
-                            </p>
-                          ) : (
-                            <p className="cloze-prompt">{activeCloze?.fallbackPrompt || activeReviewMeaning}</p>
-                          )}
-                        </div>
-                        <div className="cloze-front-footer">
-                          <span className="cloze-tap-cue">Tap card to reveal</span>
-                        </div>
+                    <article className="cloze-card editorial-flashcard" data-revealed={revealed ? 'true' : undefined}>
+                      <div className="editorial-card-eyebrow">
+                        <span className="editorial-card-section">Daily Review</span>
+                        <span className="editorial-card-counter">
+                          {Math.min(reviewIndex + 1, effectiveReviewDeck.length)} / {effectiveReviewDeck.length}
+                        </span>
                       </div>
-                      <div className="cloze-face cloze-face--back" aria-hidden={!revealed || undefined}>
-                        {activeReviewPhotoUrl && (
-                          <div className="cloze-card-media">
+                      <div className="editorial-card-split">
+                        <div className="editorial-card-media">
+                          {activeReviewPhotoUrl && !reviewImgFailed ? (
                             <img
                               className="cloze-card-photo"
                               src={activeReviewPhotoUrl}
                               alt={activeReviewWord.articleTitle || activeReviewWord.word}
                               decoding="async"
                               draggable={false}
+                              onError={() => setReviewImgFailed(true)}
                             />
-                          </div>
-                        )}
-                        <div className="cloze-card-body cloze-card-answer">
+                          ) : (
+                            <div className="editorial-card-monogram" aria-hidden="true">
+                              <div className="editorial-card-monogram-inner">
+                                <span>{(activeReviewWord.displayWord || activeReviewWord.word || '?').trim().charAt(0).toUpperCase()}</span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                        <div className="editorial-card-content">
                           <div className="cloze-answer-head">
                             <strong className="review-word">{activeReviewWord.displayWord || activeReviewWord.word}</strong>
                             <button
@@ -3205,29 +3184,82 @@ function App() {
                               <Icon name="volume" size={18}/>
                             </button>
                           </div>
-                          {(activeReviewWord.pos || activeReviewWord.ipa || activeReviewWord.cefr) && (
-                            <p className="cloze-answer-meta">
-                              {activeReviewWord.pos && <span>{activeReviewWord.pos.toLowerCase()}</span>}
-                              {activeReviewWord.pos && activeReviewWord.ipa && <span aria-hidden="true"> · </span>}
-                              {activeReviewWord.ipa && <span className="review-card-ipa">{activeReviewWord.ipa}</span>}
-                              {activeReviewWord.cefr && (activeReviewWord.pos || activeReviewWord.ipa) && <span aria-hidden="true"> · </span>}
-                              {activeReviewWord.cefr && <span className="saved-item-cefr">{activeReviewWord.cefr}</span>}
-                            </p>
-                          )}
-                          {activeCloze?.sentence && (
-                            <p className="cloze-completed-sentence">
-                              <HighlightedContext sentence={activeCloze.sentence} word={activeReviewWord.word} />
-                            </p>
-                          )}
-                          <p className="review-meaning cloze-answer-def">{activeReviewMeaning}</p>
-                          {activeReviewWord.vietnamese && (
-                            <p className="cloze-answer-vi">{activeReviewWord.vietnamese}</p>
-                          )}
-                          <div className="cloze-swipe-cue" aria-hidden="true">
-                            <span>← Don&apos;t remember</span>
-                            <span>Remember →</span>
+                          {(() => {
+                            const primaryMeta = activeReviewWord.pos ? activeReviewWord.pos.toLowerCase() : (activeReviewWord.articleTitle || activeReviewWord.storyTitle || '')
+                            const secondaryMeta = activeReviewWord.ipa || activeReviewWord.cefr || (activeReviewWord.pos ? (activeReviewWord.articleTitle || activeReviewWord.storyTitle || '') : '')
+                            if (!primaryMeta && !secondaryMeta) return null
+                            return (
+                              <p className="editorial-card-meta">
+                                {primaryMeta && <span className="editorial-meta-primary">{primaryMeta}</span>}
+                                {primaryMeta && secondaryMeta && <span className="editorial-meta-sep" aria-hidden="true">|</span>}
+                                {secondaryMeta && (
+                                  <span className={activeReviewWord.ipa ? 'review-card-ipa' : 'editorial-meta-secondary'}>
+                                    {secondaryMeta}
+                                  </span>
+                                )}
+                              </p>
+                            )
+                          })()}
+                          <div className="editorial-card-body">
+                            {(activeCloze?.sentence || activeReviewWord.sentence) ? (
+                              <p className="editorial-card-context">
+                                <HighlightedContext sentence={activeCloze?.sentence || activeReviewWord.sentence} word={activeReviewWord.word} />
+                              </p>
+                            ) : (
+                              !revealed && <p className="editorial-card-context editorial-card-context--muted">Recall the meaning of this word.</p>
+                            )}
+                            {revealed && (
+                              <div className="editorial-card-answer">
+                                <p className="review-meaning cloze-answer-def">{activeReviewMeaning}</p>
+                                {activeReviewWord.vietnamese && (
+                                  <p className="cloze-answer-vi">{activeReviewWord.vietnamese}</p>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
+                      </div>
+                      <div className="editorial-card-actions">
+                        {!revealed ? (
+                          <button
+                            type="button"
+                            className="editorial-reveal-btn"
+                            onPointerDown={e => e.stopPropagation()}
+                            onClick={e => { e.stopPropagation(); setRevealed(true) }}
+                          >
+                            Show answer
+                          </button>
+                        ) : (
+                          <div className="cloze-rating-row" role="group" aria-label="Rate recall">
+                            <button
+                              type="button"
+                              className="cloze-rate-btn cloze-rate-again"
+                              onPointerDown={e => e.stopPropagation()}
+                              onClick={e => { e.stopPropagation(); handleSrsRating('again') }}
+                            >
+                              <span className="cloze-rate-label">Again</span>
+                              {activeIntervals?.again && <span className="cloze-rate-interval">{activeIntervals.again}</span>}
+                            </button>
+                            <button
+                              type="button"
+                              className="cloze-rate-btn cloze-rate-hard"
+                              onPointerDown={e => e.stopPropagation()}
+                              onClick={e => { e.stopPropagation(); handleSrsRating('hard') }}
+                            >
+                              <span className="cloze-rate-label">Hard</span>
+                              {activeIntervals?.hard && <span className="cloze-rate-interval">{activeIntervals.hard}</span>}
+                            </button>
+                            <button
+                              type="button"
+                              className="cloze-rate-btn cloze-rate-good"
+                              onPointerDown={e => e.stopPropagation()}
+                              onClick={e => { e.stopPropagation(); handleSrsRating('good') }}
+                            >
+                              <span className="cloze-rate-label">Good</span>
+                              {activeIntervals?.good && <span className="cloze-rate-interval">{activeIntervals.good}</span>}
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </article>
                   </div>
