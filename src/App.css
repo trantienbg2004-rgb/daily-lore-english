@@ -6856,12 +6856,29 @@
 }
 
 .cloze-stage {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   min-height: 0;
   width: 100%;
   display: flex;
-  overflow: visible;
+  overflow: hidden;
   padding: 2px 0 10px;
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
+}
+
+@keyframes cloze-card-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.cloze-card-scene.is-entering {
+  animation: cloze-card-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .cloze-card-scene {
@@ -6897,24 +6914,25 @@
 .cloze-card-scene .cloze-card {
   position: relative;
   width: 100%;
-  height: auto;
-  flex: 1 1 auto;
-  min-height: 0;
-  background: #ECEBE6;
-  border: 1px solid #D6D4CC;
+  height: clamp(320px, 48dvh, 420px);
+  min-height: 320px;
+  flex: 0 0 auto;
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  background: transparent;
+  border: 0;
   border-radius: 0;
   box-shadow: none;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  overflow: visible;
 }
 
 .cloze-card-scene .cloze-card[data-revealed="true"] {
-  transform: none;
+  transform: rotateY(180deg);
 }
 
 .cloze-card.editorial-flashcard {
-  padding: 18px 20px;
+  padding: 0;
   gap: 0;
 }
 
@@ -6923,18 +6941,22 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 12px;
-  margin-bottom: 16px;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
   border-bottom: 1px solid #D6D4CC;
+  flex-shrink: 0;
 }
 
-.editorial-card-section {
+.editorial-card-source {
   font-family: var(--font-ui);
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #141414;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #595751;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .editorial-card-counter {
@@ -6943,13 +6965,74 @@
   font-weight: 600;
   color: #595751;
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .editorial-card-split {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
   display: grid;
   grid-template-columns: 37% minmax(0, 1fr);
   gap: 18px;
   align-items: start;
+}
+
+.editorial-card-split::-webkit-scrollbar {
+  display: none;
+}
+
+.editorial-flashcard .cloze-front-main {
+  padding: 0;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.editorial-flashcard .cloze-prompt {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(16px, 2.3dvh, 18.5px);
+  line-height: 1.55;
+  color: #141414;
+  overflow-wrap: anywhere;
+}
+
+.editorial-flashcard .cloze-blank {
+  display: inline-block;
+  min-width: 2.8em;
+  padding: 0 4px;
+  text-align: center;
+  color: #7C1D24;
+  font-weight: 700;
+  border-bottom: 2px solid #7C1D24;
+  background: rgba(124, 29, 36, 0.09);
+}
+
+.editorial-flashcard .cloze-completed-sentence {
+  margin: 2px 0 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(14.5px, 2dvh, 16px);
+  line-height: 1.5;
+  color: #141414;
+  overflow-wrap: anywhere;
+}
+
+.editorial-flashcard .review-meaning.cloze-answer-def {
+  margin: 2px 0 0;
+  font-family: var(--font-ui);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #7C1D24;
+}
+
+.editorial-flashcard .cloze-answer-vi {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #595751;
 }
 
 .editorial-card-media {
@@ -7093,7 +7176,25 @@
 
 .editorial-card-actions {
   margin-top: auto;
-  padding-top: 16px;
+  padding-top: 12px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editorial-card-actions .cloze-tap-cue {
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  color: #595751;
+}
+
+.editorial-card-actions .cloze-swipe-cue {
+  margin: 0;
+  padding-top: 4px;
+  border-top: 0;
+  font-size: 11px;
 }
 
 .editorial-reveal-btn {
@@ -7108,12 +7209,16 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease;
 }
 
 .editorial-reveal-btn:hover {
   background: #5E151B;
   border-color: #5E151B;
+}
+
+.editorial-reveal-btn:active {
+  transform: scale(0.99);
 }
 
 .editorial-card-actions .cloze-rating-row {
@@ -7152,13 +7257,18 @@
 }
 
 @media (max-width: 480px) {
-  .cloze-card.editorial-flashcard {
+  .cloze-card-scene .cloze-card {
+    height: clamp(390px, 56dvh, 470px);
+    min-height: 390px;
+  }
+
+  .cloze-face {
     padding: 16px;
   }
 
   .editorial-card-split {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 12px;
   }
 
   .editorial-card-media {
@@ -7173,13 +7283,14 @@
   height: 100%;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  background: #F7F6F2;
-  border: 1px solid rgba(28, 26, 23, 0.09);
-  border-radius: 16px;
-  box-shadow: var(--shadow-photo);
+  background: #ECEBE6;
+  border: 1px solid #D6D4CC;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
+  overflow: hidden;
   scrollbar-width: none;
 }
 
