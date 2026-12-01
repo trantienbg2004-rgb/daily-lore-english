@@ -1,93 +1,93 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-30T07:43:12.909Z",
+  "updatedAt": "2026-12-01T08:11:04.273Z",
   "total": 1795,
   "counts": {
-    "pending": 1741,
-    "published": 16,
+    "pending": 1700,
+    "published": 22,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 26,
-    "skipped_quality": 12
+    "skipped_no_lead_image": 52,
+    "skipped_quality": 21
   },
   "byTopic": {
     "Politics": {
-      "pending": 175,
-      "published": 2,
+      "pending": 171,
+      "published": 3,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 3,
-      "skipped_quality": 1,
+      "skipped_no_lead_image": 5,
+      "skipped_quality": 2,
       "total": 181
     },
     "Economy": {
-      "pending": 172,
+      "pending": 168,
       "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 6,
-      "skipped_quality": 1,
+      "skipped_no_lead_image": 8,
+      "skipped_quality": 3,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 174,
-      "published": 4,
+      "pending": 170,
+      "published": 6,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 1,
-      "skipped_quality": 1,
+      "skipped_no_lead_image": 2,
+      "skipped_quality": 2,
       "total": 180
     },
     "Society": {
-      "pending": 173,
+      "pending": 168,
       "published": 0,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 6,
-      "skipped_quality": 0,
+      "skipped_no_lead_image": 10,
+      "skipped_quality": 1,
       "total": 179
     },
     "Culture": {
-      "pending": 173,
+      "pending": 169,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 0,
+      "skipped_no_lead_image": 4,
       "skipped_quality": 4,
       "total": 179
     },
     "Science & Technology": {
-      "pending": 176,
+      "pending": 172,
       "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 3,
+      "skipped_no_lead_image": 7,
       "skipped_quality": 0,
       "total": 180
     },
     "Environment": {
-      "pending": 175,
+      "pending": 171,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 2,
+      "skipped_no_lead_image": 6,
       "skipped_quality": 1,
       "total": 180
     },
     "Health": {
-      "pending": 175,
-      "published": 1,
+      "pending": 171,
+      "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 4,
+      "skipped_no_lead_image": 7,
       "skipped_quality": 0,
       "total": 180
     },
     "History & Geography": {
-      "pending": 177,
+      "pending": 173,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 0,
-      "skipped_quality": 2,
+      "skipped_no_lead_image": 1,
+      "skipped_quality": 5,
       "total": 181
     },
     "Sports": {
-      "pending": 171,
-      "published": 1,
+      "pending": 167,
+      "published": 3,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 1,
-      "skipped_quality": 2,
+      "skipped_no_lead_image": 2,
+      "skipped_quality": 3,
       "total": 175
     }
   },
@@ -298,10 +298,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Climate_inertia",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:30:16.067Z"
     },
     {
       "title": "Battle of Gettysburg",
@@ -395,10 +396,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Climate_change_and_cities",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:40:35.293Z"
     },
     {
       "title": "Economy of the Inca Empire",
@@ -422,10 +424,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Climate_change_litigation",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:48:19.336Z"
     },
     {
       "title": "Antibiotic sensitivity testing",
@@ -575,10 +578,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Badger_culling_in_the_United_Kingdom",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:27:25.881Z"
     },
     {
       "title": "Lhasa Newar",
@@ -616,10 +620,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_penicillin",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "publishedAt": "2026-12-01T07:38:33.585Z"
     },
     {
       "title": "History of the battery",
@@ -671,10 +676,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Antimicrobial_resistance",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:46:03.615Z"
     },
     {
       "title": "History of Tourette syndrome",
@@ -684,10 +690,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_Tourette_syndrome",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:58:21.645Z"
     },
     {
       "title": "Anti-war movement",
@@ -728,10 +735,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/German_question",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:30:34.907Z"
     },
     {
       "title": "History of science and technology in Africa",
@@ -783,10 +791,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_radio",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:27:35.521Z"
     },
     {
       "title": "Aden",
@@ -813,10 +822,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Transition_town",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:59:19.994Z"
     },
     {
       "title": "History of typhoid fever",
@@ -880,10 +890,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Critique_of_work",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:27:22.552Z"
     },
     {
       "title": "Cultural heritage",
@@ -920,10 +931,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Balkan_slave_trade",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:27:23.646Z"
     },
     {
       "title": "History of multitrack recording",
@@ -933,10 +945,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_multitrack_recording",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:38:35.762Z"
     },
     {
       "title": "Archive",
@@ -986,10 +999,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_cartography",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:30:32.699Z"
     },
     {
       "title": "Alcohol tax",
@@ -1012,10 +1026,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_photography",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:46:06.313Z"
     },
     {
       "title": "Art of the AIDS Crisis",
@@ -1038,10 +1053,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_radar",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T07:58:24.198Z"
     },
     {
       "title": "History of yellow fever",
@@ -1125,8 +1141,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Magna_Carta",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T07:42:55.882Z"
     },
     {
       "title": "United States Declaration of Independence",
@@ -1136,8 +1153,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/United_States_Declaration_of_Independence",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-01T07:54:15.388Z"
     },
     {
       "title": "Political party",
@@ -1147,8 +1165,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Political_party",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 page 1: body is 242 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)",
+        "A1-A2 page 3: body is 241 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)",
+        "A1-A2 page 4: body is 244 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)",
+        "A1-A2 page 5: body is 244 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)",
+        "B1-B2 page 4: body is 238 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)"
+      ],
+      "checkedAt": "2026-12-01T08:03:48.636Z"
     },
     {
       "title": "Domestic violence",
@@ -2889,8 +2915,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Welding",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 7.1 exceeds max 6.8 (avg sentence 13.75w; shorten sentences and use simpler everyday A1-A2 words)",
+        "A1-A2 CEFR sentence-length gate failed: avg sentence 13.75w exceeds max 13.5w (split long sentences into shorter A1-A2 clauses)",
+        "A1-A2 page 2: unsupported exclusivity claim \"the only main\" is not stated in source evidence; absence of evidence is not evidence of absence",
+        "B1-B2 page 2: unsupported exclusivity claim \"the only method\" is not stated in source evidence; absence of evidence is not evidence of absence",
+        "A1-A2: absolute overclaim contradicts source uncertainty or safety conditions"
+      ],
+      "checkedAt": "2026-12-01T07:36:15.857Z"
     },
     {
       "title": "Nuclear power",
@@ -2900,8 +2934,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Nuclear_power",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T07:45:45.879Z"
     },
     {
       "title": "Agriculture",
@@ -2911,8 +2946,15 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Agriculture",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 page 3: body is 240 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)",
+        "B1-B2 page 3: body is 233 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)",
+        "B1-B2 CEFR gate failed: FKGL 12.36 outside target band 6.8-10.8 (avg sentence 11.67w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 18.51 exceeds max 17.5 (avg sentence 11.43w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-01T07:58:19.424Z"
     },
     {
       "title": "Wind turbine",
@@ -4701,8 +4743,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Atomic_bombings_of_Hiroshima_and_Nagasaki",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-01T07:33:46.718Z"
     },
     {
       "title": "The Holocaust",
@@ -4712,8 +4755,13 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/The_Holocaust",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 7.5 exceeds max 6.8 (avg sentence 11.77w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 11.74 outside target band 6.8-10.8 (avg sentence 13.41w)"
+      ],
+      "checkedAt": "2026-12-01T07:45:27.805Z"
     },
     {
       "title": "Horses in warfare",
@@ -4723,8 +4771,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Horses_in_warfare",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T07:54:34.315Z"
     },
     {
       "title": "Assassination of Archduke Franz Ferdinand",
@@ -4734,8 +4783,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Assassination_of_Archduke_Franz_Ferdinand",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-01T08:07:43.995Z"
     },
     {
       "title": "Eastern Front (World War II)",
@@ -6433,8 +6483,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Well-being",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T07:33:51.057Z"
     },
     {
       "title": "Cognition",
@@ -6444,8 +6495,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cognition",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T07:45:30.968Z"
     },
     {
       "title": "Book of Kells",
@@ -6455,8 +6507,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Book_of_Kells",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T07:55:03.893Z"
     },
     {
       "title": "Education",
@@ -6466,8 +6519,15 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Education",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 8.94 exceeds max 6.8 (avg sentence 11.76w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 13.75 outside target band 6.8-10.8 (avg sentence 11.8w)",
+        "CEFR descriptor review after targeted retry: A1-A2: descriptor review required a text repair but no page text changed",
+        "CEFR descriptor review after targeted retry: B1-B2: descriptor review required a text repair but no page text changed"
+      ],
+      "checkedAt": "2026-12-01T08:11:04.273Z"
     },
     {
       "title": "OPEC",
@@ -8249,8 +8309,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Metaphysics",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T07:30:13.938Z"
     },
     {
       "title": "Jaws (film)",
@@ -8260,8 +8321,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Jaws_(film)",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T07:40:32.552Z"
     },
     {
       "title": "The Great Gatsby",
@@ -8271,8 +8333,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/The_Great_Gatsby",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T07:48:16.777Z"
     },
     {
       "title": "On the Origin of Species",
@@ -8282,8 +8345,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/On_the_Origin_of_Species",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T07:58:43.054Z"
     },
     {
       "title": "Logic",
@@ -15247,8 +15311,14 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Bulgaria",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 8.97 exceeds max 6.8 (avg sentence 11.76w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 13.09 outside target band 6.8-10.8 (avg sentence 12.06w)",
+        "A1-A2 page 2: ungrounded year \"1878\" not found in source evidence"
+      ],
+      "checkedAt": "2026-12-01T07:42:39.306Z"
     },
     {
       "title": "Canada",
@@ -15258,8 +15328,14 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Canada",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 CEFR gate failed: FKGL 12.84 outside target band 6.8-10.8 (avg sentence 10.5w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 19.58 exceeds max 17.5 (avg sentence 11.38w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)",
+        "C1-C2: omits nuance/caveat language for source uncertainty"
+      ],
+      "checkedAt": "2026-12-01T07:52:32.071Z"
     },
     {
       "title": "Colorado River",
@@ -15269,8 +15345,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Colorado_River",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 page 1: body is 238 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)",
+        "B1-B2 page 2: body is 237 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)",
+        "B1-B2 page 3: body is 235 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)",
+        "B1-B2 page 4: body is 235 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)",
+        "B1-B2 page 5: body is 243 characters; must be 245-310 characters (target 260-295 chars, 2-4 complete sentences)"
+      ],
+      "checkedAt": "2026-12-01T08:01:43.335Z"
     },
     {
       "title": "Australia",
@@ -17197,8 +17281,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Formula_One",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 CEFR ceiling gate failed: FKGL 18.64 exceeds max 17.5 (avg sentence 15.7w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-01T07:30:10.472Z"
     },
     {
       "title": "American football",
@@ -17208,8 +17296,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/American_football",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-01T07:40:15.643Z"
     },
     {
       "title": "Rock climbing",
@@ -17219,8 +17308,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Rock_climbing",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-01T07:48:12.650Z"
     },
     {
       "title": "National Football League",
@@ -17230,8 +17320,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/National_Football_League",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T07:58:27.398Z"
     },
     {
       "title": "Tetris",
