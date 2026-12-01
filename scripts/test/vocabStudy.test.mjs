@@ -174,6 +174,8 @@ test('multi-meaning save, duplicate toggle, single-sense delete, grouping, and p
   assert.equal(groupSavedWords(afterDeleteLast).length, 0)
 })
 
+import { resolveWordCefr } from '../../src/lib/cefrProfile.js'
+
 test('resolveFlashcardImage resolves direct photoUrl, catalog storyId/title, poolCache, and falls back to empty string', () => {
   assert.equal(resolveFlashcardImage({ word: 'test', photoUrl: 'https://example.com/direct.jpg' }), 'https://example.com/direct.jpg')
   const catalogById = new Map([
@@ -189,4 +191,13 @@ test('resolveFlashcardImage resolves direct photoUrl, catalog storyId/title, poo
   assert.equal(resolveFlashcardImage({ word: 'beta', articleTitle: 'Story Two' }, { catalogById, stories, poolCache }), 'https://example.com/s2.jpg')
   assert.equal(resolveFlashcardImage({ word: 'gamma', storyId: 's3' }, { catalogById, stories, poolCache }), 'https://example.com/s3.jpg')
   assert.equal(resolveFlashcardImage({ word: 'delta', storyId: 'missing' }, { catalogById, stories, poolCache }), '')
+})
+
+test('resolveWordCefr always returns a valid A1-C2 CEFR level for words, inflections, phrases, and rare words', () => {
+  assert.equal(resolveWordCefr('the', ''), 'A1')
+  assert.equal(resolveWordCefr('british', ''), 'A1')
+  assert.equal(resolveWordCefr('year', ''), 'A1')
+  assert.equal(resolveWordCefr('at war with', 'B1'), 'B1')
+  assert.match(resolveWordCefr('colonies', ''), /^(A1|A2|B1|B2|C1|C2)$/)
+  assert.match(resolveWordCefr('unlistedrareterm', ''), /^(B2|C1)$/)
 })

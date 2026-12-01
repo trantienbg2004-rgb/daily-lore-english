@@ -3,6 +3,8 @@
 // Paul Nation's 98% reading coverage threshold, CEFR band mastery depth,
 // and an optional calibrated baseline checklist.
 
+import cefrWordlist from '../../data/cefr_wordlist.json' with { type: 'json' }
+
 export const INDEPENDENT_COVERAGE_THRESHOLD = 0.98
 export const INSTRUCTIONAL_COVERAGE_THRESHOLD = 0.95
 export const MIN_COMPLETED_STORIES_FOR_INDEPENDENT = 1
@@ -173,4 +175,45 @@ export function estimateReadingStanding({ coverageByLevel, baseline }) {
     source: 'none',
     levelCode: null,
   }
+}
+
+const CEFR_RANK = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 }
+
+function lookupSingleWordCefr(token) {
+  const clean = String(token || '').toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '')
+  if (!clean) return ''
+  if (cefrWordlist[clean]) return cefrWordlist[clean]
+  const candidates = []
+  if (clean.endsWith('ies') && clean.length > 4) candidates.push(`${clean.slice(0, -3)}y`)
+  if (clean.endsWith('ied') && clean.length > 4) candidates.push(`${clean.slice(0, -3)}y`)
+  if (clean.endsWith('es') && clean.length > 3) candidates.push(clean.slice(0, -2))
+  if (clean.endsWith('s') && clean.length > 3) candidates.push(clean.slice(0, -1))
+  if (clean.endsWith('ed') && clean.length > 4) {
+    candidates.push(clean.slice(0, -2), clean.slice(0, -1))
+  }
+  if (clean.endsWith('ing') && clean.length > 5) {
+    candidates.push(clean.slice(0, -3), `${clean.slice(0, -3)}e`)
+  }
+  for (const cand of candidates) {
+    if (cefrWordlist[cand]) return cefrWordlist[cand]
+  }
+  return ''
+}
+
+/** Resolve a CEFR level (A1–C2) for any saved word or phrase so every word has a level. */
+export function resolveWordCefr(word, storedCefr = '') {
+  const existing = String(storedCefr || '').trim().toUpperCase()
+  if (CEFR_RANK[existing]) return existing
+  const raw = String(word || '').trim().toLowerCase()
+  if (!raw) return 'B1'
+  const direct = lookupSingleWordCefr(raw)
+  if (direct) return direct
+  const parts = raw.split(/[\s-]+/).filter(Boolean)
+  let best = ''
+  for (const part of parts) {
+    const level = lookupSingleWordCefr(part)
+    if (level && (!best || CEFR_RANK[level] > CEFR_RANK[best])) best = level
+  }
+  if (best) return best
+  return raw.length >= 10 ? 'C1' : 'B2'
 }
