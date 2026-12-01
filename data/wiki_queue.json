@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01T08:11:04.273Z",
+  "updatedAt": "2026-12-01T18:20:22.605Z",
   "total": 1795,
   "counts": {
-    "pending": 1700,
+    "pending": 1696,
     "published": 22,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 52,
-    "skipped_quality": 21
+    "skipped_no_lead_image": 54,
+    "skipped_quality": 23
   },
   "byTopic": {
     "Politics": {
@@ -19,11 +19,11 @@
       "total": 181
     },
     "Economy": {
-      "pending": 168,
+      "pending": 167,
       "published": 1,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 8,
-      "skipped_quality": 3,
+      "skipped_quality": 4,
       "total": 180
     },
     "Conflict & Security": {
@@ -35,26 +35,26 @@
       "total": 180
     },
     "Society": {
-      "pending": 168,
+      "pending": 167,
       "published": 0,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 10,
-      "skipped_quality": 1,
+      "skipped_quality": 2,
       "total": 179
     },
     "Culture": {
-      "pending": 169,
+      "pending": 168,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 4,
+      "skipped_no_lead_image": 5,
       "skipped_quality": 4,
       "total": 179
     },
     "Science & Technology": {
-      "pending": 172,
+      "pending": 171,
       "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 7,
+      "skipped_no_lead_image": 8,
       "skipped_quality": 0,
       "total": 180
     },
@@ -1080,10 +1080,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_the_iPhone",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-01T18:20:08.211Z"
     },
     {
       "title": "2026 United States Senate elections",
@@ -2964,8 +2965,13 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Wind_turbine",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 7.65 exceeds max 6.8 (avg sentence 11.78w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 12.53 outside target band 6.8-10.8 (avg sentence 11.93w)"
+      ],
+      "checkedAt": "2026-12-01T18:20:04.713Z"
     },
     {
       "title": "Glass",
@@ -6537,8 +6543,15 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/OPEC",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 10.72 exceeds max 6.8 (avg sentence 14.94w; shorten sentences and use simpler everyday A1-A2 words)",
+        "A1-A2 CEFR sentence-length gate failed: avg sentence 14.94w exceeds max 13.5w (split long sentences into shorter A1-A2 clauses)",
+        "B1-B2 CEFR gate failed: FKGL 15.44 outside target band 6.8-10.8 (avg sentence 17.31w)",
+        "CEFR descriptor review after targeted retry: A1-A2: descriptor review required a text repair but no page text changed"
+      ],
+      "checkedAt": "2026-12-01T18:18:18.427Z"
     },
     {
       "title": "Air pollution",
@@ -8357,8 +8370,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Logic",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-01T18:20:22.605Z"
     },
     {
       "title": "Romeo and Juliet",
