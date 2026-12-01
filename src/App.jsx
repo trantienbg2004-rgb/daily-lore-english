@@ -930,6 +930,7 @@ function App() {
   const [wordsStatus, setWordsStatus] = useState('all')
   const [wordsTopic, setWordsTopic] = useState('all')
   const [wordsSort, setWordsSort] = useState('recent')
+  const [expandedWords, setExpandedWords] = useState(() => new Set())
   const [visibleWordLimit, setVisibleWordLimit] = useState(50)
   const wordsSentinelRef = useRef(null)
   const [removingWords, setRemovingWords] = useState(() => new Set())
@@ -2923,29 +2924,35 @@ function App() {
                     <button type="button" className="empty-text-link" onClick={() => { setWordsQuery(''); setWordsStatus('all'); setWordsTopic('all') }}>Reset filters</button>
                   </div>
                 ) : (() => {
+                  const toggleExpandedWord = key => {
+                    setExpandedWords(prev => {
+                      const next = new Set(prev)
+                      if (next.has(key)) next.delete(key)
+                      else next.add(key)
+                      return next
+                    })
+                  }
                   const renderGroupCard = (group, idx) => {
                     const multi = group.senses.length > 1
                     const allMastered = group.senses.every(s => isSenseCefrMastered(s))
                     const item = group.senses[0]
+                    const isExpanded = expandedWords.has(group.key)
                     return (
                       <article
-                        className={'saved-item' + (allMastered ? ' is-mastered' : '') + (!multi && removingWords.has(item.id) ? ' is-removing' : '')}
+                        className={'saved-item' + (isExpanded ? ' is-expanded' : ' is-collapsed') + (allMastered ? ' is-mastered' : '') + (!multi && removingWords.has(item.id) ? ' is-removing' : '')}
                         style={{ '--stagger-idx': Math.min(idx, 7) }}
                         key={`${wordsSort}:${group.key}`}
                       >
-                        <div className="saved-item-top">
+                        <div className="saved-item-top" onClick={() => toggleExpandedWord(group.key)}>
                           <div className="saved-item-head">
                             <h2 className="saved-word-title">
                               <button
                                 type="button"
                                 className="saved-word-open"
-                                onClick={() => {
-                                  stopSpeech()
-                                  clearTimeout(sheetCloseTimerRef.current)
-                                  setSheetClosing(false)
-                                  setSelectedGlossaryEntry(null)
-                                  setSelectedSurface('')
-                                  setSelected(group.word)
+                                aria-expanded={isExpanded}
+                                onClick={e => {
+                                  e.stopPropagation()
+                                  toggleExpandedWord(group.key)
                                 }}
                               >
                                 {group.word}
@@ -2974,7 +2981,7 @@ function App() {
                             <button
                               type="button"
                               className="saved-item-icon-btn saved-item-speak"
-                              onClick={() => speak(group.word)}
+                              onClick={e => { e.stopPropagation(); speak(group.word) }}
                               aria-label={`Listen to ${group.word}`}
                               title="Listen"
                             >
@@ -2984,7 +2991,7 @@ function App() {
                               <button
                                 type="button"
                                 className="saved-item-icon-btn saved-item-remove"
-                                onClick={() => removeSavedWord(item.id)}
+                                onClick={e => { e.stopPropagation(); removeSavedWord(item.id) }}
                                 aria-label={`Remove ${group.word}`}
                                 title="Remove"
                               >
@@ -2993,8 +3000,8 @@ function App() {
                             )}
                           </div>
                         </div>
-                        {!multi ? (
-                          <>
+                        {isExpanded && (!multi ? (
+                          <div className="saved-item-details">
                             {(item.definition || offlineMeaning(group.word)) && (
                               <p className="saved-item-def">{item.definition || offlineMeaning(group.word)}</p>
                             )}
@@ -3004,11 +3011,14 @@ function App() {
                                 <HighlightedContext sentence={item.sentence} word={group.word} />
                               </blockquote>
                             )}
-                          </>
+                          </div>
                         ) : (
                           <div className="saved-sense-list">
                             {group.senses.map((sense, sIdx) => {
                               const defText = sense.definition || offlineMeaning(group.word)
+                              const sensePos = sense.partOfSpeech
+                                ? sense.partOfSpeech.trim().toLowerCase().replace(/^proper\s+noun$/i, 'noun')
+                                : ''
                               return (
                                 <div
                                   key={sense.id}
@@ -3017,7 +3027,7 @@ function App() {
                                   <div className="saved-sense-head">
                                     <span className="saved-sense-meta">
                                       <span className="saved-sense-idx">{sIdx + 1}.</span>
-                                      {sense.partOfSpeech && <span className="saved-item-pos">{sense.partOfSpeech}</span>}
+                                      {sensePos && <span className="saved-item-pos">{sensePos}</span>}
                                       {isSenseCefrMastered(sense) && <span className="saved-mastered-tag">Mastered</span>}
                                     </span>
                                     <div className="saved-item-actions">
@@ -3043,7 +3053,7 @@ function App() {
                               )
                             })}
                           </div>
-                        )}
+                        ))}
                       </article>
                     )
                   }

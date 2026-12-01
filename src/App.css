@@ -6274,26 +6274,38 @@
 .saved-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 0;
+  margin-top: 6px;
 }
 
 .saga-tab-panel--words .saved-list .saved-item {
-  background: #ECEBE6;
-  border: 1px solid #D6D4CC;
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid rgba(20, 20, 20, 0.34);
   border-radius: 0;
-  padding: 12px 14px;
-  gap: 5px;
+  padding: 12px 0;
+  gap: 6px;
   box-shadow: none;
 }
 
 .saga-tab-panel--words .saved-list .saved-item:last-child {
-  border-bottom: 1px solid #D6D4CC;
+  border-bottom: 0;
 }
 
 .saga-tab-panel--words .saved-list .saved-item:hover,
 .saved-list .saved-item:hover {
-  background: #ECEBE6;
+  background: transparent;
+}
+
+.saga-tab-panel--words .saved-item-top {
+  cursor: pointer;
+}
+
+.saga-tab-panel--words .saved-item-details {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 4px;
 }
 
 .saga-tab-panel--words .saved-item h2.saved-word-title,
@@ -6305,7 +6317,7 @@
 .saga-tab-panel--words .saved-item-def {
   font-size: 14px;
   line-height: 1.42;
-  margin: 2px 0 0;
+  margin: 0;
 }
 
 .saga-tab-panel--words .saved-item-vi {
@@ -6317,7 +6329,7 @@
 .saga-tab-panel--words .saved-list .saved-item .saved-item-quote {
   font-size: 13px;
   line-height: 1.4;
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   padding-left: 9px;
 }
 
@@ -6669,16 +6681,10 @@
 }
 
 .saved-item-cefr {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 6px;
-  border: 1px solid rgba(124, 29, 36, 0.32);
-  background: rgba(124, 29, 36, 0.08);
-  color: var(--accent-brand);
-  font-size: 11px;
+  color: #141414;
+  font-size: 12px;
   font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 
 .saved-item-vi,
