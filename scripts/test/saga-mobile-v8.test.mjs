@@ -10,9 +10,9 @@ const words = s => String(s||'').trim().split(/\s+/u).filter(Boolean).length
 const normalized = s => String(s||'').replace(/\s+/gu,' ').trim()
 
 test('SAGA replaces the visible tab title and PWA name without touching localStorage keys',()=>{
-  assert.match(html,/<title>SAGA<\/title>/)
+  assert.match(html,/<title>SAGA — Daily English Reading<\/title>/)
   assert.match(html,/apple-mobile-web-app-title" content="SAGA"/)
-  assert.equal(manifest.name,'SAGA')
+  assert.equal(manifest.name,'SAGA — Daily English Reading')
   assert.equal(manifest.short_name,'SAGA')
   assert.equal(manifest.start_url,'/')
   assert.match(app,/dailyLoreWords/)
