@@ -1,20 +1,19 @@
 /* SAGA Print-Editorial Design System — Single Source of Truth */
 :root {
   /* Surface & Ink Palette */
-  --bg-paper: #F7F6F2;
-  --bg-surface: #ECEBE6;
-  --bg-surface-strong: #E2E0D8;
-  --border-hairline: #D6D4CC;
-  --border-strong: rgba(20, 20, 20, 0.24);
+  --bg-paper: #f8f8f2;
+  --bg-surface: #f3f1e8;
+  --bg-surface-strong: #eae6d8;
+  --border-hairline: rgba(28, 26, 23, 0.12);
+  --border-strong: rgba(28, 26, 23, 0.24);
 
-  --ink-primary: #141414;
-  --ink-secondary: #595751;
-  --ink-muted: #595751;
+  --ink-primary: #1c1a17;
+  --ink-secondary: #5c564e;
+  --ink-muted: #8a8377;
 
-  --accent-brand: #7C1D24;
-  --accent-hover: #5E151B;
-  --accent-soft: rgba(124, 29, 36, 0.09);
-  --status-danger: #7C1D24;
+  --accent-brand: #a65f50;
+  --accent-soft: rgba(166, 95, 80, 0.12);
+  --status-danger: #9e3d34;
   --status-success: #4a6b4e;
 
   /* Strict Typography Hierarchy */
@@ -23,8 +22,8 @@
 
   /* Sharp Print-Editorial Geometry & Elevation */
   --radius-photo: 0px;
-  --radius-control: 0px;
-  --radius-card: 0px;
-  --shadow-photo: none;
-  --shadow-sheet: none;
+  --radius-control: 2px;
+  --radius-card: 2px;
+  --shadow-photo: 0 2px 6px rgba(28, 26, 23, 0.10), 0 10px 24px -8px rgba(28, 26, 23, 0.22);
+  --shadow-sheet: 0 -4px 20px rgba(28, 26, 23, 0.12);
 }

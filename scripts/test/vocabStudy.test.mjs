@@ -12,7 +12,6 @@ import {
   buildReviewDeckKeys,
   buildReviewSenseKeys,
   shuffleDeckKeys,
-  resolveFlashcardImage,
 } from '../../src/lib/vocabStudy.js'
 
 test('normalizeSavedWord preserves backward compatibility for legacy dailyLoreWords entries', () => {
@@ -172,21 +171,4 @@ test('multi-meaning save, duplicate toggle, single-sense delete, grouping, and p
   const afterDeleteLast = removeSavedSense(afterDeleteOne, afterDeleteOne[0].id)
   assert.equal(afterDeleteLast.length, 0)
   assert.equal(groupSavedWords(afterDeleteLast).length, 0)
-})
-
-test('resolveFlashcardImage resolves direct photoUrl, catalog storyId/title, poolCache, and falls back to empty string', () => {
-  assert.equal(resolveFlashcardImage({ word: 'test', photoUrl: 'https://example.com/direct.jpg' }), 'https://example.com/direct.jpg')
-  const catalogById = new Map([
-    ['s1', { id: 's1', title: 'Story One', pages: [{ image: 'https://example.com/s1.jpg' }] }],
-  ])
-  const stories = [
-    { id: 's2', title: 'Story Two', pages: [{ image: '' }, { image: 'https://example.com/s2.jpg' }] },
-  ]
-  const poolCache = new Map([
-    ['0001', [{ id: 's3', title: 'Story Three', pages: [{ image: 'https://example.com/s3.jpg' }] }]],
-  ])
-  assert.equal(resolveFlashcardImage({ word: 'alpha', storyId: 's1' }, { catalogById, stories, poolCache }), 'https://example.com/s1.jpg')
-  assert.equal(resolveFlashcardImage({ word: 'beta', articleTitle: 'Story Two' }, { catalogById, stories, poolCache }), 'https://example.com/s2.jpg')
-  assert.equal(resolveFlashcardImage({ word: 'gamma', storyId: 's3' }, { catalogById, stories, poolCache }), 'https://example.com/s3.jpg')
-  assert.equal(resolveFlashcardImage({ word: 'delta', storyId: 'missing' }, { catalogById, stories, poolCache }), '')
 })

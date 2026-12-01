@@ -12,19 +12,19 @@
   --saga-font-display: var(--font-head);
 
   /* Colors */
-  --saga-bg-desk: #F7F6F2;
-  --saga-bg-paper: #F7F6F2;
-  --saga-bg-surface: #ECEBE6;
-  --saga-bg-pill: #ECEBE6;
-  --saga-ink: #141414;
-  --saga-ink-heading: #141414;
-  --saga-ink-body: #141414;
-  --saga-ink-muted: #595751;
-  --saga-ink-subtle: #595751;
-  --saga-accent: #7C1D24;
-  --saga-accent-deep: #5E151B;
-  --saga-border: #D6D4CC;
-  --saga-border-subtle: #D6D4CC;
+  --saga-bg-desk: #e9e8e2;
+  --saga-bg-paper: #f8f8f2;
+  --saga-bg-surface: #eae9e1;
+  --saga-bg-pill: #efede6;
+  --saga-ink: #171715;
+  --saga-ink-heading: #121212;
+  --saga-ink-body: #282522;
+  --saga-ink-muted: #6e6963;
+  --saga-ink-subtle: #77716d;
+  --saga-accent: #a65f50;
+  --saga-accent-deep: #9e6052;
+  --saga-border: #d8d8d0;
+  --saga-border-subtle: rgba(44, 40, 34, 0.12);
   --saga-white: #ffffff;
 
   /* Fluid typography (rem + clamp, body >= 16px) */
