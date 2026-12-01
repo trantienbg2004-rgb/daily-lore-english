@@ -6995,8 +6995,8 @@
 .editorial-flashcard .cloze-prompt {
   margin: auto 0;
   font-family: var(--font-editorial);
-  font-size: clamp(20px, 3dvh, 25px);
-  line-height: 1.5;
+  font-size: clamp(22px, 3.3dvh, 27px);
+  line-height: 1.52;
   color: #141414;
   overflow-wrap: anywhere;
 }
@@ -7015,16 +7015,16 @@
 .editorial-flashcard .cloze-card-body.cloze-card-answer {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 12px 0 0;
+  padding: 14px 0 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 9px;
   text-align: left;
 }
 
 .editorial-flashcard .cloze-answer-head .review-word {
   font-family: var(--font-head, 'Playfair Display', Georgia, serif);
-  font-size: clamp(20px, 3.6vw, 24px);
+  font-size: clamp(24px, 4.2vw, 29px);
   font-weight: 700;
   line-height: 1.15;
   color: #141414;
@@ -7032,6 +7032,7 @@
 
 .editorial-flashcard .editorial-card-meta {
   margin: 0;
+  font-size: 13.5px;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -7044,8 +7045,8 @@
 .editorial-flashcard .cloze-completed-sentence {
   margin: 2px 0 0;
   font-family: var(--font-editorial);
-  font-size: clamp(14.5px, 2.1dvh, 16.5px);
-  line-height: 1.48;
+  font-size: clamp(16.5px, 2.4dvh, 19px);
+  line-height: 1.5;
   color: #141414;
   overflow-wrap: anywhere;
 }
@@ -7053,9 +7054,9 @@
 .editorial-flashcard .review-meaning.cloze-answer-def {
   margin: 2px 0 0;
   font-family: var(--font-ui);
-  font-size: 14.5px;
+  font-size: 16px;
   font-weight: 400;
-  line-height: 1.45;
+  line-height: 1.5;
   color: #141414;
 }
 
@@ -7068,8 +7069,8 @@
 .editorial-flashcard .cloze-answer-vi {
   margin: 0;
   font-family: var(--font-ui);
-  font-size: 13.5px;
-  line-height: 1.4;
+  font-size: 14.5px;
+  line-height: 1.45;
   color: #595751;
 }
 
