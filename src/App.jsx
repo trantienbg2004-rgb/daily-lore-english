@@ -2860,25 +2860,10 @@ function App() {
             </div>
           ) : (
             <div className="feed-empty">
-              <h2>{feedDone || completedEntries.length > 0 ? 'All caught up.' : 'Unable to load stories right now.'}</h2>
-              <p>{feedDone || completedEntries.length > 0 ? 'You have read every available story for now.' : 'Please check your connection and try again.'}</p>
-              {feedDone || completedEntries.length > 0 ? (
-                <div className="review-complete-actions">
-                  {dueCount > 0 && (
-                    <button type="button" className="primary" onClick={() => openTab('review')}>
-                      Review due words ({dueCount})
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className={dueCount > 0 ? 'outline' : 'primary'}
-                    onClick={() => openTab('profile')}
-                  >
-                    Open reading archive →
-                  </button>
-                </div>
-              ) : (
-                <button className="primary" onClick={refreshFeed}>Try again</button>
+              <h2>{feedDone || completedEntries.length > 0 ? <>All caught up<span className="period">.</span></> : 'Unable to load stories right now.'}</h2>
+              <p>{feedDone || completedEntries.length > 0 ? 'New stories arrive automatically every day.' : 'Please check your connection and try again.'}</p>
+              {!(feedDone || completedEntries.length > 0) && (
+                <button type="button" className="empty-text-link" onClick={refreshFeed}>Try again</button>
               )}
             </div>
           ))}
@@ -2893,7 +2878,7 @@ function App() {
                 <Icon name="bookmark" size={40}/>
                 <h2>Your collection begins here.</h2>
                 <p>Read a story, tap a word, and save it to keep learning.</p>
-                <button className="primary" onClick={() => { setTabSwitchedToRead(true); setTab('read') }}>Start reading →</button>
+                <button type="button" className="empty-text-link" onClick={() => { setTabSwitchedToRead(true); setTab('read') }}>Start reading →</button>
               </div>
             ) : (
               <>
@@ -2941,7 +2926,7 @@ function App() {
                 {wordsView.groups.length === 0 ? (
                   <div className="vocab-no-matches">
                     <p>No saved words match this filter.</p>
-                    <button type="button" className="outline" onClick={() => { setWordsQuery(''); setWordsStatus('all'); setWordsTopic('all') }}>Reset filters</button>
+                    <button type="button" className="empty-text-link" onClick={() => { setWordsQuery(''); setWordsStatus('all'); setWordsTopic('all') }}>Reset filters</button>
                   </div>
                 ) : (() => {
                   const renderGroupCard = (group, idx) => {
@@ -3122,7 +3107,7 @@ function App() {
                 <Icon name="layers" size={40}/>
                 <h2>Nothing to review yet.</h2>
                 <p>Save a few words while reading to start your daily deck.</p>
-                <button className="primary" onClick={() => { setTabSwitchedToRead(true); setTab('read') }}>Start reading →</button>
+                <button type="button" className="empty-text-link" onClick={() => { setTabSwitchedToRead(true); setTab('read') }}>Start reading →</button>
               </div>
             ) : (!activeReviewWord || finished) ? (
               <div className="empty review-complete-empty">
