@@ -2987,17 +2987,19 @@ function App() {
                             >
                               <Icon name="volume" size={16}/>
                             </button>
-                            {!multi && (
-                              <button
-                                type="button"
-                                className="saved-item-icon-btn saved-item-remove"
-                                onClick={e => { e.stopPropagation(); removeSavedWord(item.id) }}
-                                aria-label={`Remove ${group.word}`}
-                                title="Remove"
-                              >
-                                <Icon name="close" size={16}/>
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              className="saved-item-icon-btn saved-item-remove"
+                              onClick={e => {
+                                e.stopPropagation()
+                                if (multi) group.senses.forEach(s => removeSavedWord(s.id))
+                                else removeSavedWord(item.id)
+                              }}
+                              aria-label={`Remove ${group.word}`}
+                              title="Remove"
+                            >
+                              <Icon name="close" size={16}/>
+                            </button>
                           </div>
                         </div>
                         {isExpanded && (!multi ? (
