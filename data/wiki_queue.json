@@ -1,93 +1,93 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T18:35:16.979Z",
+  "updatedAt": "2026-12-02T20:33:05.088Z",
   "total": 1795,
   "counts": {
-    "pending": 1619,
-    "published": 29,
+    "pending": 1595,
+    "published": 38,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 81,
-    "skipped_quality": 66
+    "skipped_no_lead_image": 90,
+    "skipped_quality": 72
   },
   "byTopic": {
     "Politics": {
-      "pending": 161,
-      "published": 2,
+      "pending": 158,
+      "published": 3,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 9,
-      "skipped_quality": 9,
+      "skipped_no_lead_image": 10,
+      "skipped_quality": 10,
       "total": 181
     },
     "Economy": {
-      "pending": 160,
-      "published": 2,
+      "pending": 157,
+      "published": 3,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 8,
-      "skipped_quality": 10,
+      "skipped_no_lead_image": 9,
+      "skipped_quality": 11,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 161,
+      "pending": 159,
       "published": 6,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 5,
-      "skipped_quality": 8,
+      "skipped_no_lead_image": 6,
+      "skipped_quality": 9,
       "total": 180
     },
     "Society": {
-      "pending": 161,
-      "published": 1,
+      "pending": 158,
+      "published": 3,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 12,
+      "skipped_no_lead_image": 13,
       "skipped_quality": 5,
       "total": 179
     },
     "Culture": {
-      "pending": 162,
-      "published": 2,
+      "pending": 160,
+      "published": 3,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 9,
+      "skipped_no_lead_image": 10,
       "skipped_quality": 6,
       "total": 179
     },
     "Science & Technology": {
-      "pending": 165,
+      "pending": 164,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 12,
+      "skipped_no_lead_image": 13,
       "skipped_quality": 1,
       "total": 180
     },
     "Environment": {
-      "pending": 162,
-      "published": 3,
+      "pending": 159,
+      "published": 4,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 7,
-      "skipped_quality": 8,
+      "skipped_no_lead_image": 8,
+      "skipped_quality": 9,
       "total": 180
     },
     "Health": {
-      "pending": 158,
+      "pending": 155,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 15,
-      "skipped_quality": 5,
+      "skipped_no_lead_image": 17,
+      "skipped_quality": 6,
       "total": 180
     },
     "History & Geography": {
-      "pending": 166,
-      "published": 4,
+      "pending": 164,
+      "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 2,
       "skipped_quality": 9,
       "total": 181
     },
     "Sports": {
-      "pending": 163,
-      "published": 5,
+      "pending": 161,
+      "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 2,
-      "skipped_quality": 5,
+      "skipped_quality": 6,
       "total": 175
     }
   },
@@ -191,10 +191,18 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Anthropic",
       "hasLeadImage": true,
       "views": 135882,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T08:50:23.682Z"
+      "publishedAt": "2026-12-02T08:50:23.682Z",
+      "qualityErrors": [
+        "A1-A2 page 4: body is 355 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 2: body is 346 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 4: body is 352 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 5: body is 352 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 2: body is 357 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-02T19:57:14.841Z"
     },
     {
       "title": "NATO",
@@ -316,10 +324,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Motivation",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T09:43:11.367Z"
+      "publishedAt": "2026-12-02T20:04:51.555Z"
     },
     {
       "title": "Portrayal of James Bond in film",
@@ -913,9 +921,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Rastafari",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T19:51:31.022Z"
     },
     {
       "title": "Sea",
@@ -945,9 +954,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Society",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T20:19:52.795Z"
     },
     {
       "title": "Palmyra",
@@ -975,9 +985,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Earth",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T20:18:02.024Z"
     },
     {
       "title": "Evolution",
@@ -1006,9 +1017,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T20:33:05.088Z"
     },
     {
       "title": "Economy of the United States",
@@ -1018,9 +1030,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Economy_of_the_United_States",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T20:17:40.184Z"
     },
     {
       "title": "Piracy",
@@ -1043,9 +1056,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Statue_of_Liberty",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T20:16:35.465Z"
     },
     {
       "title": "World War II",
@@ -1204,9 +1218,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Apple_Inc.",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T20:29:54.840Z"
     },
     {
       "title": "Supernova",
@@ -1264,9 +1279,10 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Wayne_Rooney",
       "hasLeadImage": true,
       "views": 65036,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T20:09:32.306Z"
     },
     {
       "title": "Constitution of the United States",
@@ -1289,9 +1305,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Japan",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T20:07:43.598Z"
     },
     {
       "title": "Nintendo",
@@ -1385,9 +1402,13 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Cody_Fajardo",
       "hasLeadImage": true,
       "views": 40177,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "C1-C2: omits nuance/caveat language for source uncertainty"
+      ],
+      "checkedAt": "2026-12-02T20:22:57.417Z"
     },
     {
       "title": "Chinese Communist Party",
@@ -1397,9 +1418,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Chinese_Communist_Party",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 6: body is 347 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 1: body is 346 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 3: body is 359 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 4: body is 382 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 5: body is 386 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-02T19:55:24.137Z"
     },
     {
       "title": "Germany",
@@ -1409,9 +1438,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Germany",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T20:21:18.087Z"
     },
     {
       "title": "Google",
@@ -1511,9 +1541,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Primate",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 2: body is 238 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 1: body is 404 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 2: body is 348 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 403 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 407 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-02T19:59:46.323Z"
     },
     {
       "title": "Amon-Ra St. Brown",
@@ -2571,8 +2609,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Populism",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-02T20:17:22.359Z"
     },
     {
       "title": "Totalitarianism",
@@ -2582,8 +2621,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Totalitarianism",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-02T20:28:02.373Z"
     },
     {
       "title": "Colonialism",
@@ -5947,8 +5987,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Galley",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "CEFR descriptor review after targeted retry: C1-C2: descriptor review required a text repair but no page text changed"
+      ],
+      "checkedAt": "2026-12-02T19:51:09.453Z"
     },
     {
       "title": "War",
@@ -5969,8 +6013,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Biological_warfare",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-02T20:23:04.152Z"
     },
     {
       "title": "Shotgun",
@@ -12513,8 +12558,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Archaea",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-02T20:17:47.261Z"
     },
     {
       "title": "Bacteria",
@@ -12524,8 +12570,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Bacteria",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-02T20:31:11.633Z"
     },
     {
       "title": "Amphibian",
@@ -14188,8 +14235,13 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Influenza",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 4: body is 364 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 5: body is 365 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-02T19:53:27.233Z"
     },
     {
       "title": "Genetics",
@@ -14211,8 +14263,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cerebellum",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-02T20:16:59.373Z"
     },
     {
       "title": "Lung cancer",
@@ -14222,8 +14275,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Lung_cancer",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-02T20:25:37.778Z"
     },
     {
       "title": "Prostate cancer",
