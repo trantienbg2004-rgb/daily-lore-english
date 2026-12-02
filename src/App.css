@@ -8197,9 +8197,15 @@ html[data-theme] .app-shell .editorial-flashcard .cloze-blank {
   border-bottom-color: var(--accent-brand);
 }
 
-html[data-theme] .app-shell .editorial-card-media {
+html[data-theme] .app-shell .editorial-card-media,
+html[data-theme] .app-shell .editorial-card-monogram {
   background: var(--bg-surface);
   color: var(--ink-muted);
+}
+
+html[data-theme] .app-shell .editorial-card-monogram-inner {
+  color: var(--ink-muted);
+  border-color: var(--border-hairline);
 }
 
 .app-shell .saga-toolbar-audio {
