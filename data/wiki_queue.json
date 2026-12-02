@@ -1,90 +1,90 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T09:48:51.470Z",
+  "updatedAt": "2026-12-02T13:25:57.727Z",
   "total": 1795,
   "counts": {
-    "pending": 1659,
-    "published": 29,
+    "pending": 1638,
+    "published": 31,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 66,
-    "skipped_quality": 41
+    "skipped_no_lead_image": 71,
+    "skipped_quality": 55
   },
   "byTopic": {
     "Politics": {
-      "pending": 168,
+      "pending": 165,
       "published": 2,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 6,
-      "skipped_quality": 5,
+      "skipped_quality": 8,
       "total": 181
     },
     "Economy": {
-      "pending": 162,
+      "pending": 160,
       "published": 3,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 8,
-      "skipped_quality": 7,
+      "skipped_quality": 9,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 167,
+      "pending": 164,
       "published": 6,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 2,
-      "skipped_quality": 5,
+      "skipped_no_lead_image": 4,
+      "skipped_quality": 6,
       "total": 180
     },
     "Society": {
-      "pending": 163,
+      "pending": 161,
       "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 11,
-      "skipped_quality": 4,
+      "skipped_no_lead_image": 12,
+      "skipped_quality": 5,
       "total": 179
     },
     "Culture": {
-      "pending": 164,
+      "pending": 163,
       "published": 3,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 7,
+      "skipped_no_lead_image": 8,
       "skipped_quality": 5,
       "total": 179
     },
     "Science & Technology": {
-      "pending": 168,
+      "pending": 166,
       "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 11,
-      "skipped_quality": 0,
-      "total": 180
-    },
-    "Environment": {
-      "pending": 167,
-      "published": 4,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 6,
-      "skipped_quality": 3,
-      "total": 180
-    },
-    "Health": {
-      "pending": 166,
-      "published": 2,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 11,
+      "skipped_no_lead_image": 12,
       "skipped_quality": 1,
       "total": 180
     },
+    "Environment": {
+      "pending": 165,
+      "published": 4,
+      "skipped_no_image": 0,
+      "skipped_no_lead_image": 6,
+      "skipped_quality": 5,
+      "total": 180
+    },
+    "Health": {
+      "pending": 163,
+      "published": 2,
+      "skipped_no_image": 0,
+      "skipped_no_lead_image": 11,
+      "skipped_quality": 4,
+      "total": 180
+    },
     "History & Geography": {
-      "pending": 170,
-      "published": 3,
+      "pending": 168,
+      "published": 4,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 2,
-      "skipped_quality": 6,
+      "skipped_quality": 7,
       "total": 181
     },
     "Sports": {
-      "pending": 164,
-      "published": 4,
+      "pending": 163,
+      "published": 5,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 2,
       "skipped_quality": 5,
@@ -349,9 +349,16 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Metalloid",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "B1-B2: headline too long (61 chars; must be <= 44 chars so it never truncates on mobile: \"How Scientists Classify Elements Between Metals and Nonmetals\")",
+        "A1-A2 CEFR gate failed: FKGL 8.31 exceeds max 6.8 (avg sentence 12.44w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 13.11 outside target band 6.8-10.8 (avg sentence 13.36w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 19.3 exceeds max 17.5 (avg sentence 16.29w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-02T12:53:47.937Z"
     },
     {
       "title": "Tyrannosaurus",
@@ -430,9 +437,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Asexuality",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "C1-C2 page 4: body is 668 characters; must be 300-620 characters (target 410-505 chars, 60-140 words)",
+        "C1-C2 page 5: body is 652 characters; must be 300-620 characters (target 410-505 chars, 60-140 words)",
+        "A1-A2 CEFR gate failed: FKGL 10.28 exceeds max 6.8 (avg sentence 13.83w; shorten sentences and use simpler everyday A1-A2 words)",
+        "A1-A2 CEFR sentence-length gate failed: avg sentence 13.83w exceeds max 13.5w (split long sentences into shorter A1-A2 clauses)",
+        "B1-B2 CEFR gate failed: FKGL 16.46 outside target band 6.8-10.8 (avg sentence 15w)"
+      ],
+      "checkedAt": "2026-12-02T12:59:39.326Z"
     },
     {
       "title": "Beastie Boys",
@@ -456,9 +471,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Solar_System",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T13:10:33.239Z"
     },
     {
       "title": "Bird",
@@ -596,9 +612,13 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Macedonia_(ancient_kingdom)",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "B1-B2 CEFR gate failed: FKGL 12.59 outside target band 6.8-10.8 (avg sentence 16.14w)"
+      ],
+      "checkedAt": "2026-12-02T12:57:45.923Z"
     },
     {
       "title": "Library of Alexandria",
@@ -608,9 +628,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Library_of_Alexandria",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T13:13:09.991Z"
     },
     {
       "title": "Brooks & Dunn",
@@ -633,9 +654,15 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Nazism",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 8.26 exceeds max 6.8 (avg sentence 12.42w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 14.97 outside target band 6.8-10.8 (avg sentence 15.4w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 19.81 exceeds max 17.5 (avg sentence 19.6w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-02T12:52:08.649Z"
     },
     {
       "title": "Walmart",
@@ -645,9 +672,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Walmart",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 3: body has 59 words; must be 60-140 words so every card fills the reading area cleanly",
+        "A1-A2 page 5: body has 59 words; must be 60-140 words so every card fills the reading area cleanly",
+        "A1-A2 CEFR gate failed: FKGL 9.19 exceeds max 6.8 (avg sentence 15.4w; shorten sentences and use simpler everyday A1-A2 words)",
+        "A1-A2 CEFR sentence-length gate failed: avg sentence 15.4w exceeds max 13.5w (split long sentences into shorter A1-A2 clauses)",
+        "B1-B2 CEFR gate failed: FKGL 13.98 outside target band 6.8-10.8 (avg sentence 16.75w)"
+      ],
+      "checkedAt": "2026-12-02T13:03:59.665Z"
     },
     {
       "title": "Bridge",
@@ -669,9 +704,13 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cretaceous%E2%80%93Paleogene_extinction_event",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "C1-C2 CEFR ceiling gate failed: FKGL 17.51 exceeds max 17.5 (avg sentence 16.25w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-02T13:06:00.573Z"
     },
     {
       "title": "Manchester",
@@ -681,9 +720,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Manchester",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T13:12:55.026Z"
     },
     {
       "title": "Sammy Kershaw",
@@ -694,9 +734,10 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Sammy_Kershaw",
       "hasLeadImage": true,
       "views": 36325,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T13:10:46.707Z"
     },
     {
       "title": "Body piercing",
@@ -718,9 +759,16 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/The_Walt_Disney_Company",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 9.74 exceeds max 6.8 (avg sentence 15.31w; shorten sentences and use simpler everyday A1-A2 words)",
+        "A1-A2 CEFR sentence-length gate failed: avg sentence 15.31w exceeds max 13.5w (split long sentences into shorter A1-A2 clauses)",
+        "B1-B2 CEFR gate failed: FKGL 14.79 outside target band 6.8-10.8 (avg sentence 16.46w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 18.61 exceeds max 17.5 (avg sentence 17.48w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-02T13:17:50.693Z"
     },
     {
       "title": "Sean Connery",
@@ -748,9 +796,16 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Marxism%E2%80%93Leninism",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 7.91 exceeds max 6.8 (avg sentence 12.73w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 15.51 outside target band 6.8-10.8 (avg sentence 13.6w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 21.3 exceeds max 17.5 (avg sentence 17.87w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)",
+        "B1-B2 page 5: unsupported exclusivity claim \"sole authority\" is not stated in source evidence; absence of evidence is not evidence of absence"
+      ],
+      "checkedAt": "2026-12-02T13:10:14.907Z"
     },
     {
       "title": "Joe Burrow",
@@ -778,9 +833,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Fascism",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 4: body has 54 words; must be 60-140 words so every card fills the reading area cleanly",
+        "C1-C2 page 4: body has 55 words; must be 60-140 words so every card fills the reading area cleanly",
+        "C1-C2 page 5: body is 645 characters; must be 300-620 characters (target 410-505 chars, 60-140 words)",
+        "A1-A2 CEFR gate failed: FKGL 10.07 exceeds max 6.8 (avg sentence 12.81w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 12.42 outside target band 6.8-10.8 (avg sentence 15.64w)"
+      ],
+      "checkedAt": "2026-12-02T13:25:57.727Z"
     },
     {
       "title": "Economy of China",
@@ -835,9 +898,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Sea",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 1: body is 276 characters; must be 300-620 characters (target 410-505 chars, 60-140 words)",
+        "A1-A2 page 1: body has 55 words; must be 60-140 words so every card fills the reading area cleanly",
+        "A1-A2 page 4: body has 58 words; must be 60-140 words so every card fills the reading area cleanly",
+        "A1-A2 page 5: body is 296 characters; must be 300-620 characters (target 410-505 chars, 60-140 words)",
+        "A1-A2 page 5: body has 57 words; must be 60-140 words so every card fills the reading area cleanly"
+      ],
+      "checkedAt": "2026-12-02T13:19:54.990Z"
     },
     {
       "title": "Society",
@@ -883,9 +954,16 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Evolution",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "C1-C2 page 3: body is 645 characters; must be 300-620 characters (target 410-505 chars, 60-140 words)",
+        "A1-A2 CEFR gate failed: FKGL 8.8 exceeds max 6.8 (avg sentence 11.94w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 17.84 outside target band 6.8-10.8 (avg sentence 13w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 23.76 exceeds max 17.5 (avg sentence 15.08w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-02T12:49:30.019Z"
     },
     {
       "title": "The Great Wave off Kanagawa",
@@ -986,9 +1064,16 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Major_depressive_disorder",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "C1-C2 page 4: body is 632 characters; must be 300-620 characters (target 410-505 chars, 60-140 words)",
+        "C1-C2 page 5: body is 652 characters; must be 300-620 characters (target 410-505 chars, 60-140 words)",
+        "B1-B2 CEFR gate failed: FKGL 13.28 outside target band 6.8-10.8 (avg sentence 13.68w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 21.95 exceeds max 17.5 (avg sentence 18.1w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-02T13:08:12.825Z"
     },
     {
       "title": "Islamism",
@@ -1011,9 +1096,10 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Aaron_Rodgers",
       "hasLeadImage": true,
       "views": 65183,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T13:02:09.695Z"
     },
     {
       "title": "Cleveland",
@@ -1048,9 +1134,10 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Salvadoran_military_intervention_in_Haiti",
       "hasLeadImage": true,
       "views": 70685,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T12:47:27.328Z"
     },
     {
       "title": "Hamlet",
@@ -1096,9 +1183,15 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Virus",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 7.85 exceeds max 6.8 (avg sentence 13.4w; shorten sentences and use simpler everyday A1-A2 words)",
+        "CEFR FKGL separation failed: fkgl(B1-B2) 8.63 - fkgl(A1-A2) 7.85 = 0.78 (must be >= 1.5)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 20.4 exceeds max 17.5 (avg sentence 16.29w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-02T13:23:51.855Z"
     },
     {
       "title": "Lemur",
@@ -1170,9 +1263,10 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Glenn_Miller",
       "hasLeadImage": true,
       "views": 34734,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T13:06:19.276Z"
     },
     {
       "title": "Black hole",
@@ -1292,9 +1386,14 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Eastern_Front_(World_War_II)",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 8.03 exceeds max 6.8 (avg sentence 12.29w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 11.62 outside target band 6.8-10.8 (avg sentence 12.91w)"
+      ],
+      "checkedAt": "2026-12-02T13:21:52.571Z"
     },
     {
       "title": "Political philosophy",
