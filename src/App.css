@@ -8145,8 +8145,8 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-  --saga-body-size: 18.5px;
-  --saga-body-lh: 1.48;
+  --saga-body-size: 20.5px;
+  --saga-body-lh: 1.54;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .article-text p + p {
@@ -8241,15 +8241,15 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 
 @media (max-height: 799px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-    --saga-body-size: 16.5px;
-    --saga-body-lh: 1.40;
+    --saga-body-size: 18px;
+    --saga-body-lh: 1.44;
   }
 }
 
 @media (max-height: 700px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-    --saga-body-size: 15.5px;
-    --saga-body-lh: 1.36;
+    --saga-body-size: 16.5px;
+    --saga-body-lh: 1.40;
   }
 }
 
