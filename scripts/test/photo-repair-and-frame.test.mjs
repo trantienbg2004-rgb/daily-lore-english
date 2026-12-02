@@ -155,14 +155,14 @@ test('searchOpenverseRelevantPhotos retrieves CC-licensed real photography and r
  assert.equal(res.photos[0].provenance.license,'CC BY 2.0')
 })
 
-test('src/ uniform archival photo frames use object-fit: contain, 0px corners, #ECEBE6 surface, and no shadows',async()=>{
+test('src/ tight uncropped photo frames hug rendered images with object-fit: contain, 0px corners, transparent surface, and no shadows',async()=>{
  const [appCss,frameCss]=await Promise.all([
   fs.readFile(path.resolve('src/App.css'),'utf8'),
   fs.readFile(path.resolve('src/styles/page-frame.css'),'utf8'),
  ])
- assert.match(appCss,/\.lore-photo-tight-wrap[\s\S]*background:\s*(?:var\(--bg-surface,\s*#ECEBE6\)|#ECEBE6)(?:\s*!important)?;[\s\S]*border-radius:\s*0(?:\s*!important)?;[\s\S]*box-shadow:\s*none(?:\s*!important)?;/)
+ assert.match(appCss,/\.lore-photo-tight-wrap[\s\S]*width:\s*fit-content;[\s\S]*background:\s*transparent(?:\s*!important)?;[\s\S]*border-radius:\s*0(?:\s*!important)?;[\s\S]*box-shadow:\s*none(?:\s*!important)?;/)
  assert.match(appCss,/img\.hero-photo[\s\S]*object-fit:\s*contain;[\s\S]*object-position:\s*center center;/)
- assert.match(frameCss,/\.saga-frame__media\s*\{[\s\S]*background:\s*var\(--bg-surface,\s*#ECEBE6\);[\s\S]*border-radius:\s*0;/)
+ assert.match(frameCss,/\.saga-frame__media\s*\{[\s\S]*width:\s*fit-content;[\s\S]*background:\s*transparent;[\s\S]*border-radius:\s*0;/)
  assert.match(frameCss,/\.saga-frame__media\s*>\s*img\.saga-photo[\s\S]*object-fit:\s*contain;/)
 })
 

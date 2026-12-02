@@ -1213,45 +1213,60 @@ function App() {
   }, [tab, storyIndex, stories.length, readingLevel, brokenImages, photoVersion, fontVersion])
 
   useLayoutEffect(() => {
-    if (tab !== 'read' || !story) return
-    const img = document.querySelector('.story-layer:not(.outgoing) .reader-gesture .article-media img')
-    if (img) fitPhoto(img)
-    const reader = document.querySelector('.story-layer:not(.outgoing) .reader-gesture[data-editorial-layout="lore-cards-v2"]')
-    const surface = reader?.querySelector('.page-surface')
-    const card = surface?.querySelector('.reading-card')
-    const textEl = surface?.querySelector('.article-text')
-    const pager = reader?.querySelector('.page-control')
-    if (!surface || !card || !textEl || !pager) return
-    surface.style.removeProperty('--saga-fit-body-size')
-    surface.style.removeProperty('--saga-fit-line-height')
-    let px = parseFloat(getComputedStyle(textEl).fontSize) || 15.5
-    const basePx = px
-    const pagerTop = pager.getBoundingClientRect().top
-    if (pagerTop <= 0) return
-    const fits = () => textEl.getBoundingClientRect().bottom <= pagerTop - 4 && card.scrollHeight <= card.clientHeight + 1
-    if (!fits()) {
-      while (px > 12 && !fits()) {
-        px -= 0.5
-        surface.style.setProperty('--saga-fit-body-size', `${px}px`)
-        if (px <= 13.5) surface.style.setProperty('--saga-fit-line-height', '1.28')
-        else if (px <= 14.5) surface.style.setProperty('--saga-fit-line-height', '1.35')
-      }
-    } else {
-      const textTop = textEl.getBoundingClientRect().top
-      const avail = Math.max(1, pagerTop - textTop)
-      const fill = () => (textEl.getBoundingClientRect().bottom - textTop) / avail
-      while (px < 19 && fill() < 0.56) {
-        const nextPx = px + 0.5
-        surface.style.setProperty('--saga-fit-body-size', `${nextPx}px`)
-        if (!fits()) {
-          if (px === basePx) surface.style.removeProperty('--saga-fit-body-size')
-          else surface.style.setProperty('--saga-fit-body-size', `${px}px`)
-          break
+    if (tab !== 'read' || !story) return undefined
+    const fitActiveCard = () => {
+      const img = document.querySelector('.story-layer:not(.outgoing) .reader-gesture .article-media img')
+      if (img) fitPhoto(img)
+      const reader = document.querySelector('.story-layer:not(.outgoing) .reader-gesture[data-editorial-layout="lore-cards-v2"]')
+      const surface = reader?.querySelector('.page-surface')
+      const card = surface?.querySelector('.reading-card')
+      const textEl = surface?.querySelector('.article-text')
+      const pager = reader?.querySelector('.page-control')
+      if (!surface || !card || !textEl || !pager) return
+      surface.style.removeProperty('--saga-fit-body-size')
+      surface.style.removeProperty('--saga-fit-line-height')
+      let px = parseFloat(getComputedStyle(textEl).fontSize) || 15.5
+      const basePx = px
+      const pagerTop = pager.getBoundingClientRect().top
+      if (pagerTop <= 0) return
+      const fits = () => textEl.getBoundingClientRect().bottom <= pagerTop - 6 && card.scrollHeight <= card.clientHeight + 1
+      if (!fits()) {
+        while (px > 12 && !fits()) {
+          px -= 0.5
+          surface.style.setProperty('--saga-fit-body-size', `${px}px`)
+          if (px <= 13.5) surface.style.setProperty('--saga-fit-line-height', '1.26')
+          else if (px <= 14.5) surface.style.setProperty('--saga-fit-line-height', '1.34')
         }
-        px = nextPx
+      } else {
+        const textTop = textEl.getBoundingClientRect().top
+        const avail = Math.max(1, pagerTop - textTop)
+        const fill = () => (textEl.getBoundingClientRect().bottom - textTop) / avail
+        while (px < 26 && fill() < 0.84) {
+          const nextPx = px + 0.5
+          surface.style.setProperty('--saga-fit-body-size', `${nextPx}px`)
+          if (!fits()) {
+            if (px === basePx) surface.style.removeProperty('--saga-fit-body-size')
+            else surface.style.setProperty('--saga-fit-body-size', `${px}px`)
+            break
+          }
+          px = nextPx
+        }
+        let lh = parseFloat(getComputedStyle(textEl).lineHeight) / px || 1.46
+        while (lh < 1.62 && fill() < 0.84) {
+          const nextLh = Number((lh + 0.04).toFixed(2))
+          surface.style.setProperty('--saga-fit-line-height', String(nextLh))
+          if (!fits()) {
+            surface.style.setProperty('--saga-fit-line-height', String(Number(lh.toFixed(2))))
+            break
+          }
+          lh = nextLh
+        }
       }
     }
-  }, [tab, storyIndex, page, story?.pages, readingLevel, fontVersion])
+    fitActiveCard()
+    window.addEventListener('resize', fitActiveCard)
+    return () => window.removeEventListener('resize', fitActiveCard)
+  }, [tab, storyIndex, page, story?.pages, readingLevel, fontVersion, photoVersion])
 
 
   // D12: search BOTH verified reader pools rather than selecting a single

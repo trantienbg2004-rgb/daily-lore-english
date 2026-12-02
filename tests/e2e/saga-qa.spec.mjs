@@ -266,8 +266,9 @@ test.describe('SAGA End-to-End QA Suite', () => {
         expect(photo.renderedHeight).toBeGreaterThan(0)
         expect(
           photo.renderedWidth,
-          `[${vp.name} ${lvl.storageValue}] Photo must fill container width (${photo.renderedWidth} < ${photo.mediaWidth * 0.98})`
-        ).toBeGreaterThanOrEqual(photo.mediaWidth * 0.98)
+          `[${vp.name} ${lvl.storageValue}] Photo width out of bounds (${photo.renderedWidth} vs container ${photo.mediaWidth})`
+        ).toBeGreaterThanOrEqual(140)
+        expect(photo.renderedWidth).toBeLessThanOrEqual(photo.mediaWidth + 2)
 
         photoHeights.push(photo.renderedHeight)
         await assertNoViewportOverflow(page, `${vp.name} level=${lvl.storageValue} page=1`)
@@ -628,7 +629,6 @@ test.describe('Permanent DOM-Geometry CI Gate (Uncropped Uniform Archival Photo,
           expect(total, `[${vp.name} story=${s + 1} ${label}] page count must be 5..8`).toBeGreaterThanOrEqual(5)
           expect(total, `[${vp.name} story=${s + 1} ${label}] page count must be 5..8`).toBeLessThanOrEqual(8)
 
-          const frameHeights = []
           for (let p = 1; p <= total; p++) {
             await expect(active.locator('.lore-page-count')).toHaveText(`${p}/${total}`)
             await page.waitForTimeout(220)
@@ -657,6 +657,7 @@ test.describe('Permanent DOM-Geometry CI Gate (Uncropped Uniform Archival Photo,
                 complete: Boolean(img?.complete),
                 naturalWidth: img?.naturalWidth || 0,
                 imgWidth: imgRect?.width || 0,
+                imgHeight: imgRect?.height || 0,
                 frameWidth: frameRect?.width || 0,
                 frameHeight: frameRect?.height || 0,
                 containerWidth: containerRect?.width || 0,
@@ -682,24 +683,24 @@ test.describe('Permanent DOM-Geometry CI Gate (Uncropped Uniform Archival Photo,
             expect(dom.complete, `${tag} image not complete`).toBe(true)
             expect(dom.naturalWidth, `${tag} naturalWidth < 400`).toBeGreaterThanOrEqual(400)
             expect(dom.imgObjectFit, `${tag} photo must use object-fit: contain (no cropping)`).toBe('contain')
-            expect(dom.frameWidth, `${tag} archival frame width < 98% of container`).toBeGreaterThanOrEqual(dom.containerWidth * 0.98)
+            expect(Math.abs(dom.frameWidth - dom.imgWidth), `${tag} extra horizontal frame padding (${dom.frameWidth} vs ${dom.imgWidth})`).toBeLessThanOrEqual(2)
+            expect(Math.abs(dom.frameHeight - dom.imgHeight), `${tag} extra vertical frame padding (${dom.frameHeight} vs ${dom.imgHeight})`).toBeLessThanOrEqual(2)
             expect(dom.imgRadius, `${tag} img borderRadius != 0px`).toBe('0px')
             expect(dom.frameRadius, `${tag} frame borderRadius != 0px`).toBe('0px')
             expect(dom.frameShadow, `${tag} frame boxShadow != none`).toBe('none')
-            expect(dom.frameBg, `${tag} frame background != #ECEBE6`).toBe('rgb(236, 235, 230)')
-            frameHeights.push(dom.frameHeight)
+            expect(dom.frameBg, `${tag} frame background must be transparent (no letterbox bars)`).toBe('rgba(0, 0, 0, 0)')
 
             expect(dom.scrollWidth, `${tag} horizontal overflow`).toBeLessThanOrEqual(dom.innerWidth)
             expect(dom.listenWidth, `${tag} LISTEN button clipped`).toBeGreaterThan(20)
             expect(dom.listenRight, `${tag} LISTEN button overflows right edge`).toBeLessThanOrEqual(dom.innerWidth)
             expect(dom.wordCount, `${tag} sparse page < 55 words`).toBeGreaterThanOrEqual(55)
+            expect(dom.textBottom, `${tag} text overlaps pagination`).toBeLessThanOrEqual(dom.pagerTop + 1)
             const availableBelow = Math.max(1, dom.pagerTop - dom.textTop)
             const fillRatio = (dom.textBottom - dom.textTop) / availableBelow
-            expect(fillRatio, `${tag} text fill ratio too sparse (${fillRatio.toFixed(2)})`).toBeGreaterThanOrEqual(0.45)
+            expect(fillRatio, `${tag} bottom whitespace too large (fillRatio=${fillRatio.toFixed(2)})`).toBeGreaterThanOrEqual(0.65)
 
             if (p < total) await active.getByRole('button', { name: 'Next page', exact: true }).click()
           }
-          expect(Math.max(...frameHeights) - Math.min(...frameHeights), `[${vp.name} story=${s + 1} ${label}] photo frame height drift across pages`).toBeLessThanOrEqual(2)
         }
         if (s + 1 < storiesToCheck) {
           await active.getByRole('button', { name: 'Next story', exact: true }).click().catch(async () => {

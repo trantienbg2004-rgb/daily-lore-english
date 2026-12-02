@@ -7945,6 +7945,7 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 /* Permanent Full-Width Uncropped Uniform Editorial Photo & Dense-Fill Lock */
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media:not(.article-media-empty) {
   flex: 0 0 auto;
+  align-items: center;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card,
@@ -7983,39 +7984,43 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure.hero-media {
   flex: 0 0 auto;
-  width: 100%;
+  width: fit-content;
   max-width: 100%;
   min-height: 0;
-  height: clamp(140px, 23dvh, 200px);
-  max-height: clamp(140px, 23dvh, 200px);
-  background: #ECEBE6 !important;
+  height: auto;
+  max-height: none;
+  margin: 0 auto;
+  background: transparent !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure .lore-photo-tight-wrap,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap {
-  width: 100%;
+  width: fit-content;
   max-width: 100%;
   min-height: 0;
-  height: clamp(140px, 23dvh, 200px);
-  max-height: clamp(140px, 23dvh, 200px);
+  height: auto;
+  max-height: clamp(210px, 36dvh, 330px);
+  margin: 0 auto;
   aspect-ratio: auto;
-  background: #ECEBE6 !important;
+  background: transparent !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+  overflow: hidden;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure img,
 .app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure img.hero-photo,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media .lore-photo-figure img.hero-photo,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo {
-  width: 100%;
-  height: 100%;
+  display: block;
+  width: auto;
+  height: auto;
   min-height: 0;
   max-width: 100%;
-  max-height: 100%;
+  max-height: clamp(210px, 36dvh, 330px);
   aspect-ratio: auto;
   border-radius: 0 !important;
   object-fit: contain;
@@ -8032,21 +8037,13 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
     --saga-body-size: clamp(14.5px, 2.05dvh, 16px);
     --saga-body-lh: 1.38;
   }
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure,
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure.hero-media,
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap {
-    height: clamp(125px, 21dvh, 155px);
-    max-height: clamp(125px, 21dvh, 155px);
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap,
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo {
+    max-height: clamp(180px, 31dvh, 235px);
   }
 }
 
 @media (max-height: 620px) {
-  .app-shell.lore-editorial-v5 .reader-gesture .article-media .photo-figure.lore-photo-figure,
-  .app-shell.lore-editorial-v5 .reader-gesture .article-media .photo-figure.lore-photo-figure.hero-media,
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media .photo-figure.lore-photo-figure,
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media .photo-figure.lore-photo-figure.hero-media,
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure,
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure.hero-media,
   .app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure .lore-photo-tight-wrap,
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap,
   .app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure img,
@@ -8054,8 +8051,8 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media .lore-photo-figure img.hero-photo,
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo {
     min-height: 0;
-    height: 84px;
-    max-height: 84px;
+    height: auto;
+    max-height: 110px;
     aspect-ratio: auto;
   }
   .app-shell.lore-editorial-v5 .reader-gesture .page-surface,
