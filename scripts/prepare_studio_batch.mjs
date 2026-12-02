@@ -4,9 +4,9 @@
  *
  * Pre-selects unread, topic-balanced Wikipedia candidates from data/wiki_queue.json,
  * verifies 5-6 real non-diagram photographs via 3-tier media search + Mathematical
- * Pixel Diagram Detector, caches the verified photo metadata in
- * content-inbox/.studio-cache.json, and writes a copy-paste-ready prompt to
- * content-inbox/prompt-ready.txt.
+ * Pixel Diagram Detector, binds each photograph 1:1 to its exact Wikipedia section
+ * text, caches verified photo metadata in content-inbox/.studio-cache.json, and
+ * writes a publication-grade Master Prompt to content-inbox/prompt-ready.txt.
  *
  * Usage:
  *   npm run studio:prepare
@@ -30,65 +30,155 @@ export const STUDIO_CACHE_FILENAME = '.studio-cache.json'
 export const STUDIO_PROMPT_FILENAME = 'prompt-ready.txt'
 
 const normTitle = s => String(s || '').trim().toLowerCase()
+const STOPWORDS = new Set('about after again also among and are because been before being between could during first from have into its many more most other over people same some such than that their them then there these they this those through under very were what when where which while with would years'.split(' '))
 
-function trimEvidenceWords(parsed, maxWords = 520) {
-  const chunks = []
-  let words = 0
-  for (const sec of parsed?.sections || []) {
-    const heading = String(sec?.heading || 'Lead').trim()
-    const text = String(sec?.text || '').replace(/\s+/g, ' ').trim()
-    if (!text) continue
-    const tokens = text.split(' ')
-    const remaining = maxWords - words
-    if (remaining <= 20) break
-    const slice = tokens.slice(0, remaining).join(' ')
-    chunks.push(`[${heading}] ${slice}`)
-    words += Math.min(tokens.length, remaining)
+function cleanPromptCaption(raw, fallback) {
+  const text = String(raw || '').replace(/\[\d+\]/g, '').replace(/\s+/g, ' ').trim()
+  if (!text) return String(fallback || 'Documentary photograph').trim()
+  if (text.length <= 220) return text
+  const cut = text.slice(0, 220)
+  const lastStop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('; '))
+  if (lastStop >= 80) return cut.slice(0, lastStop + 1).trim()
+  const lastSpace = cut.lastIndexOf(' ')
+  return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trim()}...`
+}
+
+function trimWordsClean(text, maxWords = 180) {
+  const clean = String(text || '').replace(/\[\d+\]/g, '').replace(/\s+/g, ' ').trim()
+  if (!clean) return ''
+  const words = clean.split(' ')
+  if (words.length <= maxWords) return clean
+  const slice = words.slice(0, maxWords).join(' ')
+  const lastStop = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '))
+  return lastStop >= Math.floor(slice.length * 0.55) ? slice.slice(0, lastStop + 1).trim() : `${slice}.`
+}
+
+function keywordSet(text) {
+  return new Set(
+    String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(/\s+/)
+      .filter(w => w.length >= 4 && !STOPWORDS.has(w)),
+  )
+}
+
+function findMatchingSectionForPhoto(photo, sections) {
+  if (!Array.isArray(sections) || !sections.length) {
+    return { heading: 'Lead', text: '' }
   }
-  return chunks.join('\n')
+  if (Number.isInteger(photo?.sectionIndex)) {
+    const exact = sections.find(s => s.sectionIndex === photo.sectionIndex && String(s.text || '').trim().length >= 40)
+    if (exact) return { heading: exact.heading || 'Lead', text: exact.text }
+  }
+  const headingHint = normTitle(photo?.sectionHeading || photo?.section)
+  if (headingHint && headingHint !== 'body') {
+    const byHeading = sections.find(s => normTitle(s.heading) === headingHint && String(s.text || '').trim().length >= 40)
+    if (byHeading) return { heading: byHeading.heading || 'Lead', text: byHeading.text }
+  }
+  const photoTerms = keywordSet(`${photo?.promptCaption || photo?.wikiCaption || photo?.caption || ''} ${photo?.description || ''} ${photo?.fileTitle || ''}`)
+  let best = sections[0]
+  let bestScore = -1
+  for (const sec of sections) {
+    const text = String(sec?.text || '').trim()
+    if (text.length < 40) continue
+    const secTerms = keywordSet(`${sec.heading || ''} ${text.slice(0, 1200)}`)
+    let score = 0
+    for (const term of photoTerms) if (secTerms.has(term)) score += 1
+    if (score > bestScore) {
+      bestScore = score
+      best = sec
+    }
+  }
+  return { heading: best?.heading || 'Lead', text: best?.text || '' }
+}
+
+function buildLeadOverview(parsed, maxWords = 230) {
+  const lead = (parsed?.sections || []).find(s => s.sectionIndex === 0 || /^lead$/i.test(String(s.heading || '')))
+    || (parsed?.sections || [])[0]
+  return trimWordsClean(lead?.text || parsed?.extract || '', maxWords)
 }
 
 export function buildStudioMasterPrompt(preparedArticles) {
-  const header = `You are a senior English magazine editor for SAGA (an archival English reading app).
-Write ${preparedArticles.length} complete, publication-ready articles in STRICT JSON format based ONLY on the Wikipedia source notes below.
+  const header = `You are the Chief Magazine Editor of SAGA — a flagship English reading app admired for The Economist's analytical clarity, National Geographic's visual storytelling, and Cambridge-grade CEFR precision.
+Write ${preparedArticles.length} publication-ready, source-faithful articles in STRICT JSON format using ONLY the Wikipedia Overview and Page-Bound Source Facts provided below.
 
-HARD REQUIREMENTS (EVERY ARTICLE IS AUTOMATICALLY VALIDATED — ZERO EXCEPTIONS):
-1. OUTPUT FORMAT: Return ONLY a valid JSON array of ${preparedArticles.length} objects. No intro text, no explanations, no markdown notes outside the JSON.
-2. EXACT SCHEMA PER ARTICLE:
-   {
-     "wikipediaTitle": "<EXACT wikipediaTitle provided below>",
-     "topic": "<EXACT topic provided below>",
-     "variants": {
-       "A1-A2": { "headline": "<5-10 words, <= 65 chars>", "pages": [ { "text": "..." } ] },
-       "B1-B2": { "headline": "<5-10 words, <= 65 chars>", "pages": [ { "text": "..." } ] },
-       "C1-C2": { "headline": "<5-10 words, <= 65 chars>", "pages": [ { "text": "..." } ] }
+NON-NEGOTIABLE EDITORIAL & TECHNICAL CONTRACT (AUTOMATED CI GATE — ZERO EXCEPTIONS):
+
+1. STRICT OUTPUT FORMAT:
+   - Return ONLY a valid JSON array of ${preparedArticles.length} objects.
+   - NO introductory text, NO commentary, NO markdown notes outside the JSON array.
+   - Exact schema for every object:
+     {
+       "wikipediaTitle": "<EXACT wikipediaTitle provided below>",
+       "topic": "<EXACT topic provided below>",
+       "variants": {
+         "A1-A2": {
+           "headline": "<5-10 words, <= 65 chars, engaging editorial title>",
+           "pages": [ { "text": "..." } ],
+           "glossary": [ { "surface": "<exact word/phrase in this level's text>", "lemma": "<base form>", "pos": "noun|verb|adj|adv|phrase", "en_def": "<simple Cambridge-style English definition, <= 14 words>", "cefr": "A1|A2|B1|B2|C1|C2" } ]
+         },
+         "B1-B2": { "headline": "...", "pages": [ { "text": "..." } ], "glossary": [ ... ] },
+         "C1-C2": { "headline": "...", "pages": [ { "text": "..." } ], "glossary": [ ... ] }
+       }
      }
-   }
-3. PAGE COUNT LOCK: Each article specifies an exact "pageCount" (5 or 6). ALL THREE levels ("A1-A2", "B1-B2", "C1-C2") MUST have EXACTLY that number of pages. Never output image URLs (verified photos are attached automatically).
-4. PER-PAGE WORD DENSITY (CRITICAL):
-   - EVERY SINGLE PAGE in A1-A2, B1-B2, and C1-C2 MUST be **65 to 90 words** (strict contract floor: ${CONTRACT_PAGE_WORD_BOUNDS.min} words, ceiling: ${CONTRACT_PAGE_WORD_BOUNDS.max} words).
-   - Write 3 to 5 complete sentences ending cleanly with ".", "!", or "?" per page so the reading screen fills cleanly without empty whitespace.
-5. STRICT CEFR SEPARATION (EACH LEVEL MUST SOUND GENUINELY DIFFERENT):
-   - A1-A2 (Beginner): Very simple everyday words, concrete facts, active voice, short clear sentences (8-12 words/sentence, FKGL ~3.8-6.0). Avoid abstract/academic vocabulary.
-   - B1-B2 (Intermediate): Clear journalistic explanations, causes & effects, natural connectors (13-17 words/sentence, FKGL ~7.5-10.5).
-   - C1-C2 (Advanced): Rich, analytical magazine prose, precise vocabulary, nuanced caveats and complex syntax (18-24 words/sentence, FKGL ~12.0-16.5).
-6. PHOTO ALIGNMENT & FACTUAL ACCURACY:
-   - Each page corresponds 1:1 to its assigned photograph (Page 1 -> IMG_0, Page 2 -> IMG_1, etc.). Align each page's angle naturally with its photo description.
-   - Use ONLY facts, dates, and numbers present in the source notes below. Never invent statistics or quotes.
-   - Headlines must be engaging editorial titles (5-10 words, <= 65 chars) — never copy the raw 1-2 word Wikipedia title verbatim.
+
+2. 1:1 PHOTO-TO-PAGE & SOURCE-SECTION LOCK (CRITICAL FOR VISUAL-TEXT HARMONY):
+   - Each article specifies an exact "pageCount" (5 or 6). ALL THREE levels ("A1-A2", "B1-B2", "C1-C2") MUST contain EXACTLY "pageCount" pages.
+   - NEVER output image URLs (verified real photographs are attached automatically in exact 1:1 order).
+   - EVERY page P (Page 1 -> IMG_0, Page 2 -> IMG_1, ..., Page N -> IMG_{N-1}) is paired with BOTH its real photograph description AND its exact [PAGE P SOURCE FACTS] from the original Wikipedia article.
+   - On Page P, you MUST directly illuminate the specific person, place, event, object, or theme shown in IMG_{P-1} using facts strictly grounded in [ARTICLE OVERVIEW] + [PAGE P SOURCE FACTS].
+   - NEVER write robotic meta-phrases like "In this photo we see..." or "The image above shows...". Instead, weave the visual subject naturally into vivid journalism so the photo feels shot specifically for that page.
+   - ZERO HALLUCINATION: Use ONLY dates, numbers, names, and claims present in the provided source notes. Never invent statistics, quotes, or modern updates not in the text.
+
+3. COHESIVE MAGAZINE NARRATIVE ARC (FAITHFUL TO THE ORIGINAL ARTICLE):
+   - Do NOT write disconnected trivia cards. Craft one seamless, compelling magazine feature that faithfully reflects the true core story of the original Wikipedia article:
+     * Page 1: Hook the reader, establish what the subject is and why it matters globally (grounded in Overview + IMG_0).
+     * Pages 2 to N-1: Escalate smoothly through origins, key turning points, mechanisms, or real-world tensions — each page anchored to its paired photo and source section with natural transitions from the previous page.
+     * Final Page: Bring the story full circle to its enduring legacy or modern impact (anchored to the final photo and source section).
+
+4. TRUE INDEPENDENT CEFR REWRITING (ALL 3 LEVELS MUST SOUND GENUINELY DIFFERENT):
+   - Do NOT lightly swap synonyms. Rewrite every page from scratch for each reader tier while preserving the SAME verified facts and SAME photo alignment on Page P:
+     * A1-A2 (Beginner — Warm, Concrete, Effortless): High-frequency everyday vocabulary, active voice, concrete actions, short crisp sentences (8-12 words/sentence, FKGL ~3.8-6.0). Explain any unavoidable proper noun or concept simply in context.
+     * B1-B2 (Intermediate — Sharp Magazine Journalism): Clear cause-and-effect explanations, natural connectors ("however", "as a result", "meanwhile"), balanced clauses (13-17 words/sentence, FKGL ~7.5-10.5).
+     * C1-C2 (Advanced — Prestige Analytical Prose): Rich, incisive Economist-grade writing, precise high-register lexis, nuanced caveats, subordinate & participial structures (18-24 words/sentence, FKGL ~12.0-16.5).
+   - Headlines: Craft 3 distinct, compelling editorial headlines (5-10 words, <= 65 chars) calibrated to each level's vocabulary — NEVER copy the raw 1-2 word Wikipedia title verbatim.
+
+5. EXACT MOBILE SCREEN-FILL DENSITY (ZERO EMPTY WHITESPACE, ZERO OVERFLOW):
+   - EVERY SINGLE PAGE in A1-A2, B1-B2, and C1-C2 MUST be **72 to 90 words** (hard CI gate: ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words/page; 72-90 words fills SAGA's mobile reading frame cleanly from photo to footer).
+   - Write 3 to 5 complete sentences per page ending cleanly with ".", "!", or "?". No bullet points, no headings inside page text, no ellipses cutoffs.
+   - Include 4 to 6 high-value contextual "glossary" entries per level (exact substrings appearing in that level's pages, using the schema {"surface","lemma","pos","en_def","cefr"} so SAGA's 0ms instant tap-dictionary works immediately).
+
+6. MANDATORY SILENT SELF-AUDIT BEFORE OUTPUT:
+   - Before printing the JSON, verify for EVERY article:
+     [x] Exact wikipediaTitle & topic copied verbatim.
+     [x] Exact pageCount matched across A1-A2, B1-B2, and C1-C2.
+     [x] Every single page is 72-90 words (count carefully — no 45-word short pages, no 130-word walls).
+     [x] Page P directly matches IMG_{P-1} AND [PAGE P SOURCE FACTS] with zero invented numbers/facts.
+     [x] Clear CEFR separation across A1-A2 (8-12w/sent), B1-B2 (13-17w/sent), C1-C2 (18-24w/sent).
+     [x] Valid, unescaped, parseable JSON array only.
 
 === SOURCE BATCH (${preparedArticles.length} ARTICLES) ===`
 
   const body = preparedArticles.map((art, idx) => {
-    const photoLines = art.photos.map((p, i) => `  - Page ${i + 1} (IMG_${i}): ${p.caption}`).join('\n')
-    return `\n--- ARTICLE ${idx + 1} ---
+    const pageBlueprints = art.photos.map((p, i) => {
+      const secHeading = p.boundSectionHeading || p.sectionHeading || 'Lead'
+      const secFacts = p.boundSectionText || art.leadOverview
+      return `  [PAGE ${i + 1} <-> IMG_${i}]
+    Photo shows: ${p.promptCaption || p.caption}
+    Original Wikipedia section: "${secHeading}"
+    PAGE ${i + 1} SOURCE FACTS: ${secFacts}`
+    }).join('\n')
+
+    return `\n==================================================
+ARTICLE ${idx + 1} OF ${preparedArticles.length}
+==================================================
 wikipediaTitle: "${art.wikipediaTitle}"
 topic: "${art.topic}"
 pageCount: ${art.pageCount}
-Assigned real photographs (1 per page):
-${photoLines}
-Source notes:
-${art.evidenceText}`
+
+[ARTICLE OVERVIEW (ORIGINAL WIKIPEDIA LEAD)]
+${art.leadOverview}
+
+[PAGE-BY-PAGE PHOTO & SOURCE BLUEPRINT — FOLLOW 1:1]
+${pageBlueprints}`
   }).join('\n')
 
   return `${header}\n${body}\n\nReturn ONLY the valid JSON array of ${preparedArticles.length} articles now.`
@@ -127,6 +217,7 @@ export async function prepareStudioBatch({
   maxPages = 6,
   topicFilter = '',
   pixelCheck = true,
+  fresh = false,
   maxScan = 40,
   fetchPageImpl = fetchWikipediaParsePage,
   collectPhotosImpl = collectTwoTierArticlePhotos,
@@ -150,10 +241,12 @@ export async function prepareStudioBatch({
   await fs.mkdir(inboxDir, { recursive: true })
   const cachePath = path.join(inboxDir, STUDIO_CACHE_FILENAME)
   let cache = {}
-  try {
-    cache = JSON.parse(await fs.readFile(cachePath, 'utf8')) || {}
-  } catch {
-    cache = {}
+  if (!fresh) {
+    try {
+      cache = JSON.parse(await fs.readFile(cachePath, 'utf8')) || {}
+    } catch {
+      cache = {}
+    }
   }
   for (const entry of Object.values(cache)) {
     for (const p of entry?.photos || []) if (p?.url || p?.image) usedImages.add(p.url || p.image)
@@ -200,11 +293,16 @@ export async function prepareStudioBatch({
           const px = await inspectImageUrlPixels(url, { fetchImpl, browserDecoder: decoder })
           if (!px.ok) continue
         }
+        const promptCaption = cleanPromptCaption(ph.wikiCaption || ph.caption || ph.description, parsed.sourceTitle)
+        const matchedSection = findMatchingSectionForPhoto({ ...ph, promptCaption }, parsed.sections || [])
         validPhotos.push({
           ...ph,
           url,
           image: url,
           caption: formatCompleteCaption(ph.caption || ph.description || parsed.sourceTitle),
+          promptCaption,
+          boundSectionHeading: matchedSection.heading,
+          boundSectionText: trimWordsClean(matchedSection.text, 175),
         })
         if (validPhotos.length >= cappedPages) break
       }
@@ -223,13 +321,14 @@ export async function prepareStudioBatch({
         sourceUrl: parsed.sourceUrl,
         sourceRevisionUrl: parsed.sourceRevisionUrl,
         pageCount,
-        photos: chosenPhotos,
+        photos: chosenPhotos.map(({ boundSectionText: _omit, ...rest }) => rest),
         preparedAt: new Date().toISOString(),
       }
       cache[normTitle(entry.wikipediaTitle)] = entry
       prepared.push({
         ...entry,
-        evidenceText: trimEvidenceWords(parsed, 520),
+        leadOverview: buildLeadOverview(parsed, 230),
+        photos: chosenPhotos,
       })
     }
   } finally {
@@ -261,9 +360,10 @@ async function main() {
   }
   const topicFilter = args.find(a => a.startsWith('--topic='))?.slice('--topic='.length) || ''
   const noPixel = args.includes('--no-pixel-check')
+  const fresh = args.includes('--fresh')
   const count = readNum('--count', 5)
   const maxPages = readNum('--max-pages', 6)
-  const res = await prepareStudioBatch({ count, maxPages, topicFilter, pixelCheck: !noPixel })
+  const res = await prepareStudioBatch({ count, maxPages, topicFilter, pixelCheck: !noPixel, fresh })
   console.log(JSON.stringify(res, null, 2))
 }
 
