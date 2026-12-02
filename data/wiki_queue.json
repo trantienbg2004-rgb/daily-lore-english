@@ -1,29 +1,29 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T15:06:18.646Z",
+  "updatedAt": "2026-12-02T17:56:16.714Z",
   "total": 1795,
   "counts": {
-    "pending": 1640,
-    "published": 21,
+    "pending": 1630,
+    "published": 24,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 73,
-    "skipped_quality": 61
+    "skipped_no_lead_image": 77,
+    "skipped_quality": 64
   },
   "byTopic": {
     "Politics": {
-      "pending": 163,
+      "pending": 162,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 7,
+      "skipped_no_lead_image": 8,
       "skipped_quality": 9,
       "total": 181
     },
     "Economy": {
-      "pending": 160,
-      "published": 3,
+      "pending": 161,
+      "published": 1,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 8,
-      "skipped_quality": 9,
+      "skipped_quality": 10,
       "total": 180
     },
     "Conflict & Security": {
@@ -44,10 +44,10 @@
     },
     "Culture": {
       "pending": 163,
-      "published": 3,
+      "published": 2,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 8,
-      "skipped_quality": 5,
+      "skipped_quality": 6,
       "total": 179
     },
     "Science & Technology": {
@@ -60,31 +60,31 @@
     },
     "Environment": {
       "pending": 164,
-      "published": 4,
+      "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 6,
-      "skipped_quality": 6,
+      "skipped_no_lead_image": 7,
+      "skipped_quality": 7,
       "total": 180
     },
     "Health": {
-      "pending": 161,
+      "pending": 159,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 12,
+      "skipped_no_lead_image": 14,
       "skipped_quality": 5,
       "total": 180
     },
     "History & Geography": {
-      "pending": 167,
-      "published": 4,
+      "pending": 168,
+      "published": 3,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 2,
       "skipped_quality": 8,
       "total": 181
     },
     "Sports": {
-      "pending": 163,
-      "published": 5,
+      "pending": 164,
+      "published": 4,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 2,
       "skipped_quality": 5,
@@ -368,10 +368,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Tyrannosaurus",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T08:53:46.457Z"
+      "publishedAt": "2026-12-02T08:53:46.457Z",
+      "checkedAt": "2026-12-02T17:20:40.281Z"
     },
     {
       "title": "Candida auris",
@@ -424,10 +425,16 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Animal_husbandry",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T09:46:11.899Z"
+      "publishedAt": "2026-12-02T09:46:11.899Z",
+      "qualityErrors": [
+        "B1-B2 CEFR gate failed: FKGL 13.31 outside target band 6.2-11.8 (avg sentence 12.92w)",
+        "C1-C2: omits source uncertainty/safety qualification from selected facts",
+        "C1-C2: omits nuance/caveat language for source uncertainty"
+      ],
+      "checkedAt": "2026-12-02T17:38:22.698Z"
     },
     {
       "title": "Asexuality",
@@ -458,10 +465,16 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Beastie_Boys",
       "hasLeadImage": true,
       "views": 70827,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T09:33:24.446Z"
+      "publishedAt": "2026-12-02T09:33:24.446Z",
+      "qualityErrors": [
+        "B1-B2 page 3: body has 34 words; must be 35-75 words so every card fills the reading area cleanly",
+        "B1-B2 page 4: body has 33 words; must be 35-75 words so every card fills the reading area cleanly",
+        "B1-B2 page 5: body has 34 words; must be 35-75 words so every card fills the reading area cleanly"
+      ],
+      "checkedAt": "2026-12-02T17:18:58.227Z"
     },
     {
       "title": "Solar System",
@@ -525,10 +538,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Hyderabad",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T09:36:02.320Z"
+      "publishedAt": "2026-12-02T17:24:21.181Z"
     },
     {
       "title": "Jacoby Brissett",
@@ -587,10 +600,15 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Fungus",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T09:48:51.459Z"
+      "publishedAt": "2026-12-02T09:48:51.459Z",
+      "qualityErrors": [
+        "CEFR descriptor review after targeted retry: A1-A2: review identified a mismatch but did not return any changed pages",
+        "CEFR descriptor review after targeted retry: A1-A2: descriptor review required a text repair but no page text changed"
+      ],
+      "checkedAt": "2026-12-02T17:42:12.757Z"
     },
     {
       "title": "Hubble Space Telescope",
@@ -747,9 +765,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Body_piercing",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T17:54:35.071Z"
     },
     {
       "title": "The Walt Disney Company",
@@ -1113,10 +1132,10 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Aaron_Rodgers",
       "hasLeadImage": true,
       "views": 65183,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "publishedAt": "2026-12-02T13:02:09.695Z"
+      "publishedAt": "2026-12-02T17:56:16.708Z"
     },
     {
       "title": "Cleveland",
@@ -1243,9 +1262,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Constitution_of_the_United_States",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T17:24:36.505Z"
     },
     {
       "title": "Japan",
@@ -14127,8 +14147,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Amphetamine",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-02T17:20:57.157Z"
     },
     {
       "title": "Metabolism",
@@ -14138,8 +14159,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Metabolism",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-02T17:42:18.551Z"
     },
     {
       "title": "Influenza",
