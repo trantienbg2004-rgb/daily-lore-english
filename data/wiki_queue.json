@@ -1,21 +1,21 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T13:25:57.727Z",
+  "updatedAt": "2026-12-02T15:06:18.646Z",
   "total": 1795,
   "counts": {
-    "pending": 1638,
+    "pending": 1630,
     "published": 31,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 71,
-    "skipped_quality": 55
+    "skipped_no_lead_image": 73,
+    "skipped_quality": 61
   },
   "byTopic": {
     "Politics": {
-      "pending": 165,
+      "pending": 163,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 6,
-      "skipped_quality": 8,
+      "skipped_no_lead_image": 7,
+      "skipped_quality": 9,
       "total": 181
     },
     "Economy": {
@@ -27,11 +27,11 @@
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 164,
+      "pending": 162,
       "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 4,
-      "skipped_quality": 6,
+      "skipped_quality": 8,
       "total": 180
     },
     "Society": {
@@ -59,27 +59,27 @@
       "total": 180
     },
     "Environment": {
-      "pending": 165,
+      "pending": 164,
       "published": 4,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 6,
-      "skipped_quality": 5,
+      "skipped_quality": 6,
       "total": 180
     },
     "Health": {
-      "pending": 163,
+      "pending": 161,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 11,
-      "skipped_quality": 4,
+      "skipped_no_lead_image": 12,
+      "skipped_quality": 5,
       "total": 180
     },
     "History & Geography": {
-      "pending": 168,
+      "pending": 167,
       "published": 4,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 2,
-      "skipped_quality": 7,
+      "skipped_quality": 8,
       "total": 181
     },
     "Sports": {
@@ -930,9 +930,15 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Palmyra",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 7.88 exceeds max 6.8 (avg sentence 15.32w; shorten sentences and use simpler everyday A1-A2 words)",
+        "A1-A2 CEFR sentence-length gate failed: avg sentence 15.32w exceeds max 13.5w (split long sentences into shorter A1-A2 clauses)",
+        "B1-B2 CEFR gate failed: FKGL 12.79 outside target band 6.8-10.8 (avg sentence 16.29w)"
+      ],
+      "checkedAt": "2026-12-02T14:59:33.493Z"
     },
     {
       "title": "Earth",
@@ -997,9 +1003,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Piracy",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T14:39:37.936Z"
     },
     {
       "title": "Statue of Liberty",
@@ -1052,9 +1059,13 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Frog",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "C1-C2 CEFR ceiling gate failed: FKGL 22.12 exceeds max 17.5 (avg sentence 18.43w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-02T14:53:51.032Z"
     },
     {
       "title": "Major depressive disorder",
@@ -1083,9 +1094,15 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Islamism",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 10.32 exceeds max 6.8 (avg sentence 11.94w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 15.96 outside target band 6.8-10.8 (avg sentence 16w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 20.24 exceeds max 17.5 (avg sentence 18.17w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-02T15:06:18.646Z"
     },
     {
       "title": "Aaron Rodgers",
@@ -1312,9 +1329,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Immune_system",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 2: body has 58 words; must be 60-140 words so every card fills the reading area cleanly",
+        "A1-A2 page 5: body has 59 words; must be 60-140 words so every card fills the reading area cleanly",
+        "B1-B2 page 1: body has 59 words; must be 60-140 words so every card fills the reading area cleanly",
+        "B1-B2 page 4: body has 59 words; must be 60-140 words so every card fills the reading area cleanly",
+        "B1-B2 page 5: body has 58 words; must be 60-140 words so every card fills the reading area cleanly"
+      ],
+      "checkedAt": "2026-12-02T14:39:18.284Z"
     },
     {
       "title": "Cody Fajardo",
@@ -2392,10 +2417,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_yellow_fever",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-11-22T02:47:22.530Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-02T15:04:19.284Z"
     },
     {
       "title": "History of the iPhone",
@@ -5837,8 +5863,14 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/World_War_I",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 7.47 exceeds max 6.8 (avg sentence 12.32w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 10.81 outside target band 6.8-10.8 (avg sentence 13.1w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 18.48 exceeds max 17.5 (avg sentence 16.13w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-02T14:35:14.982Z"
     },
     {
       "title": "Refugee",
@@ -5848,8 +5880,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Refugee",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 8.42 exceeds max 6.8 (avg sentence 16.23w; shorten sentences and use simpler everyday A1-A2 words)",
+        "A1-A2 CEFR sentence-length gate failed: avg sentence 16.23w exceeds max 13.5w (split long sentences into shorter A1-A2 clauses)",
+        "B1-B2 CEFR gate failed: FKGL 12.66 outside target band 6.8-10.8 (avg sentence 17.8w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 19.91 exceeds max 17.5 (avg sentence 20.33w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)",
+        "A1-A2: selected core facts lack page citations: F1 (required evidence P1). Add the fact to a relevant page and cite its own supporting evidenceIds."
+      ],
+      "checkedAt": "2026-12-02T15:04:14.225Z"
     },
     {
       "title": "Prisoner of war",
