@@ -5,7 +5,7 @@ on:
     # Run 4 daily UTC slots: 01:00, 09:00, 13:00, 17:00 UTC (08:00, 16:00, 20:00, 00:00 UTC+7)
     # Automatic 3-Phase Zero-Touch Autopilot inside scripts/publish_wiki_batch.mjs:
     # - Phase 1 (BOOTSTRAP, total < 200): 4 runs/day (01:00, 09:00, 13:00, 17:00 UTC = 120 builds/mo max, 25 articles/run, maxCandidates 50)
-    # - Phase 2 (GROWTH, 200 <= total < 1000): 2 runs/day (01:00, 13:00 UTC = 60 builds/mo, 15 articles/run, maxCandidates 35)
+    # - Phase 2 (GROWTH, 200 <= total < 1000): 4 runs/day (01:00, 09:00, 13:00, 17:00 UTC = 120 builds/mo, 15 articles/run, maxCandidates 35)
     # - Phase 3 (MAINTENANCE, total >= 1000): 1 run/day (01:00 UTC = 30 builds/mo, 3 articles/run, maxCandidates 10)
     - cron: '0 1,9,13,17 * * *'
   workflow_dispatch:
@@ -86,6 +86,7 @@ jobs:
         continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
           SAGA_IMAGE_TEST_API_KEY: ${{ secrets.SAGA_IMAGE_TEST_API_KEY }}
@@ -101,7 +102,7 @@ jobs:
           MAX_RUNTIME_MS: '2700000'
           DRY_RUN: ${{ (inputs.dry_run == true || github.event.inputs.dry_run == 'true') && 'true' || 'false' }}
         run: |
-          if [ "$DRY_RUN" != "true" ] && [ -z "$GEMINI_API_KEY" ] && [ -z "$GEMINI_API_KEY_2" ] && [ -z "$GEMINI_API_KEY_3" ] && [ -z "$SAGA_IMAGE_TEST_API_KEY" ]; then
+          if [ "$DRY_RUN" != "true" ] && [ -z "$GEMINI_API_KEY" ] && [ -z "$GEMINI_API_KEYS" ] && [ -z "$GEMINI_API_KEY_2" ] && [ -z "$GEMINI_API_KEY_3" ] && [ -z "$SAGA_IMAGE_TEST_API_KEY" ]; then
             echo "ERROR: No Gemini API key secret is configured."
             {
               echo "published_count=0"

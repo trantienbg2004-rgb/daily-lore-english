@@ -225,7 +225,7 @@ const resolveCronSlotUtcHour=utcHour=>{
 /**
  * Automatic 3-phase Zero-Touch Autopilot schedule planner ($0, zero manual maintenance).
  * - Phase 1 (BOOTSTRAP, catalogTotal < 200): runs 01:00, 09:00, 13:00, 17:00 UTC (08:00, 16:00, 20:00, 00:00 UTC+7; 25 articles/run, maxCandidates 50).
- * - Phase 2 (GROWTH, 200 <= catalogTotal < 1000): runs 01:00, 13:00 UTC (08:00, 20:00 UTC+7; 15 articles/run, maxCandidates 35).
+ * - Phase 2 (GROWTH, 200 <= catalogTotal < 1000): runs 01:00, 09:00, 13:00, 17:00 UTC (08:00, 16:00, 20:00, 00:00 UTC+7; 15 articles/run, maxCandidates 35).
  * - Phase 3 (MAINTENANCE, catalogTotal >= 1000): runs 01:00 UTC only (08:00 UTC+7; 3 articles/run, maxCandidates 10).
  * - Any explicit manual maxArticles override always runs with that exact count.
  */
@@ -261,7 +261,7 @@ export function resolveAutoSchedulePlan({
  const spec=catalogTotal<bootstrapThreshold
   ?{phase:'BOOTSTRAP',stage:'bootstrap',activeSlots:[1,9,13,17],maxArticles:BOOTSTRAP_MAX_ARTICLES,maxCandidates:BOOTSTRAP_MAX_CANDIDATES,reason:'phase1-bootstrap'}
   :catalogTotal<growthThreshold
-   ?{phase:'GROWTH',stage:'growth',activeSlots:[1,13],maxArticles:GROWTH_MAX_ARTICLES,maxCandidates:GROWTH_MAX_CANDIDATES,reason:'phase2-growth'}
+   ?{phase:'GROWTH',stage:'growth',activeSlots:[1,9,13,17],maxArticles:GROWTH_MAX_ARTICLES,maxCandidates:GROWTH_MAX_CANDIDATES,reason:'phase2-growth'}
    :{phase:'MAINTENANCE',stage:'maintenance',activeSlots:[1],maxArticles:MAINTENANCE_MAX_ARTICLES,maxCandidates:MAINTENANCE_MAX_CANDIDATES,reason:'phase3-maintenance'}
 
  if(isScheduled&&!spec.activeSlots.includes(slotUtcHour)){
@@ -763,6 +763,8 @@ export function resolveGeminiApiKeys({apiKey='',apiKeys=null,env=process.env}={}
    const val=String(env?.[envName]||'').trim()
    if(val)raw.push({label:envName,key:val})
   }
+  const bulkKeys=String(env?.GEMINI_API_KEYS||'').split(/[\s,;]+/).map(s=>s.trim()).filter(Boolean)
+  bulkKeys.forEach((key,idx)=>raw.push({label:`GEMINI_API_KEYS_${idx+1}`,key}))
  }
  const seen=new Set()
  const unique=[]
@@ -2984,6 +2986,7 @@ export async function runPublishWikiBatch({
  now=new Date(),
  nowFn=()=>Date.now(),
  bootstrapThreshold=BOOTSTRAP_THRESHOLD,
+ growthThreshold=GROWTH_THRESHOLD,
  titles=[],
  pageIds=[],
  regenerateExisting=false,
@@ -3051,7 +3054,8 @@ export async function runPublishWikiBatch({
   eventName:effectiveRegenerateExisting||isIsolatedPilot?'workflow_dispatch':eventName,
   explicitMaxArticles:effectiveExplicitMax,
   now,
-  bootstrapThreshold
+  bootstrapThreshold,
+  growthThreshold
  })
 
  if(!schedulePlan.shouldRun){

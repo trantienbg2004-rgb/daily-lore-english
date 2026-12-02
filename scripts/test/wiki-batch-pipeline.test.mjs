@@ -1105,10 +1105,10 @@ test('resolveAutoSchedulePlan switches cleanly across Phase 1 (BOOTSTRAP <200), 
   assert.equal(plan.maxCandidates,50)
  }
 
- // Phase 2: 200 <= catalogTotal < 1000 -> runs 01:00 and 13:00 UTC (15/run, maxCandidates 35); skips 09:00 and 17:00 UTC
- for(const [h,m] of [[1,0],[1,40],[13,0],[13,35]]){
+ // Phase 2: 200 <= catalogTotal < 1000 -> runs all 4 slots 01:00, 09:00, 13:00, 17:00 UTC (15/run, maxCandidates 35)
+ for(const [h,m] of [[1,0],[1,40],[9,0],[9,42],[13,0],[13,35],[17,5],[17,50]]){
   const plan=resolveAutoSchedulePlan({
-   catalogTotal:200,
+   catalogTotal:h>=9?999:200,
    eventName:'schedule',
    explicitMaxArticles:null,
    now:new Date(Date.UTC(2026,10,21,h,m,0))
@@ -1119,17 +1119,8 @@ test('resolveAutoSchedulePlan switches cleanly across Phase 1 (BOOTSTRAP <200), 
   assert.equal(plan.maxArticles,15)
   assert.equal(plan.maxCandidates,35)
  }
- for(const [h,m] of [[9,0],[9,42],[17,5],[17,50]]){
-  const plan=resolveAutoSchedulePlan({
-   catalogTotal:999,
-   eventName:'schedule',
-   explicitMaxArticles:null,
-   now:new Date(Date.UTC(2026,10,21,h,m,0))
-  })
-  assert.equal(plan.shouldRun,false,`Expected Phase 2 inactive ${h}:${m} UTC to skip`)
-  assert.equal(plan.phase,'GROWTH')
-  assert.equal(plan.maxArticles,0)
- }
+ const bulkKeys=resolveGeminiApiKeys({env:{GEMINI_API_KEY:'k0',GEMINI_API_KEYS:'k1, k2\nk0\nk3'}})
+ assert.deepEqual(bulkKeys.map(k=>k.key),['k0','k1','k2','k3'])
 
  // Phase 3: catalogTotal >= 1000 -> runs 01:00 UTC only (3/run, maxCandidates 10); skips 09:00, 13:00, 17:00 UTC
  const p3Active=resolveAutoSchedulePlan({
@@ -1235,15 +1226,16 @@ test('runPublishWikiBatch counts published articles (not skipped candidates) and
  assert.equal(summary.skippedNoLeadImageCount,2)
  assert.equal(summary.skippedQualityCount,1)
 
- // Part 2: Stage 2 off-peak slot (catalogTotal=2 >= bootstrapThreshold=2, schedule at 06:00 UTC) exits cleanly with ZERO Gemini calls
- let geminiCalledOnOffPeak=false
- const offPeakSummary=await runPublishWikiBatch({
-  root:tmpDir,
-  queueFile,
-  maxArticles:null,
-  eventName:'schedule',
-  now:new Date(Date.UTC(2026,10,21,6,10,0)),
-  bootstrapThreshold:2,
+  // Part 2: Phase 3 Maintenance off-peak slot (catalogTotal=2 >= growthThreshold=2, schedule at 09:00 UTC) exits cleanly with ZERO Gemini calls
+  let geminiCalledOnOffPeak=false
+  const offPeakSummary=await runPublishWikiBatch({
+   root:tmpDir,
+   queueFile,
+   maxArticles:null,
+   eventName:'schedule',
+   now:new Date(Date.UTC(2026,10,21,9,10,0)),
+   bootstrapThreshold:1,
+   growthThreshold:2,
   apiKeys:[{label:'GEMINI_API_KEY',key:'k1'}],
   delayMs:0,
   callGeminiImpl:async()=>{
