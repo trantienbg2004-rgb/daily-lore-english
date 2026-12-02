@@ -1,93 +1,93 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T08:53:51.122Z",
+  "updatedAt": "2026-12-02T09:48:51.470Z",
   "total": 1795,
   "counts": {
-    "pending": 1678,
-    "published": 23,
+    "pending": 1659,
+    "published": 29,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 62,
-    "skipped_quality": 32
+    "skipped_no_lead_image": 66,
+    "skipped_quality": 41
   },
   "byTopic": {
     "Politics": {
-      "pending": 170,
+      "pending": 168,
       "published": 2,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 6,
-      "skipped_quality": 3,
+      "skipped_quality": 5,
       "total": 181
     },
     "Economy": {
-      "pending": 164,
-      "published": 2,
+      "pending": 162,
+      "published": 3,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 8,
-      "skipped_quality": 6,
+      "skipped_quality": 7,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 169,
+      "pending": 167,
       "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 2,
-      "skipped_quality": 3,
+      "skipped_quality": 5,
       "total": 180
     },
     "Society": {
-      "pending": 165,
-      "published": 0,
+      "pending": 163,
+      "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 10,
+      "skipped_no_lead_image": 11,
       "skipped_quality": 4,
       "total": 179
     },
     "Culture": {
-      "pending": 166,
-      "published": 2,
+      "pending": 164,
+      "published": 3,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 7,
-      "skipped_quality": 4,
+      "skipped_quality": 5,
       "total": 179
     },
     "Science & Technology": {
-      "pending": 169,
+      "pending": 168,
       "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 10,
+      "skipped_no_lead_image": 11,
       "skipped_quality": 0,
       "total": 180
     },
     "Environment": {
-      "pending": 169,
-      "published": 3,
+      "pending": 167,
+      "published": 4,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 6,
-      "skipped_quality": 2,
+      "skipped_quality": 3,
       "total": 180
     },
     "Health": {
-      "pending": 168,
+      "pending": 166,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 10,
-      "skipped_quality": 0,
+      "skipped_no_lead_image": 11,
+      "skipped_quality": 1,
       "total": 180
     },
     "History & Geography": {
-      "pending": 172,
-      "published": 2,
+      "pending": 170,
+      "published": 3,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 1,
+      "skipped_no_lead_image": 2,
       "skipped_quality": 6,
       "total": 181
     },
     "Sports": {
-      "pending": 166,
-      "published": 3,
+      "pending": 164,
+      "published": 4,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 2,
-      "skipped_quality": 4,
+      "skipped_quality": 5,
       "total": 175
     }
   },
@@ -100,10 +100,14 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/United_States_Declaration_of_Independence",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "publishedAt": "2026-12-01T07:54:15.388Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 7.68 exceeds max 6.8 (avg sentence 12.6w; shorten sentences and use simpler everyday A1-A2 words)"
+      ],
+      "checkedAt": "2026-12-02T09:16:53.533Z"
     },
     {
       "title": "Australia",
@@ -200,9 +204,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/NATO",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T09:17:39.200Z"
     },
     {
       "title": "Saturn Devouring His Son",
@@ -226,9 +231,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Periodic_table",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T09:17:01.456Z"
     },
     {
       "title": "Dinosaur",
@@ -290,9 +296,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Domestication",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "C1-C2 page 6: body is 644 characters; must be 300-620 characters (target 410-505 chars, 60-140 words)",
+        "A1-A2 CEFR gate failed: FKGL 10.04 exceeds max 6.8 (avg sentence 17w; shorten sentences and use simpler everyday A1-A2 words)",
+        "A1-A2 CEFR sentence-length gate failed: avg sentence 17w exceeds max 13.5w (split long sentences into shorter A1-A2 clauses)",
+        "B1-B2 CEFR gate failed: FKGL 15.44 outside target band 6.8-10.8 (avg sentence 14.07w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 20.35 exceeds max 17.5 (avg sentence 15.19w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-02T09:22:53.673Z"
     },
     {
       "title": "Motivation",
@@ -302,9 +316,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Motivation",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T09:43:11.367Z"
     },
     {
       "title": "Portrayal of James Bond in film",
@@ -315,9 +330,16 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Portrayal_of_James_Bond_in_film",
       "hasLeadImage": true,
       "views": 151839,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 4: body has 58 words; must be 60-140 words so every card fills the reading area cleanly",
+        "A1-A2 page 5: body has 59 words; must be 60-140 words so every card fills the reading area cleanly",
+        "B1-B2 CEFR gate failed: FKGL 13.14 outside target band 6.8-10.8 (avg sentence 15.84w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 20.29 exceeds max 17.5 (avg sentence 20.65w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-02T09:08:23.920Z"
     },
     {
       "title": "Metalloid",
@@ -366,9 +388,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Boston",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T09:14:33.006Z"
     },
     {
       "title": "Sexual harassment",
@@ -378,9 +401,13 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Sexual_harassment",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2: headline too long (48 chars; must be <= 44 chars so it never truncates on mobile: \"Understanding the Realities of Sexual Harassment\")"
+      ],
+      "checkedAt": "2026-12-02T09:38:00.648Z"
     },
     {
       "title": "Animal husbandry",
@@ -390,9 +417,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Animal_husbandry",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T09:46:11.899Z"
     },
     {
       "title": "Asexuality",
@@ -415,9 +443,10 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Beastie_Boys",
       "hasLeadImage": true,
       "views": 70827,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T09:33:24.446Z"
     },
     {
       "title": "Solar System",
@@ -439,9 +468,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Bird",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "C1-C2 page 1: body is 721 characters; must be 300-620 characters (target 410-505 chars, 60-140 words)",
+        "C1-C2 page 2: body is 732 characters; must be 300-620 characters (target 410-505 chars, 60-140 words)",
+        "C1-C2 page 4: body is 712 characters; must be 300-620 characters (target 410-505 chars, 60-140 words)",
+        "C1-C2 page 5: body is 711 characters; must be 300-620 characters (target 410-505 chars, 60-140 words)",
+        "C1-C2 page 6: body is 721 characters; must be 300-620 characters (target 410-505 chars, 60-140 words)"
+      ],
+      "checkedAt": "2026-12-02T09:25:28.722Z"
     },
     {
       "title": "Alcohol tax",
@@ -451,10 +488,18 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Alcohol_tax",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "qualityErrors": [
+        "A1-A2 page 3: body has 58 words; must be 60-140 words so every card fills the reading area cleanly",
+        "A1-A2 page 6: body has 57 words; must be 60-140 words so every card fills the reading area cleanly",
+        "B1-B2 CEFR gate failed: FKGL 14.63 outside target band 6.8-10.8 (avg sentence 15.5w)",
+        "C1-C2 CEFR lexical progression failed: C1-C2 advanced ratio (B2+C1+C2+unlisted = 16.1%) must exceed B1-B2 (17.1%)",
+        "CEFR FKGL separation failed: fkgl(C1-C2) 13.14 - fkgl(B1-B2) 14.63 = -1.49 (must be >= 1.5)"
+      ],
+      "checkedAt": "2026-12-02T09:14:00.775Z"
     },
     {
       "title": "Hyderabad",
@@ -464,9 +509,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Hyderabad",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T09:36:02.320Z"
     },
     {
       "title": "Jacoby Brissett",
@@ -497,10 +543,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Art_of_the_AIDS_Crisis",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-02T09:33:59.056Z"
     },
     {
       "title": "Kirk Cousins",
@@ -511,9 +558,10 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Kirk_Cousins",
       "hasLeadImage": true,
       "views": 76919,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T09:19:44.934Z"
     },
     {
       "title": "Fungus",
@@ -523,9 +571,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Fungus",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T09:48:51.459Z"
     },
     {
       "title": "Hubble Space Telescope",
@@ -712,9 +761,14 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Joe_Burrow",
       "hasLeadImage": true,
       "views": 75566,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 2: body has 59 words; must be 60-140 words so every card fills the reading area cleanly",
+        "B1-B2 page 3: body has 56 words; must be 60-140 words so every card fills the reading area cleanly"
+      ],
+      "checkedAt": "2026-12-02T09:44:41.513Z"
     },
     {
       "title": "Fascism",
@@ -749,9 +803,17 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Franz_Joseph_I",
       "hasLeadImage": true,
       "views": 97847,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 2: body has 58 words; must be 60-140 words so every card fills the reading area cleanly",
+        "A1-A2 page 3: body has 56 words; must be 60-140 words so every card fills the reading area cleanly",
+        "A1-A2 page 4: body has 59 words; must be 60-140 words so every card fills the reading area cleanly",
+        "A1-A2 page 5: body has 55 words; must be 60-140 words so every card fills the reading area cleanly",
+        "B1-B2 page 2: body has 59 words; must be 60-140 words so every card fills the reading area cleanly"
+      ],
+      "checkedAt": "2026-12-02T09:06:08.043Z"
     },
     {
       "title": "Rastafari",
@@ -882,9 +944,15 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/World_War_II",
       "hasLeadImage": true,
       "views": 85267,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 9.04 exceeds max 6.8 (avg sentence 11.66w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 12.34 outside target band 6.8-10.8 (avg sentence 12.59w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 17.88 exceeds max 17.5 (avg sentence 16w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-02T09:27:48.546Z"
     },
     {
       "title": "Mars",
