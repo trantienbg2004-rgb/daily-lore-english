@@ -66,6 +66,26 @@ import {
 import { buildDueReviewQueue, previewReviewIntervals, rateSense } from './lib/srs.js'
 import { buildClozeCard } from './lib/cloze.js'
 import {
+  deleteSenseFromCloud,
+  hasCloudDirty,
+  isCloudConfigured,
+  markCloudDirty,
+  pushMetaToCloud,
+  pushSensesToCloud,
+  readDeletedSenseMap,
+  signInWithGoogle,
+  signOutGoogle,
+  subscribeAuthState,
+  subscribeUserCloud,
+  syncLocalAndCloud,
+} from './services/cloudSync.js'
+import {
+  mergePreferences,
+  mergeReadingProgress,
+  mergeReadingTelemetry,
+  mergeSenses,
+} from './lib/cloudSyncMerge.js'
+import {
   IOS_SHEET_EASING,
   SILK_EASING,
   SPRING_EASING,
@@ -912,8 +932,24 @@ function App() {
   const [readingProgress, setReadingProgress] = useState(DEFAULT_READING_PROGRESS)
   const readingProgressRef = useRef(DEFAULT_READING_PROGRESS)
   readingProgressRef.current = readingProgress
-  const [, setReadingTelemetry] = useState(DEFAULT_READING_TELEMETRY)
-  const [googleAuthNotice, setGoogleAuthNotice] = useState(false)
+  const [readingTelemetry, setReadingTelemetry] = useState(DEFAULT_READING_TELEMETRY)
+  const readingTelemetryRef = useRef(DEFAULT_READING_TELEMETRY)
+  readingTelemetryRef.current = readingTelemetry
+  const wordsRef = useRef(words)
+  wordsRef.current = words
+  const prefsRef = useRef(prefs)
+  prefsRef.current = prefs
+  const [vocabReady, setVocabReady] = useState(false)
+  const [cloudAuth, setCloudAuth] = useState(() => ({ user: null, configured: isCloudConfigured(), ready: false }))
+  const cloudUserRef = useRef(null)
+  cloudUserRef.current = cloudAuth.user
+  const [cloudSyncStatus, setCloudSyncStatus] = useState('idle')
+  const [cloudAuthError, setCloudAuthError] = useState('')
+  const [cloudPromptDismissed, setCloudPromptDismissed] = useState(() => {
+    try { return localStorage.getItem('sagaCloudPromptDismissedV1') === '1' } catch { return false }
+  })
+  const applyingRemoteRef = useRef(false)
+  const prevWordIdsRef = useRef(new Set())
   const catalogByIdRef = useRef(new Map())
   const [manifestArchives, setManifestArchives] = useState([])
   const loadedArchiveMonthsRef = useRef(new Set())
@@ -1528,6 +1564,7 @@ function App() {
       if (!active) return
       vocabReadyRef.current = true
       if (Array.isArray(senses)) {
+        prevWordIdsRef.current = new Set(senses.map(s => s.id).filter(Boolean))
         setWords(senses)
         setReviewDeck(buildDueReviewQueue(senses))
       }
@@ -1547,15 +1584,155 @@ function App() {
           if (!rebuilt.length) setFeedDone(true)
         }
       }
-    }).catch(() => { vocabReadyRef.current = true })
+      setVocabReady(true)
+    }).catch(() => { vocabReadyRef.current = true; setVocabReady(true) })
     return () => { active = false }
   }, [])
+
+  // Subscribe to Firebase Auth state (auto-degrades to Local-First when unconfigured)
+  useEffect(() => {
+    return subscribeAuthState(next => {
+      setCloudAuth(next)
+      if (!next.user) setCloudSyncStatus('idle')
+    })
+  }, [])
+
+  // Merge guest + cloud on sign-in, listen for cross-device updates, and flush offline edits
+  useEffect(() => {
+    const uid = cloudAuth.user?.uid
+    if (!uid || !vocabReady) return undefined
+    let active = true
+    let unsubCloud = () => {}
+
+    const runSync = async () => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setCloudSyncStatus('offline')
+        return
+      }
+      setCloudSyncStatus('syncing')
+      try {
+        const res = await syncLocalAndCloud(uid, {
+          senses: wordsRef.current,
+          preferences: prefsRef.current,
+          readingProgress: readingProgressRef.current,
+          readingTelemetry: readingTelemetryRef.current,
+        })
+        if (!active || !res?.ok) return
+        applyingRemoteRef.current = true
+        prevWordIdsRef.current = new Set((res.senses || []).map(s => s.id).filter(Boolean))
+        setWords(res.senses)
+        setReviewDeck(buildDueReviewQueue(res.senses))
+        vocabStoreRef.current?.replaceAllSenses(res.senses).catch(() => {})
+        if (res.preferences) {
+          setPrefs(prev => ({ ...prev, ...res.preferences }))
+          for (const [k, v] of Object.entries(res.preferences)) {
+            if (k !== 'updatedAt') vocabStoreRef.current?.savePreference(k, v).catch(() => {})
+          }
+        }
+        if (res.readingProgress) {
+          readingProgressRef.current = res.readingProgress
+          setReadingProgress(res.readingProgress)
+          vocabStoreRef.current?.saveReadingProgress(res.readingProgress).catch(() => {})
+        }
+        if (res.readingTelemetry) {
+          readingTelemetryRef.current = res.readingTelemetry
+          setReadingTelemetry(res.readingTelemetry)
+          vocabStoreRef.current?.saveReadingTelemetry(res.readingTelemetry).catch(() => {})
+        }
+        setCloudSyncStatus('synced')
+        setTimeout(() => { applyingRemoteRef.current = false }, 50)
+      } catch {
+        if (active) setCloudSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error')
+      }
+    }
+
+    runSync()
+
+    unsubCloud = subscribeUserCloud(uid, {
+      onSenses: remoteSenses => {
+        if (!active) return
+        const merged = mergeSenses(wordsRef.current, remoteSenses, readDeletedSenseMap())
+        applyingRemoteRef.current = true
+        prevWordIdsRef.current = new Set(merged.map(s => s.id).filter(Boolean))
+        setWords(merged)
+        setReviewDeck(buildDueReviewQueue(merged))
+        vocabStoreRef.current?.replaceAllSenses(merged).catch(() => {})
+        setCloudSyncStatus('synced')
+        setTimeout(() => { applyingRemoteRef.current = false }, 50)
+      },
+      onMeta: remoteMeta => {
+        if (!active || !remoteMeta) return
+        applyingRemoteRef.current = true
+        if (remoteMeta.readingProgress) {
+          const nextProg = mergeReadingProgress(readingProgressRef.current, remoteMeta.readingProgress)
+          readingProgressRef.current = nextProg
+          setReadingProgress(nextProg)
+          vocabStoreRef.current?.saveReadingProgress(nextProg).catch(() => {})
+        }
+        if (remoteMeta.preferences) {
+          const nextPrefs = mergePreferences(prefsRef.current, remoteMeta.preferences)
+          setPrefs(prev => ({ ...prev, ...nextPrefs }))
+        }
+        if (remoteMeta.readingTelemetry) {
+          const nextTel = mergeReadingTelemetry(readingTelemetryRef.current, remoteMeta.readingTelemetry)
+          readingTelemetryRef.current = nextTel
+          setReadingTelemetry(nextTel)
+          vocabStoreRef.current?.saveReadingTelemetry(nextTel).catch(() => {})
+        }
+        setTimeout(() => { applyingRemoteRef.current = false }, 50)
+      },
+    })
+
+    const onOnline = () => {
+      if (hasCloudDirty() || uid) runSync()
+    }
+    const onOffline = () => setCloudSyncStatus('offline')
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
+
+    return () => {
+      active = false
+      unsubCloud()
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
+    }
+  }, [cloudAuth.user?.uid, vocabReady])
+
+  const handleGoogleSignIn = async () => {
+    setCloudAuthError('')
+    if (!cloudAuth.configured) {
+      setCloudAuthError('Local-only mode on this build')
+      return
+    }
+    setCloudSyncStatus('syncing')
+    const res = await signInWithGoogle()
+    if (!res.ok) {
+      setCloudSyncStatus('idle')
+      if (res.reason !== 'auth/popup-closed-by-user') {
+        setCloudAuthError('Sign-in did not complete. Please try again.')
+      }
+    }
+  }
+
+  const handleGoogleSignOut = async () => {
+    setCloudAuthError('')
+    await signOutGoogle()
+    setCloudSyncStatus('idle')
+  }
+
+  const dismissCloudPrompt = () => {
+    setCloudPromptDismissed(true)
+    try { localStorage.setItem('sagaCloudPromptDismissedV1', '1') } catch { /* private mode */ }
+  }
 
   const persistProgress = updater => {
     setReadingProgress(prev => {
       const next = typeof updater === 'function' ? updater(prev) : updater
       readingProgressRef.current = next
       vocabStoreRef.current?.saveReadingProgress(next).catch(() => {})
+      if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
+        pushMetaToCloud(cloudUserRef.current.uid, 'readingProgress', next).catch(() => {})
+      }
       return next
     })
   }
@@ -1563,7 +1740,13 @@ function App() {
   const persistTelemetry = updater => {
     setReadingTelemetry(prev => {
       const next = typeof updater === 'function' ? updater(prev) : updater
-      if (next !== prev) vocabStoreRef.current?.saveReadingTelemetry(next).catch(() => {})
+      readingTelemetryRef.current = next
+      if (next !== prev) {
+        vocabStoreRef.current?.saveReadingTelemetry(next).catch(() => {})
+        if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
+          pushMetaToCloud(cloudUserRef.current.uid, 'readingTelemetry', next).catch(() => {})
+        }
+      }
       return next
     })
   }
@@ -1671,6 +1854,23 @@ function App() {
   useEffect(() => {
     if (!vocabReadyRef.current || !vocabStoreRef.current) return
     vocabStoreRef.current.replaceAllSenses(words).catch(() => {})
+    const nextIds = new Set(words.map(w => w.id).filter(Boolean))
+    const removedIds = [...prevWordIdsRef.current].filter(id => !nextIds.has(id))
+    prevWordIdsRef.current = nextIds
+    const uid = cloudUserRef.current?.uid
+    if (!uid || applyingRemoteRef.current) return
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      markCloudDirty(true)
+      setCloudSyncStatus('offline')
+      return
+    }
+    setCloudSyncStatus('syncing')
+    Promise.all([
+      ...removedIds.map(id => deleteSenseFromCloud(uid, id)),
+      pushSensesToCloud(uid, words),
+    ])
+      .then(() => setCloudSyncStatus('synced'))
+      .catch(() => setCloudSyncStatus('offline'))
   }, [words])
 
   useEffect(() => {
@@ -2256,7 +2456,14 @@ function App() {
   }, [prefs.readingTheme])
 
   const updatePreference = (key, value) => {
-    setPrefs(prev => ({ ...prev, [key]: value }))
+    setPrefs(prev => {
+      const next = { ...prev, [key]: value }
+      prefsRef.current = next
+      if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
+        pushMetaToCloud(cloudUserRef.current.uid, 'preferences', next).catch(() => {})
+      }
+      return next
+    })
     vocabStoreRef.current?.savePreference(key, value).catch(() => {})
     if (key === 'readingTheme') {
       try { localStorage.setItem('sagaReadingTheme', value) } catch { /* private mode */ }
@@ -2936,6 +3143,22 @@ function App() {
               </div>
             ) : (
               <>
+                {!cloudAuth.user && cloudAuth.configured && !cloudPromptDismissed && words.length >= 5 && (
+                  <aside className="cloud-touchpoint-banner" aria-label="Back up saved words">
+                    <div className="cloud-touchpoint-copy">
+                      <strong>{words.length} words saved locally</strong>
+                      <span>Connect Google to sync your vocabulary &amp; review streak across devices.</span>
+                    </div>
+                    <div className="cloud-touchpoint-actions">
+                      <button type="button" className="cloud-touchpoint-cta" onClick={handleGoogleSignIn}>
+                        Sign in with Google
+                      </button>
+                      <button type="button" className="cloud-touchpoint-dismiss" onClick={dismissCloudPrompt} aria-label="Dismiss backup reminder">
+                        <Icon name="close" size={14} />
+                      </button>
+                    </div>
+                  </aside>
+                )}
                 <div className="vocab-toolbar">
                   <div className="vocab-search-box">
                     <Icon name="search" size={15}/>
@@ -3324,22 +3547,50 @@ function App() {
         )}
         {tab === 'profile' && (
           <div key="tab-profile" className="saga-tab-panel saga-tab-panel--profile">
-            <button
-              type="button"
-              className="profile-signin-row"
-              onClick={() => setGoogleAuthNotice(true)}
-            >
-              <span className="profile-guest-avatar" aria-hidden="true">
-                <Icon name="user" size={24} />
-              </span>
-              <span className="profile-signin-copy">
-                <span className="profile-signin-title">Sign in with Google</span>
-                <span className="profile-signin-sub" role={googleAuthNotice ? 'status' : undefined}>
-                  {googleAuthNotice ? 'Google sign-in coming soon' : 'Sync your words & streak across devices'}
+            {cloudAuth.user ? (
+              <div className="profile-signin-card" data-sync-status={cloudSyncStatus}>
+                <span className="profile-guest-avatar profile-user-avatar" aria-hidden="true">
+                  {cloudAuth.user.photoURL ? (
+                    <img src={cloudAuth.user.photoURL} alt="" referrerPolicy="no-referrer" />
+                  ) : (
+                    <span>{(cloudAuth.user.displayName || 'R').slice(0, 1).toUpperCase()}</span>
+                  )}
                 </span>
-              </span>
-              <span className="profile-signin-chevron" aria-hidden="true">›</span>
-            </button>
+                <span className="profile-signin-copy">
+                  <span className="profile-signin-title">{cloudAuth.user.displayName}</span>
+                  <span className="profile-signin-sub">{cloudAuth.user.email}</span>
+                  <span className="profile-sync-badge" role="status">
+                    {cloudSyncStatus === 'syncing'
+                      ? 'Syncing…'
+                      : cloudSyncStatus === 'offline'
+                        ? 'Offline — changes queued'
+                        : cloudSyncStatus === 'error'
+                          ? 'Sync retry pending'
+                          : 'Synced with Google'}
+                  </span>
+                </span>
+                <button type="button" className="profile-signout-btn" onClick={handleGoogleSignOut}>
+                  Sign out
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="profile-signin-row"
+                onClick={handleGoogleSignIn}
+              >
+                <span className="profile-guest-avatar" aria-hidden="true">
+                  <Icon name="user" size={24} />
+                </span>
+                <span className="profile-signin-copy">
+                  <span className="profile-signin-title">Sign in with Google</span>
+                  <span className="profile-signin-sub" role={cloudAuthError ? 'status' : undefined}>
+                    {cloudAuthError || 'Sync your words & streak across devices'}
+                  </span>
+                </span>
+                <span className="profile-signin-chevron" aria-hidden="true">›</span>
+              </button>
+            )}
 
             <section className="profile-section profile-streak-section" aria-label="Reading streak and activity">
               <div className="profile-streak-head">

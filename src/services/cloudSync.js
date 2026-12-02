@@ -1,0 +1,335 @@
+// Decoupled Firebase Auth (Google) & Cloud Firestore Sync Engine.
+// Automatically degrades to Local-First mode with zero errors when VITE_FIREBASE_*
+// environment variables are absent (e.g. GitHub Actions CI or local dev without .env).
+
+import { initializeApp, getApps } from 'firebase/app'
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+} from 'firebase/auth'
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  getFirestore,
+  initializeFirestore,
+  onSnapshot,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  setDoc,
+  writeBatch,
+} from 'firebase/firestore'
+import {
+  mergePreferences,
+  mergeReadingProgress,
+  mergeReadingTelemetry,
+  mergeSenses,
+  readFirebaseEnvConfig,
+  sanitizeSenseDocId,
+  serializeSenseForFirestore,
+} from '../lib/cloudSyncMerge.js'
+
+const DIRTY_KEY = 'sagaCloudDirtyV1'
+const DELETED_KEY = 'sagaCloudDeletedV1'
+
+let cachedClient = undefined
+
+function getStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null
+  } catch {
+    return null
+  }
+}
+
+export function isCloudConfigured(env = import.meta.env) {
+  return Boolean(readFirebaseEnvConfig(env))
+}
+
+function getFirebaseClient() {
+  if (cachedClient !== undefined) return cachedClient
+  const config = readFirebaseEnvConfig(import.meta.env)
+  if (!config) {
+    cachedClient = null
+    return null
+  }
+  try {
+    const app = getApps().length ? getApps()[0] : initializeApp(config)
+    const auth = getAuth(app)
+    let db
+    try {
+      db = initializeFirestore(app, {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      })
+    } catch {
+      db = getFirestore(app)
+    }
+    const provider = new GoogleAuthProvider()
+    provider.setCustomParameters({ prompt: 'select_account' })
+    cachedClient = { app, auth, db, provider, projectId: config.projectId }
+    return cachedClient
+  } catch {
+    cachedClient = null
+    return null
+  }
+}
+
+export function markCloudDirty(dirty = true) {
+  const storage = getStorage()
+  if (!storage) return
+  try {
+    if (dirty) storage.setItem(DIRTY_KEY, String(Date.now()))
+    else storage.removeItem(DIRTY_KEY)
+  } catch {
+    // Ignore storage quota / private mode
+  }
+}
+
+export function hasCloudDirty() {
+  const storage = getStorage()
+  if (!storage) return false
+  try {
+    return Boolean(storage.getItem(DIRTY_KEY))
+  } catch {
+    return false
+  }
+}
+
+export function readDeletedSenseMap() {
+  const storage = getStorage()
+  if (!storage) return {}
+  try {
+    const parsed = JSON.parse(storage.getItem(DELETED_KEY) || '{}')
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+export function recordDeletedSense(senseId) {
+  if (!senseId) return
+  const storage = getStorage()
+  if (!storage) return
+  try {
+    const next = { ...readDeletedSenseMap(), [senseId]: Date.now() }
+    storage.setItem(DELETED_KEY, JSON.stringify(next))
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function subscribeAuthState(callback) {
+  const client = getFirebaseClient()
+  if (!client) {
+    callback({ user: null, configured: false, ready: true })
+    return () => {}
+  }
+  return onAuthStateChanged(client.auth, fbUser => {
+    const user = fbUser
+      ? {
+          uid: fbUser.uid,
+          email: fbUser.email || '',
+          displayName: fbUser.displayName || fbUser.email || 'Google Reader',
+          photoURL: fbUser.photoURL || '',
+        }
+      : null
+    callback({ user, configured: true, ready: true })
+  })
+}
+
+export async function signInWithGoogle() {
+  const client = getFirebaseClient()
+  if (!client) return { ok: false, reason: 'local-only' }
+  try {
+    const result = await signInWithPopup(client.auth, client.provider)
+    return {
+      ok: true,
+      user: {
+        uid: result.user.uid,
+        email: result.user.email || '',
+        displayName: result.user.displayName || result.user.email || 'Google Reader',
+        photoURL: result.user.photoURL || '',
+      },
+    }
+  } catch (err) {
+    const code = String(err?.code || '')
+    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+      await signInWithRedirect(client.auth, client.provider)
+      return { ok: true, redirected: true }
+    }
+    return { ok: false, reason: code || err?.message || 'sign-in-failed' }
+  }
+}
+
+export async function signOutGoogle() {
+  const client = getFirebaseClient()
+  if (!client) return { ok: false, reason: 'local-only' }
+  await signOut(client.auth)
+  return { ok: true }
+}
+
+async function fetchUserCloudSnapshot(db, uid) {
+  const [sensesSnap, metaSnap] = await Promise.all([
+    getDocs(collection(db, 'users', uid, 'senses')),
+    getDocs(collection(db, 'users', uid, 'meta')),
+  ])
+  const senses = []
+  sensesSnap.forEach(d => {
+    const data = d.data()
+    if (data && data.id) senses.push(data)
+  })
+  const meta = {}
+  metaSnap.forEach(d => {
+    meta[d.id] = d.data()
+  })
+  return {
+    senses,
+    preferences: meta.preferences || {},
+    readingProgress: meta.readingProgress || {},
+    readingTelemetry: meta.readingTelemetry || {},
+  }
+}
+
+async function writeBatchedSenses(db, uid, senses) {
+  const valid = senses.map(serializeSenseForFirestore).filter(Boolean)
+  const chunkSize = 400
+  for (let i = 0; i < valid.length; i += chunkSize) {
+    const batch = writeBatch(db)
+    for (const item of valid.slice(i, i + chunkSize)) {
+      const ref = doc(db, 'users', uid, 'senses', sanitizeSenseDocId(item.id))
+      batch.set(ref, item, { merge: true })
+    }
+    await batch.commit()
+  }
+}
+
+export async function syncLocalAndCloud(uid, localState) {
+  const client = getFirebaseClient()
+  if (!client || !uid) return { ok: false, reason: 'local-only' }
+  const { db } = client
+  const deletedMap = readDeletedSenseMap()
+  const cloud = await fetchUserCloudSnapshot(db, uid)
+
+  const mergedSenses = mergeSenses(localState?.senses || [], cloud.senses, deletedMap)
+  const mergedProgress = mergeReadingProgress(localState?.readingProgress || {}, cloud.readingProgress)
+  const mergedPrefs = mergePreferences(localState?.preferences || {}, cloud.preferences)
+  const mergedTelemetry = mergeReadingTelemetry(localState?.readingTelemetry || {}, cloud.readingTelemetry)
+
+  // Push merged user profile, senses, and meta cleanly under /users/{uid}
+  await setDoc(
+    doc(db, 'users', uid),
+    { updatedAt: Date.now(), schemaVersion: 1 },
+    { merge: true },
+  )
+  await writeBatchedSenses(db, uid, mergedSenses)
+
+  // Remove cloud copies of explicitly deleted senses if tombstones are newer
+  const mergedIds = new Set(mergedSenses.map(s => s.id))
+  for (const cloudItem of cloud.senses) {
+    if (cloudItem?.id && !mergedIds.has(cloudItem.id) && deletedMap[cloudItem.id]) {
+      await deleteDoc(doc(db, 'users', uid, 'senses', sanitizeSenseDocId(cloudItem.id))).catch(() => {})
+    }
+  }
+
+  await Promise.all([
+    setDoc(doc(db, 'users', uid, 'meta', 'preferences'), { ...mergedPrefs, updatedAt: Date.now() }, { merge: true }),
+    setDoc(doc(db, 'users', uid, 'meta', 'readingProgress'), { ...mergedProgress, updatedAt: Date.now() }, { merge: true }),
+    setDoc(doc(db, 'users', uid, 'meta', 'readingTelemetry'), { ...mergedTelemetry, updatedAt: Date.now() }, { merge: true }),
+  ])
+
+  markCloudDirty(false)
+  return {
+    ok: true,
+    senses: mergedSenses,
+    preferences: mergedPrefs,
+    readingProgress: mergedProgress,
+    readingTelemetry: mergedTelemetry,
+  }
+}
+
+export async function pushSensesToCloud(uid, senses) {
+  const client = getFirebaseClient()
+  if (!client || !uid) return { ok: false, reason: 'local-only' }
+  markCloudDirty(true)
+  try {
+    await writeBatchedSenses(client.db, uid, senses)
+    markCloudDirty(false)
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, reason: err?.code || err?.message || 'push-failed' }
+  }
+}
+
+export async function deleteSenseFromCloud(uid, senseId) {
+  recordDeletedSense(senseId)
+  const client = getFirebaseClient()
+  if (!client || !uid || !senseId) return { ok: false, reason: 'local-only' }
+  markCloudDirty(true)
+  try {
+    await deleteDoc(doc(client.db, 'users', uid, 'senses', sanitizeSenseDocId(senseId)))
+    markCloudDirty(false)
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, reason: err?.code || err?.message || 'delete-failed' }
+  }
+}
+
+export async function pushMetaToCloud(uid, docId, payload) {
+  const client = getFirebaseClient()
+  if (!client || !uid) return { ok: false, reason: 'local-only' }
+  if (!['preferences', 'readingProgress', 'readingTelemetry'].includes(docId)) {
+    return { ok: false, reason: 'invalid-meta-doc' }
+  }
+  markCloudDirty(true)
+  try {
+    await setDoc(
+      doc(client.db, 'users', uid, 'meta', docId),
+      { ...(payload || {}), updatedAt: Date.now() },
+      { merge: true },
+    )
+    markCloudDirty(false)
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, reason: err?.code || err?.message || 'meta-push-failed' }
+  }
+}
+
+export function subscribeUserCloud(uid, { onSenses, onMeta }) {
+  const client = getFirebaseClient()
+  if (!client || !uid) return () => {}
+  const { db } = client
+  const unsubSenses = onSnapshot(
+    collection(db, 'users', uid, 'senses'),
+    snap => {
+      if (snap.metadata.hasPendingWrites) return
+      const rows = []
+      snap.forEach(d => {
+        const data = d.data()
+        if (data && data.id) rows.push(data)
+      })
+      onSenses?.(rows)
+    },
+    () => {},
+  )
+  const unsubMeta = onSnapshot(
+    collection(db, 'users', uid, 'meta'),
+    snap => {
+      if (snap.metadata.hasPendingWrites) return
+      const meta = {}
+      snap.forEach(d => {
+        meta[d.id] = d.data()
+      })
+      onMeta?.(meta)
+    },
+    () => {},
+  )
+  return () => {
+    unsubSenses()
+    unsubMeta()
+  }
+}
