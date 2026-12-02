@@ -1257,51 +1257,11 @@ function App() {
     const fitActiveCard = () => {
       const img = document.querySelector('.story-layer:not(.outgoing) .reader-gesture .article-media img')
       if (img) fitPhoto(img)
-      const reader = document.querySelector('.story-layer:not(.outgoing) .reader-gesture[data-editorial-layout="lore-cards-v2"]')
-      const surface = reader?.querySelector('.page-surface')
-      const card = surface?.querySelector('.reading-card')
-      const textEl = surface?.querySelector('.article-text')
-      const pager = reader?.querySelector('.page-control')
-      if (!surface || !card || !textEl || !pager) return
+      const surface = document.querySelector('.story-layer:not(.outgoing) .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface')
+      if (!surface) return
+      // Keep body font size and line-height 100% uniform across every page and CEFR level
       surface.style.removeProperty('--saga-fit-body-size')
       surface.style.removeProperty('--saga-fit-line-height')
-      let px = parseFloat(getComputedStyle(textEl).fontSize) || 17.5
-      const basePx = px
-      const pagerTop = pager.getBoundingClientRect().top
-      if (pagerTop <= 0) return
-      const fits = () => textEl.getBoundingClientRect().bottom <= pagerTop - 6 && card.scrollHeight <= card.clientHeight + 1
-      if (!fits()) {
-        while (px > 14.5 && !fits()) {
-          px -= 0.5
-          surface.style.setProperty('--saga-fit-body-size', `${px}px`)
-          if (px <= 15) surface.style.setProperty('--saga-fit-line-height', '1.42')
-          else if (px <= 16) surface.style.setProperty('--saga-fit-line-height', '1.48')
-        }
-      } else {
-        const textTop = textEl.getBoundingClientRect().top
-        const avail = Math.max(1, pagerTop - textTop)
-        const fill = () => (textEl.getBoundingClientRect().bottom - textTop) / avail
-        while (px < 19.5 && fill() < 0.78) {
-          const nextPx = px + 0.5
-          surface.style.setProperty('--saga-fit-body-size', `${nextPx}px`)
-          if (!fits()) {
-            if (px === basePx) surface.style.removeProperty('--saga-fit-body-size')
-            else surface.style.setProperty('--saga-fit-body-size', `${px}px`)
-            break
-          }
-          px = nextPx
-        }
-        let lh = parseFloat(getComputedStyle(textEl).lineHeight) / px || 1.56
-        while (lh < 1.62 && fill() < 0.84) {
-          const nextLh = Number((lh + 0.04).toFixed(2))
-          surface.style.setProperty('--saga-fit-line-height', String(nextLh))
-          if (!fits()) {
-            surface.style.setProperty('--saga-fit-line-height', String(Number(lh.toFixed(2))))
-            break
-          }
-          lh = nextLh
-        }
-      }
     }
     fitActiveCard()
     window.addEventListener('resize', fitActiveCard)

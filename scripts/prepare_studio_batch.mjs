@@ -185,7 +185,7 @@ NON-NEGOTIABLE EDITORIAL & TECHNICAL CONTRACT (AUTOMATED CI GATE — ZERO EXCEPT
    - Headlines: Craft 3 distinct, compelling editorial headlines (5-10 words, <= 65 chars) calibrated to each level's vocabulary — NEVER copy the raw 1-2 word Wikipedia title verbatim.
 
 5. EXACT MOBILE SCREEN-FILL DENSITY (ZERO EMPTY WHITESPACE, ZERO OVERFLOW):
-   - EVERY SINGLE PAGE in A1-A2, B1-B2, and C1-C2 MUST be **40 to 58 words** (hard CI gate: ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words/page; 40-58 words renders as 5-6 airy newspaper lines at 17.5px on mobile with zero crowding).
+   - EVERY SINGLE PAGE in A1-A2, B1-B2, and C1-C2 MUST be **38 to 52 words** (hard CI gate: ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words/page; 38-52 words fits 6-7 clean lines at fixed 19px typography on mobile with zero overflow).
    - Write 2 to 4 complete sentences per page ending cleanly with ".", "!", or "?". No bullet points, no headings inside page text, no ellipses cutoffs.
    - Include 4 to 6 high-value contextual "glossary" entries per level (exact substrings appearing in that level's pages, using the schema {"surface","lemma","pos","en_def","cefr"} so SAGA's 0ms instant tap-dictionary works immediately).
 

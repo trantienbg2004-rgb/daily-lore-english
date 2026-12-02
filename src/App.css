@@ -8056,10 +8056,28 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   border-color: var(--bg-paper);
 }
 
-/* Permanent Full-Width Uncropped Uniform Editorial Photo & Dense-Fill Lock */
+/* Permanent Archival Newspaper Editorial Lock: Left-Aligned Axis, Zero Divider, Fixed Uniform Type */
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-heading h1,
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-heading h1.lore-headline-long {
+  font-family: 'Bodoni Moda', 'Playfair Display', Georgia, serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: clamp(23px, 6.2vw, 30px);
+  line-height: 1.14;
+  letter-spacing: -0.015em;
+  color: var(--ink-primary);
+  text-align: left;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+}
+
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media:not(.article-media-empty) {
   flex: 0 0 auto;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: flex-start;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card,
@@ -8072,9 +8090,10 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
-  border-top: 1px solid rgba(20, 20, 20, 0.12);
-  margin-top: 6px;
-  padding-top: 12px;
+  border-top: 0 !important;
+  box-shadow: none !important;
+  margin-top: 0;
+  padding-top: 16px;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card::-webkit-scrollbar {
@@ -8082,22 +8101,30 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-  --saga-body-size: clamp(17px, 2.2dvh, 18.5px);
-  --saga-body-lh: 1.58;
+  --saga-body-size: 19px;
+  --saga-body-lh: 1.54;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .article-text p + p {
   margin-top: 0.65em;
 }
 
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-caption {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #3c3a35;
+  text-align: left;
+}
+
 .app-shell.lore-editorial-v5 .saga-toolbar {
-  border-bottom: 1px solid rgba(20, 20, 20, 0.14);
+  border-bottom: 0;
 }
 
 @media (min-width: 480px) and (min-height: 700px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-    --saga-body-size: 18px;
-    --saga-body-lh: 1.60;
+    --saga-body-size: 19px;
+    --saga-body-lh: 1.56;
   }
 }
 
@@ -8113,7 +8140,7 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   min-height: 0;
   height: auto;
   max-height: none;
-  margin: 0 auto;
+  margin: 0;
   background: transparent !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -8126,8 +8153,8 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   max-width: 100%;
   min-height: 0;
   height: auto;
-  max-height: clamp(210px, 36dvh, 330px);
-  margin: 0 auto;
+  max-height: clamp(195px, 32dvh, 275px);
+  margin: 0;
   aspect-ratio: auto;
   background: transparent !important;
   border-radius: 0 !important;
@@ -8144,11 +8171,11 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   height: auto;
   min-height: 0;
   max-width: 100%;
-  max-height: clamp(210px, 36dvh, 330px);
+  max-height: clamp(195px, 32dvh, 275px);
   aspect-ratio: auto;
   border-radius: 0 !important;
   object-fit: contain;
-  object-position: center center;
+  object-position: left center;
   background: transparent;
 }
 
@@ -8158,12 +8185,12 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 
 @media (max-height: 700px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-    --saga-body-size: clamp(16px, 2.15dvh, 17.5px);
-    --saga-body-lh: 1.50;
+    --saga-body-size: 17.5px;
+    --saga-body-lh: 1.48;
   }
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap,
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo {
-    max-height: clamp(175px, 30dvh, 225px);
+    max-height: clamp(165px, 28dvh, 215px);
   }
 }
 
