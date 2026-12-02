@@ -31,9 +31,9 @@ function makeMockStory({ pageId = 90001, title = 'Canal Engineering Triumph', im
     },
     evidenceIds: ['P1'],
   }))
-  const a1 = makePages('Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to many busy towns. People save time and fuel every single day on long sea trips. Trade grows across many countries around the world because the busy waterway stays open all year in warm and cold weather.')
-  const b1 = makePages('Engineers designed an ambitious waterway to link two major oceans across a narrow strip of land. Large cargo vessels pass through concrete locks instead of sailing around distant southern coasts, greatly reducing shipping time and fuel costs for international merchants, factory owners, and coastal port workers across global maritime routes every season.')
-  const c1 = makePages('Civil engineers constructed a monumental interoceanic waterway whose hydraulic lock chambers revolutionized global maritime logistics, dramatically compressing transcontinental transit corridors and reshaping twentieth-century geopolitical commerce while clearly demonstrating how large-scale public infrastructure transforms international supply chains, regional economies, and global maritime trade routes across modern industrial history and contemporary international shipping networks.')
+  const a1 = makePages('Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to busy towns. People save time and fuel every day on long sea trips.')
+  const b1 = makePages('Engineers designed an ambitious waterway to link two major oceans across a narrow strip of land. Large cargo vessels pass through concrete locks instead of sailing around distant southern coasts, greatly reducing shipping time and fuel costs.')
+  const c1 = makePages('Civil engineers constructed a monumental interoceanic waterway whose hydraulic lock chambers revolutionized global maritime logistics, compressing transcontinental transit corridors and reshaping twentieth-century geopolitical commerce while demonstrating how large-scale infrastructure transforms international supply chains.')
   return {
     id: `saga-wiki:${pageId}`,
     title,
@@ -158,7 +158,7 @@ test('prepareStudioBatch + importExternalBatch reuse .studio-cache.json photos a
   assert.match(promptText, /pageCount: 5/)
   assert.match(promptText, /IMG_4/)
 
-  const baseText = 'Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to many busy towns. People save time and fuel every single day on long sea trips. Trade grows across many countries around the world because the busy waterway stays open all year in warm and cold weather.'
+  const baseText = 'Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to busy towns. People save time and fuel every day on long sea trips.'
   const makeDraftPages = () => Array.from({ length: 5 }, (_, i) => ({ text: `${baseText} Page ${i + 1} adds clear facts.` }))
   await fs.writeFile(path.join(inboxDir, 'batch-studio.json'), JSON.stringify([{
     wikipediaTitle: 'Panama Canal',

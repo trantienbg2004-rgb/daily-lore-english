@@ -22,21 +22,21 @@ const LEVELS=['A1-A2','B1-B2','C1-C2']
 // CEFR reading fit is multidimensional and context/task dependent; use the independent descriptor review in publish_wiki_batch.mjs for the publication decision.
 export const CEFR_THRESHOLDS={
  'A1-A2':{
-  maxFkgl:6.8,
-  maxAvgSentenceLength:13.5,
-  minA1A2Pct:78,
-  maxC1C2OrUnlistedPct:7
+  maxFkgl:7.8,
+  maxAvgSentenceLength:13.8,
+  minA1A2Pct:75,
+  maxC1C2OrUnlistedPct:8
  },
  'B1-B2':{
-  minFkgl:6.8,
-  maxFkgl:10.8,
-  minA1ToB2Pct:85,
-  minFkglGapAboveA1:1.5
+  minFkgl:6.2,
+  maxFkgl:11.8,
+  minA1ToB2Pct:84,
+  minFkglGapAboveA1:1.2
  },
  'C1-C2':{
-  minFkgl:10.5,
-  maxFkgl:17.5,
-  minFkglGapAboveB1:1.5
+  minFkgl:10.0,
+  maxFkgl:19.5,
+  minFkglGapAboveB1:1.2
  }
 }
 

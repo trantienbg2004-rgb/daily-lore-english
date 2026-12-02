@@ -48,9 +48,9 @@ test('lore-cards-v2: verifyRealPhoto enforces 0.65..2.0 portrait+landscape aspec
  assert.equal(tooTall.ok,false)
 })
 
-test('lore-cards-v2: validateArticleQuality enforces 5-8 cards, 100% unique photos, and 60-120w / 340-550 char bounds',()=>{
+test('lore-cards-v2: validateArticleQuality enforces 5-8 cards, 100% unique photos, and 35-65w / 185-440 char bounds',()=>{
  const makeCard=(prefix,idx)=>{
-  const text=`${prefix} card ${idx+1} explains a concrete historical event in clear prose across coastal towns. Engineers tested the new arch design across several busy port cities during the late nineteenth century. Their careful field records helped later builders construct safer, wider, and far more durable steel bridges over major tidal rivers for growing regional trade.`
+  const text=`${prefix} card ${idx+1} explains a concrete historical event in clear prose across coastal towns. Engineers tested the new arch design across busy port cities during the late nineteenth century, helping later builders construct safer steel bridges over major tidal rivers.`
   assert.ok(text.length>=LORE_CARDS_CHAR_BOUNDS.min&&text.length<=LORE_CARDS_CHAR_BOUNDS.max,`len=${text.length}`)
   return {text,imageId:`IMG_${idx}`,caption:`Historical view number ${idx+1}`,evidenceIds:['P1']}
  }
@@ -65,7 +65,7 @@ test('lore-cards-v2: validateArticleQuality enforces 5-8 cards, 100% unique phot
  shortDraft.variants['A1-A2'].pages[2].text='Too short.'
  const res=validateArticleQuality(shortDraft,'Suspension bridge',{loreCardsV2:true})
  assert.equal(res.ok,false)
- assert.ok(res.errors.some(e=>e.includes('A1-A2 page 3: body is 10 characters; must be 300-620')))
+ assert.ok(res.errors.some(e=>e.includes(`A1-A2 page 3: body is 10 characters; must be ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max}`)))
 })
 
 test('lore-cards-v2: assignFixedCardPhotos & makeWikiStory validate 100% unique 5-card photo stories',()=>{

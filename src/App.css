@@ -8072,7 +8072,9 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
-  padding-top: 6px;
+  border-top: 1px solid rgba(20, 20, 20, 0.12);
+  margin-top: 6px;
+  padding-top: 12px;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card::-webkit-scrollbar {
@@ -8080,14 +8082,22 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-  --saga-body-size: clamp(15.5px, 2.05dvh, 18px);
-  --saga-body-lh: 1.44;
+  --saga-body-size: clamp(17px, 2.2dvh, 18.5px);
+  --saga-body-lh: 1.58;
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .article-text p + p {
+  margin-top: 0.65em;
+}
+
+.app-shell.lore-editorial-v5 .saga-toolbar {
+  border-bottom: 1px solid rgba(20, 20, 20, 0.14);
 }
 
 @media (min-width: 480px) and (min-height: 700px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
     --saga-body-size: 18px;
-    --saga-body-lh: 1.50;
+    --saga-body-lh: 1.60;
   }
 }
 
@@ -8148,12 +8158,12 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 
 @media (max-height: 700px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-    --saga-body-size: clamp(14.5px, 2.05dvh, 16px);
-    --saga-body-lh: 1.38;
+    --saga-body-size: clamp(16px, 2.15dvh, 17.5px);
+    --saga-body-lh: 1.50;
   }
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap,
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo {
-    max-height: clamp(180px, 31dvh, 235px);
+    max-height: clamp(175px, 30dvh, 225px);
   }
 }
 
@@ -8172,8 +8182,8 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   .app-shell.lore-editorial-v5 .reader-gesture .page-surface,
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface,
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface:has(.post-head:not(.post-head--continued)) {
-    --saga-body-size: 13px;
-    --saga-body-lh: 1.25;
+    --saga-body-size: 15px;
+    --saga-body-lh: 1.42;
   }
   .app-shell.lore-editorial-v5 .reader-gesture .page-surface .article-heading h1 {
     font-size: 17px;

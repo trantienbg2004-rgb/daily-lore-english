@@ -1265,24 +1265,23 @@ function App() {
       if (!surface || !card || !textEl || !pager) return
       surface.style.removeProperty('--saga-fit-body-size')
       surface.style.removeProperty('--saga-fit-line-height')
-      let px = parseFloat(getComputedStyle(textEl).fontSize) || 15.5
+      let px = parseFloat(getComputedStyle(textEl).fontSize) || 17.5
       const basePx = px
       const pagerTop = pager.getBoundingClientRect().top
       if (pagerTop <= 0) return
       const fits = () => textEl.getBoundingClientRect().bottom <= pagerTop - 6 && card.scrollHeight <= card.clientHeight + 1
       if (!fits()) {
-        while (px > 10.5 && !fits()) {
+        while (px > 14.5 && !fits()) {
           px -= 0.5
           surface.style.setProperty('--saga-fit-body-size', `${px}px`)
-          if (px <= 12) surface.style.setProperty('--saga-fit-line-height', '1.2')
-          else if (px <= 13.5) surface.style.setProperty('--saga-fit-line-height', '1.26')
-          else if (px <= 14.5) surface.style.setProperty('--saga-fit-line-height', '1.34')
+          if (px <= 15) surface.style.setProperty('--saga-fit-line-height', '1.42')
+          else if (px <= 16) surface.style.setProperty('--saga-fit-line-height', '1.48')
         }
       } else {
         const textTop = textEl.getBoundingClientRect().top
         const avail = Math.max(1, pagerTop - textTop)
         const fill = () => (textEl.getBoundingClientRect().bottom - textTop) / avail
-        while (px < 26 && fill() < 0.84) {
+        while (px < 19.5 && fill() < 0.78) {
           const nextPx = px + 0.5
           surface.style.setProperty('--saga-fit-body-size', `${nextPx}px`)
           if (!fits()) {
@@ -1292,7 +1291,7 @@ function App() {
           }
           px = nextPx
         }
-        let lh = parseFloat(getComputedStyle(textEl).lineHeight) / px || 1.46
+        let lh = parseFloat(getComputedStyle(textEl).lineHeight) / px || 1.56
         while (lh < 1.62 && fill() < 0.84) {
           const nextLh = Number((lh + 0.04).toFixed(2))
           surface.style.setProperty('--saga-fit-line-height', String(nextLh))
