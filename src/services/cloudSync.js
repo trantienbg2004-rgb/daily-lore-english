@@ -8,7 +8,6 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
-  signInWithRedirect,
   signOut,
 } from 'firebase/auth'
 import {
@@ -142,28 +141,32 @@ export function subscribeAuthState(callback) {
   })
 }
 
+let signInInFlight = null
+
 export async function signInWithGoogle() {
   const client = getFirebaseClient()
   if (!client) return { ok: false, reason: 'local-only' }
-  try {
-    const result = await signInWithPopup(client.auth, client.provider)
-    return {
-      ok: true,
-      user: {
-        uid: result.user.uid,
-        email: result.user.email || '',
-        displayName: result.user.displayName || result.user.email || 'Google Reader',
-        photoURL: result.user.photoURL || '',
-      },
+  if (signInInFlight) return signInInFlight
+  signInInFlight = (async () => {
+    try {
+      const result = await signInWithPopup(client.auth, client.provider)
+      return {
+        ok: true,
+        user: {
+          uid: result.user.uid,
+          email: result.user.email || '',
+          displayName: result.user.displayName || result.user.email || 'Google Reader',
+          photoURL: result.user.photoURL || '',
+        },
+      }
+    } catch (err) {
+      const code = String(err?.code || '')
+      return { ok: false, reason: code || err?.message || 'sign-in-failed' }
+    } finally {
+      signInInFlight = null
     }
-  } catch (err) {
-    const code = String(err?.code || '')
-    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-      await signInWithRedirect(client.auth, client.provider)
-      return { ok: true, redirected: true }
-    }
-    return { ok: false, reason: code || err?.message || 'sign-in-failed' }
-  }
+  })()
+  return signInInFlight
 }
 
 export async function signOutGoogle() {

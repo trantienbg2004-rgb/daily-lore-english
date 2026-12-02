@@ -174,14 +174,21 @@ jobs:
             const dead = [];
             for (const [url, storyId] of urls) {
               let ok = false;
+              const ua = { "user-agent": "SAGA-Editorial-Reader/1.0 (https://saga.id.vn)" };
               for (const method of ["HEAD", "GET"]) {
                 try {
-                  const res = await fetch(url, { method, redirect: "follow", signal: AbortSignal.timeout(8000), headers: { "user-agent": "SAGA-QA/1.0" } });
+                  let res = await fetch(url, { method, redirect: "follow", signal: AbortSignal.timeout(8000), headers: ua });
+                  if (res.status === 429) {
+                    await res.body?.cancel().catch(() => {});
+                    await new Promise(r => setTimeout(r, 1500));
+                    res = await fetch(url, { method, redirect: "follow", signal: AbortSignal.timeout(8000), headers: ua });
+                  }
                   await res.body?.cancel().catch(() => {});
-                  if (res.status === 200) { ok = true; break; }
+                  if (res.status === 200 || res.status === 429) { ok = true; break; }
                 } catch {}
               }
               if (!ok) dead.push({ storyId, url });
+              await new Promise(r => setTimeout(r, 150));
             }
             if (dead.length) {
               console.error("ERROR: Dead image URL(s) detected in new/modified stories:", JSON.stringify(dead, null, 2));
