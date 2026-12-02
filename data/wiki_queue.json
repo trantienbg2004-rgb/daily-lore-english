@@ -1,93 +1,93 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T08:07:56.452Z",
+  "updatedAt": "2026-12-02T08:53:51.122Z",
   "total": 1795,
   "counts": {
-    "pending": 1691,
-    "published": 21,
+    "pending": 1678,
+    "published": 23,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 58,
-    "skipped_quality": 25
+    "skipped_no_lead_image": 62,
+    "skipped_quality": 32
   },
   "byTopic": {
     "Politics": {
-      "pending": 171,
+      "pending": 170,
       "published": 2,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 6,
-      "skipped_quality": 2,
+      "skipped_quality": 3,
       "total": 181
     },
     "Economy": {
-      "pending": 166,
-      "published": 1,
+      "pending": 164,
+      "published": 2,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 8,
-      "skipped_quality": 5,
+      "skipped_quality": 6,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 170,
+      "pending": 169,
       "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 2,
-      "skipped_quality": 2,
+      "skipped_quality": 3,
       "total": 180
     },
     "Society": {
-      "pending": 166,
+      "pending": 165,
       "published": 0,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 10,
-      "skipped_quality": 3,
+      "skipped_quality": 4,
       "total": 179
     },
     "Culture": {
-      "pending": 167,
+      "pending": 166,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 6,
+      "skipped_no_lead_image": 7,
       "skipped_quality": 4,
       "total": 179
     },
     "Science & Technology": {
-      "pending": 170,
+      "pending": 169,
       "published": 1,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 9,
+      "skipped_no_lead_image": 10,
       "skipped_quality": 0,
       "total": 180
     },
     "Environment": {
-      "pending": 171,
-      "published": 2,
+      "pending": 169,
+      "published": 3,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 6,
-      "skipped_quality": 1,
+      "skipped_quality": 2,
       "total": 180
     },
     "Health": {
-      "pending": 170,
+      "pending": 168,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 8,
+      "skipped_no_lead_image": 10,
       "skipped_quality": 0,
       "total": 180
     },
     "History & Geography": {
-      "pending": 173,
+      "pending": 172,
       "published": 2,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 1,
-      "skipped_quality": 5,
+      "skipped_quality": 6,
       "total": 181
     },
     "Sports": {
-      "pending": 167,
+      "pending": 166,
       "published": 3,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 2,
-      "skipped_quality": 3,
+      "skipped_quality": 4,
       "total": 175
     }
   },
@@ -113,10 +113,18 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Australia",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "publishedAt": "2026-12-01T18:33:52.242Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "C1-C2 page 1: body is 603 characters; must be 340-550 characters (target 375-485 chars, 60-140 words)",
+        "C1-C2 page 2: body is 624 characters; must be 340-550 characters (target 375-485 chars, 60-140 words)",
+        "C1-C2 page 3: body is 569 characters; must be 340-550 characters (target 375-485 chars, 60-140 words)",
+        "C1-C2 page 4: body is 598 characters; must be 340-550 characters (target 375-485 chars, 60-140 words)",
+        "C1-C2 page 5: body is 655 characters; must be 340-550 characters (target 375-485 chars, 60-140 words)"
+      ],
+      "checkedAt": "2026-12-02T08:22:42.980Z"
     },
     {
       "title": "Ricky Wilson (singer)",
@@ -127,9 +135,13 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Ricky_Wilson_(singer)",
       "hasLeadImage": true,
       "views": 167037,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "C1-C2: omits nuance/caveat language for source uncertainty"
+      ],
+      "checkedAt": "2026-12-02T08:29:23.412Z"
     },
     {
       "title": "Nvidia",
@@ -140,9 +152,17 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Nvidia",
       "hasLeadImage": true,
       "views": 176314,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 1: body is 338 characters; must be 340-550 characters (target 375-485 chars, 60-140 words)",
+        "A1-A2 page 2: body is 339 characters; must be 340-550 characters (target 375-485 chars, 60-140 words)",
+        "A1-A2 page 3: body is 339 characters; must be 340-550 characters (target 375-485 chars, 60-140 words)",
+        "A1-A2 page 3: body has 57 words; must be 60-140 words so every card fills the reading area cleanly",
+        "A1-A2 page 4: body has 58 words; must be 60-140 words so every card fills the reading area cleanly"
+      ],
+      "checkedAt": "2026-12-02T08:18:00.999Z"
     },
     {
       "title": "Voyager 1",
@@ -153,9 +173,10 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Voyager_1",
       "hasLeadImage": true,
       "views": 72734,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T08:26:10.005Z"
     },
     {
       "title": "Anthropic",
@@ -166,9 +187,10 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Anthropic",
       "hasLeadImage": true,
       "views": 135882,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T08:50:23.682Z"
     },
     {
       "title": "NATO",
@@ -191,9 +213,10 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Saturn_Devouring_His_Son",
       "hasLeadImage": true,
       "views": 284815,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-02T08:15:56.437Z"
     },
     {
       "title": "Periodic table",
@@ -215,9 +238,14 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Dinosaur",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 CEFR gate failed: FKGL 8.53 exceeds max 6.8 (avg sentence 12.64w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 12.61 outside target band 6.8-10.8 (avg sentence 15.67w)"
+      ],
+      "checkedAt": "2026-12-02T08:19:49.848Z"
     },
     {
       "title": "History of tuberculosis",
@@ -227,10 +255,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/History_of_tuberculosis",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-02T08:20:07.574Z"
     },
     {
       "title": "Donald Trump",
@@ -241,9 +270,17 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Donald_Trump",
       "hasLeadImage": true,
       "views": 137935,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 2: body is 339 characters; must be 340-550 characters (target 375-485 chars, 60-140 words)",
+        "B1-B2 page 3: body has 57 words; must be 60-140 words so every card fills the reading area cleanly",
+        "B1-B2 page 4: body has 58 words; must be 60-140 words so every card fills the reading area cleanly",
+        "B1-B2 page 6: body has 59 words; must be 60-140 words so every card fills the reading area cleanly",
+        "C1-C2 page 4: body has 51 words; must be 60-140 words so every card fills the reading area cleanly"
+      ],
+      "checkedAt": "2026-12-02T08:25:47.372Z"
     },
     {
       "title": "Domestication",
@@ -302,9 +339,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Tyrannosaurus",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-02T08:53:46.457Z"
     },
     {
       "title": "Candida auris",
@@ -314,10 +352,11 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Candida_auris",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-22T02:47:22.530Z",
       "requeuedAt": "2026-12-02T08:07:56.452Z",
-      "requeuedReason": "cefr_upgrade"
+      "requeuedReason": "cefr_upgrade",
+      "checkedAt": "2026-12-02T08:53:51.122Z"
     },
     {
       "title": "Boston",
@@ -438,9 +477,17 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Jacoby_Brissett",
       "hasLeadImage": true,
       "views": 95821,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 2: body is 323 characters; must be 340-550 characters (target 375-485 chars, 60-140 words)",
+        "A1-A2 page 2: body has 58 words; must be 60-140 words so every card fills the reading area cleanly",
+        "A1-A2 page 3: body is 309 characters; must be 340-550 characters (target 375-485 chars, 60-140 words)",
+        "A1-A2 page 3: body has 51 words; must be 60-140 words so every card fills the reading area cleanly",
+        "A1-A2 page 4: body is 301 characters; must be 340-550 characters (target 375-485 chars, 60-140 words)"
+      ],
+      "checkedAt": "2026-12-02T08:34:11.505Z"
     },
     {
       "title": "Art of the AIDS Crisis",
@@ -635,9 +682,14 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Sean_Connery",
       "hasLeadImage": true,
       "views": 164599,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "B1-B2 page 3: body has 56 words; must be 60-140 words so every card fills the reading area cleanly",
+        "B1-B2 page 4: body has 57 words; must be 60-140 words so every card fills the reading area cleanly"
+      ],
+      "checkedAt": "2026-12-02T08:15:52.147Z"
     },
     {
       "title": "Marxism–Leninism",
