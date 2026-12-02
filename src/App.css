@@ -8056,22 +8056,63 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   border-color: var(--bg-paper);
 }
 
-/* Permanent Archival Newspaper Editorial Lock: Left-Aligned Axis, Zero Divider, Fixed Uniform Type */
+/* Permanent Archival NYT Editorial Lock: NYT Title-Case Headlines Across All Pages, Flat 1px Photos, Warm Layered Shadows on Interactive Surfaces */
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-heading h1,
-.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-heading h1.lore-headline-long {
-  font-family: 'Bodoni Moda', 'Playfair Display', Georgia, serif;
-  font-weight: 400;
-  text-transform: uppercase;
-  font-size: clamp(23px, 6.2vw, 30px);
-  line-height: 1.14;
-  letter-spacing: -0.015em;
-  color: var(--ink-primary);
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-heading h1.lore-headline-long,
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .lore-article-heading.article-heading-continued h1,
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .lore-article-heading.article-heading-continued h1.lore-headline-long,
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head--continued h1,
+.app-shell.lore-editorial-v5 .section-header h1,
+.app-shell.lore-editorial-v5 .full-article-title {
+  font-family: 'Source Serif 4', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  text-transform: none;
+  font-size: clamp(23px, 5.9vw, 27px);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary, #141414);
   text-align: left;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
   white-space: normal;
+}
+
+.app-shell.lore-editorial-v5 .dictionary-sheet,
+.app-shell.lore-editorial-v5 .definition-sheet,
+.app-shell.lore-editorial-v5 .sources-sheet {
+  border-radius: 0;
+  border-top: 1px solid var(--border-hairline, #D6D4CC);
+  box-shadow: var(--shadow-warm-popover);
+}
+
+.app-shell.lore-editorial-v5 .dictionary-sheet h2,
+.app-shell.lore-editorial-v5 .definition-sheet h2,
+.app-shell.lore-editorial-v5 .sources-sheet h2 {
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.02em;
+}
+
+.app-shell.lore-editorial-v5 .full-article-overlay {
+  box-shadow: var(--shadow-warm-elevated);
+}
+
+.app-shell.lore-editorial-v5 .cloze-face,
+.app-shell.lore-editorial-v5 .flashcard {
+  border-radius: 0;
+  border: 1px solid var(--border-hairline, #D6D4CC);
+  box-shadow: var(--shadow-warm-rest);
+  transition: box-shadow 240ms cubic-bezier(0.25, 0.9, 0.3, 1);
+}
+
+.app-shell.lore-editorial-v5 .cloze-card:hover .cloze-face,
+.app-shell.lore-editorial-v5 .cloze-card[data-revealed="true"] .cloze-face,
+.app-shell.lore-editorial-v5 .flashcard:hover,
+.app-shell.lore-editorial-v5 .flashcard:active {
+  box-shadow: var(--shadow-warm-elevated);
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media:not(.article-media-empty) {
@@ -8093,7 +8134,7 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   border-top: 0 !important;
   box-shadow: none !important;
   margin-top: 0;
-  padding-top: 16px;
+  padding-top: 12px;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card::-webkit-scrollbar {
@@ -8101,8 +8142,8 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-  --saga-body-size: 20.5px;
-  --saga-body-lh: 1.52;
+  --saga-body-size: 18.5px;
+  --saga-body-lh: 1.48;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .article-text p + p {
@@ -8121,10 +8162,10 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   border-bottom: 0;
 }
 
-@media (min-width: 480px) and (min-height: 700px) {
+@media (min-width: 480px) and (min-height: 800px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-    --saga-body-size: 20.5px;
-    --saga-body-lh: 1.52;
+    --saga-body-size: 20px;
+    --saga-body-lh: 1.54;
   }
 }
 
@@ -8153,13 +8194,20 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   max-width: 100%;
   min-height: 0;
   height: auto;
-  max-height: clamp(210px, 33dvh, 285px);
+  max-height: clamp(200px, 32dvh, 275px);
   margin: 0;
   aspect-ratio: auto;
+  border: 0;
+  outline: 1px solid var(--border-hairline, #D6D4CC);
+  outline-offset: -1px;
   background: transparent !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   overflow: hidden;
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap::after {
+  display: none;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure img,
@@ -8171,7 +8219,7 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   height: auto;
   min-height: 0;
   max-width: 100%;
-  max-height: clamp(210px, 33dvh, 285px);
+  max-height: clamp(200px, 32dvh, 275px);
   aspect-ratio: auto;
   border-radius: 0 !important;
   object-fit: contain;
@@ -8183,14 +8231,25 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   flex-shrink: 0;
 }
 
-@media (max-height: 700px) {
+@media (max-height: 799px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-    --saga-body-size: 19px;
-    --saga-body-lh: 1.50;
+    --saga-body-size: 16.5px;
+    --saga-body-lh: 1.40;
   }
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap,
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo {
-    max-height: clamp(180px, 30dvh, 230px);
+    max-height: clamp(180px, 29dvh, 212px);
+  }
+}
+
+@media (max-height: 700px) {
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
+    --saga-body-size: 15.5px;
+    --saga-body-lh: 1.38;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap,
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo {
+    max-height: clamp(145px, 26dvh, 185px);
   }
 }
 
@@ -8203,14 +8262,14 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo {
     min-height: 0;
     height: auto;
-    max-height: 98px;
+    max-height: 92px;
     aspect-ratio: auto;
   }
   .app-shell.lore-editorial-v5 .reader-gesture .page-surface,
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface,
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface:has(.post-head:not(.post-head--continued)) {
-    --saga-body-size: 15px;
-    --saga-body-lh: 1.42;
+    --saga-body-size: 14px;
+    --saga-body-lh: 1.32;
   }
   .app-shell.lore-editorial-v5 .reader-gesture .page-surface .article-heading h1 {
     font-size: 17px;
