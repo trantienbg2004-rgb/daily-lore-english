@@ -21,7 +21,7 @@ import { WIKI_TOPICS } from './wiki/discovery.mjs'
 import { fetchWikipediaParsePage } from './wiki/source.mjs'
 import { collectTwoTierArticlePhotos, formatCompleteCaption } from './wiki/batch-media.mjs'
 import {
-  EDITORIAL_PROFILE_LORE_V1,
+  EDITORIAL_PROFILE_LORE_CARDS_V2,
   appendWikiStories,
   makeWikiStory,
   readWikiCatalog,
@@ -29,7 +29,7 @@ import {
 } from './wiki/catalog.mjs'
 import { evaluateArticleCEFR } from './wiki/cefrProfiler.mjs'
 import { verifyWikiRelease } from './build-reader-index.mjs'
-import { CONTRACT_MIN_PAGES, CONTRACT_MAX_PAGES, CONTRACT_PAGE_WORD_BOUNDS, CONTRACT_PHOTO_BOUNDS } from './lib/storyContract.mjs'
+import { CONTRACT_MIN_PAGES, CONTRACT_MAX_PAGES, CONTRACT_PAGE_WORD_BOUNDS, validateStoryContract } from './lib/storyContract.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_INBOX = path.join(ROOT, 'content-inbox')
@@ -148,14 +148,19 @@ async function hydrateExternalDraft(item, {
     return { ok: false, reason: `wikipedia_fetch_failed:${wikiTitle}` }
   }
 
-  const photoResult = await collectPhotosImpl(parsed, { usedImages })
+  const pageCounts = LEVELS.map(l => variantsInput[l].pages.length)
+  if (new Set(pageCounts).size !== 1) {
+    return { ok: false, reason: 'cross_level_page_count_mismatch' }
+  }
+  const pageCount = pageCounts[0]
+  const photoResult = await collectPhotosImpl(parsed, { usedImages, minPhotos: pageCount, targetPhotos: pageCount })
   const photos = (photoResult?.photos || []).filter(p => {
     const img = p?.image || p?.url
     const prov = p?.provenance || p?.imageProvenance
-    return img && prov?.originType === 'wikipedia-embedded' && !usedImages.has(img)
+    return img && ['wikipedia-embedded', 'wikimedia-commons', 'openverse'].includes(prov?.originType) && !usedImages.has(img)
   })
-  if (!photos.length) {
-    return { ok: false, reason: 'no_verified_article_relevant_photo' }
+  if (photos.length < pageCount) {
+    return { ok: false, reason: `insufficient_verified_photos:${photos.length}<${pageCount}` }
   }
 
   const evidence = buildEvidenceFromParsed(parsed)
@@ -164,8 +169,7 @@ async function hydrateExternalDraft(item, {
   }
 
   const primaryEvidenceId = evidence[0].id
-  const coverPhoto = photos[0]
-  const usablePhotos = photos.slice(0, 3)
+  const usablePhotos = photos.slice(0, pageCount)
 
   const variants = {}
   for (const level of LEVELS) {
@@ -173,7 +177,7 @@ async function hydrateExternalDraft(item, {
     variants[level] = {
       headline: v.headline.trim(),
       pages: v.pages.map((p, pageIdx) => {
-        const photo = pageIdx === 0 ? coverPhoto : (usablePhotos[pageIdx] || null)
+        const photo = usablePhotos[pageIdx]
         const basePage = {
           text: String(p.text || '').trim(),
           image: '',
@@ -214,13 +218,18 @@ async function hydrateExternalDraft(item, {
     },
     topic,
     draft: {
-      editorialProfile: EDITORIAL_PROFILE_LORE_V1,
-      readerLayoutVersion: 3,
+      editorialProfile: EDITORIAL_PROFILE_LORE_CARDS_V2,
+      readerLayoutVersion: 4,
+      cardFloorVersion: 2,
       variants,
     },
-    photos: usablePhotos,
+    photos: usablePhotos.map((p, idx) => ({ pageIndex: idx, ...p })),
     evidence,
   })
+  const contract = validateStoryContract(story, { requirePhotoPerPage: true })
+  if (!contract.ok) {
+    return { ok: false, reason: `contract_failed:${contract.errors.join(',')}` }
+  }
   return { ok: true, story }
 }
 

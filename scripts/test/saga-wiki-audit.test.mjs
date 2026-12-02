@@ -216,14 +216,16 @@ test('planAnchoredWikiPages with uniformRhythm preserves content-aligned seconda
  const {fileURLToPath}=await import('node:url')
  const base=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..')
  const catalog=await readWikiCatalog(base)
- const desktopFits=({text,image,density})=>words(text)<=(image?(density==='compact'?75:58):165)
+ const isDenseCards=s=>s?.editorialProfile==='lore-cards-v2'
  for(const story of catalog.stories){
   if(story.pageContractVersion===1) continue
+  const pageCap=isDenseCards(story)?140:58
+  const storyFits=({text,image,density})=>words(text)<=(image?(isDenseCards(story)?140:(density==='compact'?75:58)):165)
   const raw=story.pages.map(p=>p.text).join(' ').replace(/\s+/g,' ').trim()
   const totalWords=words(raw)
   const minExpectedPages=totalWords>=160?4:3
   const maxExpectedPages=Math.max(6,Math.ceil(totalWords/34))
-  const out=planAnchoredWikiPages({...story,_sourcePages:story.pages},desktopFits,{uniformRhythm:true})
+  const out=planAnchoredWikiPages({...story,_sourcePages:story.pages},storyFits,{uniformRhythm:true})
   assert.ok(out.length>=minExpectedPages && out.length<=maxExpectedPages,`${story.title}: expected ${minExpectedPages}-${maxExpectedPages} pages for ${totalWords}w, got ${out.length}`)
   assert.equal(out.map(p=>p.text).join(' ').replace(/\s+/g,' ').trim(),raw,`${story.title}: lossless text check failed`)
   const hasAnyImg=story.pages.some(p=>p.image)
@@ -233,7 +235,7 @@ test('planAnchoredWikiPages with uniformRhythm preserves content-aligned seconda
   const counts=out.map(p=>words(p.text))
   for(const page of out){
    const w=words(page.text)
-   const limit=page.image?(page.density==='compact'?75:58):165
+   const limit=page.image?(page.density==='compact'?(isDenseCards(story)?140:75):pageCap):165
    assert.ok(w<=limit,`${story.title}: page exceeded ${limit}w (${counts.join(',')})`)
   }
   assert.ok(Math.min(...counts)>=28,`${story.title}: page below 28w (${counts.join(',')})`)
@@ -312,8 +314,8 @@ test('published public/wiki-reader catalog passes release integrity and story va
  }
  const legacyStories=catalog.stories.filter(s=>s.readerLayoutVersion!==4&&s.editorialProfile!=='lore-cards-v2')
  const imageAudit=auditWikiStories(legacyStories)
- const unapprovedNonEmbedded=imageAudit.nonEmbeddedArticles.filter(a=>a.pages.some(p=>p.originType!=='wikimedia-commons'))
- assert.equal(unapprovedNonEmbedded.length,0,'Expected only wikipedia-embedded or vetted wikimedia-commons photos')
+ const unapprovedNonEmbedded=imageAudit.nonEmbeddedArticles.filter(a=>a.pages.some(p=>!['wikimedia-commons','openverse'].includes(p.originType)))
+ assert.equal(unapprovedNonEmbedded.length,0,'Expected only wikipedia-embedded, wikimedia-commons, or openverse photos')
  assert.equal(imageAudit.missingPage1PhotoArticles.length,0,JSON.stringify(imageAudit.missingPage1PhotoArticles))
  assert.equal(imageAudit.page1ParityIssues.length,0,JSON.stringify(imageAudit.page1ParityIssues))
 })

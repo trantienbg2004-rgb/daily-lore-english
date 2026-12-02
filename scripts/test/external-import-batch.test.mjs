@@ -15,26 +15,24 @@ function makeMockStory({ pageId = 90001, title = 'Canal Engineering Triumph', im
   const sourceRevisionUrl = `https://en.wikipedia.org/w/index.php?oldid=${pageId + 100}`
   const excerpt = 'Engineers built a large canal across the narrow strip of land to connect two oceans for cargo ships and global trade.'
   const evidence = [{ id: 'P1', hash: sha256(excerpt), excerpt, heading: 'Lead' }]
-  const makePages = prose => Array.from({ length: 4 }, (_, i) => ({
+  const makePages = prose => Array.from({ length: 5 }, (_, i) => ({
     text: `${prose} Section ${i + 1} adds clear factual detail for readers.`,
-    image: i === 0 ? imageUrl : '',
-    caption: i === 0 ? 'Historical photograph of the canal waterway.' : '',
-    ...(i === 0 ? {
-      imageProvenance: {
-        credit: 'Wikimedia Commons Contributor',
-        license: 'CC BY-SA 4.0',
-        licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-        imagePageUrl: 'https://commons.wikimedia.org/wiki/File:Canal_Test.jpg',
-        sourceImageUrl: sourceUrl,
-        sourceRevisionUrl,
-        evidence: { sourcePageId: pageId, sourceRevisionId: pageId + 100, pageIndex: 0, fileTitle: 'File:Canal_Test.jpg' },
-      },
-    } : {}),
+    image: `https://upload.wikimedia.org/wikipedia/commons/a/a${i}/Canal_Test_${i}.jpg`,
+    caption: `Historical photograph ${i + 1} of the canal waterway.`,
+    imageProvenance: {
+      credit: 'Wikimedia Commons Contributor',
+      license: 'CC BY-SA 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      imagePageUrl: `https://commons.wikimedia.org/wiki/File:Canal_Test_${i}.jpg`,
+      sourceImageUrl: sourceUrl,
+      sourceRevisionUrl,
+      evidence: { sourcePageId: pageId, sourceRevisionId: pageId + 100, pageIndex: i, fileTitle: `File:Canal_Test_${i}.jpg` },
+    },
     evidenceIds: ['P1'],
   }))
-  const a1 = makePages('Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to many towns. People save time and fuel every single day. Trade grows across many countries around the world because the waterway stays open all year.')
-  const b1 = makePages('Engineers designed an ambitious waterway to link two major oceans across a narrow strip of land. Large cargo vessels pass through concrete locks instead of sailing around distant southern coasts, greatly reducing shipping time and fuel costs for international merchants and coastal ports.')
-  const c1 = makePages('Civil engineers constructed a monumental interoceanic waterway whose hydraulic lock chambers revolutionized global maritime logistics, dramatically compressing transcontinental transit corridors and reshaping twentieth-century geopolitical commerce while clearly demonstrating how large-scale public infrastructure transforms international supply chains and global maritime trade routes.')
+  const a1 = makePages('Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to many busy towns. People save time and fuel every single day on long sea trips. Trade grows across many countries around the world because the busy waterway stays open all year in warm and cold weather.')
+  const b1 = makePages('Engineers designed an ambitious waterway to link two major oceans across a narrow strip of land. Large cargo vessels pass through concrete locks instead of sailing around distant southern coasts, greatly reducing shipping time and fuel costs for international merchants, factory owners, and coastal port workers across global maritime routes every season.')
+  const c1 = makePages('Civil engineers constructed a monumental interoceanic waterway whose hydraulic lock chambers revolutionized global maritime logistics, dramatically compressing transcontinental transit corridors and reshaping twentieth-century geopolitical commerce while clearly demonstrating how large-scale public infrastructure transforms international supply chains, regional economies, and global maritime trade routes across modern industrial history and contemporary international shipping networks.')
   return {
     id: `saga-wiki:${pageId}`,
     title,
@@ -49,8 +47,9 @@ function makeMockStory({ pageId = 90001, title = 'Canal Engineering Triumph', im
     contentType: 'wiki',
     readingKind: 'full',
     editorialVersion: 2,
-    readerLayoutVersion: 3,
-    editorialProfile: 'lore-v1',
+    readerLayoutVersion: 4,
+    cardFloorVersion: 2,
+    editorialProfile: 'lore-cards-v2',
     category: 'History & Geography',
     publishedAt: '2026-12-01T12:00:00.000Z',
     license: 'CC BY-SA 4.0',
@@ -89,7 +88,7 @@ test('importExternalBatch validates, deduplicates idempotently, rejects invalid 
 
   // 1. Dry-run validates without writing catalog
   const dry = await importExternalBatch({ root: tmpRoot, inboxDir, dryRun: true, strictCefr: false })
-  assert.equal(dry.imported, 1)
+  assert.equal(dry.imported, 1, JSON.stringify(dry.details?.rejected))
   assert.equal(dry.rejected, 1)
   assert.equal((await readWikiCatalog(tmpRoot)).stories.length, 0)
 

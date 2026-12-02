@@ -5,6 +5,7 @@
  *   Tier 2: Co-shrink pages across A1-A2, B1-B2, C1-C2 down to validPhotos.length (>= 3) with balanced word density.
  *   Tier 3: Purge articles with < 3 valid real photos or failing CEFR/density/validation, and rebuild catalog.
  */
+import fs from 'node:fs/promises'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {
@@ -13,8 +14,10 @@ import {
  filterPhotosWithVision,
  formatCompleteCaption,
  searchCommonsRelevantPhotos,
+ searchOpenverseRelevantPhotos,
  verifyRealPhoto,
 } from './wiki/batch-media.mjs'
+import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {readWikiCatalog,rewriteWikiCatalog,validateWikiStory} from './wiki/catalog.mjs'
 import {evaluateArticleCEFR} from './wiki/cefrProfiler.mjs'
 import {fetchWikipediaRevision} from './wiki/source.mjs'
@@ -28,12 +31,11 @@ import {
 import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagramDetector.mjs'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
+const DEFAULT_QUEUE_FILE=path.join(ROOT,'data','wiki_queue.json')
 const LEVELS=CONTRACT_LEVELS
 export const MIN_VALID_PHOTO_PAGES=CONTRACT_MIN_PAGES
 export const DEFAULT_MIN_ASPECT=CONTRACT_PHOTO_BOUNDS.minAspect
 export const DEFAULT_MAX_ASPECT=CONTRACT_PHOTO_BOUNDS.maxAspect
-const MIN_REFLOW_PAGE_WORDS=CONTRACT_PAGE_WORD_BOUNDS.min
-const MAX_REFLOW_PAGE_WORDS=CONTRACT_PAGE_WORD_BOUNDS.max
 
 const wordsOf=text=>String(text||'').trim().split(/\s+/).filter(Boolean).length
 
@@ -242,7 +244,7 @@ export async function recoverStoryPhotos(story,{
   }
  }
 
- // Tier 1b: User-approved free external real photography fallback (Wikimedia Commons curated search)
+ // Tier 1b: User-approved free external real photography fallback (Wikimedia Commons + Openverse)
  if(allowExternalFallback&&valid.length<targetPages){
   const extSource=source||{
    sourceTitle:story.sourceTitle,
@@ -256,6 +258,12 @@ export async function recoverStoryPhotos(story,{
    existingPhotos:valid,usedImages,fetchImpl,targetCount:targetPages,minAspect,maxAspect,
   }).catch(()=>({photos:[]}))
   if(ext.photos.length)await tryAddPool(ext.photos,extSource,true)
+  if(valid.length<targetPages){
+   const ov=await searchOpenverseRelevantPhotos(extSource,{
+    existingPhotos:valid,usedImages,fetchImpl,targetCount:targetPages,minAspect,maxAspect,
+   }).catch(()=>({photos:[]}))
+   if(ov.photos.length)await tryAddPool(ov.photos,extSource,true)
+  }
  }
 
  // Tier 3 early exit: fewer than minimum valid real photos (3)
@@ -286,9 +294,49 @@ export async function recoverStoryPhotos(story,{
  }
 }
 
+async function requeueStoriesFront(queueFile,purgedStories,now=new Date()){
+ if(!purgedStories.length)return 0
+ let queue
+ try{queue=JSON.parse(await fs.readFile(queueFile,'utf8'))}catch{return 0}
+ const items=Array.isArray(queue?.items)?queue.items:[]
+ const byId=new Map()
+ for(const s of purgedStories){
+  if(s?.sourcePageId)byId.set(s.sourcePageId,s)
+ }
+ const seen=new Set()
+ const front=[]
+ for(const s of purgedStories){
+  if(!s?.sourceTitle||seen.has(s.sourceTitle.toLowerCase()))continue
+  seen.add(s.sourceTitle.toLowerCase())
+  const existing=items.find(it=>it.pageId===s.sourcePageId||String(it.title||'').toLowerCase()===s.sourceTitle.toLowerCase())
+  front.push({
+   ...(existing||{}),
+   title:s.sourceTitle,
+   topic:s.category||existing?.topic||'History & Geography',
+   pageId:s.sourcePageId,
+   status:'pending',
+   priority:0,
+   requeuedAt:now.toISOString(),
+  })
+ }
+ const rest=items.filter(it=>!byId.has(it.pageId)&&!seen.has(String(it.title||'').toLowerCase()))
+ const all=[...front,...rest]
+ const counts={pending:0,published:0,skipped_no_image:0,skipped_no_lead_image:0,skipped_quality:0}
+ const byTopic=Object.fromEntries(WIKI_TOPICS.map(t=>[t,{pending:0,published:0,skipped_no_image:0,skipped_no_lead_image:0,skipped_quality:0,total:0}]))
+ for(const it of all){
+  const st=it.status||'pending'
+  counts[st]=(counts[st]||0)+1
+  if(byTopic[it.topic]){byTopic[it.topic][st]=(byTopic[it.topic][st]||0)+1;byTopic[it.topic].total++}
+ }
+ await fs.writeFile(queueFile,JSON.stringify({...queue,updatedAt:now.toISOString(),total:all.length,counts,byTopic,items:all},null,2)+'\n')
+ return front.length
+}
+
 export async function repairCatalogPhotos({
  root=ROOT,
  apply=false,
+ requeue=false,
+ queueFile=DEFAULT_QUEUE_FILE,
  fetchSource=fetchWikipediaRevision,
  fetchImpl=fetch,
  callVision=null,
@@ -299,7 +347,8 @@ export async function repairCatalogPhotos({
  const catalog=await readWikiCatalog(root)
  const usedImages=new Set()
  const kept=[]
- const stats={total:(catalog.stories||[]).length,kept:0,refilled:0,externalRefilled:0,shrunk:0,purged:0,purgedIds:[]}
+ const purgedStories=[]
+ const stats={total:(catalog.stories||[]).length,kept:0,refilled:0,externalRefilled:0,shrunk:0,purged:0,requeued:0,purgedIds:[]}
  const browserDecoder=pixelCheck?await createBrowserPixelDecoder().catch(()=>null):null
  try{
   const stories=catalog.stories||[]
@@ -310,6 +359,7 @@ export async function repairCatalogPhotos({
    })
    if(res.action==='purge'){
     stats.purged++
+    purgedStories.push(story)
     stats.purgedIds.push({id:story.sourcePageId,title:story.title,reason:res.reason})
    }else{
     kept.push(res.story)
@@ -322,7 +372,10 @@ export async function repairCatalogPhotos({
     console.error(`[repair] ${i+1}/${stories.length} kept=${stats.kept} refill=${stats.refilled} ext=${stats.externalRefilled} shrink=${stats.shrunk} purge=${stats.purged}`)
    }
   }
-  if(apply)await rewriteWikiCatalog(root,kept)
+  if(apply){
+   await rewriteWikiCatalog(root,kept)
+   if(requeue&&purgedStories.length)stats.requeued=await requeueStoriesFront(queueFile,purgedStories)
+  }
   return stats
  }finally{
   if(browserDecoder)await browserDecoder.close().catch(()=>{})
@@ -331,9 +384,10 @@ export async function repairCatalogPhotos({
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const apply=process.argv.includes('--apply')
+ const requeue=process.argv.includes('--requeue')
  const pixelCheck=process.argv.includes('--pixel-check')
  const allowExternalFallback=process.argv.includes('--external-fallback')
- repairCatalogPhotos({apply,pixelCheck,allowExternalFallback})
-  .then(stats=>console.log(JSON.stringify({apply,pixelCheck,allowExternalFallback,...stats},null,2)))
+ repairCatalogPhotos({apply,requeue,pixelCheck,allowExternalFallback})
+  .then(stats=>console.log(JSON.stringify({apply,requeue,pixelCheck,allowExternalFallback,...stats},null,2)))
   .catch(err=>{console.error(err);process.exitCode=1})
 }

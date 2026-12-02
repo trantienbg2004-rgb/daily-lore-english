@@ -20,7 +20,8 @@ import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_V1,appendWikiStor
 import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption} from './wiki/batch-media.mjs'
 import {CEFR_THRESHOLDS,evaluateArticleCEFR} from './wiki/cefrProfiler.mjs'
 import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-prompts.mjs'
-import {CONTRACT_PAGE_WORD_BOUNDS} from './lib/storyContract.mjs'
+import {CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_WORD_BOUNDS} from './lib/storyContract.mjs'
+import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagramDetector.mjs'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const DEFAULT_QUEUE_FILE=path.join(ROOT,'data','wiki_queue.json')
@@ -64,8 +65,8 @@ export const MAX_COOLDOWN_MS=15_000
 export const MAX_UNAVAILABLE_MODELS_PER_CALL=3
 const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:4,max:6})
-export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:5,max:6})
-export const LORE_CARDS_CHAR_BOUNDS=Object.freeze({min:245,max:310,targetMin:260,targetMax:295})
+export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
+export const LORE_CARDS_CHAR_BOUNDS=Object.freeze({min:340,max:550,targetMin:375,targetMax:485})
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Layout budget, not a CEFR definition. Character length predicts rendered
 // line count more reliably than identical word counts across proficiency bands.
@@ -1211,7 +1212,10 @@ export function validateArticleQuality(draft,sourceTitle,{
     }
     const chars=flatText.length
     if(chars<LORE_CARDS_CHAR_BOUNDS.min||chars>LORE_CARDS_CHAR_BOUNDS.max){
-     errors.push(`${level} page ${idx+1}: body is ${chars} characters; must be ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, 2-4 complete sentences)`)
+     errors.push(`${level} page ${idx+1}: body is ${chars} characters; must be ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words)`)
+    }
+    if(wc<CONTRACT_PAGE_WORD_BOUNDS.min||wc>CONTRACT_PAGE_WORD_BOUNDS.max){
+     errors.push(`${level} page ${idx+1}: body has ${wc} words; must be ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words so every card fills the reading area cleanly`)
     }
    }else{
     if(editorialRhythm){
@@ -1362,7 +1366,7 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '- Each slot has pageIndex, a broad visual subject/focus, imageId and imageReason. Fact selection belongs only in each levelPlan.',
   '- Do NOT force all levels to explain the same facts at the same depth or in the same order. The level-specific plans below control content selection and depth.',
   loreCardsV2
-   ?`- LORE-CARDS-V2 PHOTO RULE (MANDATORY): Choose ${cardCountMin}${cardCountMax>cardCountMin?` or ${cardCountMax}`:''} cards (identical count across A1-A2, B1-B2, and C1-C2; target ~250–330 words across ${cardCountMin}–${cardCountMax} cards). Only use 6 cards if at least 6 distinct, high-resolution, era-accurate landscape images are available in AVAILABLE IMAGES; if only 5 qualify, stop cleanly at 5 cards. EVERY card (100% of cards) MUST have a UNIQUE, strictly relevant imageId from AVAILABLE IMAGES below that directly illustrates that card’s concrete subject. NEVER use imageId: null and NEVER select generic, tangential, or off-topic images.`
+   ?`- LORE-CARDS-V2 PHOTO RULE (MANDATORY): Choose ${cardCountMin}–${cardCountMax} cards (identical count across A1-A2, B1-B2, and C1-C2; target ~360–600 total words across ${cardCountMin}–${cardCountMax} cards). Only use up to ${cardCountMax} cards when that many distinct, high-resolution, era-accurate real photographs are available in AVAILABLE IMAGES; stop at the highest valid count >= ${cardCountMin}. EVERY card (100% of cards) MUST have a UNIQUE, strictly relevant imageId from AVAILABLE IMAGES below that directly illustrates that card’s concrete subject. NEVER use imageId: null and NEVER select diagrams, charts, collages, or off-topic images.`
    :'- The same imageId (or null) must remain at the same pageIndex across all three variants. Only choose an image if it remains relevant to all versions of that page.']),
   '',
   'STEP 3 — THREE INDEPENDENT READING PLANS (levelPlans)',
@@ -1397,8 +1401,8 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '- Every headline must be in clean English Title Case (capitalize major words plus first and last word; keep short minor words like "of", "in", "to", "the", "and" lowercase in the middle), 5 to 11 words (aim 5–8 words AND at most '+HEADLINE_MAX_CHARS+' characters so the full headline always displays on 2 mobile lines with zero "..." truncation), distinct across levels, and must not repeat the raw Wikipedia title.',
   '- Page 1 should open with an engaging, factual hook, not a dry X-is-a definition or an invented scene. The final page should give a source-grounded takeaway.',
   ...(loreCardsV2
-   ?['- CHARACTER-COUNT LOCK (MANDATORY FOR EVERY CARD IN A1-A2, B1-B2, AND C1-C2): Write ONE cohesive paragraph of 2–4 complete sentences ending cleanly with ".", "!", or "?" per card. Every single card body MUST be '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' characters (target sweet spot: '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' characters, spaces included, headline & caption excluded). Count actual characters of every card before returning JSON so switching A ↔ B ↔ C has identical visual density.',
-     '- Keep CEFR levels genuinely distinct in vocabulary and syntax (A1-A2 simple concrete everyday words & short sentences; B1-B2 connected explanations; C1-C2 precise nuanced analysis) while hitting the exact '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' character target on every card.']
+   ?['- WORD & CHARACTER LOCK (MANDATORY FOR EVERY CARD IN A1-A2, B1-B2, AND C1-C2): Write ONE or TWO cohesive paragraphs of 3–5 complete sentences ending cleanly with ".", "!", or "?" per card. Every single card body MUST be '+CONTRACT_PAGE_WORD_BOUNDS.min+'–'+CONTRACT_PAGE_WORD_BOUNDS.max+' words (aim 65–90 words) AND '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' characters (target sweet spot: '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' characters, spaces included, headline & caption excluded) so every page fills the screen below the photo cleanly with zero empty void.',
+     '- Keep CEFR levels genuinely distinct in vocabulary and syntax (A1-A2 simple concrete everyday words & short sentences; B1-B2 connected explanations; C1-C2 precise nuanced analysis) while hitting '+CONTRACT_PAGE_WORD_BOUNDS.min+'–'+CONTRACT_PAGE_WORD_BOUNDS.max+' words and '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' characters on every card.']
    :[pageContract?'- Follow the COPYFIT rules below for paragraphs and length. Never add filler to reach a word count.':editorialRhythm?'- Use 1–2 coherent paragraphs on cover/photo pages and 2–3 coherent paragraphs on text-only pages, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.':'- Use 1–3 coherent paragraphs per page, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.',
      ...(pageContract?[copyfitGenerationRules()]:editorialRhythm?[budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE,'Write complete, natural multi-sentence paragraphs with source-grounded detail; no filler.']: ['- Visual pacing and length requirements (for 4–5 FULL mobile pages across all three levels A/B/C):','  * Photo sections: '+photoLine+' (minimum '+PAGE_MIN_WORDS.photo+' words; aim 52–62 words in 1–2 natural multi-sentence paragraphs so every photo page fills 7–8 full lines).','  * Text-only sections: '+textLine+' (minimum '+PAGE_MIN_WORDS.text+' words; aim 90–115 words across 2 coherent paragraphs so text-only pages fill 13–15 full lines with no empty bottom half).','  * Article-level length: write each level independently around 290–380 total words (hard floor '+ARTICLE_MIN_WORDS['A1-A2']+'w for A1-A2/B1-B2 and '+ARTICLE_MIN_WORDS['C1-C2']+'w for C1-C2). Every page must feel full and balanced.'])]),
   '- Sentence-length figures, FKGL and lexical-list percentages are screening clues only. They do NOT define CEFR and must never be gamed.',
@@ -1609,7 +1613,7 @@ export function buildCEFRReviewRepairPrompt(source,topic,evidence,previousDraft,
   '- MANDATORY PAGE-1 OPENING REPAIR: If a supplied deterministic issue says “dry encyclopedia opening” or quotes an “X is a...” opening, you MUST change pageIndex 0 for that level. Do not keep the same opening, merely swap one adjective, or claim that a generic definition is a vivid hook. Start with a source-grounded reader-facing question, concrete moment, vivid action, or specific consequence that naturally draws the reader into the topic. For American football, a simple opening could place two teams trying to move the ball; for philosophy, it could ask a clear everyday question about knowledge or right and wrong. Do not invent a scene or fact. Keep the hook natural and appropriate to the assigned CEFR band. The final page must no longer trigger the deterministic opening check before you mark that level pass.',
   '- Do not make A1/A2 childish or factually incomplete. Select fewer, more essential facts and explain them simply. B1/B2 should develop the main points. C1/C2 should deepen interpretation and precision.',
   loreCardsV2
-   ?'- CHARACTER-COUNT LOCK (MANDATORY): Every single card body in A1-A2, B1-B2, AND C1-C2 MUST be '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' characters (target '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' chars, 2–4 complete sentences ending in ".", "!", or "?"). When repairing CEFR or length, count characters carefully so NO card falls below '+LORE_CARDS_CHAR_BOUNDS.min+' or exceeds '+LORE_CARDS_CHAR_BOUNDS.max+' characters. Keep every headline <= '+HEADLINE_MAX_CHARS+' chars and preserve all imageIds.'
+   ?'- WORD & CHARACTER LOCK (MANDATORY): Every single card body in A1-A2, B1-B2, AND C1-C2 MUST be '+CONTRACT_PAGE_WORD_BOUNDS.min+'–'+CONTRACT_PAGE_WORD_BOUNDS.max+' words AND '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' characters (target '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' chars, 3–5 complete sentences ending in ".", "!", or "?"). When repairing CEFR or length, count words and characters carefully so NO card falls below '+CONTRACT_PAGE_WORD_BOUNDS.min+' words or '+LORE_CARDS_CHAR_BOUNDS.min+' chars. Keep every headline <= '+HEADLINE_MAX_CHARS+' chars and preserve all imageIds.'
    :'- ARTICLE LENGTH FLOOR (MANDATORY): When repairing CEFR, NEVER shrink a level below '+ARTICLE_MIN_WORDS['A1-A2']+' words (A1-A2/B1-B2) or '+ARTICLE_MIN_WORDS['C1-C2']+' words (C1-C2), and NEVER shrink any photo page below '+PAGE_MIN_WORDS.photo+' words or any text-only page below '+PAGE_MIN_WORDS.text+' words. Aim for ~290–380 total words per level with genuine, source-grounded Wikipedia context in natural multi-sentence paragraphs so every mobile page is full. Keep every headline <= '+HEADLINE_MAX_CHARS+' chars so it never truncates.',
   editorialRhythm?'- Keep each level’s own page count and image placement, at least two shared core facts, and independent depth. Do not shorten a text-only page to a photo-page length.':'- Use the supplied levelPlans: each level is allowed to select different facts and depth. Do not force identical facts, page focus or page-by-page order across levels. Keep at least two shared core facts and preserve the common imageId/page order.',
   '- Preserve every date, quantity, causal limit, source uncertainty and safety qualification that appears in the selected facts. Never invent information.' ,
@@ -1923,7 +1927,7 @@ TARGETED RULES:
 - Include ONLY the levels, headlines, levelPlans, and pageIndexes listed in ITEMS TO REPAIR below.
 - For a levelPlan target, return 2-10 selectedFactIds chosen ONLY from that item's validFactIds. Preserve all sharedCoreFactIds, readerObjective and depthNotes. Never invent, rename, or guess a fact ID.
 - ${editorialRhythm?'Preserve each level\'s page count, image placement, planned focus, dates, numbers, uncertainty/safety conditions, and evidence IDs. Do not add or remove images. Format paragraphs with "\\n\\n" to satisfy every page\'s requiredParagraphs (1–2 paragraphs on cover/photo pages; 1–3 paragraphs on text-only pages — merge excess paragraphs whenever a failed check flags paragraph count).':'Preserve the shared page/image map, each level\'s own planned focus, paragraph boundaries ("\\n\\n"), dates, numbers, uncertainty/safety conditions, and evidence IDs. Do not add or remove images.'}
-${loreCardsV2?`- CHARACTER-COUNT LOCK (MANDATORY): Rewrite each failing card body to ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, 2-4 complete sentences ending with ".", "!", or "?"). Keep headlines <= ${HEADLINE_MAX_CHARS} chars and preserve every card's unique imageId.`:editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Photo section pacing: ${photoLine} (minimum ${PAGE_MIN_WORDS.photo} words per photo page)\n- Text-only section pacing: ${textLine} (minimum ${PAGE_MIN_WORDS.text} words per text-only page)\n- Total article length: aim 220-320 words per level (hard floor ${ARTICLE_MIN_WORDS['A1-A2']}w for A1-A2/B1-B2 and ${ARTICLE_MIN_WORDS['C1-C2']}w for C1-C2); expand with source-grounded Wikipedia detail rather than filler.`}
+${loreCardsV2?`- WORD & CHARACTER LOCK (MANDATORY): Rewrite each failing card body to ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words AND ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, 3-5 complete sentences ending with ".", "!", or "?"). Keep headlines <= ${HEADLINE_MAX_CHARS} chars and preserve every card's unique imageId.`:editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Photo section pacing: ${photoLine} (minimum ${PAGE_MIN_WORDS.photo} words per photo page)\n- Text-only section pacing: ${textLine} (minimum ${PAGE_MIN_WORDS.text} words per text-only page)\n- Total article length: aim 220-320 words per level (hard floor ${ARTICLE_MIN_WORDS['A1-A2']}w for A1-A2/B1-B2 and ${ARTICLE_MIN_WORDS['C1-C2']}w for C1-C2); expand with source-grounded Wikipedia detail rather than filler.`}
 ${editorialRhythm?'- Layout / line / overflow / imbalance fixes: for any failed check flagging overflow, utilization too low/high, too few rendered lines (<3 on cover/photo or <5 on text-only), or same-type visual imbalance, rewrite that page to match the approximate character/word target stated in the failed check while keeping 0px overflow on compact 375x667 screens and natural source-grounded prose.':''}
 - Headlines: clean English Title Case, ${HEADLINE_WORD_BOUNDS.min}-${HEADLINE_WORD_BOUNDS.max} words (<= ${HEADLINE_MAX_CHARS} chars), distinct across all 3 levels, never matching "${source.sourceTitle}".
 - Captions on photo pages: complete natural phrase (${CAPTION_LIMITS.targetMinWords}-${CAPTION_LIMITS.targetMaxWords} words, max ${CAPTION_LIMITS.maxChars} chars, never truncated mid-word).
@@ -3293,7 +3297,13 @@ export async function runPublishWikiBatch({
   }
  }
 
- for(let idx=0;idx<maxCandidatesToScan&&generatedStories.length<targetPublished;idx++){
+ let pixelDecoder=null
+ const getPixelDecoder=async()=>{
+  if(!pixelDecoder)pixelDecoder=await createBrowserPixelDecoder().catch(()=>null)
+  return pixelDecoder
+ }
+ try{
+  for(let idx=0;idx<maxCandidatesToScan&&generatedStories.length<targetPublished;idx++){
   const remBeforeCandidate=remainingBudget()
   if(Number.isFinite(deadlineMs)&&remBeforeCandidate<minCandidateBudgetMs){
    console.log(`[batch] Runtime budget reached (${Math.max(0,Math.round(remBeforeCandidate/1000))}s left < ${Math.round(minCandidateBudgetMs/1000)}s reserve). Stopping gracefully with ${generatedStories.length} published article(s).`)
@@ -3333,9 +3343,19 @@ export async function runPublishWikiBatch({
     candidateUsedImages=new Set([...usedImages].filter(u=>!ownImages.has(u)))
    }
 
-   // Cover / Two-Tier Photo Gate
+   // Cover / Three-Tier Photo Gate + Mathematical Pixel Diagram Filter
    const mediaCheck=await resolvedCollectPhotosImpl(source,{usedImages:candidateUsedImages,fetchImpl,spacingMs:250})
    let verifiedPhotos=mediaCheck.photos||[]
+   if(effectiveLoreCardsV2&&!dryRun&&fetchImpl===fetch&&process.env.SAGA_PIXEL_FILTER!=='0'&&verifiedPhotos.length){
+    const decoder=await getPixelDecoder()
+    const pxKept=[]
+    for(const ph of verifiedPhotos){
+     const px=await inspectImageUrlPixels(ph.url,{fetchImpl,browserDecoder:decoder})
+     if(px.ok)pxKept.push(ph)
+     else console.log(`[batch]   -> Pixel diagram gate rejected ${ph.fileTitle}: ${px.reason}`)
+    }
+    verifiedPhotos=pxKept.map((p,i)=>({...p,imageId:`IMG_${i}`}))
+   }
    let visionRejected=[]
    if(effectiveLoreCardsV2&&!dryRun&&process.env.SAGA_VISION_FILTER!=='0'&&verifiedPhotos.length>=LORE_CARDS_PAGE_BOUNDS.min){
     const visionRes=await filterPhotosWithVision(verifiedPhotos,{
@@ -3773,6 +3793,9 @@ export async function runPublishWikiBatch({
     break
    }
   }
+ }
+ }finally{
+  if(pixelDecoder)await pixelDecoder.close().catch(()=>{})
  }
 
  if(canMutateQueue&&queueDirty){

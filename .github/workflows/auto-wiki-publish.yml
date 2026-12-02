@@ -75,10 +75,10 @@ jobs:
             node scripts/build_wiki_queue.mjs --target-per-topic=160 --min-pending=200
           fi
 
-      - name: Install Chromium and build the editorial measurement reader
-        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' && env.SAGA_EDITORIAL_LAYOUT != '4' }}
+      - name: Install Chromium for pixel diagram detector and editorial measurement
+        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
         run: |
-          npx playwright install --with-deps chromium webkit
+          npx playwright install --with-deps chromium
           npm run build
 
       - name: Publish Wikipedia batch with Gemini Flash-Lite

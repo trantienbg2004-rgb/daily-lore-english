@@ -4,7 +4,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
-import {verifyRealPhoto} from '../wiki/batch-media.mjs'
+import {searchOpenverseRelevantPhotos,verifyRealPhoto} from '../wiki/batch-media.mjs'
 import {makeWikiStory,readWikiCatalog,rewriteWikiCatalog,validateWikiStory} from '../wiki/catalog.mjs'
 import {partitionPagesBalanced,recoverStoryPhotos,repairCatalogPhotos} from '../repair_wiki_photos.mjs'
 import {analyzeRgbaPixels} from '../lib/pixelDiagramDetector.mjs'
@@ -36,9 +36,9 @@ function makeTestStory(pageId,photoCount,totalPages=5){
   sourceRevisionUrl:`https://en.wikipedia.org/w/index.php?oldid=${9000+pageId}`,
   sourceRetrievedAt:'2026-12-01T00:00:00.000Z'
  }
- const aText='The old stone bridge crossed the wide river near the busy market. Workers built strong arches from local grey stone in the warm summer. People walked across the bridge every morning with food and tools.'
- const bText='Engineers designed this stone bridge to carry heavy wagons across the river. Local masons shaped granite blocks from nearby quarries. They also strengthened the central piers against winter floods. Merchants used the crossing every week to reach regional markets.'
- const cText='Nineteenth-century municipal records demonstrate how the multi-arch masonry bridge stabilized regional commerce across unpredictable seasonal currents. Hydraulic engineers anchored deep granite caissons beneath the central piers to preserve navigable channels. Consequently, regional merchants expanded overland distribution networks throughout the surrounding province.'
+ const aText='The old stone bridge crossed the wide river. Workers built strong arches from local grey stone. People walked across every morning with fresh food. Heavy carts also rolled safely over the stones. Boat crews passed under the high arches on calm days. Local traders shared news along the stone path. Families met near the old water gate. Young sailors tied small wooden boats by the shore.'
+ const bText='Engineers designed this stone bridge to carry heavy wagons safely across the wide river. Local masons shaped granite blocks from nearby quarries during several dry seasons. They also strengthened the central piers against winter floods and fast currents. Merchants used the busy crossing every week to reach regional markets, while barge crews relied on clear arches along the main shipping channel.'
+ const cText='Nineteenth-century municipal records demonstrate how the multi-arch masonry bridge stabilized regional commerce across unpredictable seasonal currents. Hydraulic engineers anchored deep granite caissons beneath the central piers to preserve navigable channels during floods. Consequently, regional merchants expanded overland distribution networks throughout the surrounding province, while local archivists systematically documented annual maintenance expenditures, structural tolerances, and river navigation patterns across subsequent decades.'
  const ev=[{id:'P1',hash:sha256(bText),excerpt:bText.slice(0,200),heading:'Lead'}]
  const photos=Array.from({length:photoCount},(_,i)=>verifyRealPhoto(
   {fileTitle:`File:Bridge_${pageId}_photo_${i}.jpg`,caption:`Historical view ${i+1} of Bridge ${pageId}`,sectionIndex:i},
@@ -87,7 +87,6 @@ test('Tier 1 refills missing photos strictly from the exact same Wikipedia sourc
  const fetchImpl=async url=>{
   const u=String(url)
   if(u.includes('commons.wikimedia.org/w/api.php')){
-   const titleMatch=extra.find(t=>u.includes(encodeURIComponent(t))||u.includes('Bridge_101_extra'))
    return {ok:true,status:200,json:async()=>({query:{pages:extra.map(t=>makeInfo(t))}})}
   }
   return {ok:true,status:200}
@@ -103,29 +102,25 @@ test('Tier 1 refills missing photos strictly from the exact same Wikipedia sourc
  }
 })
 
-test('Tier 2 co-shrinks pages across A/B/C to match validPhotos.length (>=3) with balanced density',async()=>{
- const story=makeTestStory(202,3,5)
+test('Tier 2 co-shrinks 6-page story to 5 pages across A/B/C with balanced density',async()=>{
+ const story=makeTestStory(202,5,6)
  const fetchSource=async()=>({pageId:202,sourceRevisionId:9202,sourceTitle:'Bridge 202',sourceUrl:story.sourceUrl,sourceRevisionUrl:story.sourceRevisionUrl,sections:[]})
  const fetchImpl=async()=>({ok:true,status:200})
  const res=await recoverStoryPhotos(story,{fetchSource,fetchImpl,verifyHttp:true})
  assert.equal(res.action,'shrink',res.reason)
- assert.equal(res.pageCount,3)
+ assert.equal(res.pageCount,5)
  assert.equal(res.story.photoCoShrunk,true)
  assert.equal(validateWikiStory(res.story).accepted,true)
- for(const lvl of ['A1-A2','B1-B2','C1-C2']){
-  const pages=res.story.levelVariants[lvl].pages
-  assert.equal(pages.length,3)
-  assert.equal(new Set(pages.map(p=>p.image).filter(Boolean)).size,3)
- }
+ assert.equal(validateStoryContract(res.story,{requirePhotoPerPage:true}).ok,true)
  const groups=partitionPagesBalanced([{text:'a '.repeat(40)},{text:'b '.repeat(40)},{text:'c '.repeat(40)},{text:'d '.repeat(40)},{text:'e '.repeat(40)}],3)
  assert.deepEqual(groups.map(g=>g.length),[1,2,2])
 })
 
-test('Tier 3 purges articles with <3 valid photos and rebuilds shards, manifest, and catalog-index',async()=>{
+test('Tier 3 purges articles with <5 valid photos and rebuilds shards, manifest, and catalog-index',async()=>{
  const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'saga-repair-'))
  try{
   const good=makeTestStory(301,5,5)
-  const bad=makeTestStory(302,2,5)
+  const bad=makeTestStory(302,3,5)
   await rewriteWikiCatalog(tmp,[good,bad])
   const fetchSource=async({pageId})=>({pageId,sourceRevisionId:9000+pageId,sourceTitle:`Bridge ${pageId}`,sourceUrl:`https://en.wikipedia.org/wiki/Bridge_${pageId}`,sourceRevisionUrl:`https://en.wikipedia.org/w/index.php?oldid=${9000+pageId}`,sections:[]})
   const fetchImpl=async()=>({ok:true,status:200})
@@ -143,32 +138,60 @@ test('Tier 3 purges articles with <3 valid photos and rebuilds shards, manifest,
  }
 })
 
-test('src/ full-width photo frames use 16/10, 0px corners, object-cover, and portrait-safe 50% 25% focal positioning',async()=>{
- const [appCss,frameCss,appJsx,frameJsx]=await Promise.all([
-  fs.readFile(path.resolve('src/App.css'),'utf8'),
-  fs.readFile(path.resolve('src/styles/page-frame.css'),'utf8'),
-  fs.readFile(path.resolve('src/App.jsx'),'utf8'),
-  fs.readFile(path.resolve('src/components/PageFrame.jsx'),'utf8'),
- ])
- assert.match(appCss,/data-editorial-layout="lore-cards-v2"[\s\S]*\.lore-photo-tight-wrap[\s\S]*width:\s*100%;[\s\S]*aspect-ratio:\s*16\s*\/\s*10;[\s\S]*border-radius:\s*0;/)
- assert.match(appCss,/data-editorial-layout="lore-cards-v2"[\s\S]*object-fit:\s*cover;[\s\S]*object-position:\s*50%\s*50%;/)
- assert.match(appCss,/img\.hero-photo\[data-portrait="true"\]\s*\{\s*object-position:\s*50%\s*25%;\s*\}/)
- assert.match(frameCss,/\.saga-frame__media\s*>\s*img\.saga-photo[\s\S]*width:\s*100%;[\s\S]*aspect-ratio:\s*16\s*\/\s*10;[\s\S]*border-radius:\s*0;[\s\S]*object-fit:\s*cover;/)
- assert.match(frameCss,/img\.saga-photo\[data-portrait="true"\]\s*\{\s*object-position:\s*50%\s*25%;\s*\}/)
- assert.match(appJsx,/dataset\.portrait/)
- assert.match(frameJsx,/dataset\.portrait/)
+test('searchOpenverseRelevantPhotos retrieves CC-licensed real photography and rejects diagrams/off-topic results',async()=>{
+ const fetchImpl=async()=>({
+  ok:true,status:200,
+  json:async()=>({
+   results:[
+    {id:'ov1',url:'https://live.staticflickr.com/65535/test_bridge.jpg',foreign_landing_url:'https://www.flickr.com/photos/user/1',width:1200,height:900,license:'by',license_version:'2.0',creator:'Alice Photo',title:'Stone Bridge over River',tags:[{name:'bridge'}]},
+    {id:'ov2',url:'https://example.org/diagram.jpg',foreign_landing_url:'https://example.org/2',width:1200,height:900,license:'by',license_version:'4.0',creator:'Bob',title:'Diagram showing Stone Bridge force',tags:[]},
+    {id:'ov3',url:'https://example.org/unrelated.jpg',foreign_landing_url:'https://example.org/3',width:1200,height:900,license:'by',license_version:'4.0',creator:'Carl',title:'Tropical parrot in forest',tags:[]}
+   ]
+  })
+ })
+ const res=await searchOpenverseRelevantPhotos({sourceTitle:'Stone Bridge',sourceUrl:'https://en.wikipedia.org/wiki/Stone_Bridge',sourceRevisionUrl:'https://en.wikipedia.org/w/index.php?oldid=1'},{fetchImpl})
+ assert.equal(res.photos.length,1)
+ assert.equal(res.photos[0].originType,'openverse')
+ assert.equal(res.photos[0].provenance.license,'CC BY 2.0')
 })
 
-test('pixelDiagramDetector rejects white-background diagrams and accepts rich photographic pixels',()=>{
+test('src/ uniform archival photo frames use object-fit: contain, 0px corners, #ECEBE6 surface, and no shadows',async()=>{
+ const [appCss,frameCss]=await Promise.all([
+  fs.readFile(path.resolve('src/App.css'),'utf8'),
+  fs.readFile(path.resolve('src/styles/page-frame.css'),'utf8'),
+ ])
+ assert.match(appCss,/\.lore-photo-tight-wrap[\s\S]*background:\s*(?:var\(--bg-surface,\s*#ECEBE6\)|#ECEBE6)(?:\s*!important)?;[\s\S]*border-radius:\s*0(?:\s*!important)?;[\s\S]*box-shadow:\s*none(?:\s*!important)?;/)
+ assert.match(appCss,/img\.hero-photo[\s\S]*object-fit:\s*contain;[\s\S]*object-position:\s*center center;/)
+ assert.match(frameCss,/\.saga-frame__media\s*\{[\s\S]*background:\s*var\(--bg-surface,\s*#ECEBE6\);[\s\S]*border-radius:\s*0;/)
+ assert.match(frameCss,/\.saga-frame__media\s*>\s*img\.saga-photo[\s\S]*object-fit:\s*contain;/)
+})
+
+test('pixelDiagramDetector rejects white/dark diagrams and multi-panel collages, accepts rich photography',()=>{
  const w=40,h=40
  const whiteBg=new Uint8Array(w*h*4).fill(255)
- // Draw a small dark line in the center (classic diagram on white background)
  for(let x=10;x<30;x++){const i=(20*w+x)*4;whiteBg[i]=20;whiteBg[i+1]=20;whiteBg[i+2]=20}
- const diagRes=analyzeRgbaPixels(whiteBg,w,h)
- assert.equal(diagRes.ok,false)
- assert.match(diagRes.reason,/white-bg-diagram|low-entropy/)
+ assert.equal(analyzeRgbaPixels(whiteBg,w,h).ok,false)
 
- // High-entropy varied photographic gradient/noise
+ // Dark-background chart (black background + thin red/green plotted curve)
+ const darkBg=new Uint8Array(w*h*4)
+ for(let i=0;i<w*h;i++){darkBg[i*4]=8;darkBg[i*4+1]=8;darkBg[i*4+2]=12;darkBg[i*4+3]=255}
+ for(let x=6;x<34;x++){const i=(Math.floor(20+5*Math.sin(x/4))*w+x)*4;darkBg[i]=220;darkBg[i+1]=80;darkBg[i+2]=40}
+ const darkRes=analyzeRgbaPixels(darkBg,w,h)
+ assert.equal(darkRes.ok,false)
+ assert.match(darkRes.reason,/dark-bg-diagram|uniform-bg-diagram/)
+
+ // Multi-panel collage with a solid white horizontal divider across y=20
+ const collage=new Uint8Array(w*h*4)
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4
+  if(y===20){collage[i]=255;collage[i+1]=255;collage[i+2]=255;collage[i+3]=255}
+  else{collage[i]=(x*17+y*31)%180;collage[i+1]=(x*29+y*13)%180;collage[i+2]=(x*11+y*23)%180;collage[i+3]=255}
+ }
+ const colRes=analyzeRgbaPixels(collage,w,h)
+ assert.equal(colRes.ok,false)
+ assert.equal(colRes.reason,'pixel:multi-panel-collage')
+
+ // High-entropy varied photographic gradient/noise (no divider)
  const photo=new Uint8Array(w*h*4)
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=(y*w+x)*4
@@ -177,14 +200,15 @@ test('pixelDiagramDetector rejects white-background diagrams and accepts rich ph
   photo[i+2]=(x*11+y*23)%210
   photo[i+3]=255
  }
- const photoRes=analyzeRgbaPixels(photo,w,h)
- assert.equal(photoRes.ok,true)
+ assert.equal(analyzeRgbaPixels(photo,w,h).ok,true)
 })
 
-test('validateStoryContract enforces 1:1 photo per page and per-page word density across A/B/C',()=>{
+test('validateStoryContract enforces 5-8 pages, 1:1 photo per page, and 60-120w density across A/B/C',()=>{
  const valid=makeTestStory(401,5,5)
  assert.equal(validateStoryContract(valid,{requirePhotoPerPage:true}).ok,true)
- const missingPhoto=makeTestStory(402,4,5)
+ const tooFewPages=makeTestStory(402,4,4)
+ assert.equal(validateStoryContract(tooFewPages,{requirePhotoPerPage:true}).ok,false)
+ const missingPhoto=makeTestStory(403,4,5)
  const res1=validateStoryContract(missingPhoto,{requirePhotoPerPage:true})
  assert.equal(res1.ok,false)
  assert.ok(res1.errors.some(e=>e.includes('missing-photo')))

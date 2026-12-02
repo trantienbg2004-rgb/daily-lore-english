@@ -189,21 +189,9 @@ function fitPhoto(img, fallbackSize = null) {
   img.style.height = ''
   const wrap = img.closest('.lore-photo-tight-wrap')
   if (!frame || !wrap) return
-  if (!frame.closest('[data-editorial-layout="lore-cards-v2"]')) {
-    wrap.style.width = ''
-    wrap.style.height = ''
-    return
-  }
-  const stageW = Math.max(1, frame.clientWidth)
-  const stageH = Math.max(1, frame.clientHeight)
-  const natW = img.naturalWidth || fallbackSize?.width || 0
-  const natH = img.naturalHeight || fallbackSize?.height || 0
-  if (natW > 0 && natH > 0) {
-    img.dataset.portrait = natW / natH < 1.15 ? 'true' : 'false'
-  }
-  wrap.style.width = '100%'
+  wrap.style.width = ''
   wrap.style.height = ''
-  wrap.style.maxHeight = stageH > 0 && stageW / 1.6 > stageH ? `${Math.floor(stageH * 10) / 10}px` : ''
+  wrap.style.maxHeight = ''
 }
 
 // V20: NEVER mount an <img> until pixels have loaded. A broken thumbnail
@@ -376,11 +364,10 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
   if (!asset.url) return null
   const heroWidth = asset.width || 1600
   const heroHeight = asset.height || 900
-  const initialPortrait = heroWidth > 0 && heroHeight > 0 && heroWidth / heroHeight < 1.15
   return <><figure ref={figureRef} className="photo-figure lore-photo-figure hero-media">
     <div className="lore-photo-tight-wrap">
       <img ref={imgRef} className="hero-photo" src={asset.url} alt={label} decoding="async" loading="eager" fetchPriority={priority}
-        width={heroWidth} height={heroHeight} data-portrait={initialPortrait ? 'true' : 'false'} role="button" tabIndex={0}
+        width={heroWidth} height={heroHeight} role="button" tabIndex={0}
         aria-label={`Enlarge image: ${label || 'article photo'}`}
         onClick={openLightbox}
         onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLightbox() } }}
@@ -3456,7 +3443,7 @@ function App() {
           <div className="source-credit-list"><strong>Image attributions</strong>{(() => {
             const pages = story._sourcePages || story.pages
             const distinct = [...new Map(pages.filter(p => p.image).map(p => [p.image,p])).values()]
-            return distinct.length ? distinct.map((p,i) => <p key={i}>{p.imageProvenance?.credit || p.caption || photoLabel(p)} {p.imageProvenance?.license || ''} {safeStoryUrl(p.imageProvenance?.licenseUrl) && <a href={safeStoryUrl(p.imageProvenance.licenseUrl)} target="_blank" rel="noopener noreferrer">Image license ↗</a>} {safeStoryUrl(p.imageProvenance?.imagePageUrl) && <a href={safeStoryUrl(p.imageProvenance.imagePageUrl)} target="_blank" rel="noopener noreferrer">{p.imageProvenance?.originType === 'wikimedia-commons' ? 'Wikimedia Commons file ↗' : 'Original image ↗'}</a>} {p.imageProvenance?.originType !== 'wikimedia-commons' && safeStoryUrl(p.imageProvenance?.sourceImageUrl) && <a href={safeStoryUrl(p.imageProvenance.sourceImageUrl)} target="_blank" rel="noopener noreferrer">Image in original article ↗</a>}</p>) : <p>No verified reusable images in this article.</p>
+            return distinct.length ? distinct.map((p,i) => <p key={i}>{p.imageProvenance?.credit || p.caption || photoLabel(p)} {p.imageProvenance?.license || ''} {safeStoryUrl(p.imageProvenance?.licenseUrl) && <a href={safeStoryUrl(p.imageProvenance.licenseUrl)} target="_blank" rel="noopener noreferrer">Image license ↗</a>} {safeStoryUrl(p.imageProvenance?.imagePageUrl) && <a href={safeStoryUrl(p.imageProvenance.imagePageUrl)} target="_blank" rel="noopener noreferrer">{p.imageProvenance?.originType === 'wikimedia-commons' ? 'Wikimedia Commons file ↗' : p.imageProvenance?.originType === 'openverse' ? 'Openverse photograph ↗' : 'Original image ↗'}</a>} {p.imageProvenance?.originType === 'wikipedia-embedded' && safeStoryUrl(p.imageProvenance?.sourceImageUrl) && <a href={safeStoryUrl(p.imageProvenance.sourceImageUrl)} target="_blank" rel="noopener noreferrer">Image in original article ↗</a>}</p>) : <p>No verified reusable images in this article.</p>
           })()}</div>
           <button className="primary" onClick={() => setShowCredits(false)}>Back to reading</button>
         </section>

@@ -18,15 +18,15 @@ export const ALLOWED_PHOTO_MIMES=Object.freeze(['image/jpeg','image/png','image/
 export const MIN_PHOTO_WIDTH=640
 export const MIN_PHOTO_HEIGHT=350
 export const MAX_ARTICLE_PHOTOS=3
-export const LORE_CARDS_MIN_ASPECT=1.15
-export const LORE_CARDS_MAX_ASPECT=1.75
+export const LORE_CARDS_MIN_ASPECT=0.65
+export const LORE_CARDS_MAX_ASPECT=2.0
 export const LORE_CARDS_MIN_PHOTOS=5
-export const LORE_CARDS_MAX_PHOTOS=6
+export const LORE_CARDS_MAX_PHOTOS=8
 
 const BLOCKED_EXT=/\.(?:svg|gif|tif|tiff|ogv|webm|mp4|pdf|djvu|xcf)$/i
-const BLOCKED_FILE_NAME=/(?:^|[\s_\-/])(?:logo|icon|flag|coat[\s_-]*of[\s_-]*arms|seal[\s_-]*of|emblem|crest|insignia|symbol|question[\s_-]*mark|wikimedia|wikipedia|commons[\s_-]*logo|blank[\s_-]*map|location[\s_-]*map|locator[\s_-]*map|outline[\s_-]*map|political[\s_-]*map|world[\s_-]*map|relief[\s_-]*location|map[\s_-]*of|diagram|chart|graph|plot|flowchart|schematic|signature|autograph|wordmark|badge|stub|placeholder|nuvola|ambox|crystal[\s_-]*clear|edit[\s_-]*clear|gnome[\s_-]*|tango[\s_-]*|increase|decrease|steady|p[\s_-]*vip|red[\s_-]*pog|blue[\s_-]*pog|dot[\s_-]*yellow)(?:$|[\s_\-/.0-9])/i
+const BLOCKED_FILE_NAME=/(?:^|[\s_\-/])(?:logo|icon|flag|coat[\s_-]*of[\s_-]*arms|seal[\s_-]*of|emblem|crest|insignia|symbol|question[\s_-]*mark|wikimedia|wikipedia|commons[\s_-]*logo|blank[\s_-]*map|location[\s_-]*map|locator[\s_-]*map|outline[\s_-]*map|political[\s_-]*map|world[\s_-]*map|relief[\s_-]*location|map[\s_-]*of|diagram|chart|graph|plot|flowchart|schematic|signature|autograph|wordmark|badge|stub|placeholder|nuvola|ambox|crystal[\s_-]*clear|edit[\s_-]*clear|gnome[\s_-]*|tango[\s_-]*|increase|decrease|steady|p[\s_-]*vip|red[\s_-]*pog|blue[\s_-]*pog|dot[\s_-]*yellow|col?lage|multi[\s_-]*panel|infographic)(?:$|[\s_\-/.0-9])/i
 const BLOCKED_META=/\b(?:non.?commercial|no.?derivatives|fair use|all rights reserved|permission required|copyrighted free use|reuters|getty|shutterstock|alamy|associated press|agencia efe|afp|istock|dreamstime|by-nc|by-nd)\b/i
-const BLOCKED_GRAPHIC_DESC=/\b(?:blank map|locator map|location map|outline map|coat of arms|official logo|company logo|flag of|diagram showing|flowchart|bar chart|pie chart|line graph|scatter plot|vector graphic|svg version|signature of|white background|isolated on white|on a white background|transparent background|clip ?art|line ?art)\b/i
+const BLOCKED_GRAPHIC_DESC=/\b(?:blank map|locator map|location map|outline map|coat of arms|official logo|company logo|flag of|diagram showing|flowchart|bar chart|pie chart|line graph|scatter plot|vector graphic|svg version|signature of|white background|isolated on white|on a white background|transparent background|clip ?art|line ?art|multi-wavelength|spectral plot|collage of)\b/i
 const BLOCKED_CLINICAL_GRAPHIC=/\b(?:barotrauma|mask[\s_-]*squeeze|subconjunctival|bloodshot|h?aemorrhag(?:e|ic)|hemorrhag(?:e|ic)|open[\s_-]*wound|gunshot[\s_-]*wound|stab[\s_-]*wound|laceration|ulcer(?:ation)?|abscess|pustule|skin[\s_-]*lesion|lesions?\b|rash(?:es)?\b|eczema|dermatitis|necrosis|gangrene|autopsy|cadaver|corpse|dissection|surgical[\s_-]*incision|open[\s_-]*surgery|amputation|bloody|gore|gory|myiasis|botfly|maggots?[\s_-]*in|tick[\s_-]*on[\s_-]*skin|parasite[\s_-]*on[\s_-]*skin|eye[\s_-]*injury|infected[\s_-]*eye|bruised[\s_-]*eye|black[\s_-]*eye)\b/i
 const APPROVED_LICENSE_URL=/^https:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa)\/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain\/(?:zero|mark)\/1\.0)(?:\/|$|[?#])/i
 const PHOTO_STOPWORDS=new Set('about above after again also among article being between caption century commons during first from history image images into large main many other people photo picture shown shows some source their these this those through under which while with world years view file thumb right left center near area part'.split(' '))
@@ -983,7 +983,7 @@ export async function filterPhotosWithVision(photos,{
   'For EACH imageId, score 1..5 for visual quality & editorial relevance, set keep=true ONLY if it is a clean, relevant, era-appropriate photograph/artwork (score >= 4, rejectType="none").',
   'Reject with rejectType:',
   '- "text_scan": dense book pages, manuscripts, treaties, newspapers, plaques, or text-heavy documents.',
-  '- "map_or_diagram": maps, charts, graphs, diagrams, schematics, white-background cutouts/illustrations, or UI screenshots.',
+  '- "map_or_diagram": maps, charts, graphs, diagrams, schematics, dark-background scientific plots/spectra, multi-panel collages, white-background cutouts/illustrations, engravings/line-drawings, or UI screenshots.',
   '- "era_mismatch": modern buildings/vehicles/signs/crowds mismatched onto an ancient or medieval historical topic (unless it is clearly a well-framed authentic historical artifact/ruin/museum piece).',
   '- "irrelevant": tangential portraits, unrelated objects, watermarks, or off-topic scenes.',
   '- "low_quality": blurry, heavily cropped, or visually cluttered/unreadable.',
@@ -1032,6 +1032,96 @@ export async function filterPhotosWithVision(photos,{
  * - Tier 2: Relevant Wikimedia Commons fallback when Tier 1 < targetPhotos (4-5).
  * Returns combined unique numbered candidates (IMG_0..IMG_K) + hasEnoughPhotos (>= 4).
  */
+/**
+ * Tier 3 (Free Zero-Key External Photography Fallback via Openverse):
+ * Queries Openverse API (category=photograph, commercial+modification CC/PD)
+ * using the article title & concrete headings, validating resolution, aspect ratio,
+ * open license + landing attribution URL, topical overlap, and era match.
+ */
+export async function searchOpenverseRelevantPhotos(source,{
+ existingPhotos=[],
+ usedImages=new Set(),
+ fetchImpl=fetch,
+ targetCount=LORE_CARDS_MAX_PHOTOS,
+ minAspect=LORE_CARDS_MIN_ASPECT,
+ maxAspect=LORE_CARDS_MAX_ASPECT,
+ timeoutMs=8000,
+}={}){
+ const rawTitle=String(source?.sourceTitle||'').replace(/\s*\([^)]*\)\s*/g,' ').trim()
+ const titlePhrase=normalizePhrase(rawTitle)
+ if(!titlePhrase||typeof fetchImpl!=='function')return {photos:[],rejected:[]}
+ const titleTerms=[...normalizeTerms(rawTitle)]
+ const leadRef=[source?.leadText||'',...(source?.paragraphs||[]).slice(0,2)].filter(Boolean)
+ const existingUrls=new Set([
+  ...usedImages,
+  ...existingPhotos.map(p=>p?.url).filter(Boolean),
+  ...existingPhotos.map(p=>p?.provenance?.imagePageUrl).filter(Boolean),
+ ])
+ const u=new URL('https://api.openverse.org/v1/images/')
+ u.searchParams.set('q',rawTitle)
+ u.searchParams.set('category','photograph')
+ u.searchParams.set('license_type','commercial,modification')
+ u.searchParams.set('mature','false')
+ u.searchParams.set('page_size','20')
+ let data=null
+ try{
+  const res=await fetchImpl(u.href,{headers:{'User-Agent':'SAGA-Editorial/1.0 (https://saga.id.vn)'},signal:AbortSignal.timeout(timeoutMs)})
+  if(!res?.ok)return {photos:[],rejected:[]}
+  data=await res.json()
+ }catch{
+  return {photos:[],rejected:[]}
+ }
+ const photos=[],rejected=[]
+ for(const row of data?.results||[]){
+  const url=String(row?.url||'').trim()
+  const landing=String(row?.foreign_landing_url||'').trim()
+  const title=String(row?.title||'').trim()
+  const width=Number(row?.width||0),height=Number(row?.height||0)
+  const lic=String(row?.license||'').toLowerCase(),ver=String(row?.license_version||'').trim()
+  const creator=String(row?.creator||'Openverse contributor').trim().slice(0,220)
+  const fileTitle=`File:Openverse_${String(row?.id||photos.length).replace(/[^a-z0-9_-]/gi,'')}.jpg`
+  if(!/^https:\/\//i.test(url)||!/^https:\/\//i.test(landing)){rejected.push({fileTitle,reason:'openverse:invalid-url'});continue}
+  if(existingUrls.has(url)||existingUrls.has(landing)){rejected.push({fileTitle,reason:'openverse:already-used'});continue}
+  if(BLOCKED_EXT.test(url)||BLOCKED_FILE_NAME.test(title)||BLOCKED_GRAPHIC_DESC.test(title)||BLOCKED_CLINICAL_GRAPHIC.test(title)){
+   rejected.push({fileTitle,reason:'openverse:blocked-graphic'});continue
+  }
+  if(width<MIN_PHOTO_WIDTH||height<MIN_PHOTO_HEIGHT){rejected.push({fileTitle,reason:`openverse:too-small:${width}x${height}`});continue}
+  const ratio=width/height
+  if(ratio<minAspect||ratio>maxAspect){rejected.push({fileTitle,reason:`openverse:extreme-aspect:${ratio.toFixed(2)}`});continue}
+  const licName=lic==='cc0'?'CC0':lic==='pdm'?'Public Domain':/^by(?:-sa)?$/.test(lic)?`CC ${lic.toUpperCase()} ${ver||'4.0'}`:''
+  const licUrl=canonicalLicenseUrl(licName,row?.license_url||'')
+  if(!licName||!licUrl||!APPROVED_LICENSE_URL.test(licUrl)){rejected.push({fileTitle,reason:'openverse:unsupported-license'});continue}
+  const tagText=(Array.isArray(row?.tags)?row.tags.map(t=>t?.name||''):[]).join(' ')
+  const metaText=`${title} ${tagText}`.trim()
+  const metaNorm=normalizePhrase(metaText)
+  const metaTerms=normalizeTerms(metaText)
+  const exact=metaNorm.includes(titlePhrase)
+  const hitsCount=titleTerms.filter(t=>metaTerms.has(t)).length
+  const relevant=titlePhrase.includes(' ')
+   ?(exact||(titleTerms.length>=2&&hitsCount>=Math.min(2,titleTerms.length)))
+   :(titlePhrase.length>=4&&(exact||hitsCount>=1))
+  if(!relevant){rejected.push({fileTitle,reason:'openverse:off-topic-metadata'});continue}
+  const caption=(title||`${rawTitle} photograph`).replace(/\s+/g,' ').trim().slice(0,280)
+  const photo={
+   url,fileTitle,mime:'image/jpeg',width,height,caption,wikiCaption:caption,alt:caption,
+   description:metaText.slice(0,400),objectName:title.slice(0,180),categories:'Openverse photographs',
+   date:'',section:'Openverse',sectionIndex:1,sectionHeading:'Openverse',isLeadImage:false,isInfobox:false,
+   position:500+photos.length,originType:'openverse',
+   provenance:{
+    credit:creator,license:licName,licenseUrl:licUrl,
+    imageAttribution:`${creator.slice(0,180)} (${licName})`,
+    imagePageUrl:landing,sourceImageUrl:source.sourceUrl,sourceRevisionUrl:source.sourceRevisionUrl,
+    originType:'openverse',
+   },
+  }
+  if(leadRef.length&&!eraCompatible(photo,leadRef)){rejected.push({fileTitle,reason:'openverse:era-mismatch'});continue}
+  existingUrls.add(url);existingUrls.add(landing)
+  photos.push(photo)
+  if(existingPhotos.length+photos.length>=Math.max(targetCount+3,10))break
+ }
+ return {photos,rejected}
+}
+
 export async function collectTwoTierArticlePhotos(source,{
  usedImages=new Set(),
  fetchImpl=fetch,
@@ -1039,12 +1129,14 @@ export async function collectTwoTierArticlePhotos(source,{
  minPhotos=LORE_CARDS_MIN_PHOTOS,
  targetPhotos=LORE_CARDS_MAX_PHOTOS,
  minAspect=LORE_CARDS_MIN_ASPECT,
- maxAspect=LORE_CARDS_MAX_ASPECT
+ maxAspect=LORE_CARDS_MAX_ASPECT,
+ enableOpenverse=true,
 }={}){
  const tier1=await collectVerifiedArticlePhotos(source,{usedImages,fetchImpl,spacingMs,minAspect,maxAspect})
  let combined=[...tier1.photos]
  const rejected=[...(tier1.rejected||[])]
  let tier2Count=0
+ let tier3Count=0
 
  if(combined.length<targetPhotos){
   const tier2=await searchCommonsRelevantPhotos(source,{
@@ -1061,13 +1153,28 @@ export async function collectTwoTierArticlePhotos(source,{
   rejected.push(...tier2.rejected)
  }
 
- const numbered=combined.slice(0,10).map((photo,idx)=>({...photo,imageId:`IMG_${idx}`}))
+ if(enableOpenverse&&combined.length<targetPhotos){
+  const tier3=await searchOpenverseRelevantPhotos(source,{
+   existingPhotos:combined,
+   usedImages,
+   fetchImpl,
+   targetCount:targetPhotos,
+   minAspect,
+   maxAspect
+  })
+  tier3Count=tier3.photos.length
+  combined=[...combined,...tier3.photos]
+  rejected.push(...tier3.rejected)
+ }
+
+ const numbered=combined.slice(0,12).map((photo,idx)=>({...photo,imageId:`IMG_${idx}`}))
  const leadPhotos=numbered.filter(p=>p.sectionIndex===0)
  const bodyPhotos=numbered.filter(p=>p.sectionIndex>0)
  return {
   photos:numbered,
   tier1Count:tier1.photos.length,
   tier2Count,
+  tier3Count,
   leadPhotos,
   bodyPhotos,
   hasLeadPhoto:leadPhotos.length>0,
@@ -1094,7 +1201,7 @@ export function assignFixedCardPhotos(levelVariants,{
  }
  const pageCount=counts[0]
  const pool=(articlePhotos||[])
-  .filter(p=>['wikipedia-embedded','wikimedia-commons'].includes(p?.provenance?.originType||p?.originType))
+  .filter(p=>['wikipedia-embedded','wikimedia-commons','openverse'].includes(p?.provenance?.originType||p?.originType))
   .filter(p=>p?.url&&!usedImages.has(p.url)&&!usedImages.has(p?.provenance?.imagePageUrl))
   .map((p,idx)=>({...p,imageId:p.imageId||`IMG_${idx}`}))
  const photoById=new Map(pool.map(p=>[p.imageId.toUpperCase(),p]))

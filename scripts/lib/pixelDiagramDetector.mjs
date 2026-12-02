@@ -1,9 +1,11 @@
 /**
- * Mathematical Pixel-Level Diagram & White-Background Detector.
+ * Mathematical Pixel-Level Diagram, Dark-Chart, & Multi-Panel Collage Detector.
  *
- * Inspects actual decoded RGBA pixels (via pure-Node PNG zlib decoder or shared
+ * Inspects decoded RGBA pixels (via pure-Node PNG zlib decoder or shared
  * headless Chromium <canvas> decoder for JPEG/WebP/PNG) to reject:
  * - White-background diagrams, schematics, charts, and cutouts
+ * - Dark/solid-background scientific charts, spectra, and plots
+ * - Multi-panel collages with full-span solid grid divider stripes
  * - Transparent PNG graphics / icons
  * - Flat-color illustrations / monochrome line drawings
  */
@@ -73,18 +75,45 @@ export function decodePngRgba(buffer){
  return {width,height,rgba}
 }
 
+function detectSolidDividerLine(rgba,width,height){
+ if(width<16||height<16)return false
+ const isUniformSpan=(fixed,isRow)=>{
+  const limit=isRow?width:height
+  let r0=0,g0=0,b0=0,solid=0,nonFlat=0
+  for(let k=0;k<limit;k++){
+   const x=isRow?k:fixed,y=isRow?fixed:k
+   const i=(y*width+x)*4
+   const r=rgba[i],g=rgba[i+1],b=rgba[i+2]
+   if(k===0){r0=r;g0=g;b0=b}
+   if(Math.abs(r-r0)<=10&&Math.abs(g-g0)<=10&&Math.abs(b-b0)<=10)solid++
+   // Adjacent contrast on perpendicular side confirms a divider between panels, not a blank sky
+   const nx=isRow?x:Math.min(width-1,x+2),ny=isRow?Math.min(height-1,y+2):y
+   const ni=(ny*width+nx)*4
+   if(Math.abs(rgba[ni]-r0)+Math.abs(rgba[ni+1]-g0)+Math.abs(rgba[ni+2]-b0)>70)nonFlat++
+  }
+  const isNeutral=(Math.abs(r0-g0)<=14&&Math.abs(g0-b0)<=14)&&(r0>=235||r0<=25)
+  return isNeutral&&solid/limit>=0.95&&nonFlat/limit>=0.35
+ }
+ for(let y=Math.floor(height*0.18);y<=Math.floor(height*0.82);y++){
+  if(isUniformSpan(y,true))return true
+ }
+ for(let x=Math.floor(width*0.18);x<=Math.floor(width*0.82);x++){
+  if(isUniformSpan(x,false))return true
+ }
+ return false
+}
+
 /**
- * Mathematical pixel analysis on an RGBA buffer:
- * Computes white/transparent border ratio, white total ratio, dominant bucket ratio,
- * and Shannon color entropy across 4-bit quantized RGB buckets.
+ * Mathematical pixel analysis on an RGBA buffer.
  */
 export function analyzeRgbaPixels(rgba,width,height){
  if(!rgba||width<=0||height<=0)return {ok:false,reason:'pixel:empty-image'}
  const total=width*height
  const borderBandX=Math.max(1,Math.floor(width*0.06))
  const borderBandY=Math.max(1,Math.floor(height*0.06))
- let borderCount=0,whiteBorderCount=0,whiteTotalCount=0,transparentCount=0
+ let borderCount=0,whiteBorderCount=0,whiteTotalCount=0,darkBorderCount=0,darkTotalCount=0,transparentCount=0
  const buckets=new Map()
+ const borderBuckets=new Map()
 
  for(let y=0;y<height;y++){
   const isBorderY=y<borderBandY||y>=height-borderBandY
@@ -93,36 +122,53 @@ export function analyzeRgbaPixels(rgba,width,height){
    const r=rgba[i],g=rgba[i+1],b=rgba[i+2],a=rgba[i+3]
    const isTransparent=a<32
    const isWhite=isTransparent||(r>=240&&g>=240&&b>=240)
+   const isDark=!isTransparent&&r<=26&&g<=26&&b<=26
    if(isTransparent)transparentCount++
    if(isWhite)whiteTotalCount++
+   if(isDark)darkTotalCount++
+   const key=((r>>4)<<8)|((g>>4)<<4)|(b>>4)
+   buckets.set(key,(buckets.get(key)||0)+1)
    if(isBorderY||x<borderBandX||x>=width-borderBandX){
     borderCount++
     if(isWhite)whiteBorderCount++
+    if(isDark)darkBorderCount++
+    borderBuckets.set(key,(borderBuckets.get(key)||0)+1)
    }
-   const key=((r>>4)<<8)|((g>>4)<<4)|(b>>4)
-   buckets.set(key,(buckets.get(key)||0)+1)
   }
  }
 
  const whiteBorderRatio=borderCount?whiteBorderCount/borderCount:0
  const whiteTotalRatio=whiteTotalCount/total
+ const darkBorderRatio=borderCount?darkBorderCount/borderCount:0
+ const darkTotalRatio=darkTotalCount/total
  const transparentRatio=transparentCount/total
- let maxBucket=0
- let entropy=0
+ let maxBucket=0,entropy=0
  for(const count of buckets.values()){
   if(count>maxBucket)maxBucket=count
   const p=count/total
   entropy-=p*Math.log2(p)
  }
+ let maxBorderBucket=0
+ for(const count of borderBuckets.values()){
+  if(count>maxBorderBucket)maxBorderBucket=count
+ }
  const dominantColorRatio=maxBucket/total
+ const borderUniformityRatio=borderCount?maxBorderBucket/borderCount:0
+ const hasCollageGrid=detectSolidDividerLine(rgba,width,height)
 
  let reason='ok'
  let ok=true
- if(transparentRatio>=0.12){
+ if(transparentRatio>=0.10){
   ok=false;reason=`pixel:transparent-graphic(${transparentRatio.toFixed(2)})`
  }else if(whiteBorderRatio>=0.72&&whiteTotalRatio>=0.42){
   ok=false;reason=`pixel:white-bg-diagram(border=${whiteBorderRatio.toFixed(2)},total=${whiteTotalRatio.toFixed(2)})`
- }else if(dominantColorRatio>=0.58&&entropy<2.8){
+ }else if(darkBorderRatio>=0.78&&darkTotalRatio>=0.50&&entropy<3.4){
+  ok=false;reason=`pixel:dark-bg-diagram(border=${darkBorderRatio.toFixed(2)},ent=${entropy.toFixed(2)})`
+ }else if(borderUniformityRatio>=0.76&&entropy<3.2){
+  ok=false;reason=`pixel:uniform-bg-diagram(border=${borderUniformityRatio.toFixed(2)},ent=${entropy.toFixed(2)})`
+ }else if(hasCollageGrid){
+  ok=false;reason='pixel:multi-panel-collage'
+ }else if(dominantColorRatio>=0.55&&entropy<2.8){
   ok=false;reason=`pixel:flat-illustration(dom=${dominantColorRatio.toFixed(2)},ent=${entropy.toFixed(2)})`
  }else if(entropy<2.0){
   ok=false;reason=`pixel:low-entropy-graphic(ent=${entropy.toFixed(2)})`
@@ -134,9 +180,13 @@ export function analyzeRgbaPixels(rgba,width,height){
   metrics:{
    whiteBorderRatio:Number(whiteBorderRatio.toFixed(3)),
    whiteTotalRatio:Number(whiteTotalRatio.toFixed(3)),
+   darkBorderRatio:Number(darkBorderRatio.toFixed(3)),
+   darkTotalRatio:Number(darkTotalRatio.toFixed(3)),
+   borderUniformityRatio:Number(borderUniformityRatio.toFixed(3)),
    transparentRatio:Number(transparentRatio.toFixed(3)),
    dominantColorRatio:Number(dominantColorRatio.toFixed(3)),
    colorEntropy:Number(entropy.toFixed(3)),
+   hasCollageGrid,
   },
  }
 }

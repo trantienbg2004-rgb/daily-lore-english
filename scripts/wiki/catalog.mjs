@@ -4,6 +4,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {WIKI_TOPICS} from './discovery.mjs'
+import {isApprovedPhotoOrigin} from '../lib/storyContract.mjs'
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const catalogHash=(entries,stories)=>hash({entries:entries.map(row=>[row.id,row.shard,row.category]),
@@ -106,7 +107,7 @@ export function validateWikiStory(story){
  for(const level of levels){
   const variant=story?.levelVariants?.[level],pages=variant?.pages
   const minAllowed=story?.photoCoShrunk?3:(isV4&&story?.cardFloorVersion>=2?5:4)
-  const maxAllowed=isV4?6:(story.readerLayoutVersion===3?8:7)
+  const maxAllowed=isV4?8:(story.readerLayoutVersion===3?8:7)
   if(!nonempty(variant?.headline)||!Array.isArray(pages)||pages.length<minAllowed||pages.length>maxAllowed){errors.push(level+':structure');continue}
   for(const [pageIndex,page] of pages.entries()){
    if(!nonempty(page?.text)||!Array.isArray(page.evidenceIds)||!page.evidenceIds.length||
@@ -115,9 +116,8 @@ export function validateWikiStory(story){
    if(page.image){
     const p=page.imageProvenance||{}
     if(!nonempty(page.caption)||!nonempty(p.credit)||!nonempty(p.license)||!nonempty(p.licenseUrl)||
-     !/^https:\/\/(?:thumb|upload)\.wikimedia\.org\//.test(page.image)||
+     !isApprovedPhotoOrigin(page.image,p)||
      !/^https:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa)\/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain\/(?:zero|mark)\/1\.0)(?:\/|$|[?#])/i.test(p.licenseUrl||'')||
-     !/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/i.test(p.imagePageUrl||'')||
      p.sourceImageUrl!==story.sourceUrl||p.sourceRevisionUrl!==story.sourceRevisionUrl||
      p.evidence?.sourcePageId!==story.sourcePageId||p.evidence?.sourceRevisionId!==story.sourceRevisionId||
      p.evidence?.pageIndex!==pageIndex||!/^File:/.test(p.evidence?.fileTitle||''))errors.push(level+':image-rights')

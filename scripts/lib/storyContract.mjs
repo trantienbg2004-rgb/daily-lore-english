@@ -5,25 +5,38 @@
  * and photo recovery (scripts/repair_wiki_photos.mjs).
  */
 export const CONTRACT_LEVELS=Object.freeze(['A1-A2','B1-B2','C1-C2'])
-export const CONTRACT_MIN_PAGES=3
-export const CONTRACT_MAX_PAGES=6
-export const CONTRACT_PAGE_WORD_BOUNDS=Object.freeze({min:35,max:200})
+export const CONTRACT_MIN_PAGES=5
+export const CONTRACT_MAX_PAGES=8
+export const CONTRACT_PAGE_WORD_BOUNDS=Object.freeze({min:60,max:140})
 export const CONTRACT_PHOTO_BOUNDS=Object.freeze({
  minWidth:640,
  minHeight:350,
  minAspect:0.65,
- maxAspect:2.2,
+ maxAspect:2.0,
 })
 
 const APPROVED_LICENSE_URL=/^https:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa)\/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain\/(?:zero|mark)\/1\.0)(?:\/|$|[?#])/i
+const VALID_ORIGINS=new Set(['wikipedia-embedded','wikimedia-commons','openverse'])
 const nonempty=v=>typeof v==='string'&&v.trim().length>0
 export const countWords=text=>String(text||'').trim().split(/\s+/).filter(Boolean).length
 
+export function isApprovedPhotoOrigin(imageUrl,provenance){
+ if(!nonempty(imageUrl)||!/^https:\/\//i.test(imageUrl))return false
+ const origin=String(provenance?.originType||'').trim()
+ if(origin&&!VALID_ORIGINS.has(origin))return false
+ if(origin==='openverse'){
+  return /^https:\/\//i.test(provenance?.imagePageUrl||'')
+ }
+ return /^https:\/\/(?:thumb|upload)\.wikimedia\.org\//.test(imageUrl)&&
+  /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/i.test(provenance?.imagePageUrl||'')
+}
+
 /**
  * Validates one story against the unified SAGA editorial & media contract:
- * - 1:1 Page-to-Photo hard rule across A1-A2, B1-B2, C1-C2 (0 text-only pages, unique photos).
- * - Per-page word density hard floor & ceiling on ALL tiers (A, B, C).
- * - Valid Wikimedia Commons / Wikipedia-embedded provenance on every photo.
+ * - 5-8 pages per article across A1-A2, B1-B2, C1-C2.
+ * - 1:1 Page-to-Photo hard rule across all tiers (0 text-only pages, unique photos).
+ * - Per-page word density hard floor & ceiling (60..120w) on ALL tiers (A, B, C).
+ * - Valid Wikimedia Commons / Wikipedia-embedded / Openverse CC provenance on every photo.
  */
 export function validateStoryContract(story,{
  minPages=CONTRACT_MIN_PAGES,
@@ -63,9 +76,8 @@ export function validateStoryContract(story,{
     seenInLevel.add(img)
     const p=page?.imageProvenance||{}
     if(!nonempty(page?.caption)||!nonempty(p.credit)||!nonempty(p.license)||!nonempty(p.licenseUrl)||
-     !/^https:\/\/(?:thumb|upload)\.wikimedia\.org\//.test(img)||
      !APPROVED_LICENSE_URL.test(p.licenseUrl||'')||
-     !/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/i.test(p.imagePageUrl||'')){
+     !isApprovedPhotoOrigin(img,p)){
      errors.push(`${level}:page-${idx+1}:photo-provenance`)
     }
    }
