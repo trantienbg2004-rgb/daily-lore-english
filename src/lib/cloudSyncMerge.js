@@ -87,6 +87,12 @@ export function mergeReadingProgress(localProg = {}, cloudProg = {}) {
     ...(Array.isArray(localProg?.streakDates) ? localProg.streakDates : []),
   ])].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()
 
+  const seenIds = [...new Set([
+    ...(Array.isArray(cloudProg?.seenIds) ? cloudProg.seenIds : []),
+    ...(Array.isArray(localProg?.seenIds) ? localProg.seenIds : []),
+    ...Object.keys(completed),
+  ])].filter(x => typeof x === 'string' && x).slice(-2000)
+
   const localIn = localProg?.inProgress || null
   const cloudIn = cloudProg?.inProgress || null
   const inProgress = !localIn
@@ -95,7 +101,25 @@ export function mergeReadingProgress(localProg = {}, cloudProg = {}) {
       ? localIn
       : (Number(localIn.updatedAt) || 0) >= (Number(cloudIn.updatedAt) || 0) ? localIn : cloudIn
 
-  return { completed, streakDates, inProgress }
+  return { completed, streakDates, seenIds, inProgress }
+}
+
+/**
+ * Builds a unified read-story lookup map from both `completed` and `seenIds`
+ * so `buildFeedQueue` immediately filters out any article read on another device.
+ */
+export function buildCombinedReadMap(readingProgress = {}, seenIds = []) {
+  const map = { ...(readingProgress?.completed || {}) }
+  const allSeen = [
+    ...(Array.isArray(readingProgress?.seenIds) ? readingProgress.seenIds : []),
+    ...(Array.isArray(seenIds) ? seenIds : [...(seenIds || [])]),
+  ]
+  for (const id of allSeen) {
+    if (typeof id === 'string' && id && !map[id]) {
+      map[id] = { storyId: id, completedAt: 1 }
+    }
+  }
+  return map
 }
 
 export function mergePreferences(localPrefs = {}, cloudPrefs = {}) {

@@ -7591,6 +7591,35 @@
   color: var(--accent-brand, #7C1D24);
 }
 
+.profile-auth-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.profile-sync-now-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border-hairline, #D6D4CC);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-primary, #141414);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.profile-sync-now-btn:hover {
+  border-color: var(--ink-primary, #141414);
+}
+
+.profile-sync-now-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .profile-signout-btn {
   flex: 0 0 auto;
   padding: 7px 12px;

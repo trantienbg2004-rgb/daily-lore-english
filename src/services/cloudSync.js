@@ -35,6 +35,30 @@ import {
 
 const DIRTY_KEY = 'sagaCloudDirtyV1'
 const DELETED_KEY = 'sagaCloudDeletedV1'
+const LAST_UID_KEY = 'sagaLastCloudUidV1'
+
+export function getLastCloudUid() {
+  const storage = getStorage()
+  if (!storage) return null
+  try { return storage.getItem(LAST_UID_KEY) || null } catch { return null }
+}
+
+export function setLastCloudUid(uid) {
+  const storage = getStorage()
+  if (!storage) return
+  try {
+    if (uid) storage.setItem(LAST_UID_KEY, String(uid))
+    else storage.removeItem(LAST_UID_KEY)
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function clearDeletedSenseMap() {
+  const storage = getStorage()
+  if (!storage) return
+  try { storage.removeItem(DELETED_KEY) } catch { /* ignore */ }
+}
 
 let cachedClient = undefined
 
@@ -211,17 +235,22 @@ async function writeBatchedSenses(db, uid, senses) {
   }
 }
 
-export async function syncLocalAndCloud(uid, localState) {
+export async function syncLocalAndCloud(uid, localState, { replaceLocal = false } = {}) {
   const client = getFirebaseClient()
   if (!client || !uid) return { ok: false, reason: 'local-only' }
   const { db } = client
-  const deletedMap = readDeletedSenseMap()
+  const deletedMap = replaceLocal ? {} : readDeletedSenseMap()
   const cloud = await fetchUserCloudSnapshot(db, uid)
 
-  const mergedSenses = mergeSenses(localState?.senses || [], cloud.senses, deletedMap)
-  const mergedProgress = mergeReadingProgress(localState?.readingProgress || {}, cloud.readingProgress)
-  const mergedPrefs = mergePreferences(localState?.preferences || {}, cloud.preferences)
-  const mergedTelemetry = mergeReadingTelemetry(localState?.readingTelemetry || {}, cloud.readingTelemetry)
+  const localSenses = replaceLocal ? [] : (localState?.senses || [])
+  const localProgress = replaceLocal ? {} : (localState?.readingProgress || {})
+  const localPrefs = replaceLocal ? {} : (localState?.preferences || {})
+  const localTelemetry = replaceLocal ? {} : (localState?.readingTelemetry || {})
+
+  const mergedSenses = mergeSenses(localSenses, cloud.senses, deletedMap)
+  const mergedProgress = mergeReadingProgress(localProgress, cloud.readingProgress)
+  const mergedPrefs = mergePreferences(localPrefs, cloud.preferences)
+  const mergedTelemetry = mergeReadingTelemetry(localTelemetry, cloud.readingTelemetry)
 
   // Push merged user profile, senses, and meta cleanly under /users/{uid}
   await setDoc(
@@ -245,6 +274,7 @@ export async function syncLocalAndCloud(uid, localState) {
     setDoc(doc(db, 'users', uid, 'meta', 'readingTelemetry'), { ...mergedTelemetry, updatedAt: Date.now() }, { merge: true }),
   ])
 
+  setLastCloudUid(uid)
   markCloudDirty(false)
   return {
     ok: true,

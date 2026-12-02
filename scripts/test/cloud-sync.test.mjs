@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  buildCombinedReadMap,
   mergePreferences,
   mergeReadingProgress,
   mergeReadingTelemetry,
@@ -9,6 +10,7 @@ import {
   sanitizeSenseDocId,
   serializeSenseForFirestore,
 } from '../../src/lib/cloudSyncMerge.js'
+import { buildFeedQueue } from '../../src/lib/feedQueue.js'
 
 test('readFirebaseEnvConfig returns null when VITE_FIREBASE_* env vars are missing (Local-First fallback)', () => {
   assert.equal(readFirebaseEnvConfig({}), null)
@@ -88,4 +90,22 @@ test('serializeSenseForFirestore enforces Firestore security rule field limits',
   })
   assert.equal(payload.word.length, 120)
   assert.ok(Object.keys(payload).length <= 20)
+})
+
+test('synced seenIds + completed stories immediately filter out old read articles in buildFeedQueue', () => {
+  const mergedProg = mergeReadingProgress(
+    { completed: { 'saga-wiki:1': { completedAt: 100 } }, seenIds: ['saga-wiki:2'], streakDates: ['2026-12-01'] },
+    { completed: { 'saga-wiki:3': { completedAt: 200 } }, seenIds: ['saga-wiki:4'], streakDates: ['2026-12-02'] },
+  )
+  assert.deepEqual(mergedProg.seenIds.sort(), ['saga-wiki:1', 'saga-wiki:2', 'saga-wiki:3', 'saga-wiki:4'])
+  const readMap = buildCombinedReadMap(mergedProg, mergedProg.seenIds)
+  const catalog = [
+    { sourceUrl: 'saga-wiki:1', title: 'Read 1', category: 'Economy', publishedAt: '2026-12-02T00:00:00Z' },
+    { sourceUrl: 'saga-wiki:2', title: 'Seen 2', category: 'Economy', publishedAt: '2026-12-02T00:00:00Z' },
+    { sourceUrl: 'saga-wiki:3', title: 'Cloud Completed 3', category: 'Society', publishedAt: '2026-12-02T00:00:00Z' },
+    { sourceUrl: 'saga-wiki:4', title: 'Cloud Seen 4', category: 'Culture', publishedAt: '2026-12-02T00:00:00Z' },
+    { sourceUrl: 'saga-wiki:5', title: 'Unread Fresh 5', category: 'Environment', publishedAt: '2026-12-02T00:00:00Z' },
+  ]
+  const queue = buildFeedQueue(catalog, readMap)
+  assert.deepEqual(queue.map(s => s.sourceUrl), ['saga-wiki:5'])
 })

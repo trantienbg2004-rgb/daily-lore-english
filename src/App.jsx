@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './App.css'
-import { initializeSeenHistory, persistReadMarker, readLegacyHistory } from './lib/seenHistory.js'
+import { initializeSeenHistory, persistReadMarker, readLegacyHistory, replaceSeenHistory } from './lib/seenHistory.js'
 import { buildFeedQueue, fetchArchiveShard, storyId } from './lib/feedQueue.js'
 import { balancePhotoCoverPage, computeBoundedMicroFit, groupTokenClusters, mapSemanticPageIndex, planAnchoredWikiPages, planEditorialWikiPages, planReadingPages, rebalanceTextPages, splitParagraphs } from './lib/readerPagination.js'
 import { shortNewsPages } from './lib/shortNewsPages.js'
@@ -66,13 +66,16 @@ import {
 import { buildDueReviewQueue, previewReviewIntervals, rateSense } from './lib/srs.js'
 import { buildClozeCard } from './lib/cloze.js'
 import {
+  clearDeletedSenseMap,
   deleteSenseFromCloud,
+  getLastCloudUid,
   hasCloudDirty,
   isCloudConfigured,
   markCloudDirty,
   pushMetaToCloud,
   pushSensesToCloud,
   readDeletedSenseMap,
+  setLastCloudUid,
   signInWithGoogle,
   signOutGoogle,
   subscribeAuthState,
@@ -80,6 +83,7 @@ import {
   syncLocalAndCloud,
 } from './services/cloudSync.js'
 import {
+  buildCombinedReadMap,
   mergePreferences,
   mergeReadingProgress,
   mergeReadingTelemetry,
@@ -950,6 +954,7 @@ function App() {
   })
   const applyingRemoteRef = useRef(false)
   const prevWordIdsRef = useRef(new Set())
+  const manualSyncRef = useRef(null)
   const catalogByIdRef = useRef(new Map())
   const [manifestArchives, setManifestArchives] = useState([])
   const loadedArchiveMonthsRef = useRef(new Set())
@@ -1480,6 +1485,12 @@ function App() {
     seenRef.current.add(id)
     persistReadMarker(historyDbRef.current, id, seenRef.current, localStorage, seenAtRef.current)
     recommendationProfileRef.current = rememberReading(recommendationProfileRef.current, story, localStorage)
+    if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
+      pushMetaToCloud(cloudUserRef.current.uid, 'readingProgress', {
+        ...readingProgressRef.current,
+        seenIds: [...seenRef.current].slice(-2000),
+      }).catch(() => {})
+    }
   }, [storyIndex, story])
   useEffect(() => {
     if (tab !== 'read' || !historyReadyRef.current || !stories.length || feedFailedRef.current || feedRetrying) return
@@ -1611,12 +1622,14 @@ function App() {
       }
       setCloudSyncStatus('syncing')
       try {
+        const lastUid = getLastCloudUid()
+        const replaceLocal = Boolean(lastUid && lastUid !== uid)
         const res = await syncLocalAndCloud(uid, {
           senses: wordsRef.current,
           preferences: prefsRef.current,
-          readingProgress: readingProgressRef.current,
+          readingProgress: { ...readingProgressRef.current, seenIds: [...seenRef.current].slice(-2000) },
           readingTelemetry: readingTelemetryRef.current,
-        })
+        }, { replaceLocal })
         if (!active || !res?.ok) return
         applyingRemoteRef.current = true
         prevWordIdsRef.current = new Set((res.senses || []).map(s => s.id).filter(Boolean))
@@ -1628,11 +1641,29 @@ function App() {
           for (const [k, v] of Object.entries(res.preferences)) {
             if (k !== 'updatedAt') vocabStoreRef.current?.savePreference(k, v).catch(() => {})
           }
+          if (['A', 'B', 'C'].includes(res.preferences.defaultLevel)) {
+            const band = res.preferences.defaultLevel === 'A' ? 'A1-A2' : res.preferences.defaultLevel === 'C' ? 'C1-C2' : 'B1-B2'
+            setReadingLevel(band)
+            readingLevelRef.current = band
+          }
         }
         if (res.readingProgress) {
           readingProgressRef.current = res.readingProgress
           setReadingProgress(res.readingProgress)
           vocabStoreRef.current?.saveReadingProgress(res.readingProgress).catch(() => {})
+          const nextSeenIds = Array.isArray(res.readingProgress.seenIds) ? res.readingProgress.seenIds : []
+          seenRef.current = new Set([...(replaceLocal ? [] : seenRef.current), ...nextSeenIds, ...Object.keys(res.readingProgress.completed || {})])
+          replaceSeenHistory(historyDbRef.current, seenRef.current).catch(() => {})
+          const allKnown = [...catalogByIdRef.current.values()]
+          if (allKnown.length) {
+            const combinedRead = buildCombinedReadMap(res.readingProgress, seenRef.current)
+            const rebuilt = buildFeedQueue(allKnown, combinedRead)
+            setStories(rebuilt)
+            storyIndexRef.current = 0
+            setStoryIndex(0)
+            setPage(0)
+            setFeedDone(!rebuilt.length)
+          }
         }
         if (res.readingTelemetry) {
           readingTelemetryRef.current = res.readingTelemetry
@@ -1646,6 +1677,7 @@ function App() {
       }
     }
 
+    manualSyncRef.current = runSync
     runSync()
 
     unsubCloud = subscribeUserCloud(uid, {
@@ -1664,10 +1696,29 @@ function App() {
         if (!active || !remoteMeta) return
         applyingRemoteRef.current = true
         if (remoteMeta.readingProgress) {
-          const nextProg = mergeReadingProgress(readingProgressRef.current, remoteMeta.readingProgress)
+          const nextProg = mergeReadingProgress(
+            { ...readingProgressRef.current, seenIds: [...seenRef.current] },
+            remoteMeta.readingProgress,
+          )
           readingProgressRef.current = nextProg
           setReadingProgress(nextProg)
           vocabStoreRef.current?.saveReadingProgress(nextProg).catch(() => {})
+          seenRef.current = new Set([...seenRef.current, ...(nextProg.seenIds || []), ...Object.keys(nextProg.completed || {})])
+          replaceSeenHistory(historyDbRef.current, seenRef.current).catch(() => {})
+          const allKnown = [...catalogByIdRef.current.values()]
+          if (allKnown.length) {
+            const combinedRead = buildCombinedReadMap(nextProg, seenRef.current)
+            const cur = storiesRef.current[storyIndexRef.current]
+            const curRead = cur && Boolean(combinedRead[storyId(cur)])
+            const rebuilt = buildFeedQueue(allKnown, combinedRead)
+            if (curRead) {
+              setStories(rebuilt)
+              storyIndexRef.current = 0
+              setStoryIndex(0)
+              setPage(0)
+              setFeedDone(!rebuilt.length)
+            }
+          }
         }
         if (remoteMeta.preferences) {
           const nextPrefs = mergePreferences(prefsRef.current, remoteMeta.preferences)
@@ -1692,6 +1743,7 @@ function App() {
 
     return () => {
       active = false
+      manualSyncRef.current = null
       unsubCloud()
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', onOffline)
@@ -1716,8 +1768,36 @@ function App() {
 
   const handleGoogleSignOut = async () => {
     setCloudAuthError('')
+    applyingRemoteRef.current = true
     await signOutGoogle()
+    setLastCloudUid(null)
+    clearDeletedSenseMap()
+    markCloudDirty(false)
+    prevWordIdsRef.current = new Set()
+    setWords([])
+    setReviewDeck([])
+    readingProgressRef.current = DEFAULT_READING_PROGRESS
+    setReadingProgress(DEFAULT_READING_PROGRESS)
+    readingTelemetryRef.current = DEFAULT_READING_TELEMETRY
+    setReadingTelemetry(DEFAULT_READING_TELEMETRY)
+    seenRef.current = new Set()
+    await Promise.all([
+      replaceSeenHistory(historyDbRef.current, []).catch(() => {}),
+      vocabStoreRef.current?.replaceAllSenses([]).catch(() => {}),
+      vocabStoreRef.current?.saveReadingProgress(DEFAULT_READING_PROGRESS).catch(() => {}),
+      vocabStoreRef.current?.saveReadingTelemetry(DEFAULT_READING_TELEMETRY).catch(() => {}),
+    ])
+    const allKnown = [...catalogByIdRef.current.values()]
+    if (allKnown.length) {
+      const fresh = buildFeedQueue(allKnown, {})
+      setStories(fresh)
+      storyIndexRef.current = 0
+      setStoryIndex(0)
+      setPage(0)
+      setFeedDone(!fresh.length)
+    }
     setCloudSyncStatus('idle')
+    setTimeout(() => { applyingRemoteRef.current = false }, 50)
   }
 
   const dismissCloudPrompt = () => {
@@ -1731,7 +1811,10 @@ function App() {
       readingProgressRef.current = next
       vocabStoreRef.current?.saveReadingProgress(next).catch(() => {})
       if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
-        pushMetaToCloud(cloudUserRef.current.uid, 'readingProgress', next).catch(() => {})
+        pushMetaToCloud(cloudUserRef.current.uid, 'readingProgress', {
+          ...next,
+          seenIds: [...seenRef.current].slice(-2000),
+        }).catch(() => {})
       }
       return next
     })
@@ -3566,12 +3649,24 @@ function App() {
                         ? 'Offline — changes queued'
                         : cloudSyncStatus === 'error'
                           ? 'Sync retry pending'
-                          : 'Synced with Google'}
+                          : `Synced · ${words.length}w · ${new Set([...Object.keys(readingProgress.completed || {}), ...seenRef.current]).size} read · ${activityHeatmap.currentStreak}d`}
                   </span>
                 </span>
-                <button type="button" className="profile-signout-btn" onClick={handleGoogleSignOut}>
-                  Sign out
-                </button>
+                <div className="profile-auth-actions">
+                  <button
+                    type="button"
+                    className="profile-sync-now-btn"
+                    onClick={() => manualSyncRef.current?.()}
+                    disabled={cloudSyncStatus === 'syncing'}
+                    aria-label="Sync now"
+                    title="Sync now"
+                  >
+                    ↻
+                  </button>
+                  <button type="button" className="profile-signout-btn" onClick={handleGoogleSignOut}>
+                    Sign out
+                  </button>
+                </div>
               </div>
             ) : (
               <button

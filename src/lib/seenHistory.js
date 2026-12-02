@@ -45,3 +45,22 @@ export function persistReadMarker(db,id,seen,storage=localStorage,seenAt){
  }
  try{storage.setItem(LEGACY_KEY,JSON.stringify([...seen]))}catch(error){console.warn('History save failed',error)}
 }
+export async function replaceSeenHistory(db,ids,storage=localStorage){
+ const list=[...new Set((Array.isArray(ids)?ids:[...(ids||[])]).filter(x=>typeof x==='string'&&x))]
+ if(db){
+  try{
+   const tx=db.transaction(STORE,'readwrite')
+   const store=tx.objectStore(STORE)
+   store.clear()
+   const now=Date.now()
+   for(const id of list)store.put(now,id)
+   await txDone(tx)
+   try{storage.removeItem(LEGACY_KEY)}catch{/* safe */}
+   return
+  }catch{/* fallback below */}
+ }
+ try{
+  if(list.length)storage.setItem(LEGACY_KEY,JSON.stringify(list))
+  else storage.removeItem(LEGACY_KEY)
+ }catch{/* private mode */}
+}
