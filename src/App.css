@@ -8170,11 +8170,19 @@
 .app-shell .saga-level-seg {
   position: relative;
   min-height: 44px;
-  min-width: 28px;
-  padding: 0 7px;
+  min-width: 22px;
+  padding: 0 5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.app-shell .saga-toolbar-story {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 html[data-theme] .app-shell .saga-level-seg {
