@@ -954,7 +954,6 @@ function App() {
   })
   const applyingRemoteRef = useRef(false)
   const prevWordIdsRef = useRef(new Set())
-  const manualSyncRef = useRef(null)
   const catalogByIdRef = useRef(new Map())
   const [manifestArchives, setManifestArchives] = useState([])
   const loadedArchiveMonthsRef = useRef(new Set())
@@ -1677,7 +1676,6 @@ function App() {
       }
     }
 
-    manualSyncRef.current = runSync
     runSync()
 
     unsubCloud = subscribeUserCloud(uid, {
@@ -1737,16 +1735,20 @@ function App() {
     const onOnline = () => {
       if (hasCloudDirty() || uid) runSync()
     }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && uid) runSync()
+    }
     const onOffline = () => setCloudSyncStatus('offline')
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
+    document.addEventListener('visibilitychange', onVisible)
 
     return () => {
       active = false
-      manualSyncRef.current = null
       unsubCloud()
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', onOffline)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [cloudAuth.user?.uid, vocabReady])
 
@@ -3642,31 +3644,10 @@ function App() {
                 <span className="profile-signin-copy">
                   <span className="profile-signin-title">{cloudAuth.user.displayName}</span>
                   <span className="profile-signin-sub">{cloudAuth.user.email}</span>
-                  <span className="profile-sync-badge" role="status">
-                    {cloudSyncStatus === 'syncing'
-                      ? 'Syncing…'
-                      : cloudSyncStatus === 'offline'
-                        ? 'Offline — changes queued'
-                        : cloudSyncStatus === 'error'
-                          ? 'Sync retry pending'
-                          : `Synced · ${words.length}w · ${new Set([...Object.keys(readingProgress.completed || {}), ...seenRef.current]).size} read · ${activityHeatmap.currentStreak}d`}
-                  </span>
                 </span>
-                <div className="profile-auth-actions">
-                  <button
-                    type="button"
-                    className="profile-sync-now-btn"
-                    onClick={() => manualSyncRef.current?.()}
-                    disabled={cloudSyncStatus === 'syncing'}
-                    aria-label="Sync now"
-                    title="Sync now"
-                  >
-                    ↻
-                  </button>
-                  <button type="button" className="profile-signout-btn" onClick={handleGoogleSignOut}>
-                    Sign out
-                  </button>
-                </div>
+                <button type="button" className="profile-signout-btn" onClick={handleGoogleSignOut}>
+                  Sign out
+                </button>
               </div>
             ) : (
               <button
