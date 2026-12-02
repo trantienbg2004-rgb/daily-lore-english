@@ -33,8 +33,8 @@ import { verifyWikiRelease } from './build-reader-index.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_INBOX = path.join(ROOT, 'content-inbox')
 const LEVELS = ['A1-A2', 'B1-B2', 'C1-C2']
-const MIN_LEVEL_WORDS = { 'A1-A2': 190, 'B1-B2': 190, 'C1-C2': 185 }
-const MIN_PAGE_WORDS = 28
+const MIN_LEVEL_WORDS = { 'A1-A2': 195, 'B1-B2': 195, 'C1-C2': 190 }
+const MIN_PAGE_WORDS = 40
 
 const wordCount = text => String(text || '').trim().split(/\s+/).filter(Boolean).length
 const normalizeTitle = s => String(s || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
@@ -141,12 +141,17 @@ async function hydrateExternalDraft(item, {
   }
 
   const parsed = await fetchPageImpl(wikiTitle)
-  if (!parsed?.pageId || !parsed?.revisionId) {
+  const revisionId = parsed?.revisionId || parsed?.sourceRevisionId
+  if (!parsed?.pageId || !revisionId) {
     return { ok: false, reason: `wikipedia_fetch_failed:${wikiTitle}` }
   }
 
   const photoResult = await collectPhotosImpl(parsed, { usedImages })
-  const photos = (photoResult?.photos || []).filter(p => p?.image && !usedImages.has(p.image))
+  const photos = (photoResult?.photos || []).filter(p => {
+    const img = p?.image || p?.url
+    const prov = p?.provenance || p?.imageProvenance
+    return img && prov?.originType === 'wikipedia-embedded' && !usedImages.has(img)
+  })
   if (!photos.length) {
     return { ok: false, reason: 'no_verified_article_relevant_photo' }
   }
@@ -174,18 +179,19 @@ async function hydrateExternalDraft(item, {
           evidenceIds: [evidence[Math.min(pageIdx, evidence.length - 1)]?.id || primaryEvidenceId],
         }
         if (photo) {
-          basePage.image = photo.image
+          const prov = photo.provenance || photo.imageProvenance || {}
+          basePage.image = photo.image || photo.url
           basePage.caption = formatCompleteCaption(photo.caption || photo.description || parsed.sourceTitle)
           basePage.imageProvenance = {
-            ...photo.imageProvenance,
+            ...prov,
             sourceImageUrl: parsed.sourceUrl,
             sourceRevisionUrl: parsed.sourceRevisionUrl,
             evidence: {
-              ...(photo.imageProvenance?.evidence || {}),
+              ...(prov.evidence || {}),
               sourcePageId: parsed.pageId,
-              sourceRevisionId: parsed.revisionId,
+              sourceRevisionId: revisionId,
               pageIndex: pageIdx,
-              fileTitle: photo.fileTitle || photo.imageProvenance?.evidence?.fileTitle || '',
+              fileTitle: photo.fileTitle || prov.evidence?.fileTitle || '',
             },
           }
         }
@@ -200,7 +206,7 @@ async function hydrateExternalDraft(item, {
       pageId: parsed.pageId,
       sourceTitle: parsed.sourceTitle || wikiTitle,
       sourceUrl: parsed.sourceUrl,
-      sourceRevisionId: parsed.revisionId,
+      sourceRevisionId: revisionId,
       sourceRevisionUrl: parsed.sourceRevisionUrl,
       sourceRetrievedAt: parsed.sourceRetrievedAt || new Date().toISOString(),
     },

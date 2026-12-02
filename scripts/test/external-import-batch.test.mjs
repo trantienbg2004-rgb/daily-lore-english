@@ -34,7 +34,7 @@ function makeMockStory({ pageId = 90001, title = 'Canal Engineering Triumph', im
   }))
   const a1 = makePages('Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to many towns. People save time and fuel every single day. Trade grows across many countries around the world because the waterway stays open all year.')
   const b1 = makePages('Engineers designed an ambitious waterway to link two major oceans across a narrow strip of land. Large cargo vessels pass through concrete locks instead of sailing around distant southern coasts, greatly reducing shipping time and fuel costs for international merchants and coastal ports.')
-  const c1 = makePages('Civil engineers constructed a monumental interoceanic waterway whose hydraulic lock chambers revolutionized global maritime logistics, dramatically compressing transcontinental transit corridors and reshaping twentieth-century geopolitical commerce while demonstrating how large-scale public infrastructure transforms international supply chains and maritime trade routes.')
+  const c1 = makePages('Civil engineers constructed a monumental interoceanic waterway whose hydraulic lock chambers revolutionized global maritime logistics, dramatically compressing transcontinental transit corridors and reshaping twentieth-century geopolitical commerce while clearly demonstrating how large-scale public infrastructure transforms international supply chains and global maritime trade routes.')
   return {
     id: `saga-wiki:${pageId}`,
     title,
