@@ -60,6 +60,49 @@ function keywordSet(text) {
   )
 }
 
+function extractMatchingWindow(sectionText, photoQuery, maxWords = 175) {
+  const clean = String(sectionText || '').replace(/\[\d+\]/g, '').replace(/\s+/g, ' ').trim()
+  if (!clean) return ''
+  const words = clean.split(' ')
+  if (words.length <= maxWords) return clean
+
+  const terms = keywordSet(photoQuery)
+  if (!terms.size) return trimWordsClean(clean, maxWords)
+
+  const sentences = clean.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [clean]
+  let bestIdx = 0
+  let bestScore = 0
+  for (let i = 0; i < sentences.length; i++) {
+    const sTerms = keywordSet(sentences[i])
+    let score = 0
+    for (const t of terms) if (sTerms.has(t)) score += 1
+    if (score > bestScore) {
+      bestScore = score
+      bestIdx = i
+    }
+  }
+  if (bestScore === 0) return trimWordsClean(clean, maxWords)
+
+  // Expand cleanly around the best-matching sentence up to maxWords
+  let start = bestIdx
+  let end = bestIdx
+  let totalWords = sentences[bestIdx].trim().split(/\s+/).length
+  while (totalWords < maxWords && (start > 0 || end < sentences.length - 1)) {
+    const nextRight = end + 1 < sentences.length ? sentences[end + 1].trim().split(/\s+/).length : Infinity
+    const nextLeft = start > 0 ? sentences[start - 1].trim().split(/\s+/).length : Infinity
+    if (nextRight <= nextLeft && totalWords + nextRight <= maxWords + 25) {
+      end += 1
+      totalWords += nextRight
+    } else if (start > 0 && totalWords + nextLeft <= maxWords + 25) {
+      start -= 1
+      totalWords += nextLeft
+    } else {
+      break
+    }
+  }
+  return trimWordsClean(sentences.slice(start, end + 1).join(' '), maxWords)
+}
+
 function findMatchingSectionForPhoto(photo, sections) {
   if (!Array.isArray(sections) || !sections.length) {
     return { heading: 'Lead', text: '' }
@@ -302,7 +345,7 @@ export async function prepareStudioBatch({
           caption: formatCompleteCaption(ph.caption || ph.description || parsed.sourceTitle),
           promptCaption,
           boundSectionHeading: matchedSection.heading,
-          boundSectionText: trimWordsClean(matchedSection.text, 175),
+          boundSectionText: extractMatchingWindow(matchedSection.text, `${promptCaption} ${ph.fileTitle || ''}`, 175),
         })
         if (validPhotos.length >= cappedPages) break
       }
