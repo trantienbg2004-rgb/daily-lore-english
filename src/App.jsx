@@ -1255,17 +1255,37 @@ function App() {
   useLayoutEffect(() => {
     if (tab !== 'read' || !story) return undefined
     const fitActiveCard = () => {
-      const img = document.querySelector('.story-layer:not(.outgoing) .reader-gesture .article-media img')
+      const reader = document.querySelector('[data-story-slot="0"] .reader-gesture[data-editorial-layout="lore-cards-v2"]')
+      const surface = reader?.querySelector('.page-surface')
+      if (surface) {
+        // Keep body font size and line-height 100% uniform across every page and CEFR level
+        surface.style.removeProperty('--saga-fit-body-size')
+        surface.style.removeProperty('--saga-fit-line-height')
+        const topbar = reader.querySelector('.topbar, .saga-toolbar')
+        const head = surface.querySelector('.article-heading, .post-head')
+        const card = surface.querySelector('.reading-card')
+        const caption = surface.querySelector('.lore-photo-caption')
+        const pager = reader.querySelector('.page-control')
+        const readerH = reader.clientHeight || window.innerHeight - 72
+        const topbarH = topbar?.offsetHeight || 44
+        const headH = head?.offsetHeight || 56
+        const cardH = card?.offsetHeight || 0
+        const captionH = (caption?.offsetHeight || 18) + 12
+        const pagerH = pager?.offsetHeight || 48
+        const availH = Math.floor(readerH - topbarH - headH - cardH - captionH - pagerH - 24)
+        const photoH = Math.max(72, Math.min(Math.round(window.innerHeight * 0.46), availH))
+        surface.style.setProperty('--saga-dyn-photo-h', `${photoH}px`)
+      }
+      const img = reader?.querySelector('.article-media img')
       if (img) fitPhoto(img)
-      const surface = document.querySelector('.story-layer:not(.outgoing) .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface')
-      if (!surface) return
-      // Keep body font size and line-height 100% uniform across every page and CEFR level
-      surface.style.removeProperty('--saga-fit-body-size')
-      surface.style.removeProperty('--saga-fit-line-height')
     }
     fitActiveCard()
+    const raf = requestAnimationFrame(fitActiveCard)
     window.addEventListener('resize', fitActiveCard)
-    return () => window.removeEventListener('resize', fitActiveCard)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', fitActiveCard)
+    }
   }, [tab, storyIndex, page, story?.pages, readingLevel, fontVersion, photoVersion])
 
 

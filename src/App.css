@@ -8117,6 +8117,8 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media:not(.article-media-empty) {
   flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
 }
@@ -8124,17 +8126,18 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card.reading-card-with-photo,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card.reading-card-no-photo {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   min-height: 0;
-  overflow-y: auto;
+  overflow: visible;
   scrollbar-width: none;
   border-top: 0 !important;
   box-shadow: none !important;
   margin-top: 0;
   padding-top: 12px;
+  padding-bottom: 4px;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card::-webkit-scrollbar {
@@ -8191,10 +8194,10 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 .app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure .lore-photo-tight-wrap,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap {
   width: fit-content;
+  height: auto;
   max-width: 100%;
   min-height: 0;
-  height: auto;
-  max-height: clamp(200px, 32dvh, 275px);
+  max-height: var(--saga-dyn-photo-h, clamp(190px, 32dvh, 275px));
   margin: 0;
   aspect-ratio: auto;
   border: 0;
@@ -8219,12 +8222,17 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   height: auto;
   min-height: 0;
   max-width: 100%;
-  max-height: clamp(200px, 32dvh, 275px);
+  max-height: var(--saga-dyn-photo-h, clamp(190px, 32dvh, 275px));
   aspect-ratio: auto;
   border-radius: 0 !important;
   object-fit: contain;
   object-position: left center;
   background: transparent;
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-control {
+  flex: 0 0 auto;
+  padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));
 }
 
 .app-shell.lore-editorial-v5 .saga-toolbar-audio {
@@ -8236,20 +8244,12 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
     --saga-body-size: 16.5px;
     --saga-body-lh: 1.40;
   }
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap,
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo {
-    max-height: clamp(180px, 29dvh, 212px);
-  }
 }
 
 @media (max-height: 700px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
     --saga-body-size: 15.5px;
-    --saga-body-lh: 1.38;
-  }
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap,
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo {
-    max-height: clamp(145px, 26dvh, 185px);
+    --saga-body-lh: 1.36;
   }
 }
 
