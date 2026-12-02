@@ -1231,10 +1231,11 @@ function App() {
       if (pagerTop <= 0) return
       const fits = () => textEl.getBoundingClientRect().bottom <= pagerTop - 6 && card.scrollHeight <= card.clientHeight + 1
       if (!fits()) {
-        while (px > 12 && !fits()) {
+        while (px > 10.5 && !fits()) {
           px -= 0.5
           surface.style.setProperty('--saga-fit-body-size', `${px}px`)
-          if (px <= 13.5) surface.style.setProperty('--saga-fit-line-height', '1.26')
+          if (px <= 12) surface.style.setProperty('--saga-fit-line-height', '1.2')
+          else if (px <= 13.5) surface.style.setProperty('--saga-fit-line-height', '1.26')
           else if (px <= 14.5) surface.style.setProperty('--saga-fit-line-height', '1.34')
         }
       } else {

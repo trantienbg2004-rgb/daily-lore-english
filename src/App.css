@@ -8052,7 +8052,7 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo {
     min-height: 0;
     height: auto;
-    max-height: 110px;
+    max-height: 98px;
     aspect-ratio: auto;
   }
   .app-shell.lore-editorial-v5 .reader-gesture .page-surface,
