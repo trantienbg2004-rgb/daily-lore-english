@@ -1339,12 +1339,20 @@ function App() {
       }
       if (forceScan) poolsRef.current = poolsRef.current.map(p=>({...p,cursor:0,done:false}))
       if (remaining<BUFFER_TARGET || urgent || forceScan || newIds.length) {
-        const result = await refillCatalog({fetchImpl:fetch,baseUrl:import.meta.env.BASE_URL,
+        let result = await refillCatalog({fetchImpl:fetch,baseUrl:import.meta.env.BASE_URL,
           pools:poolsRef.current,seen:seenRef.current,loaded:loadedRef.current,seenAt:seenAtRef.current,
           profile:recommendationProfileRef.current,recent:storiesRef.current.slice(Math.max(0,storyIndexRef.current-5),storyIndexRef.current+1),
           target:storiesRef.current.length===0?Math.max(40,BUFFER_TARGET):Math.min(BUFFER_TARGET,Math.max(newIds.length,urgent?1:Math.max(1,BUFFER_TARGET-remaining))),urgent,
           newsOnly:false,
           priorityIds:new Set(newIds)})
+        if (!result.items.length && result.done && !storiesRef.current.length && result.pools.some(p => (p.manifest?.total || p.manifest?.count || 0) > 0)) {
+          // Replay published articles cleanly when all unread stories have been read
+          const rewound = result.pools.map(p => ({ ...p, cursor: 0, done: false }))
+          result = await refillCatalog({fetchImpl:fetch,baseUrl:import.meta.env.BASE_URL,
+            pools:rewound,seen:new Set(),loaded:new Set(),seenAt:seenAtRef.current,
+            profile:recommendationProfileRef.current,recent:[],
+            target:Math.max(40,BUFFER_TARGET),urgent:false,newsOnly:false,priorityIds:new Set()})
+        }
         poolsRef.current = result.pools
         doneRef.current = result.done
         cursorRef.current = result.pools.reduce((total,p)=>total+p.cursor,0)
@@ -1358,8 +1366,12 @@ function App() {
           for (const item of prepared) catalogByIdRef.current.set(storyId(item), item)
           const completedMap = readingProgressRef.current?.completed || {}
           const freshIds = new Set(newIds)
+          const buildFeedWithReplay = (pool, doneMap) => {
+            const unread = buildFeedQueue(pool, doneMap)
+            return unread.length ? unread : buildFeedQueue(pool, {})
+          }
           setStories(old => {
-            if (!old.length) return buildFeedQueue(prepared, completedMap)
+            if (!old.length) return buildFeedWithReplay(prepared, completedMap)
             const existingIds = new Set(old.map(storyId))
             const unreadIncoming = buildFeedQueue(
               prepared.filter(item => !existingIds.has(storyId(item))),
@@ -1545,12 +1557,13 @@ function App() {
         const completedMap = savedProgress.completed || {}
         if (Object.keys(completedMap).length && catalogByIdRef.current.size > 0) {
           const allKnown = [...catalogByIdRef.current.values()]
-          const rebuilt = buildFeedQueue(allKnown, completedMap)
+          const unread = buildFeedQueue(allKnown, completedMap)
+          const rebuilt = unread.length ? unread : buildFeedQueue(allKnown, {})
           setStories(rebuilt)
           storyIndexRef.current = 0
           setStoryIndex(0)
           setPage(0)
-          if (!rebuilt.length) setFeedDone(true)
+          setFeedDone(!rebuilt.length)
         }
       }
       setVocabReady(true)
@@ -1615,7 +1628,8 @@ function App() {
           const allKnown = [...catalogByIdRef.current.values()]
           if (allKnown.length) {
             const combinedRead = buildCombinedReadMap(res.readingProgress, seenRef.current)
-            const rebuilt = buildFeedQueue(allKnown, combinedRead)
+            const unread = buildFeedQueue(allKnown, combinedRead)
+            const rebuilt = unread.length ? unread : buildFeedQueue(allKnown, {})
             setStories(rebuilt)
             storyIndexRef.current = 0
             setStoryIndex(0)
@@ -1667,7 +1681,8 @@ function App() {
             const combinedRead = buildCombinedReadMap(nextProg, seenRef.current)
             const cur = storiesRef.current[storyIndexRef.current]
             const curRead = cur && Boolean(combinedRead[storyId(cur)])
-            const rebuilt = buildFeedQueue(allKnown, combinedRead)
+            const unread = buildFeedQueue(allKnown, combinedRead)
+            const rebuilt = unread.length ? unread : buildFeedQueue(allKnown, {})
             if (curRead) {
               setStories(rebuilt)
               storyIndexRef.current = 0

@@ -8101,8 +8101,8 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-  --saga-body-size: 19px;
-  --saga-body-lh: 1.54;
+  --saga-body-size: 20.5px;
+  --saga-body-lh: 1.52;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .article-text p + p {
@@ -8123,8 +8123,8 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 
 @media (min-width: 480px) and (min-height: 700px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-    --saga-body-size: 19px;
-    --saga-body-lh: 1.56;
+    --saga-body-size: 20.5px;
+    --saga-body-lh: 1.52;
   }
 }
 
@@ -8153,7 +8153,7 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   max-width: 100%;
   min-height: 0;
   height: auto;
-  max-height: clamp(195px, 32dvh, 275px);
+  max-height: clamp(210px, 33dvh, 285px);
   margin: 0;
   aspect-ratio: auto;
   background: transparent !important;
@@ -8171,7 +8171,7 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   height: auto;
   min-height: 0;
   max-width: 100%;
-  max-height: clamp(195px, 32dvh, 275px);
+  max-height: clamp(210px, 33dvh, 285px);
   aspect-ratio: auto;
   border-radius: 0 !important;
   object-fit: contain;
@@ -8185,12 +8185,12 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 
 @media (max-height: 700px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-    --saga-body-size: 17.5px;
-    --saga-body-lh: 1.48;
+    --saga-body-size: 19px;
+    --saga-body-lh: 1.50;
   }
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap,
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo {
-    max-height: clamp(165px, 28dvh, 215px);
+    max-height: clamp(180px, 30dvh, 230px);
   }
 }
 
