@@ -66,7 +66,7 @@ export const MAX_UNAVAILABLE_MODELS_PER_CALL=3
 const LEVELS=['A1-A2','B1-B2','C1-C2']
 export const PAGE_COUNT_BOUNDS=Object.freeze({min:4,max:6})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
-export const LORE_CARDS_CHAR_BOUNDS=Object.freeze({min:340,max:550,targetMin:375,targetMax:485})
+export const LORE_CARDS_CHAR_BOUNDS=Object.freeze({min:300,max:620,targetMin:410,targetMax:505})
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
 // Layout budget, not a CEFR definition. Character length predicts rendered
 // line count more reliably than identical word counts across proficiency bands.

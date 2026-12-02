@@ -7965,20 +7965,14 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-  --saga-body-size: clamp(16px, 2.15dvh, 18.5px);
-  --saga-body-lh: 1.48;
-}
-
-.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface:has(.post-head:not(.post-head--continued)) {
-  --saga-body-size: clamp(14px, 1.82dvh, 16.5px);
-  --saga-body-lh: 1.38;
+  --saga-body-size: clamp(15.5px, 2.05dvh, 18px);
+  --saga-body-lh: 1.44;
 }
 
 @media (min-width: 480px) and (min-height: 700px) {
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface,
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface:has(.post-head:not(.post-head--continued)) {
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
     --saga-body-size: 18px;
-    --saga-body-lh: 1.52;
+    --saga-body-lh: 1.50;
   }
 }
 
@@ -8037,10 +8031,6 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
     --saga-body-size: clamp(14.5px, 2.05dvh, 16px);
     --saga-body-lh: 1.38;
-  }
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface:has(.post-head:not(.post-head--continued)) {
-    --saga-body-size: 13.5px;
-    --saga-body-lh: 1.32;
   }
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure,
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure.hero-media,

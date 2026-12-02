@@ -938,11 +938,17 @@ export async function filterPhotosWithVision(photos,{
    continue
   }
   try{
-   const res=await fetchImpl(photo.url,{signal:AbortSignal.timeout(timeoutMs)})
+   const reqHeaders={'User-Agent':'SAGA-Editorial-Reader/1.0 (https://saga.id.vn)'}
+   let res=await fetchImpl(photo.url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
+   if(res?.status===429){
+    await new Promise(r=>setTimeout(r,1500))
+    res=await fetchImpl(photo.url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
+   }
    if(!res?.ok){
     rejected.push({fileTitle:photo.fileTitle,imageId:photo.imageId,reason:`vision:download-http-${res?.status||0}`})
     continue
    }
+   if(fetchImpl===fetch)await new Promise(r=>setTimeout(r,120))
    const contentLen=Number(res.headers?.get?.('content-length')||0)
    if(contentLen>maxBytes){
     rejected.push({fileTitle:photo.fileTitle,imageId:photo.imageId,reason:'vision:download-too-large'})
@@ -1153,12 +1159,12 @@ export async function collectTwoTierArticlePhotos(source,{
   rejected.push(...tier2.rejected)
  }
 
- if(enableOpenverse&&combined.length<targetPhotos){
+ if(enableOpenverse&&combined.length<Math.max(targetPhotos,minPhotos>=5?10:targetPhotos)){
   const tier3=await searchOpenverseRelevantPhotos(source,{
    existingPhotos:combined,
    usedImages,
    fetchImpl,
-   targetCount:targetPhotos,
+   targetCount:Math.max(targetPhotos,minPhotos>=5?10:targetPhotos),
    minAspect,
    maxAspect
   })

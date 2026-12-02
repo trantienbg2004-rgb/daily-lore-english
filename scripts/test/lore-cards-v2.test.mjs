@@ -65,7 +65,7 @@ test('lore-cards-v2: validateArticleQuality enforces 5-8 cards, 100% unique phot
  shortDraft.variants['A1-A2'].pages[2].text='Too short.'
  const res=validateArticleQuality(shortDraft,'Suspension bridge',{loreCardsV2:true})
  assert.equal(res.ok,false)
- assert.ok(res.errors.some(e=>e.includes('A1-A2 page 3: body is 10 characters; must be 340-550')))
+ assert.ok(res.errors.some(e=>e.includes('A1-A2 page 3: body is 10 characters; must be 300-620')))
 })
 
 test('lore-cards-v2: assignFixedCardPhotos & makeWikiStory validate 100% unique 5-card photo stories',()=>{

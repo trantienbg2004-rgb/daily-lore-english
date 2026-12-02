@@ -233,7 +233,12 @@ export async function createBrowserPixelDecoder(){
 export async function inspectImageUrlPixels(url,{fetchImpl=fetch,browserDecoder=null,timeoutMs=8000}={}){
  if(!url||typeof fetchImpl!=='function')return {ok:false,reason:'pixel:missing-url'}
  try{
-  const res=await fetchImpl(url,{signal:AbortSignal.timeout(timeoutMs)})
+  const reqHeaders={'User-Agent':'SAGA-Editorial-Reader/1.0 (https://saga.id.vn)'}
+  let res=await fetchImpl(url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
+  if(res?.status===429){
+   await new Promise(r=>setTimeout(r,1200))
+   res=await fetchImpl(url,{headers:reqHeaders,signal:AbortSignal.timeout(timeoutMs)})
+  }
   if(!res?.ok)return {ok:false,reason:`pixel:http-${res?.status||0}`}
   const mime=String(res.headers?.get?.('content-type')||'').split(';')[0].trim().toLowerCase()||'image/jpeg'
   if(mime.includes('svg'))return {ok:false,reason:'pixel:svg-disallowed'}
