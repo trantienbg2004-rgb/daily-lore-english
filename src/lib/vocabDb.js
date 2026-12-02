@@ -192,8 +192,48 @@ export function buildActivityHeatmap({ readingProgress, senses, months = 5, now 
     })
   }
 
+  // Continuous 12-week rectangular grid (Mon–Sun rows, current week anchored flush right)
+  const totalWeeks = 12
+  const todayDow = (today.getDay() + 6) % 7 // 0=Mon..6=Sun
+  const currentWeekMon = new Date(today.getFullYear(), today.getMonth(), today.getDate() - todayDow)
+  const gridStartMon = new Date(currentWeekMon.getFullYear(), currentWeekMon.getMonth(), currentWeekMon.getDate() - (totalWeeks - 1) * 7)
+  const weeks12 = []
+  const monthLabels12 = []
+  let lastMonthSeen = -1
+
+  for (let w = 0; w < totalWeeks; w += 1) {
+    const colCells = []
+    for (let d = 0; d < 7; d += 1) {
+      const cellDate = new Date(gridStartMon.getFullYear(), gridStartMon.getMonth(), gridStartMon.getDate() + w * 7 + d)
+      const dateKey = todayDateKey(cellDate.getTime())
+      const isFuture = dateKey > todayKey
+      const count = isFuture ? 0 : (counts.get(dateKey) || 0)
+      const level = isFuture ? -1 : count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 6 ? 3 : 4
+      if (d === 0 && cellDate.getMonth() !== lastMonthSeen) {
+        lastMonthSeen = cellDate.getMonth()
+        monthLabels12.push({ colIndex: w, label: HEATMAP_MONTHS[lastMonthSeen] })
+      }
+      colCells.push({
+        key: dateKey,
+        dateKey,
+        dayNum: cellDate.getDate(),
+        dow: d,
+        shortDay: ['M', 'T', 'W', 'T', 'F', 'S', 'S'][d],
+        count,
+        level,
+        isEmpty: false,
+        isFuture,
+        isToday: dateKey === todayKey,
+      })
+    }
+    weeks12.push(colCells)
+  }
+
   return {
     monthBlocks,
+    weeks12,
+    monthLabels12,
+    currentWeek7: weeks12[weeks12.length - 1] || [],
     currentStreak,
     bestStreak,
     totalActiveDays: activeDates.length,
@@ -714,6 +754,7 @@ export function createVocabStore({
         ...DEFAULT_PREFERENCES,
         ...(prefMap.defaultLevel ? { defaultLevel: prefMap.defaultLevel } : {}),
         ...(Number.isFinite(Number(prefMap.speechRate)) ? { speechRate: Number(prefMap.speechRate) } : {}),
+        ...(typeof prefMap.readingTheme === 'string' && prefMap.readingTheme.trim() ? { readingTheme: prefMap.readingTheme.trim() } : {}),
         ...(typeof prefMap.reducedMotionOverride === 'boolean' ? { reducedMotionOverride: prefMap.reducedMotionOverride } : {}),
         ...(typeof prefMap.displayName === 'string' && prefMap.displayName.trim() ? { displayName: prefMap.displayName.trim() } : {}),
       }

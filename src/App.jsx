@@ -806,6 +806,7 @@ const dictLookupCache = createDictionaryCache()
 
 function App() {
   const [tab, setTab] = useState('read')
+  const [heatmapRange, setHeatmapRange] = useState('12w')
   const [storyIndex, setStoryIndex] = useState(0)
   const [readingLevel, setReadingLevel] = useState(() => loadNewsLevel(typeof localStorage === 'undefined' ? null : localStorage))
   const [indicatorLevel, setIndicatorLevel] = useState(readingLevel)
@@ -2521,11 +2522,13 @@ function App() {
   )
 
   const READING_THEMES = [
-    { id: 'paper', label: 'Paper', swatch: '#F7F6F2' },
-    { id: 'ft', label: 'FT Cream', swatch: '#FFF1E0' },
-    { id: 'sepia', label: 'Sepia', swatch: '#F4ECD8' },
-    { id: 'night', label: 'Night', swatch: '#18181A' },
+    { id: 'paper', label: 'Paper', swatch: '#F7F6F2', ink: '#141414' },
+    { id: 'ft', label: 'FT Pink', swatch: '#FFF1E5', ink: '#33302E' },
+    { id: 'sepia', label: 'Sepia', swatch: '#F1E6D0', ink: '#2B2219' },
+    { id: 'night', label: 'Night', swatch: '#161514', ink: '#E4E0D8' },
   ]
+  const AUDIO_SPEED_STOPS = [0.75, 0.9, 1.0, 1.15, 1.25]
+  const articlesReadCount = Math.max(completedEntries.length, seenRef.current?.size || 0)
 
   useEffect(() => {
     const themeId = prefs.readingTheme || 'paper'
@@ -3626,179 +3629,259 @@ function App() {
         )}
         {tab === 'profile' && (
           <div key="tab-profile" className="saga-tab-panel saga-tab-panel--profile">
-            {cloudAuth.user ? (
-              <div className="profile-signin-card" data-sync-status={cloudSyncStatus}>
-                <span className="profile-guest-avatar profile-user-avatar" aria-hidden="true">
-                  {cloudAuth.user.photoURL ? (
-                    <img src={cloudAuth.user.photoURL} alt="" referrerPolicy="no-referrer" />
-                  ) : (
-                    <span>{(cloudAuth.user.displayName || 'R').slice(0, 1).toUpperCase()}</span>
-                  )}
-                </span>
-                <span className="profile-signin-copy">
-                  <span className="profile-signin-title">{cloudAuth.user.displayName}</span>
-                  <span className="profile-signin-sub">{cloudAuth.user.email}</span>
-                </span>
-                <button type="button" className="profile-signout-btn" onClick={handleGoogleSignOut}>
-                  Sign out
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="profile-signin-row"
-                onClick={handleGoogleSignIn}
-              >
-                <span className="profile-guest-avatar" aria-hidden="true">
-                  <Icon name="user" size={24} />
-                </span>
-                <span className="profile-signin-copy">
-                  <span className="profile-signin-title">Sign in with Google</span>
-                  <span className="profile-signin-sub" role={cloudAuthError ? 'status' : undefined}>
-                    {cloudAuthError || 'Sync your words & streak across devices'}
+            {/* Tier 1 — Account & Sync */}
+            <section className="profile-tier profile-tier--account" aria-label="Account and cloud sync">
+              {cloudAuth.user ? (
+                <div className="profile-account-bar" data-sync-status={cloudSyncStatus}>
+                  <span className="profile-user-avatar" aria-hidden="true">
+                    {cloudAuth.user.photoURL ? (
+                      <img src={cloudAuth.user.photoURL} alt="" referrerPolicy="no-referrer" />
+                    ) : (
+                      <span>{(cloudAuth.user.displayName || 'R').slice(0, 1).toUpperCase()}</span>
+                    )}
                   </span>
-                </span>
-                <span className="profile-signin-chevron" aria-hidden="true">›</span>
-              </button>
-            )}
+                  <span className="profile-account-copy">
+                    <span className="profile-account-name">{cloudAuth.user.displayName || 'Reader'}</span>
+                    <span className="profile-account-email">{cloudAuth.user.email}</span>
+                  </span>
+                  <span className={'profile-sync-badge is-' + (cloudSyncStatus || 'idle')}>
+                    <span className="profile-sync-dot" aria-hidden="true" />
+                    {cloudSyncStatus === 'syncing' ? 'Syncing' : cloudSyncStatus === 'error' ? 'Offline' : 'Synced'}
+                  </span>
+                </div>
+              ) : (
+                <div className="profile-guest-card">
+                  <div className="profile-guest-copy">
+                    <h2 className="profile-guest-title">Keep your archive everywhere</h2>
+                    <p className="profile-guest-sub" role={cloudAuthError ? 'status' : undefined}>
+                      {cloudAuthError || 'Sync your saved words, reading streak, and paper preferences across devices.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="profile-google-pill"
+                    onClick={handleGoogleSignIn}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fill="currentColor" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.5c-.2 1.3-1 2.4-2.1 3.1v2.6h3.4c2-1.8 3-4.6 3-7.6Z" opacity="0.92"/>
+                      <path fill="currentColor" d="M12 22c2.8 0 5.1-.9 6.8-2.5l-3.4-2.6c-.9.6-2.1 1-3.4 1-2.6 0-4.9-1.8-5.7-4.2H2.8v2.7C4.5 19.8 8 22 12 22Z" opacity="0.82"/>
+                      <path fill="currentColor" d="M6.3 13.7c-.2-.6-.3-1.1-.3-1.7s.1-1.1.3-1.7V7.6H2.8C2.1 9 1.8 10.5 1.8 12s.4 3 1 4.4l3.5-2.7Z" opacity="0.72"/>
+                      <path fill="currentColor" d="M12 6.1c1.5 0 2.9.5 3.9 1.5l3-3C17.1 2.9 14.8 2 12 2 8 2 4.5 4.2 2.8 7.6l3.5 2.7C7.1 7.9 9.4 6.1 12 6.1Z" opacity="0.92"/>
+                    </svg>
+                    <span>Continue with Google</span>
+                  </button>
+                </div>
+              )}
+            </section>
 
-            <section className="profile-section profile-streak-section" aria-label="Reading streak and activity">
-              <div className="profile-streak-head">
-                <span
-                  className={'profile-flame-wrap' + (activityHeatmap.currentStreak > 0 ? ' is-active' : '')}
-                  aria-hidden="true"
-                >
-                  <svg className="profile-flame-icon" width="32" height="36" viewBox="0 0 24 28" fill="none">
-                    <path
-                      className="profile-flame-outer"
-                      d="M12.7 1.6c.4 3.5-1.4 5.8-3.2 7.8-1.9 2.1-3.5 4.2-3.5 7.4 0 4.2 3.1 7.6 7 7.6 4.1 0 7-3.2 7-7.4 0-3.6-1.9-6.6-3.9-8.8-.3 1.7-1.1 2.9-2.2 3.6.7-2.6.9-6.4-1.2-10.2Z"
-                    />
-                    <path
-                      className="profile-flame-inner"
-                      d="M12.3 13.4c-.2 1.6-1.3 2.5-2.1 3.6-.7 1-.9 2.1-.4 3.2.5 1.1 1.6 1.8 2.9 1.8 1.9 0 3.3-1.5 3.3-3.5 0-2.1-1.4-3.7-3.7-5.1Z"
-                    />
-                  </svg>
-                </span>
-                <div className="profile-streak-copy">
-                  <strong className="profile-streak-count">
-                    {activityHeatmap.currentStreak} day streak
+            {/* Tier 2 — Reading Ledger */}
+            <section className="profile-tier profile-tier--ledger" aria-label="Reading ledger">
+              <div className="profile-ledger-grid">
+                <div className="profile-ledger-cell">
+                  <span className="profile-ledger-label">Active streak</span>
+                  <strong className="profile-ledger-value">
+                    {activityHeatmap.currentStreak}
+                    <span className="profile-ledger-unit">{activityHeatmap.currentStreak === 1 ? ' day' : ' days'}</span>
                   </strong>
-                  <span className="profile-streak-best">
-                    Longest streak: {activityHeatmap.bestStreak} {activityHeatmap.bestStreak === 1 ? 'day' : 'days'}
+                  <span className="profile-ledger-sub">
+                    Best: {activityHeatmap.bestStreak} {activityHeatmap.bestStreak === 1 ? 'day' : 'days'}
                   </span>
                 </div>
-              </div>
-
-              <div className="profile-heatmap-wrap">
-                <div
-                  className="profile-heatmap-board"
-                  role="img"
-                  aria-label={`Reading activity heatmap over the last ${activityHeatmap.monthBlocks.length} months`}
-                >
-                  <div className="profile-heatmap-days" aria-hidden="true">
-                    <span className="profile-heatmap-day-header" />
-                    <div className="profile-heatmap-day-list">
-                      <span>M</span>
-                      <span />
-                      <span>W</span>
-                      <span />
-                      <span>F</span>
-                      <span />
-                      <span>S</span>
-                    </div>
-                  </div>
-                  <div className="profile-heatmap-months-row">
-                    {activityHeatmap.monthBlocks.map(block => (
-                      <div
-                        key={block.id}
-                        className="profile-heatmap-month-block"
-                        style={{ flex: `${block.weekCount} 1 0%`, '--cols': block.weekCount }}
-                      >
-                        <span className="profile-heatmap-month-label" aria-hidden="true">{block.label}</span>
-                        <div className="profile-heatmap-month-grid">
-                          {block.cells.map(day => (
-                            <span
-                              key={day.key}
-                              className={
-                                'profile-heatmap-cell'
-                                + (day.isToday ? ' is-today' : '')
-                                + (day.isEmpty || day.isFuture ? ' is-future' : '')
-                              }
-                              data-level={day.level}
-                              title={day.isEmpty || day.isFuture ? '' : `${day.dateKey}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                <div className="profile-ledger-cell">
+                  <span className="profile-ledger-label">Articles read</span>
+                  <strong className="profile-ledger-value">{articlesReadCount}</strong>
+                  <span className="profile-ledger-sub">Archive count</span>
                 </div>
-                <div className="profile-heatmap-legend" aria-hidden="true">
-                  <span>Less</span>
-                  {[0, 1, 2, 3, 4].map(lvl => (
-                    <span key={lvl} className="profile-heatmap-cell" data-level={lvl} />
-                  ))}
-                  <span>More</span>
+                <div className="profile-ledger-cell">
+                  <span className="profile-ledger-label">Words saved</span>
+                  <strong className="profile-ledger-value">{words.length}</strong>
+                  <span className="profile-ledger-sub">Vocabulary</span>
                 </div>
               </div>
             </section>
 
-            <section className="profile-section profile-prefs-section" aria-label="Reading preferences">
-              <h2 className="profile-section-title">Preferences</h2>
-              <div className="profile-pref-row">
-                <span className="profile-pref-label">Default reading level</span>
-                <div className="profile-seg-group" role="group" aria-label="Default reading level">
-                  {['A', 'B', 'C'].map(code => (
+            {/* Tier 3 — Continuous Reading Rhythm */}
+            <section className="profile-tier profile-tier--rhythm" aria-label="Reading rhythm">
+              <div className="profile-rhythm-head">
+                <h2 className="profile-section-title">Reading rhythm</h2>
+                <div className="profile-range-pill" role="group" aria-label="Activity range">
+                  {[['7d', '7d'], ['12w', '12w']].map(([key, label]) => (
                     <button
-                      key={code}
+                      key={key}
                       type="button"
-                      className={'profile-seg-btn' + (prefs.defaultLevel === code ? ' is-active' : '')}
-                      aria-pressed={prefs.defaultLevel === code}
-                      onClick={() => updatePreference('defaultLevel', code)}
+                      className={'profile-range-btn' + (heatmapRange === key ? ' is-active' : '')}
+                      aria-pressed={heatmapRange === key}
+                      onClick={() => setHeatmapRange(key)}
                     >
-                      {code}
+                      {label}
                     </button>
                   ))}
                 </div>
               </div>
-              <div className="profile-pref-row profile-pref-row--slider">
-                <div className="profile-pref-slider-head">
-                  <label className="profile-pref-label" htmlFor="profile-speed-slider">Audio playback speed</label>
-                  <span className="profile-speed-value">{Number(prefs.speechRate || 1).toFixed(2)}×</span>
+
+              {heatmapRange === '12w' ? (
+                <div className="profile-heatmap-wrap">
+                  <div
+                    className="profile-heatmap-board profile-heatmap-board--12w"
+                    role="img"
+                    aria-label="Continuous 12-week reading activity heatmap"
+                  >
+                    <div className="profile-heatmap-days" aria-hidden="true">
+                      <span className="profile-heatmap-day-header" />
+                      <div className="profile-heatmap-day-list">
+                        <span>M</span>
+                        <span />
+                        <span>W</span>
+                        <span />
+                        <span>F</span>
+                        <span />
+                        <span>S</span>
+                      </div>
+                    </div>
+                    <div className="profile-heatmap-12w-main">
+                      <div className="profile-heatmap-12w-months" aria-hidden="true">
+                        {Array.from({ length: 12 }, (_, colIdx) => {
+                          const match = activityHeatmap.monthLabels12.find(m => m.colIndex === colIdx)
+                          return (
+                            <span key={colIdx} className="profile-heatmap-12w-month-slot">
+                              {match ? match.label : ''}
+                            </span>
+                          )
+                        })}
+                      </div>
+                      <div className="profile-heatmap-12w-grid">
+                        {activityHeatmap.weeks12.flat().map(day => (
+                          <span
+                            key={day.key}
+                            className={
+                              'profile-heatmap-cell'
+                              + (day.isToday ? ' is-today' : '')
+                              + (day.isFuture ? ' is-future' : '')
+                            }
+                            data-level={day.level}
+                            title={day.isFuture ? '' : `${day.dateKey}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="profile-heatmap-legend" aria-hidden="true">
+                    <span>Less</span>
+                    {[0, 1, 2, 3, 4].map(lvl => (
+                      <span key={lvl} className="profile-heatmap-cell" data-level={lvl} />
+                    ))}
+                    <span>More</span>
+                  </div>
                 </div>
-                <input
-                  id="profile-speed-slider"
-                  type="range"
-                  className="profile-speed-slider"
-                  min="0.7"
-                  max="1.3"
-                  step="0.05"
-                  value={Number(prefs.speechRate || 1)}
-                  aria-label="Audio playback speed"
-                  onChange={e => updatePreference('speechRate', Number(e.target.value))}
-                />
+              ) : (
+                <div className="profile-week-strip" role="img" aria-label="Current 7-day reading activity strip">
+                  {activityHeatmap.currentWeek7.map(day => (
+                    <div key={day.key} className={'profile-week-day' + (day.isToday ? ' is-today' : '')}>
+                      <span className="profile-week-day-label">{day.shortDay}</span>
+                      <span
+                        className={
+                          'profile-heatmap-cell profile-week-cell'
+                          + (day.isToday ? ' is-today' : '')
+                          + (day.isFuture ? ' is-future' : '')
+                        }
+                        data-level={day.level}
+                        title={day.isFuture ? '' : `${day.dateKey}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Tier 4 — Reading Preferences */}
+            <section className="profile-tier profile-tier--prefs" aria-label="Reading preferences">
+              <h2 className="profile-section-title">Reading preferences</h2>
+
+              <div className="profile-pref-row profile-pref-row--stack">
+                <span className="profile-pref-label">Default reading level</span>
+                <div className="profile-level-pill" role="group" aria-label="Default reading level">
+                  {[
+                    { code: 'A', label: 'A1–A2' },
+                    { code: 'B', label: 'B1–B2' },
+                    { code: 'C', label: 'C1–C2' },
+                  ].map(opt => {
+                    const active = (prefs.defaultLevel || 'B') === opt.code
+                    return (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        className={'profile-level-pill-btn' + (active ? ' is-active' : '')}
+                        aria-pressed={active}
+                        onClick={() => updatePreference('defaultLevel', opt.code)}
+                      >
+                        {opt.label}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
-              <div className="profile-pref-row profile-pref-row--theme">
-                <span className="profile-pref-label">Reading background</span>
-                <div className="profile-theme-group" role="group" aria-label="Reading background">
+
+              <div className="profile-pref-row profile-pref-row--stack">
+                <span className="profile-pref-label">Audio playback speed</span>
+                <div className="profile-speed-stops" role="group" aria-label="Audio playback speed">
+                  {AUDIO_SPEED_STOPS.map(stop => {
+                    const currentRate = Number(prefs.speechRate || 1)
+                    const closest = AUDIO_SPEED_STOPS.reduce((best, s) =>
+                      Math.abs(s - currentRate) < Math.abs(best - currentRate) ? s : best
+                    , AUDIO_SPEED_STOPS[2])
+                    const active = stop === closest
+                    const displayLabel = stop === 1.0 ? '1.0×' : `${stop}×`
+                    return (
+                      <button
+                        key={stop}
+                        type="button"
+                        className={'profile-speed-stop-btn' + (active ? ' is-active' : '')}
+                        aria-pressed={active}
+                        onClick={() => updatePreference('speechRate', stop)}
+                      >
+                        {displayLabel}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className="profile-pref-row profile-pref-row--stack">
+                <span className="profile-pref-label">Paper tone</span>
+                <div className="profile-tone-swatches" role="group" aria-label="Paper tone">
                   {READING_THEMES.map(theme => {
                     const active = (prefs.readingTheme || 'paper') === theme.id
                     return (
                       <button
                         key={theme.id}
                         type="button"
-                        className={'profile-theme-btn' + (active ? ' is-active' : '')}
+                        className={'profile-tone-btn' + (active ? ' is-active' : '')}
                         aria-pressed={active}
                         onClick={() => updatePreference('readingTheme', theme.id)}
                       >
-                        <span className="profile-theme-swatch" style={{ background: theme.swatch }} aria-hidden="true" />
-                        <span>{theme.label}</span>
+                        <span
+                          className="profile-tone-circle"
+                          style={{ backgroundColor: theme.swatch, color: theme.ink }}
+                          aria-hidden="true"
+                        >
+                          Aa
+                        </span>
+                        <span className="profile-tone-label">{theme.label}</span>
                       </button>
                     )
                   })}
                 </div>
               </div>
             </section>
+
+            {/* Tier 5 — Account Utilities */}
+            {cloudAuth.user && (
+              <section className="profile-tier profile-tier--utilities" aria-label="Account utilities">
+                <button type="button" className="profile-signout-pill" onClick={handleGoogleSignOut}>
+                  Sign out
+                </button>
+              </section>
+            )}
           </div>
         )}
       </main>

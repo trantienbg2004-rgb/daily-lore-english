@@ -10,6 +10,19 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#F7F6F2" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('sagaReadingTheme');
+          var map = { paper: '#F7F6F2', ft: '#FFF1E5', sepia: '#F1E6D0', night: '#161514' };
+          if (t && map[t]) {
+            document.documentElement.dataset.theme = t;
+            var m = document.querySelector('meta[name="theme-color"]');
+            if (m) m.setAttribute('content', map[t]);
+          }
+        } catch (e) {}
+      })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="SAGA" />
