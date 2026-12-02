@@ -20,6 +20,7 @@
     "audit:dict": "node scripts/audit_missing_words.mjs",
     "wiki:refit": "node scripts/wiki/refit-catalog.mjs",
     "wiki:probe": "node tools/build-probe.mjs",
+    "studio:prepare": "node scripts/prepare_studio_batch.mjs",
     "import:batch": "node scripts/import_external_batch.mjs"
   },
   "dependencies": {

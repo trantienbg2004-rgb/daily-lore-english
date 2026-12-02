@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { importExternalBatch, parseExternalBatchJson } from '../import_external_batch.mjs'
+import { prepareStudioBatch, STUDIO_CACHE_FILENAME, STUDIO_PROMPT_FILENAME } from '../prepare_studio_batch.mjs'
 import { readWikiCatalog } from '../wiki/catalog.mjs'
 import { verifyWikiRelease } from '../build-reader-index.mjs'
 
@@ -106,6 +107,87 @@ test('importExternalBatch validates, deduplicates idempotently, rejects invalid 
   assert.equal(second.imported, 0)
   assert.equal(second.skippedDuplicates, 1)
   assert.equal(second.catalogTotal, 1)
+
+  await fs.rm(tmpRoot, { recursive: true, force: true })
+})
+
+test('prepareStudioBatch + importExternalBatch reuse .studio-cache.json photos and mark wiki_queue published', async () => {
+  const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-studio-flow-'))
+  const inboxDir = path.join(tmpRoot, 'content-inbox')
+  const dataDir = path.join(tmpRoot, 'data')
+  const queueFile = path.join(dataDir, 'wiki_queue.json')
+  await fs.mkdir(dataDir, { recursive: true })
+  await fs.writeFile(queueFile, JSON.stringify({
+    items: [{ title: 'Panama Canal', topic: 'History & Geography', pageId: 77701, status: 'pending' }],
+  }, null, 2))
+
+  const mockParsed = {
+    pageId: 77701,
+    sourceRevisionId: 77801,
+    sourceTitle: 'Panama Canal',
+    sourceUrl: 'https://en.wikipedia.org/wiki/Panama_Canal',
+    sourceRevisionUrl: 'https://en.wikipedia.org/w/index.php?oldid=77801',
+    sections: [{ heading: 'Lead', text: 'The Panama Canal is an artificial 82 km waterway in Panama that connects the Atlantic Ocean with the Pacific Ocean.' }],
+  }
+  const mockPhotos = Array.from({ length: 5 }, (_, i) => ({
+    url: `https://upload.wikimedia.org/wikipedia/commons/c/c${i}/Panama_Lock_${i}.jpg`,
+    caption: `Miraflores lock chamber view ${i + 1}.`,
+    fileTitle: `File:Panama_Lock_${i}.jpg`,
+    provenance: {
+      originType: 'wikipedia-embedded',
+      credit: 'Wikimedia Commons Contributor',
+      license: 'CC BY-SA 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      imagePageUrl: `https://commons.wikimedia.org/wiki/File:Panama_Lock_${i}.jpg`,
+    },
+  }))
+
+  const prep = await prepareStudioBatch({
+    root: tmpRoot,
+    queueFile,
+    inboxDir,
+    count: 1,
+    maxPages: 5,
+    pixelCheck: false,
+    fetchPageImpl: async () => mockParsed,
+    collectPhotosImpl: async () => ({ photos: mockPhotos }),
+  })
+  assert.equal(prep.preparedCount, 1)
+  const promptText = await fs.readFile(path.join(inboxDir, STUDIO_PROMPT_FILENAME), 'utf8')
+  assert.match(promptText, /wikipediaTitle: "Panama Canal"/)
+  assert.match(promptText, /pageCount: 5/)
+  assert.match(promptText, /IMG_4/)
+
+  const baseText = 'Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to many busy towns. People save time and fuel every single day on long sea trips. Trade grows across many countries around the world because the busy waterway stays open all year in warm and cold weather.'
+  const makeDraftPages = () => Array.from({ length: 5 }, (_, i) => ({ text: `${baseText} Page ${i + 1} adds clear facts.` }))
+  await fs.writeFile(path.join(inboxDir, 'batch-studio.json'), JSON.stringify([{
+    wikipediaTitle: 'Panama Canal',
+    topic: 'History & Geography',
+    variants: {
+      'A1-A2': { headline: 'How the Panama Canal Connects Two Great Oceans', pages: makeDraftPages() },
+      'B1-B2': { headline: 'Inside the Engineering of the Panama Canal Waterway', pages: makeDraftPages() },
+      'C1-C2': { headline: 'Hydraulic Lock Engineering and the Modern Panama Canal', pages: makeDraftPages() },
+    },
+  }], null, 2))
+
+  let collectCalled = 0
+  const imported = await importExternalBatch({
+    root: tmpRoot,
+    inboxDir,
+    queueFile,
+    dryRun: false,
+    strictCefr: false,
+    fetchPageImpl: async () => mockParsed,
+    collectPhotosImpl: async () => { collectCalled += 1; return { photos: [] } },
+  })
+  assert.equal(imported.filesScanned, 1, 'must ignore .studio-cache.json dotfile')
+  assert.equal(imported.imported, 1, JSON.stringify(imported.details?.rejected))
+  assert.equal(collectCalled, 0, 'must reuse pre-verified photos from .studio-cache.json')
+
+  const updatedQueue = JSON.parse(await fs.readFile(queueFile, 'utf8'))
+  assert.equal(updatedQueue.items[0].status, 'published')
+  const updatedCache = JSON.parse(await fs.readFile(path.join(inboxDir, STUDIO_CACHE_FILENAME), 'utf8'))
+  assert.equal(Object.keys(updatedCache).length, 0)
 
   await fs.rm(tmpRoot, { recursive: true, force: true })
 })

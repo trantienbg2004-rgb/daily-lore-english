@@ -33,6 +33,7 @@ import { CONTRACT_MIN_PAGES, CONTRACT_MAX_PAGES, CONTRACT_PAGE_WORD_BOUNDS, vali
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_INBOX = path.join(ROOT, 'content-inbox')
+const STUDIO_CACHE_FILENAME = '.studio-cache.json'
 const LEVELS = ['A1-A2', 'B1-B2', 'C1-C2']
 const MIN_LEVEL_WORDS = { 'A1-A2': 195, 'B1-B2': 195, 'C1-C2': 190 }
 const MIN_PAGE_WORDS = CONTRACT_PAGE_WORD_BOUNDS.min
@@ -124,6 +125,7 @@ function buildEvidenceFromParsed(parsed) {
 async function hydrateExternalDraft(item, {
   usedImages,
   strictCefr = true,
+  cachedPhotos = null,
   fetchPageImpl = fetchWikipediaParsePage,
   collectPhotosImpl = collectTwoTierArticlePhotos,
 } = {}) {
@@ -153,12 +155,16 @@ async function hydrateExternalDraft(item, {
     return { ok: false, reason: 'cross_level_page_count_mismatch' }
   }
   const pageCount = pageCounts[0]
-  const photoResult = await collectPhotosImpl(parsed, { usedImages, minPhotos: pageCount, targetPhotos: pageCount })
-  const photos = (photoResult?.photos || []).filter(p => {
+  const filterValidPhotos = list => (list || []).filter(p => {
     const img = p?.image || p?.url
     const prov = p?.provenance || p?.imageProvenance
     return img && ['wikipedia-embedded', 'wikimedia-commons', 'openverse'].includes(prov?.originType) && !usedImages.has(img)
   })
+  let photos = filterValidPhotos(cachedPhotos)
+  if (photos.length < pageCount) {
+    const photoResult = await collectPhotosImpl(parsed, { usedImages, minPhotos: pageCount, targetPhotos: pageCount })
+    photos = filterValidPhotos(photoResult?.photos)
+  }
   if (photos.length < pageCount) {
     return { ok: false, reason: `insufficient_verified_photos:${photos.length}<${pageCount}` }
   }
@@ -243,9 +249,42 @@ function isPreHydratedWikiStory(item) {
   )
 }
 
+async function markQueuePublished(queueFile, stories) {
+  if (!queueFile || !stories.length) return
+  let queue
+  try {
+    queue = JSON.parse(await fs.readFile(queueFile, 'utf8'))
+  } catch {
+    return
+  }
+  if (!Array.isArray(queue?.items)) return
+  const pageIds = new Set(stories.map(s => s.sourcePageId).filter(Number.isSafeInteger))
+  const titles = new Set(stories.map(s => String(s.sourceTitle || s.title || '').trim().toLowerCase()).filter(Boolean))
+  let changed = false
+  for (const item of queue.items) {
+    if (item.status === 'published') continue
+    if ((Number.isSafeInteger(item.pageId) && pageIds.has(item.pageId))
+      || titles.has(String(item.title || '').trim().toLowerCase())) {
+      item.status = 'published'
+      changed = true
+    }
+  }
+  if (!changed) return
+  const counts = { total: queue.items.length, pending: 0, published: 0, skipped: 0 }
+  for (const item of queue.items) {
+    if (item.status === 'published') counts.published += 1
+    else if (item.status === 'skipped') counts.skipped += 1
+    else counts.pending += 1
+  }
+  queue.counts = counts
+  queue.updatedAt = new Date().toISOString()
+  await fs.writeFile(queueFile, `${JSON.stringify(queue, null, 2)}\n`)
+}
+
 export async function importExternalBatch({
   root = ROOT,
   inboxDir = path.join(root, 'content-inbox'),
+  queueFile = path.join(root, 'data', 'wiki_queue.json'),
   files = [],
   dryRun = false,
   strictCefr = true,
@@ -258,12 +297,22 @@ export async function importExternalBatch({
     try {
       const entries = await fs.readdir(inboxDir)
       targetFiles = entries
-        .filter(name => name.endsWith('.json'))
+        .filter(name => name.endsWith('.json') && !name.startsWith('.'))
         .sort()
         .map(name => path.join(inboxDir, name))
     } catch {
       targetFiles = []
     }
+  }
+
+  const cachePath = path.join(inboxDir, STUDIO_CACHE_FILENAME)
+  let studioCache = {}
+  let hasStudioCache = false
+  try {
+    studioCache = JSON.parse(await fs.readFile(cachePath, 'utf8')) || {}
+    hasStudioCache = true
+  } catch {
+    studioCache = {}
   }
 
   const existing = await readWikiCatalog(root)
@@ -316,7 +365,9 @@ export async function importExternalBatch({
         story = item
       } else {
         try {
-          const res = await hydrateExternalDraft(item, { usedImages, strictCefr, fetchPageImpl, collectPhotosImpl })
+          const wikiKey = extractWikiTitle(item).trim().toLowerCase()
+          const cachedPhotos = studioCache[wikiKey]?.photos || null
+          const res = await hydrateExternalDraft(item, { usedImages, strictCefr, cachedPhotos, fetchPageImpl, collectPhotosImpl })
           if (!res.ok) {
             rejected.push({ file: path.basename(file), title: label, reason: res.reason })
             continue
@@ -353,6 +404,20 @@ export async function importExternalBatch({
   if (!dryRun && accepted.length > 0) {
     const writeRes = await appendWikiStories(root, accepted)
     catalogTotal = writeRes.total
+    await markQueuePublished(queueFile, accepted)
+    if (hasStudioCache) {
+      let cachePruned = false
+      for (const s of accepted) {
+        const key = String(s.sourceTitle || s.title || '').trim().toLowerCase()
+        if (key && key in studioCache) {
+          delete studioCache[key]
+          cachePruned = true
+        }
+      }
+      if (cachePruned) {
+        await fs.writeFile(cachePath, `${JSON.stringify(studioCache, null, 2)}\n`).catch(() => {})
+      }
+    }
     await verifyWikiRelease(root)
     if (verifyCli) {
       execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'lore-verify.mjs')], { cwd: root, stdio: 'inherit' })
