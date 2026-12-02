@@ -4561,11 +4561,13 @@
   position: relative;
   display: block;
   flex: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 16 / 10;
   max-width: 100%;
   max-height: 100%;
-  border-radius: var(--radius-photo);
+  border-radius: 0;
   overflow: hidden;
-  box-shadow: var(--shadow-photo);
+  box-shadow: none;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap::after {
@@ -4582,11 +4584,15 @@
   height: 100%;
   max-width: 100%;
   max-height: 100%;
-  border-radius: var(--radius-photo);
-  object-fit: contain;
-  object-position: center;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: 50% 50%;
   display: block;
   margin: 0;
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo[data-portrait="true"] {
+  object-position: 50% 25%;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-zoom-trigger {
@@ -7936,3 +7942,76 @@ html[data-theme] .profile-speed-slider::-moz-range-thumb {
   border-color: var(--bg-paper);
 }
 
+/* Permanent Full-Width Editorial Photo Lock (Zero-Regression Archival Geometry) */
+.app-shell.lore-editorial-v5 .reader-gesture .article-media .photo-figure.lore-photo-figure,
+.app-shell.lore-editorial-v5 .reader-gesture .article-media .photo-figure.lore-photo-figure.hero-media,
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media .photo-figure.lore-photo-figure,
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media .photo-figure.lore-photo-figure.hero-media {
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure .lore-photo-tight-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  max-height: clamp(120px, 25dvh, 230px);
+  aspect-ratio: 16 / 10;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure img,
+.app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure img.hero-photo,
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media .lore-photo-figure img.hero-photo {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: 100%;
+  max-height: clamp(120px, 25dvh, 230px);
+  aspect-ratio: 16 / 10;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure img[data-portrait="true"],
+.app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure img.hero-photo[data-portrait="true"] {
+  object-position: 50% 25%;
+}
+
+.app-shell.lore-editorial-v5 .saga-toolbar-audio {
+  flex-shrink: 0;
+}
+
+@media (max-height: 620px) {
+  .app-shell.lore-editorial-v5 .reader-gesture .article-media .photo-figure.lore-photo-figure,
+  .app-shell.lore-editorial-v5 .reader-gesture .article-media .photo-figure.lore-photo-figure.hero-media,
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media .photo-figure.lore-photo-figure,
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media .photo-figure.lore-photo-figure.hero-media,
+  .app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure .lore-photo-tight-wrap,
+  .app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure img,
+  .app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure img.hero-photo,
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="shared"] .article-media .lore-photo-figure img.hero-photo {
+    min-height: 0;
+    height: 85px;
+    max-height: 85px;
+    aspect-ratio: auto;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture .page-surface {
+    --saga-body-size: 14.5px;
+    --saga-body-lh: 1.32;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture .page-surface .article-heading h1 {
+    font-size: 17px;
+    line-height: 1.18;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture .page-surface .reading-card,
+  .app-shell.lore-editorial-v5 .reader-gesture .page-surface .reading-card.reading-card-with-photo {
+    min-height: 0;
+    padding-top: 4px;
+  }
+}

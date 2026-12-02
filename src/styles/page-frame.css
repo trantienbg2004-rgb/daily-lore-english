@@ -125,21 +125,25 @@
 .saga-frame__media {
   grid-row: 3;
   position: relative;
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-start;
+  width: 100%;
   overflow: hidden;
   min-height: 0;
 }
 
 .saga-frame__media > img.saga-photo {
   display: block;
-  width: auto;
+  width: 100%;
+  aspect-ratio: 16 / 10;
   height: auto;
   max-width: 100%;
   max-height: clamp(150px, 36dvh, 275px);
-  object-fit: contain;
-  object-position: left top;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
+.saga-frame__media > img.saga-photo[data-portrait="true"] {
+  object-position: 50% 25%;
 }
 
 /* ---- 5. Caption: exactly one line (content rule + CSS safety net) ---- */

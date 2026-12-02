@@ -29,12 +29,14 @@ import {
 } from './wiki/catalog.mjs'
 import { evaluateArticleCEFR } from './wiki/cefrProfiler.mjs'
 import { verifyWikiRelease } from './build-reader-index.mjs'
+import { CONTRACT_MIN_PAGES, CONTRACT_MAX_PAGES, CONTRACT_PAGE_WORD_BOUNDS, CONTRACT_PHOTO_BOUNDS } from './lib/storyContract.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_INBOX = path.join(ROOT, 'content-inbox')
 const LEVELS = ['A1-A2', 'B1-B2', 'C1-C2']
 const MIN_LEVEL_WORDS = { 'A1-A2': 195, 'B1-B2': 195, 'C1-C2': 190 }
-const MIN_PAGE_WORDS = 40
+const MIN_PAGE_WORDS = CONTRACT_PAGE_WORD_BOUNDS.min
+const MAX_PAGE_WORDS = CONTRACT_PAGE_WORD_BOUNDS.max
 
 const wordCount = text => String(text || '').trim().split(/\s+/).filter(Boolean).length
 const normalizeTitle = s => String(s || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
@@ -64,15 +66,15 @@ function validateVariantsProse(variants, { strictCefr = true, sourceTitle = '' }
       errors.push(`${level}:missing_headline`)
       continue
     }
-    if (!Array.isArray(v.pages) || v.pages.length < 4 || v.pages.length > 6) {
-      errors.push(`${level}:page_count_must_be_4_to_6`)
+    if (!Array.isArray(v.pages) || v.pages.length < CONTRACT_MIN_PAGES || v.pages.length > CONTRACT_MAX_PAGES) {
+      errors.push(`${level}:page_count_must_be_${CONTRACT_MIN_PAGES}_to_${CONTRACT_MAX_PAGES}`)
       continue
     }
     let total = 0
     for (let i = 0; i < v.pages.length; i++) {
       const wc = wordCount(v.pages[i]?.text)
       total += wc
-      if (wc < MIN_PAGE_WORDS) errors.push(`${level}:page_${i + 1}_too_short(${wc}w)`)
+      if (wc < MIN_PAGE_WORDS || wc > MAX_PAGE_WORDS) errors.push(`${level}:page_${i + 1}_word_density(${wc}w)`)
     }
     if (total < MIN_LEVEL_WORDS[level]) {
       errors.push(`${level}:total_words_too_short(${total}w<${MIN_LEVEL_WORDS[level]}w)`)

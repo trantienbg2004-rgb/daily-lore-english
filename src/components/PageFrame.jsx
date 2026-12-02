@@ -55,6 +55,10 @@ export default function PageFrame({
               src={image}
               alt={imageAlt || caption}
               decoding="async"
+              onLoad={e => {
+                const { naturalWidth: w, naturalHeight: h } = e.currentTarget
+                if (w > 0 && h > 0) e.currentTarget.dataset.portrait = w / h < 1.15 ? 'true' : 'false'
+              }}
               onError={onImageError}
             />
           </div>

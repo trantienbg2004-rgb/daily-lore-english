@@ -1,0 +1,88 @@
+/**
+ * Unified Single Source of Truth Contract for SAGA Wiki articles.
+ * Imported by Track 1 (publish_wiki_batch.mjs), Track 2 (import_external_batch.mjs),
+ * catalog validation (scripts/wiki/catalog.mjs), release verification (scripts/lore-verify.mjs),
+ * and photo recovery (scripts/repair_wiki_photos.mjs).
+ */
+export const CONTRACT_LEVELS=Object.freeze(['A1-A2','B1-B2','C1-C2'])
+export const CONTRACT_MIN_PAGES=3
+export const CONTRACT_MAX_PAGES=6
+export const CONTRACT_PAGE_WORD_BOUNDS=Object.freeze({min:35,max:200})
+export const CONTRACT_PHOTO_BOUNDS=Object.freeze({
+ minWidth:640,
+ minHeight:350,
+ minAspect:0.65,
+ maxAspect:2.2,
+})
+
+const APPROVED_LICENSE_URL=/^https:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa)\/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain\/(?:zero|mark)\/1\.0)(?:\/|$|[?#])/i
+const nonempty=v=>typeof v==='string'&&v.trim().length>0
+export const countWords=text=>String(text||'').trim().split(/\s+/).filter(Boolean).length
+
+/**
+ * Validates one story against the unified SAGA editorial & media contract:
+ * - 1:1 Page-to-Photo hard rule across A1-A2, B1-B2, C1-C2 (0 text-only pages, unique photos).
+ * - Per-page word density hard floor & ceiling on ALL tiers (A, B, C).
+ * - Valid Wikimedia Commons / Wikipedia-embedded provenance on every photo.
+ */
+export function validateStoryContract(story,{
+ minPages=CONTRACT_MIN_PAGES,
+ maxPages=CONTRACT_MAX_PAGES,
+ minWords=CONTRACT_PAGE_WORD_BOUNDS.min,
+ maxWords=CONTRACT_PAGE_WORD_BOUNDS.max,
+ requirePhotoPerPage=true,
+}={}){
+ const errors=[]
+ if(!story||typeof story!=='object')return {ok:false,errors:['missing-story']}
+ const pageCounts=[]
+ const levelImages=[]
+
+ for(const level of CONTRACT_LEVELS){
+  const variant=story.levelVariants?.[level]
+  const pages=variant?.pages
+  if(!nonempty(variant?.headline)||!Array.isArray(pages)||pages.length<minPages||pages.length>maxPages){
+   errors.push(`${level}:page-count(${Array.isArray(pages)?pages.length:0})`)
+   continue
+  }
+  pageCounts.push(pages.length)
+  const seenInLevel=new Set()
+  const urls=[]
+
+  for(const [idx,page] of pages.entries()){
+   const wc=countWords(page?.text)
+   if(wc<minWords||wc>maxWords){
+    errors.push(`${level}:page-${idx+1}:word-density(${wc}w)`)
+   }
+   const img=String(page?.image||'').trim()
+   if(requirePhotoPerPage&&!img){
+    errors.push(`${level}:page-${idx+1}:missing-photo`)
+    continue
+   }
+   if(img){
+    if(seenInLevel.has(img))errors.push(`${level}:page-${idx+1}:duplicate-photo`)
+    seenInLevel.add(img)
+    const p=page?.imageProvenance||{}
+    if(!nonempty(page?.caption)||!nonempty(p.credit)||!nonempty(p.license)||!nonempty(p.licenseUrl)||
+     !/^https:\/\/(?:thumb|upload)\.wikimedia\.org\//.test(img)||
+     !APPROVED_LICENSE_URL.test(p.licenseUrl||'')||
+     !/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/i.test(p.imagePageUrl||'')){
+     errors.push(`${level}:page-${idx+1}:photo-provenance`)
+    }
+   }
+   urls.push(img)
+  }
+  levelImages.push(JSON.stringify(urls))
+ }
+
+ if(pageCounts.length===3&&new Set(pageCounts).size!==1){
+  errors.push('cross-level-page-count-mismatch')
+ }
+ if(levelImages.length===3&&new Set(levelImages).size!==1){
+  errors.push('cross-level-photo-parity-mismatch')
+ }
+ if(JSON.stringify(story.pages)!==JSON.stringify(story.levelVariants?.['B1-B2']?.pages||[])){
+  errors.push('root-pages-mismatch')
+ }
+
+ return {ok:errors.length===0,errors:[...new Set(errors)]}
+}

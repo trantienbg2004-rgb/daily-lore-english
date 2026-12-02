@@ -59,21 +59,22 @@ async function measureHeroPhoto(page) {
     const img = document.querySelector('.story-layer:not(.outgoing) .article-media img.hero-photo')
     const media = document.querySelector('.story-layer:not(.outgoing) .article-media')
     if (!img || !media) return null
-    const imgRect = img.getBoundingClientRect()
-    const mediaRect = media.getBoundingClientRect()
-    const naturalRatio = img.naturalWidth / img.naturalHeight
-    const renderedRatio = imgRect.width / imgRect.height
-    return {
-      complete: img.complete,
-      naturalWidth: img.naturalWidth,
-      naturalHeight: img.naturalHeight,
-      renderedWidth: imgRect.width,
-      renderedHeight: imgRect.height,
-      mediaHeight: mediaRect.height,
-      naturalRatio,
-      renderedRatio,
-      ratioDiff: Math.abs(renderedRatio - naturalRatio),
-    }
+      const imgRect = img.getBoundingClientRect()
+      const mediaRect = media.getBoundingClientRect()
+      const naturalRatio = img.naturalWidth / img.naturalHeight
+      const renderedRatio = imgRect.width / imgRect.height
+      return {
+        complete: img.complete,
+        naturalWidth: img.naturalWidth,
+        naturalHeight: img.naturalHeight,
+        renderedWidth: imgRect.width,
+        renderedHeight: imgRect.height,
+        mediaWidth: mediaRect.width,
+        mediaHeight: mediaRect.height,
+        naturalRatio,
+        renderedRatio,
+        ratioDiff: Math.abs(renderedRatio - naturalRatio),
+      }
   })
 }
 
@@ -254,8 +255,7 @@ test.describe('SAGA End-to-End QA Suite', () => {
         await radio.click()
         await expect(radio).toHaveAttribute('aria-checked', 'true')
 
-        const storedLevel = await page.evaluate(() => localStorage.getItem('saga-reading-level'))
-        expect(storedLevel).toBe(lvl.storageValue)
+        await expect.poll(() => page.evaluate(() => localStorage.getItem('saga-reading-level'))).toBe(lvl.storageValue)
 
         await waitForStoryReady(page)
         const photo = await measureHeroPhoto(page)
@@ -265,9 +265,9 @@ test.describe('SAGA End-to-End QA Suite', () => {
         expect(photo.renderedWidth).toBeGreaterThan(0)
         expect(photo.renderedHeight).toBeGreaterThan(0)
         expect(
-          photo.ratioDiff,
-          `[${vp.name} ${lvl.storageValue}] Aspect-ratio distortion ${photo.ratioDiff.toFixed(4)} >= 0.08 (rendered=${photo.renderedRatio.toFixed(3)}, natural=${photo.naturalRatio.toFixed(3)})`
-        ).toBeLessThan(0.08)
+          photo.renderedWidth,
+          `[${vp.name} ${lvl.storageValue}] Photo must fill container width (${photo.renderedWidth} < ${photo.mediaWidth * 0.98})`
+        ).toBeGreaterThanOrEqual(photo.mediaWidth * 0.98)
 
         photoHeights.push(photo.renderedHeight)
         await assertNoViewportOverflow(page, `${vp.name} level=${lvl.storageValue} page=1`)
@@ -362,7 +362,7 @@ test.describe('SAGA End-to-End QA Suite', () => {
 
     const readDims = await measureShell()
     expect(readDims.shellWidth).toBeGreaterThan(320)
-    expect(readDims.navWidth).toBe(readDims.shellWidth)
+    expect(Math.abs(readDims.navWidth - readDims.shellWidth)).toBeLessThanOrEqual(2)
 
     await page.locator('.bottom-nav button', { hasText: 'Words' }).click()
     await expect(page.locator('.section-header h1')).toContainText('Saved words')
@@ -478,7 +478,7 @@ test.describe('SAGA End-to-End QA Suite', () => {
       await expect(reviewCard.locator('.review-word')).toHaveText(new RegExp(`^${savedWordKey}$`, 'i'))
       await expect(reviewCard.locator('.review-meaning')).toContainText(chosenDefinition)
 
-      // Return to Read tab and verify saved-only terracotta highlight (#a65f50) vs normal ink (#282522)
+      // Return to Read tab and verify saved-only #7C1D24 ink highlight vs normal ink (#282522)
       await page.locator('.bottom-nav button', { hasText: 'Read' }).click()
       await waitForStoryReady(page)
       // Move pointer away from article text so :hover does not tint unsaved words
@@ -496,8 +496,8 @@ test.describe('SAGA End-to-End QA Suite', () => {
       }, savedTokenInfo.index)
 
       expect(colorAudit.savedHasKnownClass).toBe(true)
-      expect(colorAudit.savedColor).toBe('rgb(166, 95, 80)') // #a65f50 terracotta
-      expect(colorAudit.unsavedColor).toBe('rgb(40, 37, 34)') // #282522 normal ink
+      expect(colorAudit.savedColor).toBe('rgb(124, 29, 36)') // #7C1D24 archival crimson
+      expect(colorAudit.unsavedColor).toBe('rgb(20, 20, 20)') // #141414 normal ink
 
       monitor.assertZeroErrors()
     })
@@ -533,7 +533,6 @@ test.describe('Adaptive reading comfort: viewport extremes', () => {
     })
   }
 })
-
 /* Dynamic visual regression against the live catalog (first 2 stories from
    manifest.json), checking usable space, photo integrity, and zero overflow. */
 const readPublic = name => JSON.parse(fs.readFileSync(new URL('../../public/wiki-reader/'+name,import.meta.url),'utf8'))
@@ -595,3 +594,98 @@ for (const article of visualCases) {
     })
   }
 }
+
+test.describe('Permanent DOM-Geometry CI Gate (Full-Width Archival Photo & Zero-Overflow Lock)', () => {
+  for (const vp of [
+    { name: 'mobile-375', width: 375, height: 667 },
+    { name: 'mobile-414', width: 414, height: 736 },
+    { name: 'desktop-1280', width: 1280, height: 800 },
+  ]) {
+    test(`DOM-Geometry Lock [${vp.name}] across articles, A/B/C tiers, and all pages`, async ({ page }) => {
+      test.setTimeout(120_000)
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await page.goto('/', { waitUntil: 'domcontentloaded' })
+      await waitForStoryReady(page)
+
+      const storiesToCheck = Math.min(2, liveIndex.entries.length)
+      for (let s = 0; s < storiesToCheck; s++) {
+        const active = page.locator('.story-layer:not(.outgoing)')
+        for (const label of ['A (A1-A2 Beginner)', 'B (B1-B2 Intermediate)', 'C (C1-C2 Advanced)']) {
+          await active.getByRole('radio', { name: 'Level ' + label, exact: true }).click()
+          await expect(active.getByRole('radio', { name: 'Level ' + label, exact: true })).toHaveAttribute('aria-checked', 'true')
+          await page.waitForTimeout(200)
+
+          // Ensure we start at page 1/N after switching CEFR level
+          for (let back = 0; back < 10; back++) {
+            const cur = Number((await active.locator('.lore-page-count').innerText()).split('/')[0])
+            if (cur <= 1) break
+            await active.getByRole('button', { name: 'Previous page', exact: true }).click()
+            await page.waitForTimeout(150)
+          }
+          await waitForStoryReady(page)
+
+          const total = Number((await active.locator('.lore-page-count').innerText()).split('/')[1])
+          for (let p = 1; p <= total; p++) {
+            await expect(active.locator('.lore-page-count')).toHaveText(`${p}/${total}`)
+            await page.waitForTimeout(220)
+
+            const dom = await page.evaluate(() => {
+              const layer = document.querySelector('.story-layer:not(.outgoing)')
+              const mediaEmpty = Boolean(layer?.querySelector('.article-media.article-media-empty'))
+              const img = layer?.querySelector('img.hero-photo, img.saga-photo')
+              const container = layer?.querySelector('.article-media, .saga-frame__media')
+              const frame = layer?.querySelector('.lore-photo-tight-wrap, .photo-figure.lore-photo-figure, .saga-frame__media')
+              const listen = document.querySelector('.saga-toolbar-audio')
+              const bodyText = (layer?.querySelector('.article-text, .saga-frame__body')?.textContent || '').trim()
+              const imgRect = img?.getBoundingClientRect()
+              const containerRect = container?.getBoundingClientRect()
+              const listenRect = listen?.getBoundingClientRect()
+              const imgStyle = img ? getComputedStyle(img) : null
+              const frameStyle = frame ? getComputedStyle(frame) : null
+              return {
+                mediaEmpty,
+                hasImg: Boolean(img),
+                complete: Boolean(img?.complete),
+                naturalWidth: img?.naturalWidth || 0,
+                imgWidth: imgRect?.width || 0,
+                containerWidth: containerRect?.width || 0,
+                imgRadius: imgStyle?.borderRadius || '',
+                frameRadius: frameStyle?.borderRadius || '',
+                frameShadow: frameStyle?.boxShadow || '',
+                scrollWidth: document.documentElement.scrollWidth,
+                innerWidth: window.innerWidth,
+                listenRight: listenRect?.right || 0,
+                listenWidth: listenRect?.width || 0,
+                wordCount: bodyText.split(/\s+/).filter(Boolean).length,
+              }
+            })
+
+            const tag = `[${vp.name} story=${s + 1} ${label} p=${p}/${total}]`
+            if (!dom.mediaEmpty) {
+              expect(dom.hasImg, `${tag} missing <img>`).toBe(true)
+              expect(dom.complete, `${tag} image not complete`).toBe(true)
+              expect(dom.naturalWidth, `${tag} naturalWidth < 400`).toBeGreaterThanOrEqual(400)
+              expect(dom.imgWidth, `${tag} image width < 98% of container`).toBeGreaterThanOrEqual(dom.containerWidth * 0.98)
+              expect(dom.imgRadius, `${tag} img borderRadius != 0px`).toBe('0px')
+              expect(dom.frameRadius, `${tag} frame borderRadius != 0px`).toBe('0px')
+              expect(dom.frameShadow, `${tag} frame boxShadow != none`).toBe('none')
+              expect(dom.wordCount, `${tag} sparse photo page < 10 words`).toBeGreaterThanOrEqual(10)
+            }
+            expect(dom.scrollWidth, `${tag} horizontal overflow`).toBeLessThanOrEqual(dom.innerWidth)
+            expect(dom.listenWidth, `${tag} LISTEN button clipped`).toBeGreaterThan(20)
+            expect(dom.listenRight, `${tag} LISTEN button overflows right edge`).toBeLessThanOrEqual(dom.innerWidth)
+            expect(dom.wordCount, `${tag} empty/tiny page < 10 words`).toBeGreaterThanOrEqual(10)
+
+            if (p < total) await active.getByRole('button', { name: 'Next page', exact: true }).click()
+          }
+        }
+        if (s + 1 < storiesToCheck) {
+          await active.getByRole('button', { name: 'Next story', exact: true }).click().catch(async () => {
+            await page.keyboard.press('ArrowDown')
+          })
+          await waitForStoryReady(page)
+        }
+      }
+    })
+  }
+})

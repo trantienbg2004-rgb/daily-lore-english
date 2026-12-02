@@ -7,12 +7,9 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'src/lib/continuousReader.js'
-      - 'src/lib/recommendationEngine.js'
-      - 'src/lib/feedQueue.js'
-      - 'src/App.jsx'
-      - 'src/App.css'
-      - 'src/lib/readerPagination.js'
+      - 'src/**'
+      - 'scripts/lib/**'
+      - 'public/wiki-reader/**'
       - 'tests/e2e/**'
       - 'scripts/reader-visual-production.mjs'
       - 'scripts/test/adaptive-reading-comfort.test.mjs'

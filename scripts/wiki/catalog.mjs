@@ -105,7 +105,7 @@ export function validateWikiStory(story){
  const levelImageLists=[]
  for(const level of levels){
   const variant=story?.levelVariants?.[level],pages=variant?.pages
-  const minAllowed=isV4&&story?.cardFloorVersion>=2?5:4
+  const minAllowed=story?.photoCoShrunk?3:(isV4&&story?.cardFloorVersion>=2?5:4)
   const maxAllowed=isV4?6:(story.readerLayoutVersion===3?8:7)
   if(!nonempty(variant?.headline)||!Array.isArray(pages)||pages.length<minAllowed||pages.length>maxAllowed){errors.push(level+':structure');continue}
   for(const [pageIndex,page] of pages.entries()){

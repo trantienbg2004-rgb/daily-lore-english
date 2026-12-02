@@ -312,7 +312,8 @@ test('published public/wiki-reader catalog passes release integrity and story va
  }
  const legacyStories=catalog.stories.filter(s=>s.readerLayoutVersion!==4&&s.editorialProfile!=='lore-cards-v2')
  const imageAudit=auditWikiStories(legacyStories)
- assert.equal(imageAudit.totalNonEmbeddedImages,0,'Expected 100% wikipedia-embedded photos on legacy stories')
+ const unapprovedNonEmbedded=imageAudit.nonEmbeddedArticles.filter(a=>a.pages.some(p=>p.originType!=='wikimedia-commons'))
+ assert.equal(unapprovedNonEmbedded.length,0,'Expected only wikipedia-embedded or vetted wikimedia-commons photos')
  assert.equal(imageAudit.missingPage1PhotoArticles.length,0,JSON.stringify(imageAudit.missingPage1PhotoArticles))
  assert.equal(imageAudit.page1ParityIssues.length,0,JSON.stringify(imageAudit.page1ParityIssues))
 })

@@ -26,7 +26,7 @@ export const LORE_CARDS_MAX_PHOTOS=6
 const BLOCKED_EXT=/\.(?:svg|gif|tif|tiff|ogv|webm|mp4|pdf|djvu|xcf)$/i
 const BLOCKED_FILE_NAME=/(?:^|[\s_\-/])(?:logo|icon|flag|coat[\s_-]*of[\s_-]*arms|seal[\s_-]*of|emblem|crest|insignia|symbol|question[\s_-]*mark|wikimedia|wikipedia|commons[\s_-]*logo|blank[\s_-]*map|location[\s_-]*map|locator[\s_-]*map|outline[\s_-]*map|political[\s_-]*map|world[\s_-]*map|relief[\s_-]*location|map[\s_-]*of|diagram|chart|graph|plot|flowchart|schematic|signature|autograph|wordmark|badge|stub|placeholder|nuvola|ambox|crystal[\s_-]*clear|edit[\s_-]*clear|gnome[\s_-]*|tango[\s_-]*|increase|decrease|steady|p[\s_-]*vip|red[\s_-]*pog|blue[\s_-]*pog|dot[\s_-]*yellow)(?:$|[\s_\-/.0-9])/i
 const BLOCKED_META=/\b(?:non.?commercial|no.?derivatives|fair use|all rights reserved|permission required|copyrighted free use|reuters|getty|shutterstock|alamy|associated press|agencia efe|afp|istock|dreamstime|by-nc|by-nd)\b/i
-const BLOCKED_GRAPHIC_DESC=/\b(?:blank map|locator map|location map|outline map|coat of arms|official logo|company logo|flag of|diagram showing|flowchart|bar chart|pie chart|line graph|scatter plot|vector graphic|svg version|signature of)\b/i
+const BLOCKED_GRAPHIC_DESC=/\b(?:blank map|locator map|location map|outline map|coat of arms|official logo|company logo|flag of|diagram showing|flowchart|bar chart|pie chart|line graph|scatter plot|vector graphic|svg version|signature of|white background|isolated on white|on a white background|transparent background|clip ?art|line ?art)\b/i
 const BLOCKED_CLINICAL_GRAPHIC=/\b(?:barotrauma|mask[\s_-]*squeeze|subconjunctival|bloodshot|h?aemorrhag(?:e|ic)|hemorrhag(?:e|ic)|open[\s_-]*wound|gunshot[\s_-]*wound|stab[\s_-]*wound|laceration|ulcer(?:ation)?|abscess|pustule|skin[\s_-]*lesion|lesions?\b|rash(?:es)?\b|eczema|dermatitis|necrosis|gangrene|autopsy|cadaver|corpse|dissection|surgical[\s_-]*incision|open[\s_-]*surgery|amputation|bloody|gore|gory|myiasis|botfly|maggots?[\s_-]*in|tick[\s_-]*on[\s_-]*skin|parasite[\s_-]*on[\s_-]*skin|eye[\s_-]*injury|infected[\s_-]*eye|bruised[\s_-]*eye|black[\s_-]*eye)\b/i
 const APPROVED_LICENSE_URL=/^https:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa)\/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain\/(?:zero|mark)\/1\.0)(?:\/|$|[?#])/i
 const PHOTO_STOPWORDS=new Set('about above after again also among article being between caption century commons during first from history image images into large main many other people photo picture shown shows some source their these this those through under which while with world years view file thumb right left center near area part'.split(' '))
@@ -66,7 +66,7 @@ function resolveSectionIndex(figure){
  * - Free commercial-safe license only (CC BY, CC BY-SA, CC0, Public Domain; rejects NC/ND/fair-use/non-free)
  * - Attribution credit + Commons File URL required
  */
-export function verifyRealPhoto(figure,infoPage,{sourceUrl='',sourceRevisionUrl='',originType='wikipedia-embedded',minAspect=0.32,maxAspect=4.2}={}){
+export function verifyRealPhoto(figure,infoPage,{sourceUrl='',sourceRevisionUrl='',originType='wikipedia-embedded',minAspect=0.65,maxAspect=2.2}={}){
  const fileTitle=String(figure?.fileTitle||infoPage?.title||'').trim()
  if(!fileTitle||!/^File:/i.test(fileTitle))return {ok:false,reason:'missing-file-title',fileTitle}
  if(BLOCKED_EXT.test(fileTitle))return {ok:false,reason:'blocked-extension',fileTitle}
@@ -194,7 +194,7 @@ export async function fetchCommonsImageInfo(fileTitles,{fetchImpl=fetch,spacingM
  * NEVER calls prop=pageimages (which pulls Section 2/3 photos onto Lead when Lead has none)
  * and NEVER queries external Commons categories or Wikidata P373.
  */
-export async function collectVerifiedArticlePhotos(source,{usedImages=new Set(),fetchImpl=fetch,spacingMs=250,limit=24,minAspect=0.32,maxAspect=4.2}={}){
+export async function collectVerifiedArticlePhotos(source,{usedImages=new Set(),fetchImpl=fetch,spacingMs=250,limit=24,minAspect=0.65,maxAspect=2.2}={}){
  const candidates=[]
  const seen=new Set()
 
@@ -983,7 +983,7 @@ export async function filterPhotosWithVision(photos,{
   'For EACH imageId, score 1..5 for visual quality & editorial relevance, set keep=true ONLY if it is a clean, relevant, era-appropriate photograph/artwork (score >= 4, rejectType="none").',
   'Reject with rejectType:',
   '- "text_scan": dense book pages, manuscripts, treaties, newspapers, plaques, or text-heavy documents.',
-  '- "map_or_diagram": maps, charts, graphs, diagrams, schematics, or UI screenshots.',
+  '- "map_or_diagram": maps, charts, graphs, diagrams, schematics, white-background cutouts/illustrations, or UI screenshots.',
   '- "era_mismatch": modern buildings/vehicles/signs/crowds mismatched onto an ancient or medieval historical topic (unless it is clearly a well-framed authentic historical artifact/ruin/museum piece).',
   '- "irrelevant": tangential portraits, unrelated objects, watermarks, or off-topic scenes.',
   '- "low_quality": blurry, heavily cropped, or visually cluttered/unreadable.',

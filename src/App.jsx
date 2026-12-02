@@ -194,20 +194,16 @@ function fitPhoto(img, fallbackSize = null) {
     wrap.style.height = ''
     return
   }
-  const stageW = Math.max(1, frame.clientWidth - 8)
-  const stageH = Math.max(1, frame.clientHeight - 12)
+  const stageW = Math.max(1, frame.clientWidth)
+  const stageH = Math.max(1, frame.clientHeight)
   const natW = img.naturalWidth || fallbackSize?.width || 0
   const natH = img.naturalHeight || fallbackSize?.height || 0
-  if (stageW <= 0 || stageH <= 0 || natW <= 0 || natH <= 0) return
-  const ratio = natW / natH
-  let w = stageW
-  let h = w / ratio
-  if (h > stageH) {
-    h = stageH
-    w = h * ratio
+  if (natW > 0 && natH > 0) {
+    img.dataset.portrait = natW / natH < 1.15 ? 'true' : 'false'
   }
-  wrap.style.width = `${Math.floor(w * 10) / 10}px`
-  wrap.style.height = `${Math.floor(h * 10) / 10}px`
+  wrap.style.width = '100%'
+  wrap.style.height = ''
+  wrap.style.maxHeight = stageH > 0 && stageW / 1.6 > stageH ? `${Math.floor(stageH * 10) / 10}px` : ''
 }
 
 // V20: NEVER mount an <img> until pixels have loaded. A broken thumbnail
@@ -380,10 +376,11 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
   if (!asset.url) return null
   const heroWidth = asset.width || 1600
   const heroHeight = asset.height || 900
+  const initialPortrait = heroWidth > 0 && heroHeight > 0 && heroWidth / heroHeight < 1.15
   return <><figure ref={figureRef} className="photo-figure lore-photo-figure hero-media">
     <div className="lore-photo-tight-wrap">
       <img ref={imgRef} className="hero-photo" src={asset.url} alt={label} decoding="async" loading="eager" fetchPriority={priority}
-        width={heroWidth} height={heroHeight} role="button" tabIndex={0}
+        width={heroWidth} height={heroHeight} data-portrait={initialPortrait ? 'true' : 'false'} role="button" tabIndex={0}
         aria-label={`Enlarge image: ${label || 'article photo'}`}
         onClick={openLightbox}
         onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLightbox() } }}

@@ -559,7 +559,8 @@ test('selectOutdatedWikiStories automatically queues under-length, over-imaged, 
  assert.ok(queued.length>=legacyOnlyCount,`Expected queued count >= legacy count (queued=${queued.length}, legacy=${legacyOnlyCount})`)
  // Worst offenders (e.g. legacy v2 and CEFR-failing articles) must appear before CEFR-passing under-length articles
  const firstNonLegacyIdx=queued.findIndex(s=>s.editorialProfile===CURRENT_EDITORIAL_PROFILE)
- if(firstNonLegacyIdx>=0){
+ const hasCefrFailingLegacy=repoCatalog.stories.some(s=>s.editorialProfile===CURRENT_EDITORIAL_PROFILE&&!assessStoryEnrichmentNeed(s).cefrOk)
+ if(firstNonLegacyIdx>=0&&hasCefrFailingLegacy){
   const firstNonLegacyCheck=assessStoryEnrichmentNeed(queued[firstNonLegacyIdx])
   assert.equal(firstNonLegacyCheck.cefrOk,false,'CEFR-failing lore-v1 stories must be prioritized ahead of CEFR-passing under-length stories')
  }
