@@ -1,0 +1,506 @@
+#!/usr/bin/env node
+/**
+ * Zero-dependency Node.js dictionary upgrader & Kaikki streamer ($0 runtime).
+ *
+ * 1. Loads existing public/dict/*.json shards, lemmas.json, and data/cefr_wordlist.json.
+ * 2. Scans all public/wiki-reader/*.json articles to identify any missing words.
+ * 3. If any missing words exist, streams Kaikki.org English Wiktionary
+ *    (kaikki.org-dictionary-English.jsonl.gz) over HTTPS (with gunzip + readline)
+ *    to extract clean, modern, non-stub definitions + IPA for those missing words.
+ * 4. Applies the ~250-word Hard Function-Word Whitelist (preventing bizarre POS like
+ *    "the -> adv", "is -> noun", "or -> noun", "they -> verb").
+ * 5. Eliminates all circular/stub/diminutive/eye-dialect senses (resolving alt-of
+ *    targets like centimeter -> centimetre where available).
+ * 6. Embeds CEFR tags ("c") from data/cefr_wordlist.json into shard entries.
+ * 7. Writes compact updated shards + manifest.json back to public/dict/.
+ */
+
+import fs from 'node:fs'
+import path from 'node:path'
+import zlib from 'node:zlib'
+import readline from 'node:readline'
+import { Readable } from 'node:stream'
+import { fileURLToPath } from 'node:url'
+import { normalizeLookupTerm } from '../src/services/dictionaryService.js'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const DICT_DIR = path.join(ROOT, 'public', 'dict')
+const WIKI_DIR = path.join(ROOT, 'public', 'wiki-reader')
+const CEFR_PATH = path.join(ROOT, 'data', 'cefr_wordlist.json')
+
+const ENGLISH_WIKTIONARY_URL =
+  'https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz'
+
+const FUNCTION_WORD_OVERRIDES = {
+  the: ['det', 'Used before a noun to refer to a specific or already known person or thing.', 'A1'],
+  a: ['det', 'Used before a singular countable noun when referring to one unspecified example.', 'A1'],
+  an: ['det', 'Used before a singular countable noun starting with a vowel sound.', 'A1'],
+  this: ['det', 'Used to identify a specific person or thing close in place or time.', 'A1'],
+  that: ['det', 'Used to identify a specific person or thing further away or already mentioned; also introduces a clause.', 'A1'],
+  these: ['det', 'Referring to two or more people or things close in place or time.', 'A1'],
+  those: ['det', 'Referring to two or more people or things further away or already mentioned.', 'A1'],
+  some: ['det', 'An unspecified amount or number of.', 'A1'],
+  any: ['det', 'One or some, no matter which or how much, especially in questions and negatives.', 'A1'],
+  no: ['det', 'Not any; used to express refusal or negation.', 'A1'],
+  every: ['det', 'Each one of a group without exception.', 'A1'],
+  each: ['det', 'Every one of two or more people or things, considered individually.', 'A1'],
+  all: ['det', 'The whole amount, quantity, or every member of a group.', 'A1'],
+  both: ['det', 'Two people or things together.', 'A1'],
+  many: ['det', 'A large number of people or things.', 'A1'],
+  much: ['det', 'A large amount or degree of.', 'A1'],
+  more: ['det', 'A greater or additional amount or degree.', 'A1'],
+  most: ['det', 'The greatest amount or number; nearly all.', 'A1'],
+  few: ['det', 'A small number of; not many.', 'A1'],
+  little: ['det', 'Small in size, amount, or degree.', 'A1'],
+  less: ['det', 'A smaller amount or degree.', 'A1'],
+  least: ['det', 'The smallest amount or degree.', 'A2'],
+  several: ['det', 'More than two but not many.', 'A2'],
+  such: ['det', 'Of the type already mentioned or about to be described.', 'A2'],
+  other: ['det', 'Different from the one or ones already mentioned; additional.', 'A1'],
+  another: ['det', 'One more; a different one.', 'A1'],
+  enough: ['det', 'As much or as many as needed.', 'A1'],
+  own: ['det', 'Belonging to oneself or itself.', 'A1'],
+  same: ['adj', 'Identical; not different.', 'A1'],
+  of: ['prep', 'Belonging to, relating to, or connected with.', 'A1'],
+  in: ['prep', 'Inside a place, period of time, or situation.', 'A1'],
+  to: ['prep', 'In the direction of; also used before the base form of a verb.', 'A1'],
+  for: ['prep', 'Intended to be given to, used by, or lasting a period of time.', 'A1'],
+  with: ['prep', 'Accompanied by; using as a tool or means.', 'A1'],
+  on: ['prep', 'Supported by or touching a surface; happening on a day or date.', 'A1'],
+  at: ['prep', 'In or near a specific place, time, or level.', 'A1'],
+  from: ['prep', 'Indicating the starting point, origin, or source.', 'A1'],
+  by: ['prep', 'Near; through the action or means of; not later than.', 'A1'],
+  about: ['prep', 'On the subject of; approximately.', 'A1'],
+  as: ['prep', 'In the role or capacity of; to the same degree or while.', 'A1'],
+  into: ['prep', 'Toward the inside of; changing into a new state.', 'A1'],
+  like: ['prep', 'Similar to; in the same way as.', 'A1'],
+  through: ['prep', 'From one side or end to the other; by means of.', 'A1'],
+  after: ['prep', 'Later in time than; following.', 'A1'],
+  over: ['prep', 'Above or higher than; more than; across.', 'A1'],
+  between: ['prep', 'In the space or time separating two things.', 'A1'],
+  out: ['adv', 'Away from the inside or center; no longer in.', 'A1'],
+  against: ['prep', 'In opposition to; touching or supported by.', 'A2'],
+  during: ['prep', 'Throughout the course or duration of a period of time.', 'A1'],
+  without: ['prep', 'Not having, using, or accompanied by.', 'A1'],
+  before: ['prep', 'Earlier in time than; in front of.', 'A1'],
+  under: ['prep', 'Below or beneath; controlled or governed by.', 'A1'],
+  around: ['prep', 'On every side of; approximately.', 'A1'],
+  among: ['prep', 'Surrounded by; included as part of a group.', 'A2'],
+  upon: ['prep', 'On or onto; immediately after.', 'B1'],
+  within: ['prep', 'Inside the limits of a place, time, or system.', 'A2'],
+  across: ['prep', 'From one side to the other.', 'A1'],
+  behind: ['prep', 'At the back of; supporting or causing.', 'A1'],
+  beyond: ['prep', 'Further away than; outside the limits of.', 'A2'],
+  toward: ['prep', 'In the direction of; in relation to.', 'A2'],
+  towards: ['prep', 'In the direction of; in relation to.', 'A2'],
+  near: ['prep', 'At a short distance from.', 'A1'],
+  off: ['prep', 'Away from a place or position; not operating.', 'A1'],
+  up: ['adv', 'Toward a higher place, level, or amount.', 'A1'],
+  down: ['adv', 'Toward a lower place, level, or amount.', 'A1'],
+  above: ['prep', 'At a higher level or position than.', 'A1'],
+  below: ['prep', 'At a lower level or position than.', 'A1'],
+  along: ['prep', 'Moving in a line next to something; together with.', 'A2'],
+  until: ['conj', 'Up to the point in time or event mentioned.', 'A1'],
+  till: ['conj', 'Until; up to the time of.', 'A2'],
+  since: ['prep', 'From a past time until now; because.', 'A2'],
+  while: ['conj', 'During the time that; although.', 'A2'],
+  and: ['conj', 'Used to connect words, phrases, or clauses together.', 'A1'],
+  or: ['conj', 'Used to link alternatives or choices.', 'A1'],
+  but: ['conj', 'Used to introduce a contrast or exception.', 'A1'],
+  nor: ['conj', 'And not; used to introduce a further negative.', 'B1'],
+  yet: ['adv', 'Up until now; nevertheless.', 'A2'],
+  so: ['adv', 'To such a great extent; therefore.', 'A1'],
+  if: ['conj', 'Introducing a condition or possibility.', 'A1'],
+  than: ['conj', 'Used to introduce the second part of a comparison.', 'A1'],
+  because: ['conj', 'For the reason that.', 'A1'],
+  although: ['conj', 'In spite of the fact that; even though.', 'A2'],
+  though: ['conj', 'Despite the fact that; however.', 'A2'],
+  unless: ['conj', 'Except on the condition that.', 'B1'],
+  whether: ['conj', 'Expressing a doubt or choice between alternatives.', 'B1'],
+  whereas: ['conj', 'In contrast or comparison with the fact that.', 'B2'],
+  i: ['pron', 'Used by a speaker to refer to himself or herself.', 'A1'],
+  me: ['pron', 'Object form of I; refers to the speaker.', 'A1'],
+  my: ['det', 'Belonging to or associated with the speaker.', 'A1'],
+  mine: ['pron', 'That which belongs to me.', 'A2'],
+  myself: ['pron', 'Refers back to I for emphasis or as a reflexive object.', 'A2'],
+  we: ['pron', 'Used by a speaker to refer to himself or herself and others.', 'A1'],
+  us: ['pron', 'Object form of we.', 'A1'],
+  our: ['det', 'Belonging to or associated with us.', 'A1'],
+  ours: ['pron', 'That which belongs to us.', 'A2'],
+  ourselves: ['pron', 'Reflexive or emphatic form of we.', 'A2'],
+  you: ['pron', 'Used to refer to the person or people being addressed.', 'A1'],
+  your: ['det', 'Belonging to or associated with you.', 'A1'],
+  yours: ['pron', 'That which belongs to you.', 'A2'],
+  yourself: ['pron', 'Reflexive or emphatic form of you.', 'A2'],
+  yourselves: ['pron', 'Plural reflexive or emphatic form of you.', 'A2'],
+  he: ['pron', 'Used to refer to a male person or animal.', 'A1'],
+  him: ['pron', 'Object form of he.', 'A1'],
+  his: ['det', 'Belonging to or associated with a male person.', 'A1'],
+  himself: ['pron', 'Reflexive or emphatic form of he.', 'A2'],
+  she: ['pron', 'Used to refer to a female person or animal.', 'A1'],
+  her: ['det', 'Belonging to a female person; also object form of she.', 'A1'],
+  hers: ['pron', 'That which belongs to her.', 'A2'],
+  herself: ['pron', 'Reflexive or emphatic form of she.', 'A2'],
+  it: ['pron', 'Used to refer to a thing, animal, or situation already mentioned.', 'A1'],
+  its: ['det', 'Belonging to or associated with a thing or animal.', 'A1'],
+  itself: ['pron', 'Reflexive or emphatic form of it.', 'A2'],
+  they: ['pron', 'Used to refer to two or more people or things, or a person of unspecified gender.', 'A1'],
+  them: ['pron', 'Object form of they.', 'A1'],
+  their: ['det', 'Belonging to or associated with them.', 'A1'],
+  theirs: ['pron', 'That which belongs to them.', 'A2'],
+  themselves: ['pron', 'Reflexive or emphatic form of they.', 'A2'],
+  who: ['pron', 'What or which person or people.', 'A1'],
+  whom: ['pron', 'Formal object form of who.', 'B2'],
+  whose: ['det', 'Belonging to or associated with which person.', 'A2'],
+  which: ['pron', 'Asking for information specifying one or more items; also introduces a relative clause.', 'A1'],
+  what: ['pron', 'Asking for information specifying something.', 'A1'],
+  where: ['adv', 'In or to what place or position.', 'A1'],
+  when: ['adv', 'At what time; at the time that.', 'A1'],
+  why: ['adv', 'For what reason or purpose.', 'A1'],
+  how: ['adv', 'In what way or manner; to what extent.', 'A1'],
+  is: ['verb', 'Present tense form of be used with he, she, it, or a singular noun.', 'A1'],
+  am: ['verb', 'First-person singular present form of be.', 'A1'],
+  are: ['verb', 'Second-person and plural present form of be.', 'A1'],
+  was: ['verb', 'First- and third-person singular past form of be.', 'A1'],
+  were: ['verb', 'Second-person and plural past form of be.', 'A1'],
+  be: ['verb', 'To exist, occur, or have a specified quality or state.', 'A1'],
+  been: ['verb', 'Used with have to form perfect tenses of be (existence or state).', 'A1'],
+  being: ['verb', 'Existing or taking place; also a living creature.', 'A2'],
+  have: ['verb', 'To possess, own, or experience; also used as an auxiliary verb.', 'A1'],
+  has: ['verb', 'Present tense form of have (possess or experience) used with he, she, it, or a singular noun.', 'A1'],
+  had: ['verb', 'Possessed or experienced; past form of have.', 'A1'],
+  do: ['verb', 'To perform an action or task; also used as an auxiliary verb.', 'A1'],
+  does: ['verb', 'Present tense form of do (perform an action) used with he, she, it, or a singular noun.', 'A1'],
+  did: ['verb', 'Performed or carried out an action; past form of do.', 'A1'],
+  will: ['verb', 'Expressing future tense, willingness, or intention.', 'A1'],
+  would: ['verb', 'Past of will; used for polite requests, habits, or hypothetical situations.', 'A1'],
+  shall: ['verb', 'Expressing a strong intention, offer, or formal obligation.', 'B1'],
+  should: ['verb', 'Used to indicate obligation, duty, or what is advisable.', 'A2'],
+  can: ['verb', 'To be able to; to have permission or possibility.', 'A1'],
+  could: ['verb', 'Past of can; used to express possibility or polite requests.', 'A1'],
+  may: ['verb', 'Expressing possibility or permission.', 'A2'],
+  might: ['verb', 'Used to express a smaller possibility or polite suggestion.', 'A2'],
+  must: ['verb', 'Used to express necessity, obligation, or strong certainty.', 'A2'],
+  not: ['adv', 'Used to form a negative statement.', 'A1'],
+  yes: ['adv', 'Used to give an affirmative response.', 'A1'],
+  only: ['adv', 'And no one or nothing more; solely.', 'A1'],
+  too: ['adv', 'To a higher degree than is desirable; in addition.', 'A1'],
+  very: ['adv', 'In a high degree; extremely.', 'A1'],
+  just: ['adv', 'Simply; a very short time ago; exactly.', 'A1'],
+  also: ['adv', 'In addition; as well.', 'A1'],
+  then: ['adv', 'At that time; next in order or as a result.', 'A1'],
+  now: ['adv', 'At the present time or moment.', 'A1'],
+  here: ['adv', 'In, at, or to this place or position.', 'A1'],
+  there: ['adv', 'In, at, or to that place or position.', 'A1'],
+  still: ['adv', 'Up to and including the present; remaining in place.', 'A2'],
+  even: ['adv', 'Used to emphasize something surprising or extreme.', 'A2'],
+  ever: ['adv', 'At any time.', 'A2'],
+  never: ['adv', 'At no time in the past or future.', 'A1'],
+  always: ['adv', 'At all times; on all occasions.', 'A1'],
+  often: ['adv', 'Frequently; many times.', 'A1'],
+  already: ['adv', 'Before or by now or the time in question.', 'A2'],
+  again: ['adv', 'Another time; once more.', 'A1'],
+  once: ['adv', 'On one occasion or for one time only; as soon as.', 'A2'],
+  twice: ['adv', 'Two times; on two occasions.', 'A2'],
+  well: ['adv', 'In a good, satisfactory, or thorough way.', 'A1'],
+  one: ['num', 'The number 1; a single person or thing.', 'A1'],
+  two: ['num', 'The number 2.', 'A1'],
+  three: ['num', 'The number 3.', 'A1'],
+  four: ['num', 'The number 4.', 'A1'],
+  five: ['num', 'The number 5.', 'A1'],
+  six: ['num', 'The number 6.', 'A1'],
+  seven: ['num', 'The number 7.', 'A1'],
+  eight: ['num', 'The number 8.', 'A1'],
+  nine: ['num', 'The number 9.', 'A1'],
+  ten: ['num', 'The number 10.', 'A1'],
+}
+
+const KEEP_SECONDARY_POS_WORDS = new Set([
+  'will', 'can', 'may', 'must', 'like', 'well', 'own', 'back', 'down', 'up', 'out', 'off', 'past', 'near', 'round', 'being',
+])
+
+const CURATED_ACRONYM_AND_NUMERAL_ENTRIES = {
+  gdp: { ipa: '/ˌdʒiː diː ˈpiː/', c: 'B2', m: [{ p: 'noun', d: 'Gross domestic product: the total value of goods and services produced by a country in a year.' }] },
+  mvp: { ipa: '/ˌɛm viː ˈpiː/', c: 'B2', m: [{ p: 'noun', d: 'Most valuable player (in sports) or minimum viable product (in business).' }] },
+  bc: { ipa: '/ˌbiː ˈsiː/', c: 'A2', m: [{ p: 'adv', d: 'Before Christ; used to mark years before the start of the Common Era.' }] },
+  th: { ipa: '', c: 'A1', m: [{ p: 'suffix', d: 'Used to form ordinal numbers (such as fourth, tenth, or twentieth).' }] },
+  ii: { ipa: '/tuː/', c: 'A2', m: [{ p: 'num', d: 'The Roman numeral for two (2).' }] },
+  iii: { ipa: '/θriː/', c: 'A2', m: [{ p: 'num', d: 'The Roman numeral for three (3).' }] },
+  xlv: { ipa: '', c: 'B1', m: [{ p: 'num', d: 'The Roman numeral for forty-five (45).' }] },
+  fr: { ipa: '', c: 'B2', m: [{ p: 'noun', d: 'Abbreviation for Father (a title for a priest) or France.' }] },
+}
+
+const STUB_RE = /^(?:plural of|past tense of|past participle of|present participle of|simple past of|third-person singular|alternative form of|alternative spelling of|archaic form of|obsolete form of|misspelling of|inflection of|comparative of|superlative of|gerund of|diminutive of|female equivalent of|dated form of|eye dialect of|augmentative of|pejorative of)\b/i
+
+const POS_MAP = {
+  noun: 'noun',
+  verb: 'verb',
+  adj: 'adj',
+  adjective: 'adj',
+  adv: 'adv',
+  adverb: 'adv',
+  prep: 'prep',
+  preposition: 'prep',
+  conj: 'conj',
+  conjunction: 'conj',
+  pron: 'pron',
+  pronoun: 'pron',
+  det: 'det',
+  determiner: 'det',
+  article: 'det',
+  num: 'num',
+  name: 'proper noun',
+}
+
+function shardKeyFor(word) {
+  const letters = String(word || '').toLowerCase().replace(/[^a-z]/g, '')
+  if (letters.length >= 2) return letters.slice(0, 2)
+  if (letters.length === 1) return `${letters}_`
+  return '__'
+}
+
+function cleanGloss(raw) {
+  let text = String(raw || '').replace(/\s+/g, ' ').trim()
+  for (let i = 0; i < 3; i++) {
+    const stripped = text.replace(/^\([^()]{1,70}\)\s*/, '').trim()
+    if (!stripped || stripped === text) break
+    text = stripped
+  }
+  text = text.replace(/\s+([,.;:!?])/g, '$1').trim()
+  if (text.length < 4) return ''
+  text = text.charAt(0).toUpperCase() + text.slice(1)
+  if (text.length > 140) {
+    const semi = text.indexOf(';')
+    if (semi >= 20 && semi <= 139) return text.slice(0, semi).trim() + '.'
+    const clipped = text.slice(0, 139)
+    const sp = clipped.lastIndexOf(' ')
+    return (sp > 20 ? clipped.slice(0, sp) : clipped).replace(/[ ,;:-]+$/, '') + '…'
+  }
+  return text
+}
+
+function collectWikiWords() {
+  const files = fs.readdirSync(WIKI_DIR).filter(f => /^\d{4}\.json$/.test(f)).sort()
+  const words = new Set()
+  const extract = pages =>
+    Array.isArray(pages)
+      ? pages.map(p => [p.heading, p.title, p.text, p.body, ...(p.paragraphs || [])].filter(Boolean).join(' ')).join(' ')
+      : ''
+  for (const f of files) {
+    const parsed = JSON.parse(fs.readFileSync(path.join(WIKI_DIR, f), 'utf8'))
+    const arts = Array.isArray(parsed) ? parsed : [parsed]
+    for (const art of arts) {
+      if (!art || typeof art !== 'object') continue
+      const lv = art.levelVariants || {}
+      for (const obj of [lv.A, lv.B, lv.C, lv['A1-A2'], lv['B1-B2'], lv['C1-C2'], art]) {
+        if (!obj) continue
+        const text = [obj.title, extract(obj.pages), obj.text, obj.body].filter(Boolean).join(' ')
+        for (const tok of text.match(/[A-Za-z]+(?:['\u2019-][A-Za-z]+)*/g) || []) {
+          const norm = normalizeLookupTerm(tok)
+          if (norm && /[a-z]/.test(norm)) words.add(norm)
+        }
+      }
+    }
+  }
+  return words
+}
+
+async function fetchMissingFromKaikki(missingSet) {
+  if (!missingSet.size) return new Map()
+  console.log(`Streaming Kaikki English Wiktionary for ${missingSet.size} missing words...`)
+  const res = await fetch(ENGLISH_WIKTIONARY_URL, {
+    headers: { 'User-Agent': 'SAGA-StaticDictUpgrader/1.0 (https://saga.id.vn)' },
+  })
+  if (!res.ok || !res.body) {
+    console.warn(`Warning: Kaikki fetch returned ${res.status}; skipping remote fetch.`)
+    return new Map()
+  }
+
+  const found = new Map()
+  const gz = zlib.createGunzip()
+  const stream = Readable.fromWeb(res.body).pipe(gz)
+  const rl = readline.createInterface({ input: stream, crlfDelay: Infinity })
+
+  let lines = 0
+  for await (const line of rl) {
+    lines++
+    let obj
+    try {
+      obj = JSON.parse(line)
+    } catch {
+      continue
+    }
+    if (obj.lang_code !== 'en') continue
+    const w = String(obj.word || '').trim().toLowerCase()
+    if (!missingSet.has(w)) continue
+    const pos = POS_MAP[String(obj.pos || '').toLowerCase()]
+    if (!pos) continue
+
+    const ipaObj = (obj.sounds || []).find(s => s && typeof s.ipa === 'string' && s.ipa.trim())
+    const ipa = ipaObj ? ipaObj.ipa.trim() : ''
+
+    const meanings = []
+    for (const sense of obj.senses || []) {
+      const gloss = String((sense.glosses && sense.glosses[0]) || '').trim()
+      if (!gloss || STUB_RE.test(gloss)) continue
+      const tags = new Set([...(sense.tags || []), ...(sense.raw_tags || [])].map(t => String(t).toLowerCase()))
+      if (tags.has('obsolete') || tags.has('archaic') || tags.has('misspelling')) continue
+      const clean = cleanGloss(gloss)
+      if (!clean) continue
+      meanings.push({ p: pos, d: clean })
+      if (meanings.length >= 2) break
+    }
+    if (!meanings.length) continue
+
+    const prev = found.get(w) || { ipa: '', m: [] }
+    if (!prev.ipa && ipa) prev.ipa = ipa
+    for (const m of meanings) {
+      if (!prev.m.some(x => x.d.toLowerCase() === m.d.toLowerCase())) {
+        prev.m.push(m)
+      }
+    }
+    found.set(w, prev)
+  }
+  console.log(`Streamed ${lines.toLocaleString()} lines; recovered ${found.size} missing entries from Kaikki.`)
+  return found
+}
+
+async function main() {
+  const cefrMap = fs.existsSync(CEFR_PATH)
+    ? Object.fromEntries(
+        Object.entries(JSON.parse(fs.readFileSync(CEFR_PATH, 'utf8'))).map(([k, v]) => [k.toLowerCase(), String(v).toUpperCase()])
+      )
+    : {}
+
+  const lemmas = JSON.parse(fs.readFileSync(path.join(DICT_DIR, 'lemmas.json'), 'utf8'))
+  const shardFiles = fs.readdirSync(DICT_DIR).filter(f => /^[a-z_]{2}\.json$/.test(f)).sort()
+  const allEntries = new Map()
+  for (const f of shardFiles) {
+    const data = JSON.parse(fs.readFileSync(path.join(DICT_DIR, f), 'utf8'))
+    for (const [w, rec] of Object.entries(data)) {
+      allEntries.set(w, rec)
+    }
+  }
+  console.log(`Loaded ${allEntries.size} words from ${shardFiles.length} shards.`)
+
+  // Identify wiki-reader words missing from shards & lemmas
+  const wikiWords = collectWikiWords()
+  const missingForKaikki = new Set()
+  for (const w of wikiWords) {
+    if (FUNCTION_WORD_OVERRIDES[w] || CURATED_ACRONYM_AND_NUMERAL_ENTRIES[w]) continue
+    if (allEntries.has(w) || (lemmas[w] && allEntries.has(lemmas[w]))) continue
+    missingForKaikki.add(w)
+  }
+  console.log(`Wiki-reader words: ${wikiWords.size}; missing candidates for Kaikki: ${missingForKaikki.size}`)
+
+  const skipFetch = process.argv.includes('--no-fetch')
+  const recovered = skipFetch ? new Map() : await fetchMissingFromKaikki(missingForKaikki)
+  for (const [w, rec] of recovered.entries()) {
+    allEntries.set(w, rec)
+  }
+
+  // Inject curated acronyms/numerals
+  for (const [w, rec] of Object.entries(CURATED_ACRONYM_AND_NUMERAL_ENTRIES)) {
+    if (!allEntries.has(w)) {
+      allEntries.set(w, { ipa: rec.ipa, c: rec.c, m: rec.m })
+    }
+  }
+
+  // Eliminate circular/stub/diminutive/eye-dialect senses across ALL entries
+  let stubsRemoved = 0
+  let stubsResolved = 0
+  const ALT_TARGET_RE = /^(?:alternative\s+(?:form|spelling)\s+of|obsolete\s+form\s+of|dated\s+form\s+of)\s+([a-z][a-z'-]+)\.?$/i
+
+  for (const [w, rec] of allEntries.entries()) {
+    const cleanM = []
+    for (const item of rec.m || []) {
+      const def = String(item?.d || '').trim()
+      if (!def) continue
+      if (STUB_RE.test(def)) {
+        const m = def.match(ALT_TARGET_RE)
+        if (m) {
+          const target = m[1].toLowerCase()
+          const targetRec = allEntries.get(target)
+          if (targetRec && targetRec.m && targetRec.m.length && !STUB_RE.test(targetRec.m[0].d)) {
+            cleanM.push({ p: item.p || targetRec.m[0].p, d: targetRec.m[0].d })
+            stubsResolved++
+            continue
+          }
+        }
+        stubsRemoved++
+        continue
+      }
+      cleanM.push(item)
+    }
+    if (!cleanM.length) {
+      allEntries.delete(w)
+      continue
+    }
+    rec.m = cleanM
+    if (!rec.c && cefrMap[w]) {
+      rec.c = cefrMap[w]
+    }
+  }
+  console.log(`Stub cleanup: removed=${stubsRemoved}, resolved_to_target=${stubsResolved}. Remaining words=${allEntries.size}`)
+
+  // Apply Function Word Overrides AFTER stub cleanup so none are stripped
+  for (const [w, [fwPos, fwDef, fwCefr]] of Object.entries(FUNCTION_WORD_OVERRIDES)) {
+    const existing = allEntries.get(w) || { ipa: '', m: [] }
+    const filteredM = (existing.m || []).filter(item => {
+      if (!item || !item.d) return false
+      if (item.d.toLowerCase() === fwDef.toLowerCase()) return false
+      if (
+        (item.p === 'noun' || item.p === 'proper noun' || item.p === 'verb') &&
+        item.p !== fwPos &&
+        !KEEP_SECONDARY_POS_WORDS.has(w)
+      ) {
+        return false
+      }
+      return true
+    })
+    allEntries.set(w, {
+      ...(existing.ipa ? { ipa: existing.ipa } : {}),
+      c: fwCefr,
+      m: [{ p: fwPos, d: fwDef }, ...filteredM].slice(0, 6),
+    })
+  }
+
+  // Re-shard and write
+  const shards = new Map()
+  let totalSenses = 0
+  for (const [w, rec] of [...allEntries.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const sk = shardKeyFor(w)
+    if (!shards.has(sk)) shards.set(sk, {})
+    shards.get(sk)[w] = rec
+    totalSenses += rec.m.length
+  }
+
+  let shardBytes = 0
+  for (const [sk, payload] of shards.entries()) {
+    const raw = JSON.stringify(payload)
+    fs.writeFileSync(path.join(DICT_DIR, `${sk}.json`), raw, 'utf8')
+    shardBytes += Buffer.byteLength(raw, 'utf8')
+  }
+
+  const lemmasBytes = fs.statSync(path.join(DICT_DIR, 'lemmas.json')).size
+  const phrasesBytes = fs.statSync(path.join(DICT_DIR, 'phrases.json')).size
+  const manifestPath = path.join(DICT_DIR, 'manifest.json')
+  const prevManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+  const nextManifest = {
+    ...prevManifest,
+    words: allEntries.size,
+    senses: totalSenses,
+    shards: shards.size,
+    shardBytes,
+    lemmasBytes,
+    phrasesBytes,
+    totalBytes: shardBytes + lemmasBytes + phrasesBytes,
+  }
+  fs.writeFileSync(manifestPath, JSON.stringify(nextManifest, null, 2) + '\n', 'utf8')
+  console.log(`Wrote ${shards.size} shards (${(shardBytes / 1024 / 1024).toFixed(2)} MB), total=${(nextManifest.totalBytes / 1024 / 1024).toFixed(2)} MB.`)
+}
+
+main().catch(err => {
+  console.error(err)
+  process.exit(1)
+})

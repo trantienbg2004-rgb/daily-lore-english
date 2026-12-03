@@ -20,6 +20,25 @@ function normalizeDefKey(value) {
   return String(value || '').replace(/\s+/gu, ' ').trim().toLowerCase()
 }
 
+const IRREGULAR_LEMMAS_SHORT = {
+  went: 'go', gone: 'go', saw: 'see', seen: 'see', ran: 'run', took: 'take', taken: 'take',
+  gave: 'give', given: 'give', wrote: 'write', written: 'write', spoke: 'speak', spoken: 'speak',
+  broke: 'break', broken: 'break', began: 'begin', begun: 'begin', bought: 'buy', brought: 'bring',
+  thought: 'think', taught: 'teach', caught: 'catch', fought: 'fight', found: 'find', held: 'hold',
+  kept: 'keep', left: 'leave', lost: 'lose', made: 'make', meant: 'mean', met: 'meet', paid: 'pay',
+  said: 'say', sent: 'send', spent: 'spend', stood: 'stand', told: 'tell', understood: 'understand',
+  won: 'win', knew: 'know', known: 'know', grew: 'grow', grown: 'grow', drew: 'draw', drawn: 'draw',
+  flew: 'fly', flown: 'fly', drove: 'drive', driven: 'drive', chose: 'choose', chosen: 'choose',
+  fell: 'fall', fallen: 'fall', felt: 'feel', heard: 'hear', built: 'build', became: 'become',
+  came: 'come', led: 'lead', lit: 'light', rose: 'rise', risen: 'rise', sank: 'sink', sunk: 'sink',
+  shook: 'shake', shaken: 'shake', struck: 'strike', swore: 'swear', sworn: 'swear',
+  tore: 'tear', torn: 'tear', wore: 'wear', worn: 'wear', withdrew: 'withdraw', withdrawn: 'withdraw',
+  dealt: 'deal', sped: 'speed', laid: 'lay', children: 'child', men: 'man', women: 'woman',
+  people: 'person', feet: 'foot', teeth: 'tooth', mice: 'mouse', criteria: 'criterion',
+  phenomena: 'phenomenon', analyses: 'analysis', crises: 'crisis', better: 'good', best: 'good',
+  worse: 'bad', worst: 'bad',
+}
+
 export function lemmatizeCandidates(rawToken) {
   const token = normalizeToken(rawToken)
   if (!token) return []
@@ -27,6 +46,7 @@ export function lemmatizeCandidates(rawToken) {
   const add = cand => {
     if (cand && cand.length >= 2 && cand !== token && !out.includes(cand)) out.push(cand)
   }
+  if (IRREGULAR_LEMMAS_SHORT[token]) add(IRREGULAR_LEMMAS_SHORT[token])
 
   // -ies -> -y (cities -> city, carries -> carry)
   if (token.length > 4 && token.endsWith('ies')) {

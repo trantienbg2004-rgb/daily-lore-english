@@ -162,7 +162,210 @@ MUST_INCLUDE_ACRONYMS = {
     "apr", "roi", "kpi", "saas", "iot", "vr", "ar", "ml", "llm", "ev", "aids",
     "sars", "mri", "ct", "icu", "phd", "md", "mba", "rca", "circa", "cpec",
     "cointelpro", "excomm", "teac", "unicef", "unhcr", "icj", "icc", "iaea",
-    "ecb", "boeing", "cop", "stem", "lgbt", "ussr", "uae",
+    "ecb", "boeing", "cop", "stem", "lgbt", "ussr", "uae", "mvp", "bc",
+}
+
+CURATED_ACRONYM_FALLBACKS: dict[str, tuple[str, str, str]] = {
+    "gdp": ("noun", "Gross domestic product: the total value of goods and services produced by a country in a year.", "B2"),
+    "mvp": ("noun", "Most valuable player (in sports) or minimum viable product (in business).", "B2"),
+    "bc": ("adv", "Before Christ; used to mark years before the start of the Common Era.", "A2"),
+    "gnp": ("noun", "Gross national product: the total value of goods and services produced by a country's residents.", "C1"),
+    "imf": ("proper noun", "International Monetary Fund: an international organization that promotes global financial stability.", "B2"),
+    "wto": ("proper noun", "World Trade Organization: an international body that regulates trade between nations.", "B2"),
+    "nato": ("proper noun", "North Atlantic Treaty Organization: a military and political alliance of European and North American countries.", "B2"),
+    "eu": ("proper noun", "European Union: a political and economic union of European member states.", "A2"),
+    "un": ("proper noun", "United Nations: an international organization founded to promote peace and cooperation.", "A2"),
+    "ai": ("noun", "Artificial intelligence: computer systems able to perform tasks that normally require human intelligence.", "B1"),
+    "ceo": ("noun", "Chief executive officer: the highest-ranking executive in a company.", "B1"),
+    "ngo": ("noun", "Non-governmental organization: a non-profit group operating independently of governments.", "B2"),
+    "dna": ("noun", "Deoxyribonucleic acid: the molecule that carries genetic instructions in living organisms.", "B1"),
+}
+
+# Hard priority-1 overrides for ~250 core English function words so bizarre Wiktionary
+# senses (e.g. "the" -> adv, "is" -> Cyrillic letter, "or" -> heraldry gold, "they" -> verb)
+# can never appear as the primary sense.
+FUNCTION_WORD_OVERRIDES: dict[str, tuple[str, str, str]] = {
+    "the": ("det", "Used before a noun to refer to a specific or already known person or thing.", "A1"),
+    "a": ("det", "Used before a singular countable noun when referring to one unspecified example.", "A1"),
+    "an": ("det", "Used before a singular countable noun starting with a vowel sound.", "A1"),
+    "this": ("det", "Used to identify a specific person or thing close in place or time.", "A1"),
+    "that": ("det", "Used to identify a specific person or thing further away or already mentioned; also introduces a clause.", "A1"),
+    "these": ("det", "Plural of this; used for people or things close in place or time.", "A1"),
+    "those": ("det", "Plural of that; used for people or things further away or already mentioned.", "A1"),
+    "some": ("det", "An unspecified amount or number of.", "A1"),
+    "any": ("det", "One or some, no matter which or how much, especially in questions and negatives.", "A1"),
+    "no": ("det", "Not any; used to express refusal or negation.", "A1"),
+    "every": ("det", "Each one of a group without exception.", "A1"),
+    "each": ("det", "Every one of two or more people or things, considered individually.", "A1"),
+    "all": ("det", "The whole amount, quantity, or every member of a group.", "A1"),
+    "both": ("det", "Two people or things together.", "A1"),
+    "many": ("det", "A large number of people or things.", "A1"),
+    "much": ("det", "A large amount or degree of.", "A1"),
+    "more": ("det", "A greater or additional amount or degree.", "A1"),
+    "most": ("det", "The greatest amount or number; nearly all.", "A1"),
+    "few": ("det", "A small number of; not many.", "A1"),
+    "little": ("det", "Small in size, amount, or degree.", "A1"),
+    "less": ("det", "A smaller amount or degree.", "A1"),
+    "least": ("det", "The smallest amount or degree.", "A2"),
+    "several": ("det", "More than two but not many.", "A2"),
+    "such": ("det", "Of the type already mentioned or about to be described.", "A2"),
+    "other": ("det", "Different from the one or ones already mentioned; additional.", "A1"),
+    "another": ("det", "One more; a different one.", "A1"),
+    "enough": ("det", "As much or as many as needed.", "A1"),
+    "own": ("det", "Belonging to oneself or itself.", "A1"),
+    "same": ("adj", "Identical; not different.", "A1"),
+    "of": ("prep", "Belonging to, relating to, or connected with.", "A1"),
+    "in": ("prep", "Inside a place, period of time, or situation.", "A1"),
+    "to": ("prep", "In the direction of; also used before the base form of a verb.", "A1"),
+    "for": ("prep", "Intended to be given to, used by, or lasting a period of time.", "A1"),
+    "with": ("prep", "Accompanied by; using as a tool or means.", "A1"),
+    "on": ("prep", "Supported by or touching a surface; happening on a day or date.", "A1"),
+    "at": ("prep", "In or near a specific place, time, or level.", "A1"),
+    "from": ("prep", "Indicating the starting point, origin, or source.", "A1"),
+    "by": ("prep", "Near; through the action or means of; not later than.", "A1"),
+    "about": ("prep", "On the subject of; approximately.", "A1"),
+    "as": ("prep", "In the role or capacity of; to the same degree or while.", "A1"),
+    "into": ("prep", "Toward the inside of; changing into a new state.", "A1"),
+    "like": ("prep", "Similar to; in the same way as.", "A1"),
+    "through": ("prep", "From one side or end to the other; by means of.", "A1"),
+    "after": ("prep", "Later in time than; following.", "A1"),
+    "over": ("prep", "Above or higher than; more than; across.", "A1"),
+    "between": ("prep", "In the space or time separating two things.", "A1"),
+    "out": ("adv", "Away from the inside or center; no longer in.", "A1"),
+    "against": ("prep", "In opposition to; touching or supported by.", "A2"),
+    "during": ("prep", "Throughout the course or duration of a period of time.", "A1"),
+    "without": ("prep", "Not having, using, or accompanied by.", "A1"),
+    "before": ("prep", "Earlier in time than; in front of.", "A1"),
+    "under": ("prep", "Below or beneath; controlled or governed by.", "A1"),
+    "around": ("prep", "On every side of; approximately.", "A1"),
+    "among": ("prep", "Surrounded by; included as part of a group.", "A2"),
+    "upon": ("prep", "On or onto; immediately after.", "B1"),
+    "within": ("prep", "Inside the limits of a place, time, or system.", "A2"),
+    "across": ("prep", "From one side to the other.", "A1"),
+    "behind": ("prep", "At the back of; supporting or causing.", "A1"),
+    "beyond": ("prep", "Further away than; outside the limits of.", "A2"),
+    "toward": ("prep", "In the direction of; in relation to.", "A2"),
+    "towards": ("prep", "In the direction of; in relation to.", "A2"),
+    "near": ("prep", "At a short distance from.", "A1"),
+    "off": ("prep", "Away from a place or position; not operating.", "A1"),
+    "up": ("adv", "Toward a higher place, level, or amount.", "A1"),
+    "down": ("adv", "Toward a lower place, level, or amount.", "A1"),
+    "above": ("prep", "At a higher level or position than.", "A1"),
+    "below": ("prep", "At a lower level or position than.", "A1"),
+    "along": ("prep", "Moving in a line next to something; together with.", "A2"),
+    "until": ("conj", "Up to the point in time or event mentioned.", "A1"),
+    "till": ("conj", "Until; up to the time of.", "A2"),
+    "since": ("prep", "From a past time until now; because.", "A2"),
+    "while": ("conj", "During the time that; although.", "A2"),
+    "and": ("conj", "Used to connect words, phrases, or clauses together.", "A1"),
+    "or": ("conj", "Used to link alternatives or choices.", "A1"),
+    "but": ("conj", "Used to introduce a contrast or exception.", "A1"),
+    "nor": ("conj", "And not; used to introduce a further negative.", "B1"),
+    "yet": ("adv", "Up until now; nevertheless.", "A2"),
+    "so": ("adv", "To such a great extent; therefore.", "A1"),
+    "if": ("conj", "Introducing a condition or possibility.", "A1"),
+    "than": ("conj", "Used to introduce the second part of a comparison.", "A1"),
+    "because": ("conj", "For the reason that.", "A1"),
+    "although": ("conj", "In spite of the fact that; even though.", "A2"),
+    "though": ("conj", "Despite the fact that; however.", "A2"),
+    "unless": ("conj", "Except on the condition that.", "B1"),
+    "whether": ("conj", "Expressing a doubt or choice between alternatives.", "B1"),
+    "whereas": ("conj", "In contrast or comparison with the fact that.", "B2"),
+    "i": ("pron", "Used by a speaker to refer to himself or herself.", "A1"),
+    "me": ("pron", "Object form of I; refers to the speaker.", "A1"),
+    "my": ("det", "Belonging to or associated with the speaker.", "A1"),
+    "mine": ("pron", "That which belongs to me.", "A2"),
+    "myself": ("pron", "Refers back to I for emphasis or as a reflexive object.", "A2"),
+    "we": ("pron", "Used by a speaker to refer to himself or herself and others.", "A1"),
+    "us": ("pron", "Object form of we.", "A1"),
+    "our": ("det", "Belonging to or associated with us.", "A1"),
+    "ours": ("pron", "That which belongs to us.", "A2"),
+    "ourselves": ("pron", "Reflexive or emphatic form of we.", "A2"),
+    "you": ("pron", "Used to refer to the person or people being addressed.", "A1"),
+    "your": ("det", "Belonging to or associated with you.", "A1"),
+    "yours": ("pron", "That which belongs to you.", "A2"),
+    "yourself": ("pron", "Reflexive or emphatic form of you.", "A2"),
+    "yourselves": ("pron", "Plural reflexive or emphatic form of you.", "A2"),
+    "he": ("pron", "Used to refer to a male person or animal.", "A1"),
+    "him": ("pron", "Object form of he.", "A1"),
+    "his": ("det", "Belonging to or associated with a male person.", "A1"),
+    "himself": ("pron", "Reflexive or emphatic form of he.", "A2"),
+    "she": ("pron", "Used to refer to a female person or animal.", "A1"),
+    "her": ("det", "Belonging to a female person; also object form of she.", "A1"),
+    "hers": ("pron", "That which belongs to her.", "A2"),
+    "herself": ("pron", "Reflexive or emphatic form of she.", "A2"),
+    "it": ("pron", "Used to refer to a thing, animal, or situation already mentioned.", "A1"),
+    "its": ("det", "Belonging to or associated with a thing or animal.", "A1"),
+    "itself": ("pron", "Reflexive or emphatic form of it.", "A2"),
+    "they": ("pron", "Used to refer to two or more people or things, or a person of unspecified gender.", "A1"),
+    "them": ("pron", "Object form of they.", "A1"),
+    "their": ("det", "Belonging to or associated with them.", "A1"),
+    "theirs": ("pron", "That which belongs to them.", "A2"),
+    "themselves": ("pron", "Reflexive or emphatic form of they.", "A2"),
+    "who": ("pron", "What or which person or people.", "A1"),
+    "whom": ("pron", "Formal object form of who.", "B2"),
+    "whose": ("det", "Belonging to or associated with which person.", "A2"),
+    "which": ("pron", "Asking for information specifying one or more items; also introduces a relative clause.", "A1"),
+    "what": ("pron", "Asking for information specifying something.", "A1"),
+    "where": ("adv", "In or to what place or position.", "A1"),
+    "when": ("adv", "At what time; at the time that.", "A1"),
+    "why": ("adv", "For what reason or purpose.", "A1"),
+    "how": ("adv", "In what way or manner; to what extent.", "A1"),
+    "is": ("verb", "Third-person singular present form of be.", "A1"),
+    "am": ("verb", "First-person singular present form of be.", "A1"),
+    "are": ("verb", "Second-person and plural present form of be.", "A1"),
+    "was": ("verb", "First- and third-person singular past form of be.", "A1"),
+    "were": ("verb", "Second-person and plural past form of be.", "A1"),
+    "be": ("verb", "To exist, occur, or have a specified quality or state.", "A1"),
+    "been": ("verb", "Past participle of be.", "A1"),
+    "being": ("verb", "Present participle of be; also a living creature or existence.", "A2"),
+    "have": ("verb", "To possess, own, or experience; also used as an auxiliary verb.", "A1"),
+    "has": ("verb", "Third-person singular present form of have.", "A1"),
+    "had": ("verb", "Past tense and past participle of have.", "A1"),
+    "do": ("verb", "To perform an action or task; also used as an auxiliary verb.", "A1"),
+    "does": ("verb", "Third-person singular present form of do.", "A1"),
+    "did": ("verb", "Past tense of do.", "A1"),
+    "will": ("verb", "Expressing future tense, willingness, or intention.", "A1"),
+    "would": ("verb", "Past of will; used for polite requests, habits, or hypothetical situations.", "A1"),
+    "shall": ("verb", "Expressing a strong intention, offer, or formal obligation.", "B1"),
+    "should": ("verb", "Used to indicate obligation, duty, or what is advisable.", "A2"),
+    "can": ("verb", "To be able to; to have permission or possibility.", "A1"),
+    "could": ("verb", "Past of can; used to express possibility or polite requests.", "A1"),
+    "may": ("verb", "Expressing possibility or permission.", "A2"),
+    "might": ("verb", "Used to express a smaller possibility or polite suggestion.", "A2"),
+    "must": ("verb", "Used to express necessity, obligation, or strong certainty.", "A2"),
+    "not": ("adv", "Used to form a negative statement.", "A1"),
+    "yes": ("adv", "Used to give an affirmative response.", "A1"),
+    "only": ("adv", "And no one or nothing more; solely.", "A1"),
+    "too": ("adv", "To a higher degree than is desirable; in addition.", "A1"),
+    "very": ("adv", "In a high degree; extremely.", "A1"),
+    "just": ("adv", "Simply; a very short time ago; exactly.", "A1"),
+    "also": ("adv", "In addition; as well.", "A1"),
+    "then": ("adv", "At that time; next in order or as a result.", "A1"),
+    "now": ("adv", "At the present time or moment.", "A1"),
+    "here": ("adv", "In, at, or to this place or position.", "A1"),
+    "there": ("adv", "In, at, or to that place or position.", "A1"),
+    "still": ("adv", "Up to and including the present; remaining in place.", "A2"),
+    "even": ("adv", "Used to emphasize something surprising or extreme.", "A2"),
+    "ever": ("adv", "At any time.", "A2"),
+    "never": ("adv", "At no time in the past or future.", "A1"),
+    "always": ("adv", "At all times; on all occasions.", "A1"),
+    "often": ("adv", "Frequently; many times.", "A1"),
+    "already": ("adv", "Before or by now or the time in question.", "A2"),
+    "again": ("adv", "Another time; once more.", "A1"),
+    "once": ("adv", "On one occasion or for one time only; as soon as.", "A2"),
+    "twice": ("adv", "Two times; on two occasions.", "A2"),
+    "well": ("adv", "In a good, satisfactory, or thorough way.", "A1"),
+    "one": ("num", "The number 1; a single person or thing.", "A1"),
+    "two": ("num", "The number 2.", "A1"),
+    "three": ("num", "The number 3.", "A1"),
+    "four": ("num", "The number 4.", "A1"),
+    "five": ("num", "The number 5.", "A1"),
+    "six": ("num", "The number 6.", "A1"),
+    "seven": ("num", "The number 7.", "A1"),
+    "eight": ("num", "The number 8.", "A1"),
+    "nine": ("num", "The number 9.", "A1"),
+    "ten": ("num", "The number 10.", "A1"),
 }
 
 MUST_INCLUDE_PROPER_NOUNS = {
@@ -519,7 +722,11 @@ STUB_GLOSS_RE = re.compile(
     r"archaic\s+(?:spelling|form)\s+of|"
     r"dated\s+(?:spelling|form)\s+of|"
     r"nonstandard\s+(?:spelling|form)\s+of|"
-    r"eye\s+dialect\s+spelling\s+of|"
+    r"eye\s+dialect(?:\s+spelling)?\s+of|"
+    r"diminutive\s+of|"
+    r"female\s+equivalent\s+of|"
+    r"augmentative\s+of|"
+    r"pejorative\s+of|"
     r"clipping\s+of|"
     r"ellipsis\s+of|"
     r"short\s+for\b|"
@@ -961,21 +1168,21 @@ def extract_scored_senses(
                 if ref_w and ref_w != word:
                     raw_lemmas[word].add(ref_w)
 
-        if form_refs or sense.get("alt_of"):
+        glosses = sense.get("glosses") or []
+        raw_gloss = str(glosses[0]).strip() if glosses else ""
+        acro_match = ACRONYM_GLOSS_RE.match(raw_gloss) if raw_gloss else None
+
+        if form_refs or (sense.get("alt_of") and not (is_acronym and acro_match)):
             continue
 
         tags = {str(t).lower() for t in (sense.get("tags") or [])}
         raw_tags = {str(t).lower() for t in (sense.get("raw_tags") or [])}
         all_tags = tags | raw_tags
-        if all_tags & HARD_EXCLUDED_TAGS:
+        if all_tags & HARD_EXCLUDED_TAGS and not (is_acronym and acro_match):
             continue
         if any(bad in t for t in all_tags for bad in ("offensive", "vulgar", "slur", "derogatory", "misspelling")):
             continue
 
-        glosses = sense.get("glosses") or []
-        if not glosses:
-            continue
-        raw_gloss = str(glosses[0]).strip()
         if not raw_gloss:
             continue
 
@@ -988,7 +1195,6 @@ def extract_scored_senses(
             continue
 
         gloss_for_clean = raw_gloss
-        acro_match = ACRONYM_GLOSS_RE.match(raw_gloss)
         if acro_match:
             expansion = acro_match.group(1).strip()
             if is_acronym or (" " in expansion and len(expansion) >= 6):
@@ -1449,7 +1655,17 @@ def finalize_word_meanings(
 
     meanings: list[dict[str, str]] = []
     seen_defs: set[str] = set()
+
+    if word in FUNCTION_WORD_OVERRIDES:
+        fw_pos, fw_def, _ = FUNCTION_WORD_OVERRIDES[word]
+        meanings.append({"p": fw_pos, "d": fw_def})
+        seen_defs.add(fw_def.lower())
+
     for _, pos, chosen in ranked_pos_buckets:
+        if word in FUNCTION_WORD_OVERRIDES and pos in ("noun", "proper noun", "verb") and pos != FUNCTION_WORD_OVERRIDES[word][0]:
+            # Skip bizarre secondary noun/verb senses on pure function words (e.g. "is" -> Cyrillic letter, "or" -> heraldry)
+            if word not in ("will", "can", "may", "must", "like", "well", "own", "back", "down", "up", "out", "off", "past", "near", "round", "being"):
+                continue
         for s in chosen:
             low = s["d"].lower()
             if low in seen_defs:
@@ -1573,6 +1789,37 @@ def build_dictionary(
         f"({time.time() - t1:.1f}s)"
     )
 
+    for acro_word, (acro_pos, acro_def, _) in CURATED_ACRONYM_FALLBACKS.items():
+        if acro_word not in entries:
+            rec = new_word_record()
+            rec["by_pos"][acro_pos].append({
+                "p": acro_pos,
+                "d": acro_def,
+                "score": 150.0,
+                "simple": True,
+                "obsolete": False,
+                "niche": False,
+                "has_ex": False,
+            })
+            rec["pos_stats"][acro_pos]["simple_modern"] += 1
+            entries[acro_word] = rec
+            acronym_words.add(acro_word)
+
+    for fw_word, (fw_pos, fw_def, _) in FUNCTION_WORD_OVERRIDES.items():
+        if fw_word not in entries:
+            rec = new_word_record()
+            rec["by_pos"][fw_pos].append({
+                "p": fw_pos,
+                "d": fw_def,
+                "score": 200.0,
+                "simple": True,
+                "obsolete": False,
+                "niche": False,
+                "has_ex": False,
+            })
+            rec["pos_stats"][fw_pos]["simple_modern"] += 1
+            entries[fw_word] = rec
+
     lemma_targets: set[str] = set()
     for form, candidates in raw_lemmas.items():
         if form in freq_ranks:
@@ -1599,7 +1846,7 @@ def build_dictionary(
             regular_candidates.append(w)
 
     def regular_sort_key(w: str) -> tuple[int, int, str]:
-        if w in CORE_FUNCTION_WORDS or w in MUST_INCLUDE_ACRONYMS:
+        if w in CORE_FUNCTION_WORDS or w in FUNCTION_WORD_OVERRIDES or w in MUST_INCLUDE_ACRONYMS or w in CURATED_ACRONYM_FALLBACKS:
             return (0, freq_ranks.get(w, 0), w)
         if w in freq_ranks:
             return (1, freq_ranks[w], w)
@@ -1645,6 +1892,16 @@ def build_dictionary(
 
     final_phrases = select_phrases(phrase_entries, freq_ranks, max_phrases=max_phrases)
 
+    cefr_path = Path("data/cefr_wordlist.json")
+    cefr_map: dict[str, str] = {}
+    if cefr_path.exists():
+        try:
+            raw_cefr = json.loads(cefr_path.read_text(encoding="utf-8"))
+            if isinstance(raw_cefr, dict):
+                cefr_map = {str(k).lower(): str(v).upper() for k, v in raw_cefr.items() if v}
+        except Exception:
+            cefr_map = {}
+
     shards: dict[str, dict[str, Any]] = defaultdict(dict)
     total_senses = 0
     written_words = 0
@@ -1661,6 +1918,15 @@ def build_dictionary(
         compact: dict[str, Any] = {"m": meanings}
         if rec["ipa"]:
             compact["ipa"] = rec["ipa"]
+        cefr_val = (
+            FUNCTION_WORD_OVERRIDES[word][2]
+            if word in FUNCTION_WORD_OVERRIDES
+            else CURATED_ACRONYM_FALLBACKS[word][2]
+            if word in CURATED_ACRONYM_FALLBACKS
+            else cefr_map.get(word, "")
+        )
+        if cefr_val:
+            compact["c"] = cefr_val
         shards[shard_key_for(word)][word] = compact
 
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -91,6 +91,81 @@ const LEXICAL_STOP_WORDS = new Set([
   'great', 'small', 'large', 'long', 'high', 'often', 'usually', 'especially',
 ])
 
+const FUNCTION_WORD_GUARD = new Set([
+  ...FUNCTION_STOP_WORDS,
+  'yes', 'no', 'all', 'both', 'each', 'every', 'few', 'many', 'much', 'more', 'most',
+  'less', 'least', 'several', 'such', 'other', 'another', 'enough', 'own', 'same',
+  'upon', 'within', 'across', 'behind', 'beyond', 'toward', 'towards', 'near', 'off',
+  'up', 'down', 'above', 'below', 'along', 'until', 'till', 'since', 'unless',
+  'whether', 'whereas', 'whom', 'why', 'how', 'shall', 'once', 'twice', 'well',
+  'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+])
+
+const IRREGULAR_LEMMAS = {
+  arose: 'arise', arisen: 'arise', awoke: 'awake', awoken: 'awake',
+  was: 'be', were: 'be', been: 'be', am: 'be', is: 'be', are: 'be', being: 'be',
+  bore: 'bear', borne: 'bear', beat: 'beat', beaten: 'beat',
+  became: 'become', began: 'begin', begun: 'begin', bent: 'bend',
+  bet: 'bet', bid: 'bid', bound: 'bind', bit: 'bite', bitten: 'bite',
+  bled: 'bleed', blew: 'blow', blown: 'blow', broke: 'break', broken: 'break',
+  bred: 'breed', brought: 'bring', built: 'build', burnt: 'burn', burned: 'burn',
+  burst: 'burst', bought: 'buy', cast: 'cast', caught: 'catch',
+  chose: 'choose', chosen: 'choose', clung: 'cling', came: 'come',
+  cost: 'cost', crept: 'creep', cut: 'cut', dealt: 'deal', dug: 'dig',
+  did: 'do', done: 'do', does: 'do', drew: 'draw', drawn: 'draw',
+  dreamt: 'dream', drank: 'drink', drunk: 'drink', drove: 'drive', driven: 'drive',
+  ate: 'eat', eaten: 'eat', fell: 'fall', fallen: 'fall', fed: 'feed',
+  felt: 'feel', fought: 'fight', found: 'find', fled: 'flee', flung: 'fling',
+  flew: 'fly', flown: 'fly', forbade: 'forbid', forbidden: 'forbid',
+  forgot: 'forget', forgotten: 'forget', forgave: 'forgive', forgiven: 'forgive',
+  froze: 'freeze', frozen: 'freeze', got: 'get', gotten: 'get',
+  gave: 'give', given: 'give', went: 'go', gone: 'go',
+  ground: 'grind', grew: 'grow', grown: 'grow', hung: 'hang',
+  had: 'have', has: 'have', heard: 'hear', hid: 'hide', hidden: 'hide',
+  hit: 'hit', held: 'hold', hurt: 'hurt', kept: 'keep', knelt: 'kneel',
+  knew: 'know', known: 'know', laid: 'lay', led: 'lead', leapt: 'leap',
+  learnt: 'learn', left: 'leave', lent: 'lend', let: 'let',
+  lay: 'lie', lain: 'lie', lit: 'light', lost: 'lose',
+  made: 'make', meant: 'mean', met: 'meet', paid: 'pay',
+  put: 'put', quit: 'quit', read: 'read', rode: 'ride', ridden: 'ride',
+  rang: 'ring', rung: 'ring', rose: 'rise', risen: 'rise',
+  ran: 'run', said: 'say', saw: 'see', seen: 'see',
+  sought: 'seek', sold: 'sell', sent: 'send', set: 'set',
+  shook: 'shake', shaken: 'shake', shone: 'shine', shot: 'shoot',
+  showed: 'show', shown: 'show', shrank: 'shrink', shrunk: 'shrink',
+  shut: 'shut', sang: 'sing', sung: 'sing', sank: 'sink', sunk: 'sink',
+  sat: 'sit', slept: 'sleep', slid: 'slide', slung: 'sling',
+  slit: 'slit', smelt: 'smell', spoke: 'speak', spoken: 'speak',
+  sped: 'speed', spelt: 'spell', spent: 'spend', spilled: 'spill', spilt: 'spill',
+  spun: 'spin', spat: 'spit', split: 'split', spoilt: 'spoil',
+  spread: 'spread', sprang: 'spring', sprung: 'spring', stood: 'stand',
+  stole: 'steal', stolen: 'steal', stuck: 'stick', stung: 'sting',
+  stank: 'stink', stunk: 'stink', struck: 'strike', stricken: 'strike',
+  strung: 'string', strove: 'strive', striven: 'strive', swore: 'swear', sworn: 'swear',
+  swept: 'sweep', swelled: 'swell', swollen: 'swell', swam: 'swim', swum: 'swim',
+  swung: 'swing', took: 'take', taken: 'take', taught: 'teach',
+  tore: 'tear', torn: 'tear', told: 'tell', thought: 'think',
+  threw: 'throw', thrown: 'throw', thrust: 'thrust', trod: 'tread', trodden: 'tread',
+  understood: 'understand', undertook: 'undertake', undertaken: 'undertake',
+  woke: 'wake', woken: 'wake', wore: 'wear', worn: 'wear',
+  wove: 'weave', woven: 'weave', wept: 'weep', won: 'win',
+  wound: 'wind', withdrew: 'withdraw', withdrawn: 'withdraw',
+  withheld: 'withhold', withstood: 'withstand', wrung: 'wring',
+  wrote: 'write', written: 'write',
+  // Irregular plurals & comparatives
+  children: 'child', men: 'man', women: 'woman', people: 'person',
+  feet: 'foot', teeth: 'tooth', geese: 'goose', mice: 'mouse', lice: 'louse',
+  oxen: 'ox', criteria: 'criterion', phenomena: 'phenomenon',
+  analyses: 'analysis', bases: 'basis', crises: 'crisis', diagnoses: 'diagnosis',
+  hypotheses: 'hypothesis', theses: 'thesis', syntheses: 'synthesis',
+  data: 'datum', media: 'medium', indices: 'index', appendices: 'appendix',
+  matrices: 'matrix', vertices: 'vertex', stimuli: 'stimulus', nuclei: 'nucleus',
+  fungi: 'fungus', cacti: 'cactus', radii: 'radius', alumni: 'alumnus',
+  better: 'good', best: 'good', worse: 'bad', worst: 'bad',
+  farther: 'far', farthest: 'far', further: 'far', furthest: 'far',
+  elder: 'old', eldest: 'old',
+}
+
 export function normalizeLookupTerm(raw, { stripPossessive = true } = {}) {
   let text = String(raw || '')
     .trim()
@@ -125,11 +200,12 @@ export function buildCambridgeUrl(term) {
  */
 export function suffixLemmaCandidates(word) {
   const w = normalizeLookupTerm(word)
-  if (!w || w.includes(' ')) return []
+  if (!w || w.includes(' ') || FUNCTION_WORD_GUARD.has(w)) return []
   const out = []
   const add = cand => {
     if (cand && cand.length >= 2 && cand !== w && !out.includes(cand)) out.push(cand)
   }
+  if (IRREGULAR_LEMMAS[w]) add(IRREGULAR_LEMMAS[w])
 
   if (w.endsWith('ies') && w.length > 4) add(`${w.slice(0, -3)}y`)
   if (w.endsWith('ves') && w.length > 4) {
@@ -153,7 +229,7 @@ export function suffixLemmaCandidates(word) {
       add(stem.slice(0, -1))
     }
   }
-  if (w.endsWith('ying') && w.length > 5) add(`${w.slice(0, -4)}ie`)
+  if (w.endsWith('ying') && w.length >= 5) add(`${w.slice(0, -4)}ie`)
   if (w.endsWith('ising') && w.length > 6) add(`${w.slice(0, -5)}ize`)
   if (w.endsWith('ing') && w.length > 5) {
     const stem = w.slice(0, -3)
@@ -379,7 +455,17 @@ export function rerankSensesByContext(
       addBoost('noun', 75)
     }
 
-    // 3. Verb boost: preceded by 'to' / modals / auxiliaries, or -ed/-ing not after determiner
+    // 3. Verb boost: preceded by 'to' / modals / auxiliaries, -ed/-ing not after determiner,
+    //    followed by 'that'-clause / determiner object, or preceded by plural noun subject.
+    const prevIsPreposition = prevWord === 'of' || prevWord === 'in' || prevWord === 'on' || prevWord === 'at' || prevWord === 'by' || prevWord === 'for' || prevWord === 'with' || prevWord === 'from' || prevWord === 'into'
+    const nextIsObjectCue = nextWord === 'that' || DETERMINERS.has(nextWord)
+    const prevLooksPluralSubject =
+      Boolean(prevWord) &&
+      prevWord.endsWith('s') &&
+      prevWord.length >= 4 &&
+      !FUNCTION_STOP_WORDS.has(prevWord) &&
+      !prevIsDet
+
     if (
       availablePos.has('verb') &&
       (prevWord === 'to' || MODALS_AUX.has(prevWord))
@@ -393,6 +479,13 @@ export function rerankSensesByContext(
       norm.length >= 4
     ) {
       addBoost('verb', 80)
+    } else if (
+      availablePos.has('verb') &&
+      !prevIsDet &&
+      !prevIsPreposition &&
+      (nextIsObjectCue || prevLooksPluralSubject)
+    ) {
+      addBoost('verb', nextIsObjectCue && prevLooksPluralSubject ? 95 : 80)
     } else if (
       availablePos.has('verb') &&
       SUBJECT_PRONOUNS.has(prevWord) &&
@@ -576,6 +669,7 @@ export function resolveTier1Glossary(term, glossary = null, directEntry = null) 
 
 function formatShardRecord(word, record, fromLemma = '') {
   const ipa = record?.ipa || ''
+  const cefr = String(record?.c || '').trim().toUpperCase()
   const rawMeanings = Array.isArray(record?.m) ? record.m : []
   return rawMeanings
     .filter(item => item && item.d)
@@ -586,6 +680,7 @@ function formatShardRecord(word, record, fromLemma = '') {
       example: item.e || '',
       partOfSpeech: item.p || record?.p || '',
       phonetic: ipa,
+      cefr,
       fromLemma: fromLemma || word,
       source: 'Static Dictionary',
     }))
@@ -659,7 +754,10 @@ export function resolveStaticPhrase(
 async function resolveWordFromShards(termKey, lemmaMap, { baseUrl, fetchImpl }) {
   if (!termKey || !/[a-z]/u.test(termKey)) return null
 
-  const mappedLemma = typeof lemmaMap[termKey] === 'string' ? lemmaMap[termKey] : ''
+  const mappedLemma =
+    !FUNCTION_WORD_GUARD.has(termKey) && typeof lemmaMap[termKey] === 'string'
+      ? lemmaMap[termKey]
+      : ''
   const exactShard = await loadDictionaryShard(shardKeyFor(termKey), { baseUrl, fetchImpl })
   const exactRec = exactShard[termKey] || null
 
@@ -913,7 +1011,7 @@ export async function lookupDictionaryTerm(
       type: 'word',
       pos: primary.partOfSpeech || '',
       ipa: primary.phonetic || resolved.ipa,
-      cefr: '',
+      cefr: primary.cefr || '',
       vi_context: '',
       en_def: primary.definition || '',
       options: ranked,
