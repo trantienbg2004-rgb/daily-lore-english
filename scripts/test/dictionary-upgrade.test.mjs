@@ -472,9 +472,11 @@ test('Commonality ranking + context-aware POS re-ranking picks the right #1 sens
   assert.equal(runNoun.found, true)
   assert.equal(runVerb.pos, 'verb')
   assert.equal(runNoun.pos, 'noun')
-  // Never deletes other senses — both retain the exact same total option count
-  assert.equal(runVerb.options.length, runNoun.options.length)
-  assert.ok(runVerb.options.length >= 3)
+  // Strict contextual POS filtering: each returns only matching POS senses (up to 3)
+  assert.ok(runVerb.options.length >= 1 && runVerb.options.length <= 3)
+  assert.ok(runVerb.options.every(o => o.partOfSpeech === 'verb'))
+  assert.ok(runNoun.options.length >= 1 && runNoun.options.length <= 3)
+  assert.ok(runNoun.options.every(o => o.partOfSpeech === 'noun'))
 
   // 2. "she speaks well" (adv) vs "water from the well" (noun)
   const wellAdv = await lookupDictionaryTerm('well', {
@@ -491,7 +493,8 @@ test('Commonality ranking + context-aware POS re-ranking picks the right #1 sens
   assert.equal(wellNoun.found, true)
   assert.equal(wellAdv.pos, 'adv')
   assert.equal(wellNoun.pos, 'noun')
-  assert.equal(wellAdv.options.length, wellNoun.options.length)
+  assert.ok(wellAdv.options.every(o => o.partOfSpeech === 'adv'))
+  assert.ok(wellNoun.options.every(o => o.partOfSpeech === 'noun'))
 
   // 3. "visited Turkey last year" (proper noun) vs "roasted turkey" (noun)
   const turkeyCountry = await lookupDictionaryTerm('Turkey', {
@@ -508,7 +511,8 @@ test('Commonality ranking + context-aware POS re-ranking picks the right #1 sens
   assert.equal(turkeyBird.found, true)
   assert.equal(turkeyCountry.pos, 'proper noun')
   assert.equal(turkeyBird.pos, 'noun')
-  assert.equal(turkeyCountry.options.length, turkeyBird.options.length)
+  assert.ok(turkeyCountry.options.every(o => o.partOfSpeech === 'proper noun'))
+  assert.ok(turkeyBird.options.length >= 1)
 
   // 4. Adjective between determiner and known noun ("a right decision", "the present system")
   const rightAdj = await lookupDictionaryTerm('right', {

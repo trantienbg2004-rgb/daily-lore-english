@@ -20,6 +20,7 @@
  */
 
 import { matchStaticPhraseWords } from '../utils/dictionaryTokenizer.js'
+import cefrWordlist from '../../data/cefr_wordlist.json' with { type: 'json' }
 
 const shardCache = new Map()
 let lemmasPromise = null
@@ -164,6 +165,48 @@ const IRREGULAR_LEMMAS = {
   better: 'good', best: 'good', worse: 'bad', worst: 'bad',
   farther: 'far', farthest: 'far', further: 'far', furthest: 'far',
   elder: 'old', eldest: 'old',
+}
+
+const CEFR_RANK = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 }
+
+function lookupCefr(term, lemmaMap = null, shardCefr = '') {
+  const directShard = String(shardCefr || '').trim().toUpperCase()
+  if (CEFR_RANK[directShard]) return directShard
+
+  const clean = normalizeLookupTerm(term)
+  if (!clean) return ''
+
+  if (clean.includes(' ')) {
+    if (cefrWordlist[clean]) return cefrWordlist[clean]
+    let best = ''
+    for (const part of clean.split(/\s+/u)) {
+      if (!part || FUNCTION_STOP_WORDS.has(part)) continue
+      const lvl = lookupCefr(part, lemmaMap, '')
+      if (lvl && (!best || CEFR_RANK[lvl] > CEFR_RANK[best])) best = lvl
+    }
+    return best
+  }
+
+  if (cefrWordlist[clean]) return cefrWordlist[clean]
+  const mapped = lemmaMap && typeof lemmaMap[clean] === 'string' ? lemmaMap[clean] : ''
+  if (mapped && cefrWordlist[mapped]) return cefrWordlist[mapped]
+  for (const cand of suffixLemmaCandidates(clean)) {
+    if (cefrWordlist[cand]) return cefrWordlist[cand]
+  }
+  // Derivational stems for common news/academic nouns & adjectives
+  const derivational = []
+  if (clean.endsWith('ization') && clean.length > 9) derivational.push(clean.slice(0, -7) + 'ize', clean.slice(0, -5))
+  if (clean.endsWith('ation') && clean.length > 7) derivational.push(clean.slice(0, -5) + 'e', clean.slice(0, -5))
+  if (clean.endsWith('tion') && clean.length > 6) derivational.push(clean.slice(0, -4) + 'te', clean.slice(0, -3))
+  if (clean.endsWith('ment') && clean.length > 6) derivational.push(clean.slice(0, -4))
+  if (clean.endsWith('ness') && clean.length > 6) derivational.push(clean.slice(0, -4))
+  if (clean.endsWith('ity') && clean.length > 5) derivational.push(clean.slice(0, -3), clean.slice(0, -3) + 'e')
+  if (clean.endsWith('ical') && clean.length > 6) derivational.push(clean.slice(0, -2), clean.slice(0, -4) + 'y')
+  if (clean.endsWith('al') && clean.length > 5) derivational.push(clean.slice(0, -2))
+  for (const stem of derivational) {
+    if (cefrWordlist[stem]) return cefrWordlist[stem]
+  }
+  return ''
 }
 
 export function normalizeLookupTerm(raw, { stripPossessive = true } = {}) {
@@ -387,6 +430,22 @@ function contentWordsOf(text, excludeWord = '') {
  * Boosts the most probable POS for the current sentence to #1 while preserving
  * ALL remaining senses right below in build-time commonality order.
  */
+const STRICT_FUNCTION_POS_WORDS = new Set([
+  'the', 'a', 'an', 'this', 'that', 'these', 'those', 'of', 'in', 'to', 'for', 'with',
+  'on', 'at', 'from', 'by', 'as', 'and', 'or', 'but', 'if', 'not', 'is', 'am', 'are',
+  'was', 'were', 'be', 'been', 'have', 'has', 'had', 'do', 'does', 'did', 'would',
+  'could', 'should', 'might', 'shall', 'they', 'them', 'their', 'theirs', 'it', 'its',
+  'he', 'him', 'his', 'she', 'her', 'hers', 'we', 'us', 'our', 'ours', 'you', 'your',
+  'yours', 'i', 'me', 'my', 'mine', 'who', 'whom', 'whose', 'which', 'what', 'when',
+  'where', 'why', 'how', 'there', 'here', 'even', 'also', 'already', 'always', 'never',
+  'often', 'still', 'just', 'only', 'very', 'too',
+])
+
+const COPULA_OR_AUX_FOLLOWERS = new Set([
+  'is', 'are', 'was', 'were', 'be', 'been', 'has', 'have', 'had',
+  'will', 'would', 'can', 'could', 'shall', 'should', 'may', 'might', 'must',
+])
+
 export function rerankSensesByContext(
   options,
   {
@@ -413,6 +472,11 @@ export function rerankSensesByContext(
   const surfaceStr = String(rawSurface || '').trim()
   const norm = normalized || normalizeLookupTerm(surfaceStr)
   const lemma = resolvedLemma || norm
+  let certainPos = ''
+
+  if (STRICT_FUNCTION_POS_WORDS.has(norm)) {
+    certainPos = normalizePosCategory(options[0]?.partOfSpeech)
+  }
 
   // 1. Proper Noun boost: capitalized mid-sentence with a proper noun/name sense
   const isMidSentenceCap =
@@ -423,7 +487,8 @@ export function rerankSensesByContext(
 
   if (isMidSentenceCap && availablePos.has('proper noun')) {
     addBoost('proper noun', 120)
-  } else {
+    certainPos = 'proper noun'
+  } else if (!certainPos) {
     // 2. Determiner / Noun / Adjective rules
     const prevIsDet = DETERMINERS.has(prevWord)
     const prevPrevIsDet = DETERMINERS.has(prevPrevWord)
@@ -431,9 +496,11 @@ export function rerankSensesByContext(
     if (prevIsDet && nextWordIsNoun && availablePos.has('adj')) {
       // Between a determiner and a known noun: "a right decision", "the present system"
       addBoost('adj', 85)
+      certainPos = 'adj'
     } else if (prevIsDet && !nextWordIsNoun && availablePos.has('noun')) {
       // After determiner/possessive/quantifier without a following noun: "water from the well"
       addBoost('noun', 85)
+      certainPos = 'noun'
     } else if (
       prevPrevIsDet &&
       prevWord &&
@@ -443,6 +510,15 @@ export function rerankSensesByContext(
     ) {
       // Head noun of a 3-word noun phrase: "a morning run", "the long run"
       addBoost('noun', 85)
+      certainPos = 'noun'
+    } else if (
+      COPULA_OR_AUX_FOLLOWERS.has(nextWord) &&
+      !prevIsDet &&
+      availablePos.has('noun')
+    ) {
+      // Subject noun before copula/auxiliary: "Solar power is growing fast."
+      addBoost('noun', 85)
+      certainPos = 'noun'
     } else if (
       norm !== lemma &&
       /(?:s|es|ies)$/u.test(norm) &&
@@ -465,12 +541,16 @@ export function rerankSensesByContext(
       prevWord.length >= 4 &&
       !FUNCTION_STOP_WORDS.has(prevWord) &&
       !prevIsDet
+    const isAuxHave = prevWord === 'have' || prevWord === 'has' || prevWord === 'had' || prevWord === "haven't" || prevWord === "hasn't" || prevWord === "hadn't"
 
     if (
       availablePos.has('verb') &&
-      (prevWord === 'to' || MODALS_AUX.has(prevWord))
+      (prevWord === 'to' || MODALS_AUX.has(prevWord) || isAuxHave)
     ) {
       addBoost('verb', 90)
+      if (isAuxHave || prevWord === 'to' || MODALS_AUX.has(prevWord)) {
+        certainPos = 'verb'
+      }
     } else if (
       availablePos.has('verb') &&
       !prevIsDet &&
@@ -479,10 +559,14 @@ export function rerankSensesByContext(
       norm.length >= 4
     ) {
       addBoost('verb', 80)
+      if (norm.endsWith('ed')) {
+        certainPos = 'verb'
+      }
     } else if (
       availablePos.has('verb') &&
       !prevIsDet &&
       !prevIsPreposition &&
+      !COPULA_OR_AUX_FOLLOWERS.has(nextWord) &&
       (nextIsObjectCue || prevLooksPluralSubject)
     ) {
       addBoost('verb', nextIsObjectCue && prevLooksPluralSubject ? 95 : 80)
@@ -511,6 +595,7 @@ export function rerankSensesByContext(
     ) {
       // Verb + adverb: "she speaks well", "very well"
       addBoost('adv', 85)
+      certainPos = 'adv'
     } else if (
       availablePos.has('adj') &&
       !prevIsDet &&
@@ -551,7 +636,14 @@ export function rerankSensesByContext(
   })
 
   scored.sort((a, b) => b.total - a.total || a.idx - b.idx)
-  return scored.map(item => item.opt)
+  const ordered = scored.map(item => item.opt)
+  if (certainPos) {
+    const strict = ordered.filter(opt => normalizePosCategory(opt.partOfSpeech) === certainPos)
+    if (strict.length) {
+      return strict.slice(0, 3)
+    }
+  }
+  return ordered
 }
 
 function defaultBaseUrl() {
@@ -734,6 +826,7 @@ export function resolveStaticPhrase(
   })
   const primary = ranked[0]
   const pos = String(record.p || primary.partOfSpeech || 'phrase').trim()
+  const phraseCefr = lookupCefr(matchedKey, lemmaMap, record?.c || primary.cefr || '')
 
   return {
     tier: 2,
@@ -743,10 +836,10 @@ export function resolveStaticPhrase(
     type: pos === 'phrasal verb' ? 'phrasal_verb' : 'phrase',
     pos,
     ipa: record.ipa || primary.phonetic || '',
-    cefr: '',
+    cefr: phraseCefr,
     vi_context: '',
     en_def: primary.definition || '',
-    options: ranked,
+    options: ranked.map(o => (o.cefr ? o : { ...o, cefr: phraseCefr })),
     cambridgeUrl: buildCambridgeUrl(matchedKey),
   }
 }
@@ -754,9 +847,14 @@ export function resolveStaticPhrase(
 async function resolveWordFromShards(termKey, lemmaMap, { baseUrl, fetchImpl }) {
   if (!termKey || !/[a-z]/u.test(termKey)) return null
 
-  const mappedLemma =
+  const rawMapped =
     !FUNCTION_WORD_GUARD.has(termKey) && typeof lemmaMap[termKey] === 'string'
       ? lemmaMap[termKey]
+      : ''
+  // Guard against backwards lemma entries like "decide" -> "decided"
+  const mappedLemma =
+    rawMapped && !(rawMapped.length > termKey.length && rawMapped.startsWith(termKey) && /^(?:d|ed|s|es|ing)$/.test(rawMapped.slice(termKey.length)))
+      ? rawMapped
       : ''
   const exactShard = await loadDictionaryShard(shardKeyFor(termKey), { baseUrl, fetchImpl })
   const exactRec = exactShard[termKey] || null
@@ -773,18 +871,29 @@ async function resolveWordFromShards(termKey, lemmaMap, { baseUrl, fetchImpl }) 
   let ipa = ''
 
   if (exactRec) {
-    ipa = exactRec.ipa || ''
     const exactOptions = formatShardRecord(termKey, exactRec, termKey)
-    options.push(...exactOptions)
-    if (lemmaRec) {
-      if (!ipa) ipa = lemmaRec.ipa || ''
-      const isIngNoun = termKey.endsWith('ing') && exactOptions.some(o => normalizePosCategory(o.partOfSpeech) === 'noun')
+    const isIngNoun = termKey.endsWith('ing') && exactOptions.some(o => normalizePosCategory(o.partOfSpeech) === 'noun')
+    const isComparativeOrSuperlative = termKey === 'better' || termKey === 'best' || termKey === 'worse' || termKey === 'worst'
+    if (lemmaRec && !isIngNoun && !isComparativeOrSuperlative) {
+      // Inflected word (e.g. makes -> make, foundations -> foundation, contributed -> contribute):
+      // always resolve headword & IPA to the canonical base lemma.
+      resolvedLemma = mappedLemma
+      ipa = lemmaRec.ipa || exactRec.ipa || ''
       const lemmaOptions = formatShardRecord(mappedLemma, lemmaRec, mappedLemma)
-      options.push(
-        ...(isIngNoun
-          ? lemmaOptions.filter(o => normalizePosCategory(o.partOfSpeech) !== 'noun')
-          : lemmaOptions)
-      )
+      const inflectedAsLemma = exactOptions.map(o => ({ ...o, fromLemma: mappedLemma }))
+      options.push(...lemmaOptions, ...inflectedAsLemma)
+    } else {
+      ipa = exactRec.ipa || ''
+      options.push(...exactOptions)
+      if (lemmaRec) {
+        if (!ipa) ipa = lemmaRec.ipa || ''
+        const lemmaOptions = formatShardRecord(mappedLemma, lemmaRec, mappedLemma)
+        options.push(
+          ...(isIngNoun
+            ? lemmaOptions.filter(o => normalizePosCategory(o.partOfSpeech) !== 'noun')
+            : lemmaOptions)
+        )
+      }
     }
   } else if (lemmaRec) {
     resolvedLemma = mappedLemma
@@ -1003,19 +1112,22 @@ export async function lookupDictionaryTerm(
     })
 
     const primary = ranked[0]
+    const resolvedLemmaOut = primary.fromLemma || resolved.resolvedLemma
+    const resolvedCefr = lookupCefr(resolvedLemmaOut, lemmaMap, primary.cefr || resolved.cefr || '')
+      || lookupCefr(normalized, lemmaMap, '')
     return {
       tier: 2,
       found: true,
       surface: rawSurface || normalized,
-      lemma: primary.fromLemma || resolved.resolvedLemma,
+      lemma: resolvedLemmaOut,
       type: 'word',
       pos: primary.partOfSpeech || '',
       ipa: primary.phonetic || resolved.ipa,
-      cefr: primary.cefr || '',
+      cefr: resolvedCefr,
       vi_context: '',
       en_def: primary.definition || '',
-      options: ranked,
-      cambridgeUrl: buildCambridgeUrl(primary.fromLemma || resolved.resolvedLemma),
+      options: ranked.map(o => (o.cefr ? o : { ...o, cefr: resolvedCefr })),
+      cambridgeUrl: buildCambridgeUrl(resolvedLemmaOut),
     }
   }
 

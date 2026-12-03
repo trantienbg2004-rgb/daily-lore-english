@@ -3,16 +3,16 @@
  * Zero-dependency Node.js dictionary upgrader & Kaikki streamer ($0 runtime).
  *
  * 1. Loads existing public/dict/*.json shards, lemmas.json, and data/cefr_wordlist.json.
- * 2. Scans all public/wiki-reader/*.json articles to identify any missing words.
- * 3. If any missing words exist, streams Kaikki.org English Wiktionary
- *    (kaikki.org-dictionary-English.jsonl.gz) over HTTPS (with gunzip + readline)
- *    to extract clean, modern, non-stub definitions + IPA for those missing words.
- * 4. Applies the ~250-word Hard Function-Word Whitelist (preventing bizarre POS like
- *    "the -> adv", "is -> noun", "or -> noun", "they -> verb").
- * 5. Eliminates all circular/stub/diminutive/eye-dialect senses (resolving alt-of
- *    targets like centimeter -> centimetre where available).
- * 6. Embeds CEFR tags ("c") from data/cefr_wordlist.json into shard entries.
- * 7. Writes compact updated shards + manifest.json back to public/dict/.
+ * 2. Normalizes 100% of IPA strings across all shards into /.../ format (dropping garbage).
+ * 3. Identifies wiki-reader catalog words & their base lemmas that are missing, have
+ *    clunky algebraic/first-person Simple-Wiktionary phrasing ("If x...", "If I...",
+ *    "If you...", "If someone..."), ultra-stub primary defs (< 22 chars), or missing/
+ *    stressless IPA (e.g. /kriːeɪt/ -> /kriˈeɪt/).
+ * 4. Streams Kaikki.org English Wiktionary once over HTTPS to replace clunky/stub
+ *    primary definitions and bare/stressless IPAs with clean, modern learner-friendly
+ *    definitions and stressed /.../ IPAs.
+ * 5. Applies the ~250-word Hard Function-Word Whitelist and embeds CEFR ("c") tags.
+ * 6. Writes compact updated shards + manifest.json back to public/dict/.
  */
 
 import fs from 'node:fs'
@@ -230,26 +230,20 @@ const CURATED_ACRONYM_AND_NUMERAL_ENTRIES = {
   fr: { ipa: '', c: 'B2', m: [{ p: 'noun', d: 'Abbreviation for Father (a title for a priest) or France.' }] },
 }
 
+const CLEAN_DEF_OVERRIDES = {
+  prestigious: { p: 'adj', d: 'Inspiring respect and admiration; having high status.' },
+  communicate: { p: 'verb', d: 'To share or exchange information, news, or ideas with others.' },
+  stabilize: { p: 'verb', d: 'To make or become steady, stable, and unlikely to change suddenly.' },
+}
+
 const STUB_RE = /^(?:plural of|past tense of|past participle of|present participle of|simple past of|third-person singular|alternative form of|alternative spelling of|archaic form of|obsolete form of|misspelling of|inflection of|comparative of|superlative of|gerund of|diminutive of|female equivalent of|dated form of|eye dialect of|augmentative of|pejorative of)\b/i
+const CLUNKY_DEF_RE = /^If (?:x|y|I|you|someone|something)\b/i
 
 const POS_MAP = {
-  noun: 'noun',
-  verb: 'verb',
-  adj: 'adj',
-  adjective: 'adj',
-  adv: 'adv',
-  adverb: 'adv',
-  prep: 'prep',
-  preposition: 'prep',
-  conj: 'conj',
-  conjunction: 'conj',
-  pron: 'pron',
-  pronoun: 'pron',
-  det: 'det',
-  determiner: 'det',
-  article: 'det',
-  num: 'num',
-  name: 'proper noun',
+  noun: 'noun', verb: 'verb', adj: 'adj', adjective: 'adj',
+  adv: 'adv', adverb: 'adv', prep: 'prep', preposition: 'prep',
+  conj: 'conj', conjunction: 'conj', pron: 'pron', pronoun: 'pron',
+  det: 'det', determiner: 'det', article: 'det', num: 'num', name: 'proper noun',
 }
 
 function shardKeyFor(word) {
@@ -257,6 +251,19 @@ function shardKeyFor(word) {
   if (letters.length >= 2) return letters.slice(0, 2)
   if (letters.length === 1) return `${letters}_`
   return '__'
+}
+
+export function normalizeIpa(raw) {
+  let s = String(raw || '').trim()
+  if (!s) return ''
+  // Drop garbage non-IPA language codes or single-word tags
+  if (/^[a-zA-Z]{1,4}$/.test(s) || /^[A-Z]+$/.test(s)) return ''
+  // Strip outer slashes or brackets, then wrap cleanly in /.../
+  s = s.replace(/^[/[\s]+|[/\]\s]+$/g, '').trim()
+  if (!s || s.length < 2) return ''
+  // Must contain at least one phonetic letter
+  if (!/[a-zA-Zəɛɪʊɔæɑʌɒθðʃʒŋɡɹɾˈˌː]/.test(s)) return ''
+  return `/${s}/`
 }
 
 function cleanGloss(raw) {
@@ -305,11 +312,26 @@ function collectWikiWords() {
   return words
 }
 
-async function fetchMissingFromKaikki(missingSet) {
-  if (!missingSet.size) return new Map()
-  console.log(`Streaming Kaikki English Wiktionary for ${missingSet.size} missing words...`)
+function pickBestKaikkiIpa(sounds) {
+  if (!Array.isArray(sounds)) return ''
+  const ipas = sounds
+    .filter(s => s && typeof s.ipa === 'string' && s.ipa.trim())
+    .map(s => ({
+      ipa: normalizeIpa(s.ipa),
+      hasStress: /[ˈˌ]/.test(s.ipa),
+      isUsOrGen: (s.tags || []).some(t => /US|General-American|Received-Pronunciation|UK/i.test(String(t))),
+    }))
+    .filter(x => x.ipa)
+  if (!ipas.length) return ''
+  ipas.sort((a, b) => (b.hasStress ? 1 : 0) - (a.hasStress ? 1 : 0) || (b.isUsOrGen ? 1 : 0) - (a.isUsOrGen ? 1 : 0))
+  return ipas[0].ipa
+}
+
+async function fetchCleanFromKaikki(targetSet) {
+  if (!targetSet.size) return new Map()
+  console.log(`Streaming Kaikki English Wiktionary for ${targetSet.size} catalog/lemma words...`)
   const res = await fetch(ENGLISH_WIKTIONARY_URL, {
-    headers: { 'User-Agent': 'SAGA-StaticDictUpgrader/1.0 (https://saga.id.vn)' },
+    headers: { 'User-Agent': 'SAGA-StaticDictUpgrader/2.0 (https://saga.id.vn)' },
   })
   if (!res.ok || !res.body) {
     console.warn(`Warning: Kaikki fetch returned ${res.status}; skipping remote fetch.`)
@@ -332,28 +354,29 @@ async function fetchMissingFromKaikki(missingSet) {
     }
     if (obj.lang_code !== 'en') continue
     const w = String(obj.word || '').trim().toLowerCase()
-    if (!missingSet.has(w)) continue
+    if (!targetSet.has(w)) continue
     const pos = POS_MAP[String(obj.pos || '').toLowerCase()]
     if (!pos) continue
 
-    const ipaObj = (obj.sounds || []).find(s => s && typeof s.ipa === 'string' && s.ipa.trim())
-    const ipa = ipaObj ? ipaObj.ipa.trim() : ''
-
+    const ipa = pickBestKaikkiIpa(obj.sounds)
     const meanings = []
     for (const sense of obj.senses || []) {
+      if (sense.form_of || sense.alt_of) continue
       const gloss = String((sense.glosses && sense.glosses[0]) || '').trim()
-      if (!gloss || STUB_RE.test(gloss)) continue
+      if (!gloss || STUB_RE.test(gloss) || CLUNKY_DEF_RE.test(gloss)) continue
       const tags = new Set([...(sense.tags || []), ...(sense.raw_tags || [])].map(t => String(t).toLowerCase()))
-      if (tags.has('obsolete') || tags.has('archaic') || tags.has('misspelling')) continue
+      if (tags.has('obsolete') || tags.has('archaic') || tags.has('misspelling') || tags.has('rare') || tags.has('dialectal')) continue
       const clean = cleanGloss(gloss)
-      if (!clean) continue
+      if (!clean || clean.length < 18) continue
       meanings.push({ p: pos, d: clean })
       if (meanings.length >= 2) break
     }
-    if (!meanings.length) continue
+    if (!meanings.length && !ipa) continue
 
     const prev = found.get(w) || { ipa: '', m: [] }
-    if (!prev.ipa && ipa) prev.ipa = ipa
+    if (!prev.ipa || (!/[ˈˌ]/.test(prev.ipa) && /[ˈˌ]/.test(ipa))) {
+      if (ipa) prev.ipa = ipa
+    }
     for (const m of meanings) {
       if (!prev.m.some(x => x.d.toLowerCase() === m.d.toLowerCase())) {
         prev.m.push(m)
@@ -361,7 +384,7 @@ async function fetchMissingFromKaikki(missingSet) {
     }
     found.set(w, prev)
   }
-  console.log(`Streamed ${lines.toLocaleString()} lines; recovered ${found.size} missing entries from Kaikki.`)
+  console.log(`Streamed ${lines.toLocaleString()} lines; fetched clean Kaikki entries for ${found.size} words.`)
   return found
 }
 
@@ -383,30 +406,101 @@ async function main() {
   }
   console.log(`Loaded ${allEntries.size} words from ${shardFiles.length} shards.`)
 
-  // Identify wiki-reader words missing from shards & lemmas
+  // Step 1: Normalize ALL existing IPAs across all 57k+ words
+  let ipaFixed = 0
+  let ipaDropped = 0
+  for (const rec of allEntries.values()) {
+    if (rec.ipa) {
+      const norm = normalizeIpa(rec.ipa)
+      if (!norm) {
+        delete rec.ipa
+        ipaDropped++
+      } else if (norm !== rec.ipa) {
+        rec.ipa = norm
+        ipaFixed++
+      }
+    }
+  }
+  console.log(`IPA normalization: fixed=${ipaFixed}, dropped_garbage=${ipaDropped}`)
+
+  // Step 2: Collect all wiki-reader words + their base lemmas that need cleaner defs or stressed IPA
   const wikiWords = collectWikiWords()
-  const missingForKaikki = new Set()
+  const catalogTargetSet = new Set()
   for (const w of wikiWords) {
     if (FUNCTION_WORD_OVERRIDES[w] || CURATED_ACRONYM_AND_NUMERAL_ENTRIES[w]) continue
-    if (allEntries.has(w) || (lemmas[w] && allEntries.has(lemmas[w]))) continue
-    missingForKaikki.add(w)
+    const base = lemmas[w] || w
+    for (const cand of [w, base]) {
+      const rec = allEntries.get(cand)
+      if (!rec) {
+        catalogTargetSet.add(cand)
+        continue
+      }
+      const hasMissingOrStresslessIpa = !rec.ipa || (cand.length >= 5 && !/[ˈˌ]/.test(rec.ipa))
+      const topDef = rec.m?.[0]?.d || ''
+      const hasClunkyOrStub = CLUNKY_DEF_RE.test(topDef) || topDef.length < 24 || (rec.m || []).some(m => CLUNKY_DEF_RE.test(m.d || ''))
+      if (hasMissingOrStresslessIpa || hasClunkyOrStub) {
+        catalogTargetSet.add(cand)
+      }
+    }
   }
-  console.log(`Wiki-reader words: ${wikiWords.size}; missing candidates for Kaikki: ${missingForKaikki.size}`)
+  console.log(`Wiki-reader words: ${wikiWords.size}; Kaikki polish targets (clunky/stub/stressless-IPA): ${catalogTargetSet.size}`)
 
   const skipFetch = process.argv.includes('--no-fetch')
-  const recovered = skipFetch ? new Map() : await fetchMissingFromKaikki(missingForKaikki)
-  for (const [w, rec] of recovered.entries()) {
-    allEntries.set(w, rec)
-  }
+  const recovered = skipFetch ? new Map() : await fetchCleanFromKaikki(catalogTargetSet)
 
-  // Inject curated acronyms/numerals
+  let defsUpgraded = 0
+  let ipasUpgraded = 0
+  for (const [w, kRec] of recovered.entries()) {
+    const existing = allEntries.get(w)
+    if (!existing) {
+      if (kRec.m.length) {
+        allEntries.set(w, { ...(kRec.ipa ? { ipa: kRec.ipa } : {}), m: kRec.m })
+        defsUpgraded++
+      }
+      continue
+    }
+    if (kRec.ipa && (!existing.ipa || (!/[ˈˌ]/.test(existing.ipa) && /[ˈˌ]/.test(kRec.ipa)))) {
+      existing.ipa = kRec.ipa
+      ipasUpgraded++
+    }
+    if (kRec.m.length) {
+      // Replace clunky "If x..." / "If I..." / ultra-stub (<24 chars) senses while preserving clean non-clunky senses
+      const existingClean = (existing.m || []).filter(m => m && m.d && !CLUNKY_DEF_RE.test(m.d) && m.d.length >= 24)
+      const merged = []
+      const seen = new Set()
+      // Prefer Kaikki clean definitions first when existing top sense was clunky or ultra-stub
+      const topWasClunky = !existing.m?.[0]?.d || CLUNKY_DEF_RE.test(existing.m[0].d) || existing.m[0].d.length < 24
+      const order = topWasClunky ? [...kRec.m, ...existingClean] : [...existingClean, ...kRec.m]
+      for (const m of order) {
+        const key = m.d.toLowerCase()
+        if (seen.has(key)) continue
+        seen.add(key)
+        merged.push(m)
+        if (merged.length >= 6) break
+      }
+      if (merged.length) {
+        existing.m = merged
+        if (topWasClunky) defsUpgraded++
+      }
+    }
+  }
+  console.log(`Kaikki polish applied: defsUpgraded=${defsUpgraded}, ipasUpgraded=${ipasUpgraded}`)
+
+  // Step 3: Inject curated acronyms/numerals and clean definition overrides
   for (const [w, rec] of Object.entries(CURATED_ACRONYM_AND_NUMERAL_ENTRIES)) {
     if (!allEntries.has(w)) {
       allEntries.set(w, { ipa: rec.ipa, c: rec.c, m: rec.m })
     }
   }
+  for (const [w, override] of Object.entries(CLEAN_DEF_OVERRIDES)) {
+    const existing = allEntries.get(w)
+    if (existing) {
+      const rest = (existing.m || []).filter(m => !CLUNKY_DEF_RE.test(m.d || '') && m.d.toLowerCase() !== override.d.toLowerCase())
+      existing.m = [override, ...rest].slice(0, 6)
+    }
+  }
 
-  // Eliminate circular/stub/diminutive/eye-dialect senses across ALL entries
+  // Step 4: Stub cleanup + CEFR embedding
   let stubsRemoved = 0
   let stubsResolved = 0
   const ALT_TARGET_RE = /^(?:alternative\s+(?:form|spelling)\s+of|obsolete\s+form\s+of|dated\s+form\s+of)\s+([a-z][a-z'-]+)\.?$/i
@@ -441,13 +535,13 @@ async function main() {
       rec.c = cefrMap[w]
     }
   }
-  console.log(`Stub cleanup: removed=${stubsRemoved}, resolved_to_target=${stubsResolved}. Remaining words=${allEntries.size}`)
 
-  // Apply Function Word Overrides AFTER stub cleanup so none are stripped
+  // Step 5: Apply Function Word Overrides AFTER stub cleanup
   for (const [w, [fwPos, fwDef, fwCefr]] of Object.entries(FUNCTION_WORD_OVERRIDES)) {
     const existing = allEntries.get(w) || { ipa: '', m: [] }
     const filteredM = (existing.m || []).filter(item => {
       if (!item || !item.d) return false
+      if (CLUNKY_DEF_RE.test(item.d)) return false
       if (item.d.toLowerCase() === fwDef.toLowerCase()) return false
       if (
         (item.p === 'noun' || item.p === 'proper noun' || item.p === 'verb') &&
@@ -465,7 +559,7 @@ async function main() {
     })
   }
 
-  // Re-shard and write
+  // Step 6: Re-shard and write
   const shards = new Map()
   let totalSenses = 0
   for (const [w, rec] of [...allEntries.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
@@ -497,7 +591,7 @@ async function main() {
     totalBytes: shardBytes + lemmasBytes + phrasesBytes,
   }
   fs.writeFileSync(manifestPath, JSON.stringify(nextManifest, null, 2) + '\n', 'utf8')
-  console.log(`Wrote ${shards.size} shards (${(shardBytes / 1024 / 1024).toFixed(2)} MB), total=${(nextManifest.totalBytes / 1024 / 1024).toFixed(2)} MB.`)
+  console.log(`Done! ${allEntries.size} words, ${totalSenses} senses, ${shards.size} shards (${(shardBytes / 1024 / 1024).toFixed(2)} MB).`)
 }
 
 main().catch(err => {

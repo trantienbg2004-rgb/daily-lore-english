@@ -193,25 +193,59 @@ test('catalog-wide wiki-reader coverage has zero stubs and < 2.0% missing words'
   assert.ok(missingPct < 2.0, `Expected missing rate < 2.0%, got ${missingPct.toFixed(2)}% (${missing}/${words.size})`)
 })
 
-test('all dictionary shards have zero circular stubs, < 25MB size, and iOS 15 regex safety', () => {
+test('all dictionary shards have zero circular stubs, zero bare IPAs, < 25MB size, and iOS 15 regex safety', () => {
   const dictFiles = fs.readdirSync(DICT_DIR).filter(f => f.endsWith('.json'))
   let stubSenses = 0
+  let bareIpas = 0
   for (const f of dictFiles) {
     const full = path.join(DICT_DIR, f)
     const size = fs.statSync(full).size
     assert.ok(size < 5 * 1024 * 1024, `File ${f} (${size} bytes) exceeds 5MB safety budget`)
     if (!/^[a-z_]{2}\.json$/.test(f)) continue
     const shard = JSON.parse(fs.readFileSync(full, 'utf8'))
-    for (const rec of Object.values(shard)) {
+    for (const [w, rec] of Object.entries(shard)) {
+      if (rec.ipa && !/^\/.*\/$/.test(rec.ipa.trim())) {
+        bareIpas++
+      }
       for (const m of rec.m || []) {
         if (STUB_RE.test((m.d || '').trim())) stubSenses++
       }
     }
   }
   assert.equal(stubSenses, 0, `Expected 0 stub senses across all shards, got ${stubSenses}`)
+  assert.equal(bareIpas, 0, `Expected 0 bare/malformed IPAs across all shards, got ${bareIpas}`)
 
   const serviceSrc = fs.readFileSync(path.join(ROOT, 'src/services/dictionaryService.js'), 'utf8')
   const libSrc = fs.readFileSync(path.join(ROOT, 'src/lib/dictionary.js'), 'utf8')
   assert.equal(/\(\?<[=!]/.test(serviceSrc), false, 'dictionaryService.js must not use regex lookbehind (iOS 15)')
   assert.equal(/\(\?<[=!]/.test(libSrc), false, 'dictionary.js must not use regex lookbehind (iOS 15)')
+})
+
+test('base lemma headwords, strict contextual POS filtering, and CEFR resolution', async () => {
+  clearDictionaryCache()
+  const wondered = await lookupDictionaryTerm('wondered', {
+    sentence: 'Have you ever wondered how we decide what makes a government fair?',
+    fetchImpl: localFetch,
+  })
+  assert.equal(wondered.lemma, 'wonder')
+  assert.equal(wondered.pos, 'verb')
+  assert.ok(wondered.cefr, 'Expected wondered/wonder to have CEFR')
+  assert.ok(
+    wondered.options.every(o => o.partOfSpeech === 'verb'),
+    `Expected wondered to show ONLY verb senses, got: ${wondered.options.map(o => o.partOfSpeech).join(', ')}`
+  )
+
+  const lemmaChecks = [
+    ['makes', 'make', 'This makes a government fair.'],
+    ['foundations', 'foundation', 'The foundations of political thought.'],
+    ['contributed', 'contribute', 'Many thinkers contributed to this idea.'],
+    ['identified', 'identify', 'Scholars identified key principles.'],
+    ['offered', 'offer', 'They offered a new perspective.'],
+    ['created', 'create', 'People created lasting institutions.'],
+  ]
+  for (const [surface, expectedLemma, sent] of lemmaChecks) {
+    const res = await lookupDictionaryTerm(surface, { sentence: sent, fetchImpl: localFetch })
+    assert.equal(res.lemma, expectedLemma, `Expected ${surface} -> lemma=${expectedLemma}, got ${res.lemma}`)
+    assert.ok(res.cefr, `Expected ${surface} to resolve CEFR`)
+  }
 })
