@@ -1,92 +1,92 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T20:33:05.088Z",
+  "updatedAt": "2026-12-03T11:34:09.188Z",
   "total": 1795,
   "counts": {
-    "pending": 1595,
-    "published": 38,
+    "pending": 1570,
+    "published": 40,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 90,
-    "skipped_quality": 72
+    "skipped_no_lead_image": 97,
+    "skipped_quality": 88
   },
   "byTopic": {
     "Politics": {
-      "pending": 158,
+      "pending": 155,
       "published": 3,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 10,
-      "skipped_quality": 10,
+      "skipped_no_lead_image": 11,
+      "skipped_quality": 12,
       "total": 181
     },
     "Economy": {
-      "pending": 157,
+      "pending": 154,
       "published": 3,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 9,
-      "skipped_quality": 11,
+      "skipped_no_lead_image": 11,
+      "skipped_quality": 12,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 159,
+      "pending": 156,
       "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 6,
-      "skipped_quality": 9,
+      "skipped_quality": 12,
       "total": 180
     },
     "Society": {
-      "pending": 158,
+      "pending": 156,
       "published": 3,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 13,
-      "skipped_quality": 5,
+      "skipped_quality": 7,
       "total": 179
     },
     "Culture": {
-      "pending": 160,
-      "published": 3,
+      "pending": 158,
+      "published": 4,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 10,
-      "skipped_quality": 6,
+      "skipped_quality": 7,
       "total": 179
     },
     "Science & Technology": {
-      "pending": 164,
+      "pending": 161,
       "published": 2,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 13,
-      "skipped_quality": 1,
+      "skipped_quality": 4,
       "total": 180
     },
     "Environment": {
-      "pending": 159,
+      "pending": 157,
       "published": 4,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 8,
-      "skipped_quality": 9,
+      "skipped_quality": 11,
       "total": 180
     },
     "Health": {
-      "pending": 155,
+      "pending": 152,
       "published": 2,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 17,
+      "skipped_no_lead_image": 20,
       "skipped_quality": 6,
       "total": 180
     },
     "History & Geography": {
-      "pending": 164,
+      "pending": 162,
       "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 2,
-      "skipped_quality": 9,
+      "skipped_quality": 11,
       "total": 181
     },
     "Sports": {
-      "pending": 161,
-      "published": 6,
+      "pending": 159,
+      "published": 7,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 2,
+      "skipped_no_lead_image": 3,
       "skipped_quality": 6,
       "total": 175
     }
@@ -626,9 +626,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Hubble_Space_Telescope",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "B1-B2 page 1: body is 213 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 1: body has 33 words; must be 35-75 words so every card fills the reading area cleanly",
+        "B1-B2 page 2: body is 231 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 3: body is 241 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 4: body is 245 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-03T11:00:41.455Z"
     },
     {
       "title": "Macedonia (ancient kingdom)",
@@ -1088,9 +1096,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Mars",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 1: body is 243 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "A1-A2 page 2: body is 241 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "A1-A2 page 3: body is 245 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "A1-A2 page 4: body is 244 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "A1-A2 page 5: body is 251 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-03T11:19:19.920Z"
     },
     {
       "title": "Frog",
@@ -1180,9 +1196,16 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Internet_meme",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "C1-C2 page 5: body is 350 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 CEFR gate failed: FKGL 11.94 outside target band 6.2-11.8 (avg sentence 9.75w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 20.11 exceeds max 19.5 (avg sentence 10.55w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)",
+        "CEFR descriptor review after targeted retry: C1-C2: descriptor review required a text repair but no page text changed"
+      ],
+      "checkedAt": "2026-12-03T11:06:28.720Z"
     },
     {
       "title": "Salvadoran military intervention in Haiti",
@@ -1231,9 +1254,14 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Supernova",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "B1-B2: headline too long (60 chars; must be <= 44 chars so it never truncates on mobile: \"Exploring the Powerful Nature of Cosmic Supernova Explosions\")",
+        "C1-C2 page 6: body is 375 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-03T11:33:47.990Z"
     },
     {
       "title": "Virus",
@@ -1318,9 +1346,13 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Nintendo",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "C1-C2 page 1: body is 351 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-03T11:02:36.305Z"
     },
     {
       "title": "Glenn Miller",
@@ -1356,9 +1388,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/European_Union",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "C1-C2 page 1: body is 348 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 371 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 5: body is 346 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 6: body is 412 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: unsupported exclusivity claim \"sole member\" is not stated in source evidence; absence of evidence is not evidence of absence"
+      ],
+      "checkedAt": "2026-12-03T11:25:04.790Z"
     },
     {
       "title": "Ant",
@@ -1451,9 +1491,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Google",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-03T11:19:36.711Z"
     },
     {
       "title": "Fernando Mendoza",
@@ -1464,9 +1505,10 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Fernando_Mendoza",
       "hasLeadImage": true,
       "views": 37359,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-03T11:08:41.895Z"
     },
     {
       "title": "Eastern Front (World War II)",
@@ -1493,9 +1535,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Political_philosophy",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "publishedAt": "2026-12-03T11:14:41.144Z"
     },
     {
       "title": "Isis",
@@ -1505,9 +1548,15 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Isis",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 3: body is 244 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "A1-A2 page 5: body is 253 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "A1-A2 page 6: body is 241 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-03T11:31:54.481Z"
     },
     {
       "title": "Slavery",
@@ -1562,9 +1611,10 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Amon-Ra_St._Brown",
       "hasLeadImage": true,
       "views": 32559,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-03T11:25:21.106Z"
     },
     {
       "title": "Phytoplankton microbiome",
@@ -2633,8 +2683,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Colonialism",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 page 4: body is 365 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 5: body is 355 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 1: body is 380 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 2: body is 392 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 411 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-03T10:58:54.916Z"
     },
     {
       "title": "Law",
@@ -2644,8 +2702,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Law",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 1: body is 358 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 2: body is 388 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 409 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 427 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 5: body is 417 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-03T11:17:24.260Z"
     },
     {
       "title": "Jury",
@@ -2655,8 +2721,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Jury",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-03T11:32:13.628Z"
     },
     {
       "title": "Welfare state",
@@ -4289,8 +4356,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Microsoft",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-03T11:34:09.188Z"
     },
     {
       "title": "Tencent",
@@ -6002,8 +6070,15 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/War",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 page 6: body is 250 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 355 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 CEFR gate failed: FKGL 12.57 outside target band 6.2-11.8 (avg sentence 13.44w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 19.87 exceeds max 19.5 (avg sentence 12.78w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-03T10:53:34.770Z"
     },
     {
       "title": "Biological warfare",
@@ -6025,8 +6100,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Shotgun",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 1: body is 364 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 2: body is 374 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 370 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 389 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 5: body is 385 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-03T11:12:31.381Z"
     },
     {
       "title": "Mediterranean and Middle East theatre of World War II",
@@ -6036,8 +6119,13 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Mediterranean_and_Middle_East_theatre_of_World_War_II",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 page 1: body is 352 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 1: body is 428 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-03T11:29:38.764Z"
     },
     {
       "title": "Land mine",
@@ -12582,8 +12670,13 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Amphibian",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 2: body is 346 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 352 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-03T11:04:04.471Z"
     },
     {
       "title": "Bat",
@@ -12593,8 +12686,14 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Bat",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 1: body is 407 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 354 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 415 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-03T11:21:28.001Z"
     },
     {
       "title": "Tiger",
@@ -14287,8 +14386,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Prostate_cancer",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-03T10:53:53.267Z"
     },
     {
       "title": "Rotavirus",
@@ -14298,8 +14398,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Rotavirus",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-03T11:12:48.209Z"
     },
     {
       "title": "Dengue fever",
@@ -14309,8 +14410,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Dengue_fever",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-03T11:29:55.977Z"
     },
     {
       "title": "Flower",
@@ -16031,8 +16133,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Columbia_River",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 1: body is 373 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 2: body is 408 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 377 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 370 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 5: body is 385 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-03T11:10:37.437Z"
     },
     {
       "title": "China",
@@ -16042,8 +16152,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/China",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 6: body is 398 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-03T11:27:31.052Z"
     },
     {
       "title": "Map",
