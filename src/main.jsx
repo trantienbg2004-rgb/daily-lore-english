@@ -1,11 +1,18 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { LazyMotion, MotionConfig } from 'motion/react'
 import './styles/tokens.css'
 import './index.css'
 import App from './App.jsx'
 
+const loadMotionFeatures = () => import('./lib/motionFeatures.js').then((res) => res.default)
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={loadMotionFeatures} strict>
+        <App />
+      </LazyMotion>
+    </MotionConfig>
   </StrictMode>,
 )

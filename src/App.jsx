@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { AnimatePresence, m } from 'motion/react'
+import { EASE_OUT_EXPO, MOTION_DURATIONS } from './lib/motionTokens.js'
 import './App.css'
 import { initializeSeenHistory, persistReadMarker, readLegacyHistory, replaceSeenHistory } from './lib/seenHistory.js'
 import { buildFeedQueue, fetchArchiveShard, storyId } from './lib/feedQueue.js'
@@ -226,6 +228,27 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
     const known = photoResult(image)
     return known?.url ? known : null
   })
+  const [loaded, setLoaded] = useState(false)
+  const [inView, setInView] = useState(true)
+  useEffect(() => {
+    setLoaded(Boolean(imgRef.current?.complete && imgRef.current?.naturalWidth > 0))
+  }, [asset?.url])
+  useEffect(() => {
+    const el = figureRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setInView(true)
+      return undefined
+    }
+    const observer = new IntersectionObserver(
+      entries => {
+        const entry = entries[0]
+        if (entry) setInView(entry.isIntersecting)
+      },
+      { rootMargin: '80px 0px', threshold: 0.01 },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [asset?.url])
   const [zoomed, setZoomed] = useState(false)
   const [lightboxClosing, setLightboxClosing] = useState(false)
   const lightboxTimerRef = useRef(null)
@@ -390,13 +413,15 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
   const heroHeight = asset.height || 900
   return <><figure ref={figureRef} className="photo-figure lore-photo-figure hero-media">
     <div className="lore-photo-tight-wrap">
+      {loaded && inView && <img className="hero-photo-glow" src={asset.url} alt="" aria-hidden="true" draggable="false" decoding="async" onError={e => { e.currentTarget.style.display = 'none' }} />}
       <img ref={imgRef} className="hero-photo" src={asset.url} alt={label} decoding="async" loading="eager" fetchPriority={priority}
         width={heroWidth} height={heroHeight} role="button" tabIndex={0}
         aria-label={`Enlarge image: ${label || 'article photo'}`}
         onClick={openLightbox}
         onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLightbox() } }}
         onLoad={event => { fitPhoto(event.currentTarget); onReady() }}
-        onError={handleImgError} />
+        onLoadCapture={() => setLoaded(true)}
+        onError={() => { setLoaded(false); handleImgError() }} />
       <button type="button" className="lore-photo-zoom-trigger" aria-label="Enlarge photo" title="Read full image caption" onClick={openLightbox}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
@@ -2015,14 +2040,7 @@ function App() {
   const closeDictionary = ({ immediate = false } = {}) => {
     stopSpeech()
     if (!selected) return
-    if (immediate || prefersReducedMotion()) {
-      clearDictionaryNow()
-      return
-    }
-    if (sheetClosing) return
-    setSheetClosing(true)
-    clearTimeout(sheetCloseTimerRef.current)
-    sheetCloseTimerRef.current = setTimeout(clearDictionaryNow, SHEET_CLOSE_MS)
+    clearDictionaryNow()
   }
 
   useEffect(() => () => { clearTimeout(sheetCloseTimerRef.current) }, [])
@@ -2227,21 +2245,7 @@ function App() {
     const sheetHeight = sheetEl?.getBoundingClientRect().height || 360
     if (shouldDismissSheet(drag.dy, sheetHeight, drag.velocity)) {
       stopSpeech()
-      if (prefersReducedMotion()) {
-        clearDictionaryNow()
-        return
-      }
-      if (sheetEl) {
-        sheetEl.style.transition = `transform ${SHEET_CLOSE_MS}ms ${IOS_SHEET_EASING}`
-        sheetEl.style.transform = 'translate3d(0, 100%, 0)'
-      }
-      if (overlayEl) {
-        overlayEl.style.transition = `opacity ${SHEET_CLOSE_MS}ms ${IOS_SHEET_EASING}`
-        overlayEl.style.opacity = '0'
-      }
-      setSheetClosing(true)
-      clearTimeout(sheetCloseTimerRef.current)
-      sheetCloseTimerRef.current = setTimeout(clearDictionaryNow, SHEET_CLOSE_MS)
+      clearDictionaryNow()
     } else {
       const springMs = prefersReducedMotion() ? 0 : SHEET_OPEN_MS
       if (sheetEl) {
@@ -3302,7 +3306,12 @@ function App() {
                     const item = group.senses[0]
                     const isExpanded = expandedWords.has(group.key)
                     return (
-                      <article
+                      <m.article
+                        layout={false}
+                        initial={{ opacity: 0, transform: 'scale(0.96)' }}
+                        animate={{ opacity: 1, transform: 'scale(1)' }}
+                        exit={{ opacity: 0, transform: 'scale(0.96)' }}
+                        transition={{ duration: MOTION_DURATIONS.toast, ease: EASE_OUT_EXPO }}
                         className={'saved-item' + (isExpanded ? ' is-expanded' : ' is-collapsed') + (allMastered ? ' is-mastered' : '') + (!multi && removingWords.has(item.id) ? ' is-removing' : '')}
                         style={{ '--stagger-idx': Math.min(idx, 7) }}
                         key={`${wordsSort}:${group.key}`}
@@ -3420,7 +3429,7 @@ function App() {
                             })}
                           </div>
                         ))}
-                      </article>
+                      </m.article>
                     )
                   }
 
@@ -3441,7 +3450,7 @@ function App() {
                         {slicedSections.map(sec => (
                           <section key={sec.storyTitle} className="saved-story-section">
                             <h3 className="saved-story-heading">{sec.storyTitle}</h3>
-                            {sec.groups.map((g, i) => renderGroupCard(g, i))}
+                            <AnimatePresence initial={false}>{sec.groups.map((g, i) => renderGroupCard(g, i))}</AnimatePresence>
                           </section>
                         ))}
                         {hasMore && (
@@ -3458,7 +3467,7 @@ function App() {
                   const visibleGroups = wordsView.groups.slice(0, visibleWordLimit)
                   return (
                     <div className="saved-list">
-                      {visibleGroups.map((group, idx) => renderGroupCard(group, idx))}
+                      <AnimatePresence initial={false}>{visibleGroups.map((group, idx) => renderGroupCard(group, idx))}</AnimatePresence>
                       {hasMore && (
                         <div ref={wordsSentinelRef} className="vocab-load-more">
                           <button type="button" className="outline" onClick={() => setVisibleWordLimit(n => n + 50)}>
@@ -3635,7 +3644,7 @@ function App() {
                 <div className="profile-account-bar" data-sync-status={cloudSyncStatus}>
                   <span className="profile-user-avatar" aria-hidden="true">
                     {cloudAuth.user.photoURL ? (
-                      <img src={cloudAuth.user.photoURL} alt="" referrerPolicy="no-referrer" />
+                      <img src={cloudAuth.user.photoURL} alt="" decoding="async" referrerPolicy="no-referrer" />
                     ) : (
                       <span>{(cloudAuth.user.displayName || 'R').slice(0, 1).toUpperCase()}</span>
                     )}
@@ -3886,8 +3895,25 @@ function App() {
         )}
       </main>
       <nav className="bottom-nav" aria-label="Main navigation">{[['read', 'book', 'Read'], ['words', 'bookmark', 'Words'], ['review', 'layers', 'Review'], ['profile', 'user', 'Profile']].map(([key, icon, label]) => <button key={key} className={tab === key ? 'current' : ''} onClick={() => openTab(key)}><Icon name={icon} size={23}/><span>{key === 'read' && tab === 'read' && story && storyIndex === stories.length - 1 ? waitingForNext ? 'Finding…' : feedDone ? 'Check again' : 'Next ↓' : label}</span></button>)}</nav>
-      {showCredits && story && <div className="overlay" onClick={() => setShowCredits(false)}>
-        <section className="definition-sheet sources-sheet" role="dialog" aria-label="Sources and licenses" onClick={event => event.stopPropagation()}>
+      <AnimatePresence>
+        {showCredits && story && (
+          <m.div
+            key="sources-overlay"
+            className="overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: MOTION_DURATIONS.sheetOpen, ease: EASE_OUT_EXPO } }}
+            exit={{ opacity: 0, pointerEvents: 'none', transition: { duration: MOTION_DURATIONS.sheetClose, ease: EASE_OUT_EXPO } }}
+            onClick={() => setShowCredits(false)}
+          >
+            <m.section
+              className="definition-sheet sources-sheet"
+              role="dialog"
+              aria-label="Sources and licenses"
+              initial={{ transform: 'translate3d(0, 100%, 0)' }}
+              animate={{ transform: 'translate3d(0, 0, 0)', transition: { duration: MOTION_DURATIONS.sheetOpen, ease: EASE_OUT_EXPO } }}
+              exit={{ transform: 'translate3d(0, 100%, 0)', transition: { duration: MOTION_DURATIONS.sheetClose, ease: EASE_OUT_EXPO } }}
+              onClick={event => event.stopPropagation()}
+            >
           <div className="sheet-header"><span>ABOUT THIS ARTICLE</span><button aria-label="Close sources" onClick={() => setShowCredits(false)}>×</button></div>
           <h2>Sources &amp; credits</h2>
           <p><strong>Article:</strong> {story.attribution || story.sourceTitle || story.title}</p>
@@ -3901,8 +3927,10 @@ function App() {
             return distinct.length ? distinct.map((p,i) => <p key={i}>{p.imageProvenance?.credit || p.caption || photoLabel(p)} {p.imageProvenance?.license || ''} {safeStoryUrl(p.imageProvenance?.licenseUrl) && <a href={safeStoryUrl(p.imageProvenance.licenseUrl)} target="_blank" rel="noopener noreferrer">Image license ↗</a>} {safeStoryUrl(p.imageProvenance?.imagePageUrl) && <a href={safeStoryUrl(p.imageProvenance.imagePageUrl)} target="_blank" rel="noopener noreferrer">{p.imageProvenance?.originType === 'wikimedia-commons' ? 'Wikimedia Commons file ↗' : p.imageProvenance?.originType === 'openverse' ? 'Openverse photograph ↗' : 'Original image ↗'}</a>} {p.imageProvenance?.originType === 'wikipedia-embedded' && safeStoryUrl(p.imageProvenance?.sourceImageUrl) && <a href={safeStoryUrl(p.imageProvenance.sourceImageUrl)} target="_blank" rel="noopener noreferrer">Image in original article ↗</a>}</p>) : <p>No verified reusable images in this article.</p>
           })()}</div>
           <button className="primary" onClick={() => setShowCredits(false)}>Back to reading</button>
-        </section>
-      </div>}
+            </m.section>
+          </m.div>
+        )}
+      </AnimatePresence>
       {fullArticleStory && (
         <FullArticleModal
           story={fullArticleStory}
@@ -3923,19 +3951,32 @@ function App() {
           onOpenCredits={() => setShowCredits(true)}
         />
       )}
-      {selected && <div ref={sheetOverlayRef} className={'overlay dictionary-overlay' + (sheetClosing ? ' is-closing' : '')} onClick={() => closeDictionary()}>
-        <div
-          ref={sheetRef}
-          className={'definition-sheet dictionary-sheet' + (sheetClosing ? ' is-closing' : '')}
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Meaning of ${selected} in context`}
-          onClick={e => e.stopPropagation()}
-          onTouchStart={onSheetTouchStart}
-          onTouchMove={onSheetTouchMove}
-          onTouchEnd={onSheetTouchEnd}
-          onTouchCancel={onSheetTouchEnd}
-        >
+      <AnimatePresence>
+        {selected && (
+          <m.div
+            key="dictionary-overlay"
+            ref={sheetOverlayRef}
+            className="overlay dictionary-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: MOTION_DURATIONS.sheetOpen, ease: EASE_OUT_EXPO } }}
+            exit={{ opacity: 0, pointerEvents: 'none', transition: { duration: MOTION_DURATIONS.sheetClose, ease: EASE_OUT_EXPO } }}
+            onClick={() => closeDictionary()}
+          >
+            <m.div
+              ref={sheetRef}
+              className="definition-sheet dictionary-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Meaning of ${selected} in context`}
+              initial={{ transform: 'translate3d(0, 100%, 0)' }}
+              animate={{ transform: 'translate3d(0, 0, 0)', transition: { duration: MOTION_DURATIONS.sheetOpen, ease: EASE_OUT_EXPO } }}
+              exit={{ transform: 'translate3d(0, 100%, 0)', transition: { duration: MOTION_DURATIONS.sheetClose, ease: EASE_OUT_EXPO } }}
+              onClick={e => e.stopPropagation()}
+              onTouchStart={onSheetTouchStart}
+              onTouchMove={onSheetTouchMove}
+              onTouchEnd={onSheetTouchEnd}
+              onTouchCancel={onSheetTouchEnd}
+            >
           {(() => {
             const headingWord = (lookup.lemma || lookup.surface || selected) || selected
             const displayWord = headingWord ? headingWord.charAt(0).toUpperCase() + headingWord.slice(1) : ''
@@ -4076,8 +4117,10 @@ function App() {
               </div>
             </>
           })()}
-        </div>
-      </div>}
+            </m.div>
+          </m.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
