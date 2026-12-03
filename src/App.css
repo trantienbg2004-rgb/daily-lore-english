@@ -8402,7 +8402,7 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   justify-content: flex-start;
 }
 
@@ -8419,7 +8419,7 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   border-top: 0 !important;
   box-shadow: none !important;
   margin-top: 0;
-  padding-top: 12px;
+  padding-top: 8px;
   padding-bottom: 4px;
 }
 
@@ -8437,11 +8437,11 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-caption {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   font-size: 13px;
   line-height: 1.35;
   color: #3c3a35;
-  text-align: left;
+  text-align: center;
 }
 
 .app-shell.lore-editorial-v5 .saga-toolbar {
@@ -8467,7 +8467,7 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   min-height: 0;
   height: auto;
   max-height: none;
-  margin: 0;
+  margin: 0 auto;
   background: transparent !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -8480,8 +8480,8 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   height: auto;
   max-width: 100%;
   min-height: 0;
-  max-height: var(--saga-dyn-photo-h, clamp(190px, 32dvh, 275px));
-  margin: 0;
+  max-height: var(--saga-dyn-photo-h, clamp(210px, 38dvh, 330px));
+  margin: 0 auto;
   aspect-ratio: auto;
   border: 0;
   outline: 1px solid var(--border-hairline, #D6D4CC);
@@ -8505,11 +8505,11 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   height: auto;
   min-height: 0;
   max-width: 100%;
-  max-height: var(--saga-dyn-photo-h, clamp(190px, 32dvh, 275px));
+  max-height: var(--saga-dyn-photo-h, clamp(210px, 38dvh, 330px));
   aspect-ratio: auto;
   border-radius: 0 !important;
   object-fit: contain;
-  object-position: left center;
+  object-position: center center;
   background: transparent;
 }
 

@@ -1271,10 +1271,10 @@ function App() {
         const topbarH = topbar?.offsetHeight || 44
         const headH = head?.offsetHeight || 56
         const cardH = card?.offsetHeight || 0
-        const captionH = (caption?.offsetHeight || 18) + 12
+        const captionH = (caption?.offsetHeight || 18) + 6
         const pagerH = pager?.offsetHeight || 48
-        const availH = Math.floor(readerH - topbarH - headH - cardH - captionH - pagerH - 24)
-        const photoH = Math.max(72, Math.min(Math.round(window.innerHeight * 0.46), availH))
+        const availH = Math.floor(readerH - topbarH - headH - cardH - captionH - pagerH - 16)
+        const photoH = Math.max(72, Math.min(Math.round(window.innerHeight * 0.48), availH))
         surface.style.setProperty('--saga-dyn-photo-h', `${photoH}px`)
       }
       const img = reader?.querySelector('.article-media img')
