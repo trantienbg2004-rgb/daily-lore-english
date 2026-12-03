@@ -8301,7 +8301,7 @@ html[data-theme] .app-shell .editorial-flashcard .cloze-completed-sentence {
 /* Night Mode Halation Relief & Contrast Polish */
 html[data-theme="night"] .app-shell .article-text {
   letter-spacing: 0.015em;
-  line-height: calc(var(--saga-body-lh, 1.54) + 0.04);
+  line-height: calc(var(--saga-fit-line-height, var(--saga-body-lh, 1.54)) + 0.04);
 }
 
 html[data-theme="night"] .saga-tab-panel--words .saved-list .saved-item {
@@ -8604,7 +8604,31 @@ html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture[data-edito
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-control {
   flex: 0 0 auto;
-  padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  padding: 2px 0 max(4px, env(safe-area-inset-bottom, 0px));
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-control .lore-page-row {
+  gap: 0;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-control .lore-page-nav {
+  min-height: 44px;
+  align-items: center;
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-control .page-arrow {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card .article-text {
+  font-size: var(--saga-fit-body-size, var(--saga-body-size));
+  line-height: var(--saga-fit-line-height, var(--saga-body-lh));
 }
 
 .app-shell.lore-editorial-v5 .saga-toolbar-audio {

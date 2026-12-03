@@ -46,8 +46,9 @@ async function measureSpread(page) {
     const topicLabel = layer?.querySelector('.saga-toolbar-story')
     const audioBtn = layer?.querySelector('.saga-toolbar-audio')
     const navReadLabel = document.querySelector('.bottom-nav button:first-child span')?.textContent?.trim() || ''
-    const countText = layer?.querySelector('.lore-page-count')?.textContent?.trim() || ''
-    const [pageNum, pageTotal] = countText.split('/').map(Number)
+    const pageNum = Number(pager?.getAttribute('data-page-num') || 1)
+    const pageTotal = Number(pager?.getAttribute('data-page-total') || 1)
+    const pagerVisibleText = (pager?.innerText || '').trim()
     const r = el => {
       if (!el) return null
       const b = el.getBoundingClientRect()
@@ -117,6 +118,7 @@ async function measureSpread(page) {
       audioBtnRect: r(audioBtn),
       navReadLabel,
       pager: pagerRect,
+      pagerVisibleText,
       naturalWidth: img?.naturalWidth || 0,
       naturalHeight: img?.naturalHeight || 0,
       naturalRatio,
@@ -147,8 +149,8 @@ async function advancePage(page) {
 async function rewindToPageOne(page) {
   await page.evaluate(() => document.activeElement?.blur?.())
   for (let i = 0; i < 10; i++) {
-    const count = await page.locator('.story-layer:not(.outgoing) .lore-page-count').textContent().catch(() => '1/1')
-    if (String(count).trim().startsWith('1/')) break
+    const num = await page.locator('.story-layer:not(.outgoing) .page-control').getAttribute('data-page-num').catch(() => '1')
+    if (String(num).trim() === '1') break
     await page.keyboard.press('ArrowLeft')
     await page.waitForTimeout(130)
   }
@@ -199,16 +201,24 @@ function assertSpreadInvariants(m, label, levelKey, { vpName, targetId } = {}) {
   expect(m.card.height, `${label}: prose container collapsed (<100px)`).toBeGreaterThanOrEqual(100)
   expect(m.card.bottom, `${label}: prose card overlaps pager`).toBeLessThanOrEqual(m.pager.top + 1.5)
 
+  // 5b. Single-row dot pagination ONLY: zero visible numeric X/Y text inside .page-control
+  expect(m.pagerVisibleText, `${label}: visible numeric text "${m.pagerVisibleText}" inside .page-control`).toBe('')
+
   // 6. Zero mid-line clipping, zero scroll, and ZERO false bottom-line fade on ALL Level A pages
-  if (levelKey === 'A') {
-    expect(m.cardIsScrollable, `${label}: Level A must NOT trigger .is-scrollable bottom fade`).toBe(false)
+  // AND explicitly on Apple 3/6 (C), 4/6 (C), 5/6 (B), 6/6 (C)
+  const isStrictAppleSpread = targetId === 'apple' && (
+    (levelKey === 'C' && [3, 4, 6].includes(m.pageNum))
+    || (levelKey === 'B' && m.pageNum === 5)
+  )
+  if (levelKey === 'A' || isStrictAppleSpread) {
+    expect(m.cardIsScrollable, `${label}: must NOT trigger .is-scrollable bottom fade`).toBe(false)
     expect(
       m.cardScrollHeight,
-      `${label}: Level A prose overflows/clips (scrollH=${m.cardScrollHeight} > clientH=${m.cardClientHeight})`
+      `${label}: prose overflows/clips (scrollH=${m.cardScrollHeight} > clientH=${m.cardClientHeight})`
     ).toBeLessThanOrEqual(m.cardClientHeight + 2)
     expect(
       m.lastTextLineBottom,
-      `${label}: Level A last line clips past card bottom (${m.lastTextLineBottom.toFixed(1)} > ${m.card.bottom.toFixed(1)})`
+      `${label}: last line clips past card bottom (${m.lastTextLineBottom.toFixed(1)} > ${m.card.bottom.toFixed(1)})`
     ).toBeLessThanOrEqual(m.card.bottom + 1.5)
   }
 
@@ -258,7 +268,7 @@ test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & De
       const foundTargets = new Set()
       const seenStories = new Set()
 
-      for (let step = 0; step < 17; step++) {
+      for (let step = 0; step < 30; step++) {
         await selectLevel(page, LEVELS[0].ariaLabel)
         await rewindToPageOne(page)
         const p1A = await measureSpread(page)
@@ -307,12 +317,19 @@ test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & De
           assertSpreadInvariants(b1, `${vp.name} | ${storyKey} | B p1/${b1.pageTotal}`, 'B', { vpName: vp.name })
           mediaHeights.push(b1.media.height)
           pagerTops.push(b1.pager.top)
+
+          await selectLevel(page, LEVELS[2].ariaLabel)
+          await rewindToPageOne(page)
+          const c1 = await measureSpread(page)
+          assertSpreadInvariants(c1, `${vp.name} | ${storyKey} | C p1/${c1.pageTotal}`, 'C', { vpName: vp.name })
+          mediaHeights.push(c1.media.height)
+          pagerTops.push(c1.pager.top)
         }
 
-        if (step < 16) await nextStory(page)
+        if (step < 29) await nextStory(page)
       }
 
-      expect(seenStories.size, `${vp.name}: must sweep all 17 catalog stories`).toBe(17)
+      expect(seenStories.size, `${vp.name}: must sweep at least 17 catalog stories`).toBeGreaterThanOrEqual(17)
       expect(foundTargets.has('apple'), `${vp.name}: must audit The Story of Apple Inc.`).toBe(true)
       expect(foundTargets.has('motivation'), `${vp.name}: must audit Understanding the Power of Our Motivation`).toBe(true)
       expect(foundTargets.has('china'), `${vp.name}: must audit China's Economy`).toBe(true)

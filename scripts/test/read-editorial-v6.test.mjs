@@ -32,10 +32,10 @@ test('Reader headlines use a stronger weight and the end-of-story prompt has no 
   assert.match(app,/className="story-end-next">Swipe up for the next story<\/div>/)
   assert.doesNotMatch(app,/className="story-end-next">[^<]*[↑←→↓]/)
 })
-test('Page counter uses actual reading-page count, replaces SWIPE and top Knowledge Story counter',()=>{
-  assert.match(app,/className="lore-page-count"/)
-  assert.match(app,/>\{pageNumber \+ 1\}\/\{item\.pages\.length\}<\/div>/)
-  assert.match(app,/!closing && <div className="lore-page-count"/)
+test('Page counter uses accessible single-row dot pagination without visible X/Y text',()=>{
+  assert.doesNotMatch(app,/className="lore-page-count"/)
+  assert.match(app,/data-page-num=\{pageNumber \+ 1\}/)
+  assert.match(app,/data-page-total=\{item\.pages\.length\}/)
   assert.match(app,/className="lore-page-nav"/)
   assert.doesNotMatch(app, /‹ SWIPE TO CONTINUE/)
   assert.doesNotMatch(app, /'KNOWLEDGE STORY' : 'THE ARTICLE'/)

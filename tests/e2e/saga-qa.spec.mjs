@@ -290,13 +290,13 @@ test.describe('SAGA End-to-End QA Suite', () => {
       await page.locator('.story-layer:not(.outgoing) button[role="radio"][aria-label="Level B (B1-B2 Intermediate)"]').click()
       await waitForStoryReady(page)
 
-      // Check 3: Centered pagination dots + dot count matches 1/N
-      const countText = (await page.locator('.story-layer:not(.outgoing) .lore-page-count').innerText()).trim()
-      const match = countText.match(/^(\d+)\s*\/\s*(\d+)$/)
-      expect(match, `Expected page count "1/N", got "${countText}"`).not.toBeNull()
-      expect(Number(match[1])).toBe(1)
-      const totalPages = Number(match[2])
+      // Check 3: Centered pagination dots + single-row dot count matches page total (no visible X/Y text)
+      const pager = page.locator('.story-layer:not(.outgoing) .page-control')
+      const pageNumAttr = Number(await pager.getAttribute('data-page-num'))
+      const totalPages = Number(await pager.getAttribute('data-page-total'))
+      expect(pageNumAttr).toBe(1)
       expect(totalPages).toBeGreaterThanOrEqual(2)
+      expect((await pager.innerText()).trim()).toBe('')
 
       const dotAudit = await page.evaluate(() => {
         const shell = document.querySelector('.app-shell')
@@ -329,7 +329,7 @@ test.describe('SAGA End-to-End QA Suite', () => {
           await page.waitForTimeout(320)
         }
 
-        await expect(page.locator('.story-layer:not(.outgoing) .lore-page-count')).toHaveText(`${expectedPage}/${totalPages}`)
+        await expect(page.locator('.story-layer:not(.outgoing) .page-control')).toHaveAttribute('data-page-num', String(expectedPage))
         await assertNoViewportOverflow(page, `${vp.name} page=${expectedPage}/${totalPages}`)
       }
 
@@ -340,7 +340,7 @@ test.describe('SAGA End-to-End QA Suite', () => {
         await page.locator('.story-layer:not(.outgoing) .page-arrow-prev').click()
         await page.waitForTimeout(320)
       }
-      await expect(page.locator('.story-layer:not(.outgoing) .lore-page-count')).toHaveText(`${totalPages - 1}/${totalPages}`)
+      await expect(page.locator('.story-layer:not(.outgoing) .page-control')).toHaveAttribute('data-page-num', String(totalPages - 1))
 
       monitor.assertZeroErrors()
     })
@@ -518,17 +518,16 @@ test.describe('Adaptive reading comfort: viewport extremes', () => {
         await expect(active.getByRole('radio', {name:level,exact:true})).toHaveAttribute('aria-checked','true')
         await page.waitForTimeout(350)
         await assertNoViewportOverflow(page, `${viewport.width}x${viewport.height} ${level}`)
-        const count = await active.locator('.lore-page-count').innerText()
-        const total = Number(count.split('/')[1])
+        const total = Number(await active.locator('.page-control').getAttribute('data-page-total'))
         expect(total).toBeGreaterThan(1)
         expect(total).toBeLessThanOrEqual(40)
       }
       // Walk the advanced version with navigation controls, checking each screen.
-      const count = await active.locator('.lore-page-count').innerText()
-      const total = Number(count.split('/')[1])
-      for (let i = Number(count.split('/')[0]); i < total; i++) {
+      const curNum = Number(await active.locator('.page-control').getAttribute('data-page-num'))
+      const total = Number(await active.locator('.page-control').getAttribute('data-page-total'))
+      for (let i = curNum; i < total; i++) {
         await active.getByRole('button', {name:'Next page',exact:true}).click()
-        await expect(active.locator('.lore-page-count')).toHaveText(`${i+1}/${total}`)
+        await expect(active.locator('.page-control')).toHaveAttribute('data-page-num', String(i + 1))
         await page.waitForTimeout(320)
         await assertNoViewportOverflow(page, `${viewport.width}x${viewport.height} advanced page ${i+1}`)
       }
@@ -566,14 +565,14 @@ for (const article of visualCases) {
         await active.getByRole('radio',{name:'Level '+label,exact:true}).click()
         await expect(active.getByRole('radio',{name:'Level '+label,exact:true})).toHaveAttribute('aria-checked','true')
         await waitForStoryReady(page)
-        await expect(active.locator('.lore-page-count')).toHaveText(/^1\/\d+$/)
-        const total=Number((await active.locator('.lore-page-count').innerText()).split('/')[1])
+        await expect(active.locator('.page-control')).toHaveAttribute('data-page-num', '1')
+        const total=Number(await active.locator('.page-control').getAttribute('data-page-total'))
         if (isV4) {
           expect(total).toBe(source.levelVariants[level].pages.length)
         }
         const texts=[]
         for(let i=1;i<=total;i++){
-          await expect(active.locator('.lore-page-count')).toHaveText(`${i}/${total}`)
+          await expect(active.locator('.page-control')).toHaveAttribute('data-page-num', String(i))
           await page.waitForTimeout(300)
           const visibleMedia=active.locator('.article-media:not(.article-media-empty)')
           if(await visibleMedia.count()){
@@ -589,7 +588,7 @@ for (const article of visualCases) {
         expect(normalizeVisual(texts.join(' '))).toEqual(normalizeVisual(source.levelVariants[level].pages.map(p=>p.text).join(' ')))
         for(let i=total;i>1;i--){
           await active.getByRole('button',{name:'Previous page',exact:true}).click()
-          await expect(active.locator('.lore-page-count')).toHaveText(`${i-1}/${total}`)
+          await expect(active.locator('.page-control')).toHaveAttribute('data-page-num', String(i - 1))
           await page.waitForTimeout(200)
         }
       }
@@ -619,19 +618,19 @@ test.describe('Permanent DOM-Geometry CI Gate (Uncropped Uniform Archival Photo,
 
           // Ensure we start at page 1/N after switching CEFR level
           for (let back = 0; back < 10; back++) {
-            const cur = Number((await active.locator('.lore-page-count').innerText()).split('/')[0])
+            const cur = Number(await active.locator('.page-control').getAttribute('data-page-num'))
             if (cur <= 1) break
             await active.getByRole('button', { name: 'Previous page', exact: true }).click()
             await page.waitForTimeout(150)
           }
           await waitForStoryReady(page)
 
-          const total = Number((await active.locator('.lore-page-count').innerText()).split('/')[1])
+          const total = Number(await active.locator('.page-control').getAttribute('data-page-total'))
           expect(total, `[${vp.name} story=${s + 1} ${label}] page count must be 5..8`).toBeGreaterThanOrEqual(5)
           expect(total, `[${vp.name} story=${s + 1} ${label}] page count must be 5..8`).toBeLessThanOrEqual(8)
 
           for (let p = 1; p <= total; p++) {
-            await expect(active.locator('.lore-page-count')).toHaveText(`${p}/${total}`)
+            await expect(active.locator('.page-control')).toHaveAttribute('data-page-num', String(p))
             await expect(active.locator('img.hero-photo, img.saga-photo').first()).toBeVisible({ timeout: 15_000 })
             await expect.poll(() => active.locator('img.hero-photo, img.saga-photo').first().evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true)
             await page.waitForTimeout(180)

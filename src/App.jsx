@@ -1325,8 +1325,32 @@ function App() {
         surface.style.removeProperty('--saga-dyn-photo-h')
       }
       const card = surface?.querySelector('.reading-card')
-      if (card) {
+      const textEl = card?.querySelector('.article-text')
+      if (card && surface && textEl) {
         card.scrollTop = 0
+        // Prose-only micro-fit: keep default editorial size on pages that fit;
+        // ONLY when prose overflows, step down in 0.5px increments to the legibility floor.
+        // Never shrink --saga-photo-h or .article-media.
+        if (card.scrollHeight > card.clientHeight + 1) {
+          const cs = window.getComputedStyle(textEl)
+          const baseSize = parseFloat(cs.fontSize) || 18.6
+          const baseLhPx = parseFloat(cs.lineHeight)
+          const baseLh = Number.isFinite(baseLhPx) && baseSize > 0 ? baseLhPx / baseSize : 1.54
+          const vw = window.innerWidth || 390
+          const vh = window.innerHeight || 736
+          const floor = vw >= 480 ? 16.5 : (vw >= 400 && vh >= 700 ? 16 : 14.5)
+          const minLh = Math.max(1.34, baseLh - 0.14)
+          const totalSteps = Math.max(1, Math.round((baseSize - floor) / 0.5))
+          let step = 0
+          for (let sz = baseSize - 0.5; sz >= floor - 0.01; sz -= 0.5) {
+            step += 1
+            const nextSize = Math.max(floor, Math.round(sz * 2) / 2)
+            const nextLh = baseLh - ((baseLh - minLh) * (step / totalSteps))
+            surface.style.setProperty('--saga-fit-body-size', `${nextSize}px`)
+            surface.style.setProperty('--saga-fit-line-height', nextLh.toFixed(2))
+            if (card.scrollHeight <= card.clientHeight + 1) break
+          }
+        }
         const updateFade = () => {
           const remaining = card.scrollHeight - card.clientHeight - card.scrollTop
           card.classList.toggle('is-scrollable', remaining > 10)
@@ -1344,7 +1368,7 @@ function App() {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', fitActiveCard)
     }
-  }, [tab, storyIndex, page, story?.pages, readingLevel, fontVersion, photoVersion])
+  }, [tab, storyIndex, page, story?.pages, readingLevel, fontVersion, photoVersion, prefs.readingTheme])
 
 
   // D12: search BOTH verified reader pools rather than selecting a single
@@ -3150,9 +3174,8 @@ function App() {
       </section>
       </>}
       </div>
-      <div className="page-control" aria-label={closing ? "Article completed" : `Page ${pageNumber + 1} of ${item.pages.length}`}>
+      <div className="page-control" aria-label={closing ? "Article completed" : `Page ${pageNumber + 1} of ${item.pages.length}`} data-page-num={pageNumber + 1} data-page-total={item.pages.length}>
         <div className="lore-page-row">
-          {!closing && <div className="lore-page-count" aria-label={`Page ${pageNumber + 1} of ${item.pages.length}`}>{pageNumber + 1}/{item.pages.length}</div>}
           <div className="lore-page-nav">
             <button type="button" className="page-arrow page-arrow-prev" aria-label="Previous page" title="Previous page (←)" disabled={!interactive || pageNumber === 0} onClick={() => changePage(-1)}><Icon name="left" size={17}/></button>
             <div className="dots" aria-hidden="true">{(() => {
