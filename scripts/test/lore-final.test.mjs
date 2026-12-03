@@ -157,7 +157,7 @@ test('Profile tab renders soft minimalist account, simultaneous 7d/12w rhythm, a
  assert.match(profileTab,/handleGoogleSignIn/)
  assert.match(profileTab,/className="profile-signout-pill"/)
  assert.doesNotMatch(profileTab,/profile-flame-icon|type="range"/)
- assert.match(profileTab,/profile-heatmap-12w-grid/)
+ assert.doesNotMatch(profileTab,/profile-heatmap-12w-grid|Last 12 weeks/)
  assert.match(profileTab,/profile-week-strip/)
  assert.match(profileTab,/Default reading level/)
  assert.match(profileTab,/profile-level-pill/)

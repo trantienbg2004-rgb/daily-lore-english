@@ -3548,11 +3548,6 @@ function App() {
                     </div>
                   )
                 })()}
-                <div className="soft-words-dock">
-                  <button type="button" className="soft-words-review-btn" onClick={() => openTab('review')}>
-                    Review {groupedWords.length} {groupedWords.length === 1 ? 'word' : 'words'}
-                  </button>
-                </div>
               </>
             )}
           </div>
@@ -3778,7 +3773,7 @@ function App() {
               )}
             </section>
 
-            {/* Tier 3 — Reading Rhythm (This week + Last 12 weeks shown together) */}
+            {/* Tier 3 — Reading Rhythm (This week) */}
             <section className="profile-tier profile-tier--rhythm" aria-label="Reading rhythm">
               <div className="soft-rhythm-block">
                 <h2 className="soft-rhythm-heading">This week</h2>
@@ -3797,44 +3792,6 @@ function App() {
                       />
                     </div>
                   ))}
-                </div>
-              </div>
-
-              <div className="soft-rhythm-block">
-                <h2 className="soft-rhythm-heading">Last 12 weeks</h2>
-                <div className="profile-heatmap-wrap">
-                  <div
-                    className="profile-heatmap-board profile-heatmap-board--12w"
-                    role="img"
-                    aria-label="Continuous 12-week reading activity heatmap"
-                  >
-                    <div className="profile-heatmap-12w-main">
-                      <div className="profile-heatmap-12w-months" aria-hidden="true">
-                        {Array.from({ length: 12 }, (_, colIdx) => {
-                          const match = activityHeatmap.monthLabels12.find(m => m.colIndex === colIdx)
-                          return (
-                            <span key={colIdx} className="profile-heatmap-12w-month-slot">
-                              {match ? match.label : ''}
-                            </span>
-                          )
-                        })}
-                      </div>
-                      <div className="profile-heatmap-12w-grid">
-                        {activityHeatmap.weeks12.flat().map(day => (
-                          <span
-                            key={day.key}
-                            className={
-                              'profile-heatmap-cell'
-                              + (day.isToday ? ' is-today' : '')
-                              + (day.isFuture ? ' is-future' : '')
-                            }
-                            data-level={day.level}
-                            title={day.isFuture ? '' : `${day.dateKey}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </div>
             </section>
