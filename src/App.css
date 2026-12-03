@@ -8613,10 +8613,14 @@ html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture[data-edito
 
 @media (max-height: 799px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-    --saga-body-size: 19px;
+    --saga-body-size: 18.6px;
     --saga-body-lh: 1.60;
-    --saga-photo-h: clamp(242px, 34.5vh, 254px);
+    --saga-photo-h: clamp(244px, 34.5vh, 254px);
     --saga-media-h: calc(var(--saga-photo-h) + 24px);
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface > .article-media:first-child:not(.article-media-empty) {
+    margin-top: 17px;
+    margin-bottom: 17px;
   }
 }
 
