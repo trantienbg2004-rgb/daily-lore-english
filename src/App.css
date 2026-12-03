@@ -8365,7 +8365,7 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
 
 /* Page 1 headline takes only its natural 1-2 lines with tight editorial rhythm. */
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head.article-heading {
-  padding: 2px 0 3px;
+  padding: 0 0 2px;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head.article-heading h1,
@@ -8428,7 +8428,7 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  margin: 0 0 6px;
+  margin: 0 0 4px;
 }
 
 /* Page 2+ spreads omit H1; give balanced top & caption-to-prose breathing. */
@@ -8526,7 +8526,7 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: auto;
+  margin: auto auto 0 auto;
   background: transparent !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -8609,6 +8609,23 @@ html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture[data-edito
 
 .app-shell.lore-editorial-v5 .saga-toolbar-audio {
   flex-shrink: 0;
+}
+
+/* Mobile topbar: hide redundant LEVEL prefix and guarantee >=16px clearance around long categories. */
+@media (max-width: 479px) {
+  .app-shell.lore-editorial-v5 .reader-gesture .topbar.lore-reader-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 16px;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture .topbar.lore-reader-topbar .level-label {
+    display: none;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture .topbar.lore-reader-topbar .saga-toolbar-story {
+    justify-self: stretch;
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
 }
 
 @media (max-height: 799px) {

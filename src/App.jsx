@@ -1328,9 +1328,8 @@ function App() {
       if (card) {
         card.scrollTop = 0
         const updateFade = () => {
-          const canScroll = card.scrollHeight > card.clientHeight + 2
-          const atBottom = card.scrollTop + card.clientHeight >= card.scrollHeight - 4
-          card.classList.toggle('is-scrollable', canScroll && !atBottom)
+          const remaining = card.scrollHeight - card.clientHeight - card.scrollTop
+          card.classList.toggle('is-scrollable', remaining > 10)
         }
         updateFade()
         card.onscroll = updateFade
@@ -3927,7 +3926,7 @@ function App() {
           </div>
         )}
       </main>
-      <nav className="bottom-nav" aria-label="Main navigation">{[['read', 'book', 'Read'], ['words', 'bookmark', 'Words'], ['review', 'layers', 'Review'], ['profile', 'user', 'Profile']].map(([key, icon, label]) => <button key={key} className={tab === key ? 'current' : ''} onClick={() => openTab(key)}><Icon name={icon} size={23}/><span>{key === 'read' && tab === 'read' && story && storyIndex === stories.length - 1 ? waitingForNext ? 'Finding…' : feedDone ? 'Check again' : 'Next ↓' : label}</span></button>)}</nav>
+      <nav className="bottom-nav" aria-label="Main navigation">{[['read', 'book', 'Read'], ['words', 'bookmark', 'Words'], ['review', 'layers', 'Review'], ['profile', 'user', 'Profile']].map(([key, icon, label]) => <button key={key} className={tab === key ? 'current' : ''} onClick={() => openTab(key)}><Icon name={icon} size={23}/><span>{label}</span></button>)}</nav>
       <AnimatePresence>
         {showCredits && story && (
           <m.div

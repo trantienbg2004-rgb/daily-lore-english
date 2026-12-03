@@ -42,6 +42,10 @@ async function measureSpread(page) {
     const card = layer?.querySelector('section.reading-card')
     const textEl = layer?.querySelector('.article-text')
     const pager = layer?.querySelector('.page-control')
+    const levelGroup = layer?.querySelector('.saga-level-segmented, [role="radiogroup"]')
+    const topicLabel = layer?.querySelector('.saga-toolbar-story')
+    const audioBtn = layer?.querySelector('.saga-toolbar-audio')
+    const navReadLabel = document.querySelector('.bottom-nav button:first-child span')?.textContent?.trim() || ''
     const countText = layer?.querySelector('.lore-page-count')?.textContent?.trim() || ''
     const [pageNum, pageTotal] = countText.split('/').map(Number)
     const r = el => {
@@ -107,6 +111,11 @@ async function measureSpread(page) {
       deadBottomGap,
       cardScrollHeight: card?.scrollHeight || 0,
       cardClientHeight: card?.clientHeight || 0,
+      cardIsScrollable: Boolean(card?.classList.contains('is-scrollable')),
+      levelGroupRect: r(levelGroup),
+      topicLabelRect: r(topicLabel),
+      audioBtnRect: r(audioBtn),
+      navReadLabel,
       pager: pagerRect,
       naturalWidth: img?.naturalWidth || 0,
       naturalHeight: img?.naturalHeight || 0,
@@ -190,8 +199,9 @@ function assertSpreadInvariants(m, label, levelKey, { vpName, targetId } = {}) {
   expect(m.card.height, `${label}: prose container collapsed (<100px)`).toBeGreaterThanOrEqual(100)
   expect(m.card.bottom, `${label}: prose card overlaps pager`).toBeLessThanOrEqual(m.pager.top + 1.5)
 
-  // 6. Zero mid-line clipping and zero scroll on ALL Level A pages across the entire catalog
+  // 6. Zero mid-line clipping, zero scroll, and ZERO false bottom-line fade on ALL Level A pages
   if (levelKey === 'A') {
+    expect(m.cardIsScrollable, `${label}: Level A must NOT trigger .is-scrollable bottom fade`).toBe(false)
     expect(
       m.cardScrollHeight,
       `${label}: Level A prose overflows/clips (scrollH=${m.cardScrollHeight} > clientH=${m.cardClientHeight})`
@@ -201,6 +211,17 @@ function assertSpreadInvariants(m, label, levelKey, { vpName, targetId } = {}) {
       `${label}: Level A last line clips past card bottom (${m.lastTextLineBottom.toFixed(1)} > ${m.card.bottom.toFixed(1)})`
     ).toBeLessThanOrEqual(m.card.bottom + 1.5)
   }
+
+  // 6b. Top-bar clearance (>= 12px between level selector and category label) & clean Read nav label
+  if (m.levelGroupRect && m.topicLabelRect) {
+    const gapLeft = m.topicLabelRect.left - m.levelGroupRect.right
+    expect(gapLeft, `${label}: topbar level-to-category gap ${gapLeft.toFixed(1)}px < 12px`).toBeGreaterThanOrEqual(12)
+  }
+  if (m.topicLabelRect && m.audioBtnRect) {
+    const gapRight = m.audioBtnRect.left - m.topicLabelRect.right
+    expect(gapRight, `${label}: topbar category-to-listen gap ${gapRight.toFixed(1)}px < 12px`).toBeGreaterThanOrEqual(12)
+  }
+  expect(m.navReadLabel, `${label}: bottom nav label stuck at "${m.navReadLabel}"`).toBe('Read')
 
   // 7. Dead-Space Ceiling (both-sided geometric lock on mobile viewports)
   if (vpName === 'mobile-414x736') {
