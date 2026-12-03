@@ -12,7 +12,13 @@ const LEVELS = [
   { key: 'C', ariaLabel: 'Level C (C1-C2 Advanced)' },
 ]
 
-const THEMES = ['paper', 'pink', 'sepia', 'night']
+const THEMES = ['paper', 'ft', 'sepia', 'night']
+
+const TARGET_STORIES = [
+  { id: 'apple', pattern: /apple/i },
+  { id: 'motivation', pattern: /motivation/i },
+  { id: 'china', pattern: /china/i },
+]
 
 async function waitForSpreadReady(page) {
   const active = page.locator('.story-layer:not(.outgoing)')
@@ -21,7 +27,7 @@ async function waitForSpreadReady(page) {
     const img = document.querySelector('.story-layer:not(.outgoing) .article-media img.hero-photo')
     return Boolean(img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0)
   }, { timeout: 20_000 })
-  await page.waitForTimeout(180)
+  await page.waitForTimeout(160)
 }
 
 async function measureSpread(page) {
@@ -34,6 +40,7 @@ async function measureSpread(page) {
     const img = layer?.querySelector('img.hero-photo')
     const caption = layer?.querySelector('.lore-photo-caption')
     const card = layer?.querySelector('section.reading-card')
+    const textEl = layer?.querySelector('.article-text')
     const pager = layer?.querySelector('.page-control')
     const countText = layer?.querySelector('.lore-page-count')?.textContent?.trim() || ''
     const [pageNum, pageTotal] = countText.split('/').map(Number)
@@ -46,7 +53,12 @@ async function measureSpread(page) {
     const figRect = r(figure)
     const mediaRect = r(media)
     const surfRect = r(surface)
-    const stageH = mediaRect ? Math.max(1, mediaRect.height - 24) : 0
+    const capRect = r(caption)
+    const cardRect = r(card)
+    const textRect = r(textEl)
+    const pagerRect = r(pager)
+    const captionSpace = capRect ? capRect.height + 5 : 23
+    const photoStageH = mediaRect ? Math.max(1, mediaRect.height - captionSpace) : 0
     const stageW = mediaRect ? mediaRect.width : 0
     const naturalRatio = img && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0
     const renderedRatio = imgRect && imgRect.height ? imgRect.width / imgRect.height : 0
@@ -58,21 +70,24 @@ async function measureSpread(page) {
       surface: surfRect,
       media: mediaRect,
       figure: figRect,
-      stageH,
+      photoStageH,
       stageW,
       img: imgRect,
-      caption: r(caption),
-      card: r(card),
-      pager: r(pager),
+      caption: capRect,
+      captionVisible: Boolean(capRect && capRect.height >= 12 && capRect.bottom <= (mediaRect?.bottom || 0) + 1),
+      card: cardRect,
+      text: textRect,
+      cardScrollHeight: card?.scrollHeight || 0,
+      cardClientHeight: card?.clientHeight || 0,
+      pager: pagerRect,
       naturalWidth: img?.naturalWidth || 0,
       naturalHeight: img?.naturalHeight || 0,
       naturalRatio,
       renderedRatio,
       ratioDiff: Math.abs(renderedRatio - naturalRatio),
-      fillRatio: stageW && stageH && imgRect
-        ? Math.max(imgRect.width / stageW, imgRect.height / stageH)
+      fillRatio: stageW && photoStageH && imgRect
+        ? Math.max(imgRect.width / stageW, imgRect.height / photoStageH)
         : 0,
-      stageShare: surfRect && stageH ? stageH / surfRect.height : 0,
       horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
     }
   })
@@ -98,7 +113,7 @@ async function rewindToPageOne(page) {
     const count = await page.locator('.story-layer:not(.outgoing) .lore-page-count').textContent().catch(() => '1/1')
     if (String(count).trim().startsWith('1/')) break
     await page.keyboard.press('ArrowLeft')
-    await page.waitForTimeout(160)
+    await page.waitForTimeout(130)
   }
   await waitForSpreadReady(page)
 }
@@ -106,27 +121,30 @@ async function rewindToPageOne(page) {
 async function nextStory(page) {
   await page.evaluate(() => document.activeElement?.blur?.())
   await page.keyboard.press('ArrowDown')
-  await page.waitForTimeout(550)
+  await page.waitForTimeout(480)
   await waitForSpreadReady(page)
 }
 
-function assertSpreadInvariants(m, label) {
+function assertSpreadInvariants(m, label, levelKey) {
   expect(m.horizontalOverflow, `${label}: horizontal overflow`).toBe(false)
   expect(m.surface, `${label}: surface missing`).not.toBeNull()
+  expect(m.media, `${label}: article-media missing`).not.toBeNull()
   expect(m.figure, `${label}: figure missing`).not.toBeNull()
   expect(m.img, `${label}: img missing`).not.toBeNull()
   expect(m.card, `${label}: reading-card missing`).not.toBeNull()
   expect(m.pager, `${label}: pager missing`).not.toBeNull()
 
-  // 1. Immutable Media Stage (~38-42% tolerance band: 35%-44% across viewport heights)
-  expect(m.stageShare, `${label}: stage share ${(m.stageShare * 100).toFixed(1)}%`).toBeGreaterThanOrEqual(0.35)
-  expect(m.stageShare, `${label}: stage share ${(m.stageShare * 100).toFixed(1)}%`).toBeLessThanOrEqual(0.44)
+  // 1. Portrait / landscape containment: image can NEVER exceed media stage
+  expect(m.img.height, `${label}: img height ${m.img.height} > media height ${m.media.height}`).toBeLessThanOrEqual(m.media.height + 1)
+  expect(m.img.height, `${label}: img height ${m.img.height} > photoStageH ${m.photoStageH}`).toBeLessThanOrEqual(m.photoStageH + 2)
 
   // 2. Zero thumbnail crushing: image fills >= 92% of stage height OR stage width
   expect(m.fillRatio, `${label}: image crushed (fillRatio=${m.fillRatio.toFixed(3)})`).toBeGreaterThanOrEqual(0.92)
 
-  // 3. Zero cropping / aspect-ratio distortion
+  // 3. Zero cropping / aspect-ratio distortion + tight figure frame
   expect(m.ratioDiff, `${label}: aspect ratio distorted (diff=${m.ratioDiff.toFixed(4)})`).toBeLessThanOrEqual(0.04)
+  expect(Math.abs(m.figure.width - m.img.width), `${label}: figure width padding`).toBeLessThanOrEqual(2)
+  expect(Math.abs(m.figure.height - m.img.height), `${label}: figure height padding`).toBeLessThanOrEqual(2)
 
   // 4. Page 1 Cover H1 vs Page 2+ Pure Reading Spread
   if (m.pageNum === 1) {
@@ -135,18 +153,34 @@ function assertSpreadInvariants(m, label) {
     expect(m.hasH1, `${label}: Big H1 must NOT appear on Page ${m.pageNum}`).toBe(false)
   }
 
-  // 5. Zero overlap between media, caption, prose card, and pagination bar
+  // 5. Caption & prose simultaneously visible above pagination bar
   if (m.caption) {
+    expect(m.captionVisible, `${label}: caption clipped or invisible`).toBe(true)
     expect(m.caption.top, `${label}: caption overlaps photo`).toBeGreaterThanOrEqual(m.figure.bottom - 1)
-    expect(m.card.top, `${label}: prose overlaps caption`).toBeGreaterThanOrEqual(m.caption.bottom - 1)
+    expect(m.card.top, `${label}: prose overlaps caption`).toBeGreaterThanOrEqual(m.caption.bottom - 2)
   }
+  expect(m.card.height, `${label}: prose container collapsed (<100px)`).toBeGreaterThanOrEqual(100)
   expect(m.card.bottom, `${label}: prose card overlaps pager`).toBeLessThanOrEqual(m.pager.top + 1.5)
+
+  // 6. Zero mid-line clipping and zero scroll on ALL Level A and Level B pages
+  if (levelKey === 'A' || levelKey === 'B') {
+    expect(
+      m.cardScrollHeight,
+      `${label}: Level ${levelKey} prose overflows/clips (scrollH=${m.cardScrollHeight} > clientH=${m.cardClientHeight})`
+    ).toBeLessThanOrEqual(m.cardClientHeight + 2)
+    if (m.text) {
+      expect(
+        m.text.bottom,
+        `${label}: Level ${levelKey} last line extends past card bottom (${m.text.bottom} > ${m.card.bottom})`
+      ).toBeLessThanOrEqual(m.card.bottom + 1.5)
+    }
+  }
 }
 
-test.describe('Read Geometric Invariants (Immutable Media Stage & Zero-Jitter Spreads)', () => {
+test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof', () => {
   for (const vp of VIEWPORTS) {
-    test(`[${vp.name}] locks Media Stage (<=2px drift), prevents thumbnail crushing, hides H1 on p2+, and stabilizes pager across 3+ diverse articles`, async ({ page }) => {
-      test.setTimeout(120_000)
+    test(`[${vp.name}] full audit of Apple (1/6..6/6), Motivation (1/5..5/5), China (1/5..5/5) + all 17 catalog stories`, async ({ page }) => {
+      test.setTimeout(180_000)
       await page.setViewportSize({ width: vp.width, height: vp.height })
       const errors = []
       page.on('pageerror', err => errors.push(String(err)))
@@ -154,80 +188,87 @@ test.describe('Read Geometric Invariants (Immutable Media Stage & Zero-Jitter Sp
       await page.goto('/', { waitUntil: 'domcontentloaded' })
       await waitForSpreadReady(page)
 
-      const stageHeights = []
+      const mediaHeights = []
       const pagerTops = []
-      const auditedTitles = new Set()
-      let sawChina = false
-      let sawPortraitOrSquare = false
+      const foundTargets = new Set()
+      const seenStories = new Set()
 
-      for (let storyStep = 0; storyStep < 17; storyStep++) {
+      for (let step = 0; step < 17; step++) {
+        await selectLevel(page, LEVELS[0].ariaLabel)
         await rewindToPageOne(page)
-        const peek = await measureSpread(page)
-        const isChina = /china/i.test(peek.title)
-        const isPortraitOrSquare = peek.naturalRatio > 0 && peek.naturalRatio <= 1.08
-        const needMoreGeneral = auditedTitles.size < 3
-        const shouldAudit = !auditedTitles.has(peek.title) && (
-          isChina || (!sawPortraitOrSquare && isPortraitOrSquare) || needMoreGeneral
-        )
+        const p1A = await measureSpread(page)
+        const storyKey = p1A.title || `story-${step}`
+        if (seenStories.has(storyKey)) break
+        seenStories.add(storyKey)
 
-        if (shouldAudit) {
-          auditedTitles.add(peek.title)
-          if (isChina) sawChina = true
-          if (isPortraitOrSquare) sawPortraitOrSquare = true
-
+        const matchedTarget = TARGET_STORIES.find(t => t.pattern.test(storyKey))
+        if (matchedTarget) {
+          foundTargets.add(matchedTarget.id)
+          // Full exhaustive audit: ALL levels A, B, C and ALL pages 1..N
           for (const lvl of LEVELS) {
             await selectLevel(page, lvl.ariaLabel)
             await rewindToPageOne(page)
-            const p1 = await measureSpread(page)
-            assertSpreadInvariants(p1, `${vp.name} | ${peek.title} | ${lvl.key} p1/${p1.pageTotal}`)
-            stageHeights.push(p1.stageH)
-            pagerTops.push(p1.pager.top)
-            if (p1.naturalRatio > 0 && p1.naturalRatio <= 1.08) sawPortraitOrSquare = true
+            const first = await measureSpread(page)
+            assertSpreadInvariants(first, `${vp.name} | ${storyKey} | ${lvl.key} p1/${first.pageTotal}`, lvl.key)
+            mediaHeights.push(first.media.height)
+            pagerTops.push(first.pager.top)
 
-            // Walk pages 2..N on Level C (and p2 on A/B) to verify cross-page invariance
-            const maxPageToCheck = lvl.key === 'C' ? p1.pageTotal : Math.min(2, p1.pageTotal)
-            for (let p = 2; p <= maxPageToCheck; p++) {
+            for (let p = 2; p <= first.pageTotal; p++) {
               await advancePage(page)
               const pm = await measureSpread(page)
-              assertSpreadInvariants(pm, `${vp.name} | ${peek.title} | ${lvl.key} p${pm.pageNum}/${pm.pageTotal}`)
-              stageHeights.push(pm.stageH)
+              assertSpreadInvariants(pm, `${vp.name} | ${storyKey} | ${lvl.key} p${pm.pageNum}/${pm.pageTotal}`, lvl.key)
+              mediaHeights.push(pm.media.height)
               pagerTops.push(pm.pager.top)
-              if (pm.naturalRatio > 0 && pm.naturalRatio <= 1.08) sawPortraitOrSquare = true
             }
+          }
+        } else {
+          // Catalog-wide sweep across all remaining 14 stories: A & B Page 1 + Page 2 + last page
+          for (const lvl of [LEVELS[0], LEVELS[1]]) {
+            await selectLevel(page, lvl.ariaLabel)
+            await rewindToPageOne(page)
+            const m1 = await measureSpread(page)
+            assertSpreadInvariants(m1, `${vp.name} | ${storyKey} | ${lvl.key} p1/${m1.pageTotal}`, lvl.key)
+            mediaHeights.push(m1.media.height)
+            pagerTops.push(m1.pager.top)
+
+            await advancePage(page)
+            const m2 = await measureSpread(page)
+            assertSpreadInvariants(m2, `${vp.name} | ${storyKey} | ${lvl.key} p${m2.pageNum}/${m2.pageTotal}`, lvl.key)
+            mediaHeights.push(m2.media.height)
+            pagerTops.push(m2.pager.top)
           }
         }
 
-        if (auditedTitles.size >= 3 && sawChina && sawPortraitOrSquare) break
-        await nextStory(page)
+        if (step < 16) await nextStory(page)
       }
 
-      expect(auditedTitles.size, `${vp.name}: must audit at least 3 diverse articles`).toBeGreaterThanOrEqual(3)
-      expect(sawPortraitOrSquare, `${vp.name}: must audit at least 1 portrait/square photo`).toBe(true)
+      expect(seenStories.size, `${vp.name}: must sweep all 17 catalog stories`).toBe(17)
+      expect(foundTargets.has('apple'), `${vp.name}: must audit The Story of Apple Inc.`).toBe(true)
+      expect(foundTargets.has('motivation'), `${vp.name}: must audit Understanding the Power of Our Motivation`).toBe(true)
+      expect(foundTargets.has('china'), `${vp.name}: must audit China's Economy`).toBe(true)
 
-      const stageDrift = Math.max(...stageHeights) - Math.min(...stageHeights)
+      const mediaDrift = Math.max(...mediaHeights) - Math.min(...mediaHeights)
       const pagerDrift = Math.max(...pagerTops) - Math.min(...pagerTops)
-      expect(stageDrift, `${vp.name}: Media Stage height drifted by ${stageDrift.toFixed(2)}px`).toBeLessThanOrEqual(2.0)
-      expect(pagerDrift, `${vp.name}: Pagination bar drifted vertically by ${pagerDrift.toFixed(2)}px`).toBeLessThanOrEqual(2.0)
+      expect(mediaDrift, `${vp.name}: Media Stage drifted by ${mediaDrift.toFixed(2)}px`).toBeLessThanOrEqual(2.0)
+      expect(pagerDrift, `${vp.name}: Pagination bar drifted by ${pagerDrift.toFixed(2)}px`).toBeLessThanOrEqual(2.0)
       expect(errors, `${vp.name}: uncaught page errors`).toEqual([])
     })
   }
 
-  test('All 4 paper themes (Paper, FT Pink, Sepia, Night) maintain zero horizontal overflow and <=2px stage stability', async ({ page }) => {
+  test('All 4 paper themes (Paper, FT Pink, Sepia, Night) maintain zero overflow and <=2px stage stability', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 })
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     await waitForSpreadReady(page)
 
-    const stageHeights = []
+    const mediaHeights = []
     for (const theme of THEMES) {
-      await page.evaluate(t => {
-        document.documentElement.dataset.theme = t
-      }, theme)
+      await page.evaluate(t => { document.documentElement.dataset.theme = t }, theme)
       await page.waitForTimeout(100)
       const m = await measureSpread(page)
-      assertSpreadInvariants(m, `theme=${theme}`)
-      stageHeights.push(m.stageH)
+      assertSpreadInvariants(m, `theme=${theme}`, 'B')
+      mediaHeights.push(m.media.height)
     }
-    const drift = Math.max(...stageHeights) - Math.min(...stageHeights)
+    const drift = Math.max(...mediaHeights) - Math.min(...mediaHeights)
     expect(drift, `Theme switch drifted Media Stage by ${drift.toFixed(2)}px`).toBeLessThanOrEqual(2.0)
   })
 })

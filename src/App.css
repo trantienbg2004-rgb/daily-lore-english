@@ -62,7 +62,7 @@
 
 /* DAILY NEWS — single viewport, reliable iPhone safe areas, responsive pages. */
 .app-shell.reading-mode {
-  width:100%; height:100dvh; min-height:0; overflow:hidden;
+  width:100%; height:100vh; height:var(--app-h, 100vh); min-height:0; overflow:hidden;
   padding-bottom:calc(var(--saga-nav-h) + var(--saga-safe-bottom)); box-sizing:border-box;
 }
 .reading-mode .app-content {height:100%; min-height:0; box-sizing:border-box; padding-bottom:0}
@@ -256,8 +256,8 @@
 }
 
 /* V20: verified photos only. A failed/pending image never creates a frame. */
-.reading-mode .reader-gesture .article-media:empty { display:none!important }
-.reading-mode .reader-gesture .article-media:not(:has(.photo-figure)) { display:none!important }
+.reading-mode .reader-gesture .article-media:empty,
+.reading-mode .reader-gesture .article-media.article-media-empty { display:none!important }
 .reading-mode .reader-gesture .article-media .photo-figure {
   display:inline-flex; width:max-content; max-width:100%; margin:0 auto;
   border:0!important; outline:0!important; padding:0; background:none!important;
@@ -4047,31 +4047,29 @@
 
 /* Keep cover photograph size stable when switching proficiency levels. On a
    short/narrow screen reserve enough height for both the image and the text. */
-.lore-editorial-v5 .reader-gesture .page-surface.page-density-compact:has(.post-head:not(.post-head--continued)) .article-media {
-  --saga-photo-max-h: clamp(106px, 30dvh, 270px);
+.lore-editorial-v5 .reader-gesture .page-surface.page-density-compact .article-media {
+  --saga-photo-max-h: clamp(106px, 30vh, 270px);
 }
 @media (max-height: 760px) {
   .lore-editorial-v5 .reader-gesture .article-media,
-  .lore-editorial-v5 .reader-gesture .page-surface.page-density-compact .article-media,
-  .lore-editorial-v5 .reader-gesture .page-surface.page-density-compact:has(.post-head:not(.post-head--continued)) .article-media {
-    --saga-photo-max-h: clamp(90px, 21dvh, 195px);
+  .lore-editorial-v5 .reader-gesture .page-surface.page-density-compact .article-media {
+    --saga-photo-max-h: clamp(90px, 21vh, 195px);
   }
 }
 
 @media (max-width: 519px) and (min-height: 761px) {
-  .lore-editorial-v5 .reader-gesture .article-media,
-  .lore-editorial-v5 .reader-gesture .page-surface.page-density-compact:has(.post-head:not(.post-head--continued)) .article-media {
-    --saga-photo-max-h: clamp(160px, 26dvh, 260px);
+  .lore-editorial-v5 .reader-gesture .article-media {
+    --saga-photo-max-h: clamp(160px, 26vh, 260px);
   }
   .lore-editorial-v5 .reader-gesture .page-surface.page-density-compact .article-media {
-    --saga-photo-max-h: clamp(140px, 22dvh, 230px);
+    --saga-photo-max-h: clamp(140px, 22vh, 230px);
   }
 }
 /* On tall, wide phones a compact cover is allowed only if needed to fit the
    next natural reading beat. Normal photo size stays unchanged otherwise. */
 @media (min-width: 410px) and (max-width: 519px) and (min-height: 850px) {
-  .lore-editorial-v5 .reader-gesture .page-surface.page-density-compact:has(.post-head:not(.post-head--continued)) .article-media {
-    --saga-photo-max-h: clamp(140px, 21dvh, 230px);
+  .lore-editorial-v5 .reader-gesture .page-surface.page-density-compact .article-media {
+    --saga-photo-max-h: clamp(140px, 21vh, 230px);
   }
 }
 
@@ -8408,22 +8406,28 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   box-shadow: var(--shadow-warm-elevated);
 }
 
+.app-shell.lore-editorial-v5.reading-mode {
+  height: 100vh;
+  height: var(--app-h, 100vh);
+}
+
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media:not(.article-media-empty) {
-  flex: 0 0 auto;
+  flex: 0 0 var(--saga-media-h);
   width: 100%;
-  height: calc(var(--saga-photo-slot-h) + 24px);
-  min-height: calc(var(--saga-photo-slot-h) + 24px);
-  max-height: calc(var(--saga-photo-slot-h) + 24px);
+  height: var(--saga-media-h);
+  min-height: var(--saga-media-h);
+  max-height: var(--saga-media-h);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  margin: 0 0 8px;
+  margin: 0 0 6px;
 }
 
 /* Page 2+ spreads omit H1; give the top-anchored Media Stage crisp breathing room below the topbar. */
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface > .article-media:first-child:not(.article-media-empty) {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card,
@@ -8436,13 +8440,19 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   scrollbar-width: none;
   border-top: 0 !important;
   box-shadow: none !important;
   margin-top: 0;
-  padding-top: 6px;
-  padding-bottom: 6px;
+  padding-top: 4px;
+  padding-bottom: 10px;
+}
+
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card.is-scrollable {
+  -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card .article-text,
@@ -8457,10 +8467,10 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-  container-type: size;
   --saga-body-size: 18.5px;
-  --saga-body-lh: 1.48;
-  --saga-photo-slot-h: clamp(175px, 39cqh, 265px);
+  --saga-body-lh: 1.46;
+  --saga-photo-h: clamp(200px, 29vh, 250px);
+  --saga-media-h: calc(var(--saga-photo-h) + 23px);
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .article-text p + p {
@@ -8468,10 +8478,10 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-caption {
-  flex: 0 0 auto;
+  flex: 0 0 18px;
   width: 100%;
   height: 18px;
-  margin: 6px 0 0;
+  margin: 5px 0 0;
   font-size: 13px;
   line-height: 18px;
   color: var(--ink-secondary, #3c3a35);
@@ -8489,7 +8499,8 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
     --saga-body-size: 19px;
     --saga-body-lh: 1.50;
-    --saga-photo-slot-h: clamp(190px, 39cqh, 265px);
+    --saga-photo-h: clamp(210px, 29.5vh, 250px);
+    --saga-media-h: calc(var(--saga-photo-h) + 23px);
   }
 }
 
@@ -8504,7 +8515,7 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   max-width: 100%;
   height: auto;
   min-height: 0;
-  max-height: var(--saga-photo-slot-h, clamp(175px, 39cqh, 265px));
+  max-height: var(--saga-photo-h, 200px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -8523,7 +8534,7 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   height: auto;
   max-width: 100%;
   min-height: 0;
-  max-height: var(--saga-photo-slot-h, clamp(185px, 27dvh, 240px));
+  max-height: var(--saga-photo-h, 200px);
   margin: 0 auto;
   aspect-ratio: auto;
   border: 0;
@@ -8549,7 +8560,7 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   height: auto;
   min-height: 0;
   max-width: 100%;
-  max-height: var(--saga-photo-slot-h, clamp(185px, 27dvh, 240px));
+  max-height: var(--saga-photo-h, 200px);
   aspect-ratio: auto;
   border-radius: 0 !important;
   object-fit: contain;
@@ -8596,26 +8607,28 @@ html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture[data-edito
 @media (max-height: 799px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
     --saga-body-size: 17px;
-    --saga-body-lh: 1.44;
-    --saga-photo-slot-h: clamp(175px, 39cqh, 240px);
+    --saga-body-lh: 1.42;
+    --saga-photo-h: clamp(190px, 28vh, 225px);
+    --saga-media-h: calc(var(--saga-photo-h) + 23px);
   }
 }
 
 @media (max-height: 700px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
     --saga-body-size: 15.5px;
-    --saga-body-lh: 1.40;
-    --saga-photo-slot-h: clamp(165px, 39cqh, 210px);
+    --saga-body-lh: 1.38;
+    --saga-photo-h: clamp(165px, 26.5vh, 195px);
+    --saga-media-h: calc(var(--saga-photo-h) + 23px);
   }
 }
 
 @media (max-height: 620px) {
   .app-shell.lore-editorial-v5 .reader-gesture .page-surface,
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface,
-  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface:has(.post-head:not(.post-head--continued)) {
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
     --saga-body-size: 14px;
     --saga-body-lh: 1.32;
-    --saga-photo-slot-h: clamp(130px, 36cqh, 160px);
+    --saga-photo-h: 140px;
+    --saga-media-h: calc(var(--saga-photo-h) + 23px);
   }
   .app-shell.lore-editorial-v5 .reader-gesture .page-surface .article-heading h1 {
     font-size: 17px;

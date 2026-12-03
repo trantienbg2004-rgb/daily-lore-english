@@ -32,7 +32,7 @@ test('page-frame.css mirrors PAGE_CONTRACT', () => {
   assert.match(css, new RegExp(`font-size: ${PAGE_CONTRACT.caption.sizeEm}em`))
   assert.match(css, new RegExp(`max-height: ${PAGE_CONTRACT.tight.maxFrameHeightPx}px`))
   assert.match(css, new RegExp(`max-height: ${PAGE_CONTRACT.scrollBelowFrameHeightPx}px`))
-  assert.match(css, /clamp\(1\.5 \* var\(--pc-f\), 100cqh \/ var\(--pc-L\), 1\.6 \* var\(--pc-f\)\)/)
+  assert.match(css, /clamp\(1\.5 \* var\(--pc-f\), 100vh \/ var\(--pc-L\), 1\.6 \* var\(--pc-f\)\)/)
   // two title lines + padding must fit the 2.5 lu title slot at line-height 1.5
   const pad = Number(css.match(/padding-bottom: calc\(([\d.]+) \* var\(--pc-lu\)\)/)[1])
   const titleLu = 2 * PAGE_CONTRACT.titleFont.sizeEm * PAGE_CONTRACT.titleFont.lineHeight / PAGE_CONTRACT.lineHeight.min

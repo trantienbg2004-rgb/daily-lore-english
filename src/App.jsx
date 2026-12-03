@@ -207,7 +207,7 @@ function photoFrameSize(mediaWidth,maxHeight,ratio) {
   const imageWidth=Math.max(1,Math.min(mediaWidth*.94-10,420,maxHeight*ratio))
   return {imageWidth,frameWidth:Math.min(mediaWidth,imageWidth+10)}
 }
-function fitPhoto(img, fallbackSize = null) {
+function fitPhoto(img) {
   if (!img) return
   const frame = img.closest('.lore-photo-figure')
   if (frame) frame.style.width = ''
@@ -218,6 +218,21 @@ function fitPhoto(img, fallbackSize = null) {
   wrap.style.width = ''
   wrap.style.height = ''
   wrap.style.maxHeight = ''
+  // Explicit pixel sizing defeats the iOS 15 Safari flexbox fit-content portrait explosion bug.
+  const natW = img.naturalWidth
+  const natH = img.naturalHeight
+  const media = img.closest('.article-media')
+  if (natW > 0 && natH > 0 && media && media.closest('[data-editorial-layout="lore-cards-v2"]')) {
+    const maxW = media.clientWidth
+    const caption = media.querySelector('.lore-photo-caption')
+    const captionSpace = caption ? caption.offsetHeight + 5 : 23
+    const maxH = Math.max(0, media.clientHeight - captionSpace)
+    if (maxW > 40 && maxH > 40) {
+      const scale = Math.min(maxW / natW, maxH / natH)
+      img.style.width = `${Math.round(natW * scale)}px`
+      img.style.height = `${Math.round(natH * scale)}px`
+    }
+  }
 }
 
 // V20: NEVER mount an <img> until pixels have loaded. A broken thumbnail
@@ -1240,7 +1255,7 @@ function App() {
     const warmAdjacent = () => {
       if (cancelled) return
       const reader =
-        document.querySelector('.story-layer:not(.outgoing) .reader-gesture:has(.article-heading)') ||
+        Array.from(document.querySelectorAll('.story-layer:not(.outgoing) .reader-gesture')).find(el => el.querySelector('.article-heading')) ||
         document.querySelector('.story-layer-adjacent.story-layer-next .reader-gesture') ||
         document.querySelector('.story-layer:not(.outgoing) .reader-gesture')
       if (!reader) return
@@ -1285,6 +1300,20 @@ function App() {
   }, [tab, storyIndex, stories.length, readingLevel, brokenImages, photoVersion, fontVersion])
 
   useLayoutEffect(() => {
+    const syncAppHeight = () => {
+      const h = Math.round(window.visualViewport?.height || window.innerHeight || 0)
+      if (h > 0) document.documentElement.style.setProperty('--app-h', `${h}px`)
+    }
+    syncAppHeight()
+    window.addEventListener('resize', syncAppHeight)
+    window.visualViewport?.addEventListener('resize', syncAppHeight)
+    return () => {
+      window.removeEventListener('resize', syncAppHeight)
+      window.visualViewport?.removeEventListener('resize', syncAppHeight)
+    }
+  }, [])
+
+  useLayoutEffect(() => {
     if (tab !== 'read' || !story) return undefined
     const fitActiveCard = () => {
       const reader = document.querySelector('[data-story-slot="0"] .reader-gesture[data-editorial-layout="lore-cards-v2"]')
@@ -1294,6 +1323,17 @@ function App() {
         surface.style.removeProperty('--saga-fit-body-size')
         surface.style.removeProperty('--saga-fit-line-height')
         surface.style.removeProperty('--saga-dyn-photo-h')
+      }
+      const card = surface?.querySelector('.reading-card')
+      if (card) {
+        card.scrollTop = 0
+        const updateFade = () => {
+          const canScroll = card.scrollHeight > card.clientHeight + 2
+          const atBottom = card.scrollTop + card.clientHeight >= card.scrollHeight - 4
+          card.classList.toggle('is-scrollable', canScroll && !atBottom)
+        }
+        updateFade()
+        card.onscroll = updateFade
       }
       const img = reader?.querySelector('.article-media img')
       if (img) fitPhoto(img)
