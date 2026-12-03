@@ -556,20 +556,26 @@ function layoutPages(item, reader, badImages = new Set()) {
         const asset = photoResult(image.image)
         figure.style.width = ''
         figure.style.height = ''
-        const figMaxStr = getComputedStyle(figure).maxHeight || ''
-        const computedMax = figMaxStr.endsWith('px') ? parseFloat(figMaxStr) : NaN
-        const maxHeight = Number.isFinite(computedMax) && computedMax > 0
-          ? computedMax
-          : Math.min(235, Math.max(120, window.innerHeight * 0.24))
-        const ratio = asset?.width && asset?.height ? asset.width / asset.height : 4 / 3
-        const measuredHeight = Math.min(maxHeight, media.clientWidth / ratio)
-        const measuredWidth = Math.min(media.clientWidth, measuredHeight * ratio)
-        figure.style.width = `${Math.round(measuredWidth)}px`
-        figure.style.height = `${Math.round(measuredHeight)}px`
         photo.width = asset?.width || 1600
         photo.height = asset?.height || 900
-        photo.style.width = `${Math.round(measuredWidth)}px`
-        photo.style.height = `${Math.round(measuredHeight)}px`
+        if (fixture.dataset.editorialLayout === 'lore-cards-v2') {
+          // Fixed CSS slot (--saga-photo-slot-h) owns the media box height across every page.
+          photo.style.width = ''
+          photo.style.height = ''
+        } else {
+          const figMaxStr = getComputedStyle(figure).maxHeight || ''
+          const computedMax = figMaxStr.endsWith('px') ? parseFloat(figMaxStr) : NaN
+          const maxHeight = Number.isFinite(computedMax) && computedMax > 0
+            ? computedMax
+            : Math.min(235, Math.max(120, window.innerHeight * 0.24))
+          const ratio = asset?.width && asset?.height ? asset.width / asset.height : 4 / 3
+          const measuredHeight = Math.min(maxHeight, media.clientWidth / ratio)
+          const measuredWidth = Math.min(media.clientWidth, measuredHeight * ratio)
+          figure.style.width = `${Math.round(measuredWidth)}px`
+          figure.style.height = `${Math.round(measuredHeight)}px`
+          photo.style.width = `${Math.round(measuredWidth)}px`
+          photo.style.height = `${Math.round(measuredHeight)}px`
+        }
       } else {
         figure.style.width = ''
         figure.style.height = ''
@@ -1284,23 +1290,10 @@ function App() {
       const reader = document.querySelector('[data-story-slot="0"] .reader-gesture[data-editorial-layout="lore-cards-v2"]')
       const surface = reader?.querySelector('.page-surface')
       if (surface) {
-        // Keep body font size and line-height 100% uniform across every page and CEFR level
+        // Keep body font size, line-height, and fixed photo slot 100% uniform across every page and CEFR level.
         surface.style.removeProperty('--saga-fit-body-size')
         surface.style.removeProperty('--saga-fit-line-height')
-        const topbar = reader.querySelector('.topbar, .saga-toolbar')
-        const head = surface.querySelector('.article-heading, .post-head')
-        const card = surface.querySelector('.reading-card')
-        const caption = surface.querySelector('.lore-photo-caption')
-        const pager = reader.querySelector('.page-control')
-        const readerH = reader.clientHeight || window.innerHeight - 72
-        const topbarH = topbar?.offsetHeight || 44
-        const headH = head?.offsetHeight || 56
-        const cardH = card?.offsetHeight || 0
-        const captionH = (caption?.offsetHeight || 18) + 6
-        const pagerH = pager?.offsetHeight || 48
-        const availH = Math.floor(readerH - topbarH - headH - cardH - captionH - pagerH - 16)
-        const photoH = Math.max(72, Math.min(Math.round(window.innerHeight * 0.48), availH))
-        surface.style.setProperty('--saga-dyn-photo-h', `${photoH}px`)
+        surface.style.removeProperty('--saga-dyn-photo-h')
       }
       const img = reader?.querySelector('.article-media img')
       if (img) fitPhoto(img)
@@ -3103,10 +3096,10 @@ function App() {
           {safeStoryUrl(item.sourceUrl) && <a className="story-end-cta" href={safeStoryUrl(item.sourceUrl)} target="_blank" rel="noopener noreferrer" onClick={handleReadFullArticleClick}>Read the full article</a>}
         </div><div className="story-end-next">Swipe up for the next story</div>
       </section> : <>
-      <div className={'post-head article-heading lore-article-heading ' + (pagePhotoMissing ? 'post-head--no-image ' : '') + (coverPhotoMissing ? 'post-head--cover-no-image ' : '') + (pageNumber > 0 ? 'post-head--continued ' : '') + (pageNumber > 0 && item.contentType !== 'news' ? 'article-heading-continued' : '')}>
+      {(pageNumber === 0 || !isFixedCardStory(item)) && <div className={'post-head article-heading lore-article-heading ' + (pagePhotoMissing ? 'post-head--no-image ' : '') + (coverPhotoMissing ? 'post-head--cover-no-image ' : '') + (pageNumber > 0 ? 'post-head--continued ' : '') + (pageNumber > 0 && item.contentType !== 'news' ? 'article-heading-continued' : '')}>
         <h1 className={displayHeadline(item).length > 45 ? 'lore-headline-long' : ''} title={displayHeadline(item)} aria-live={item.contentType === 'news' ? 'polite' : undefined}>{preventHeadlineWidow(displayHeadline(item))}</h1>
         {pageNumber === 0 && editorialDeck(item) && <p className="deck lore-deck">{editorialDeck(item)}</p>}
-      </div>
+      </div>}
       <div className={"article-media " + (pagePhotoMissing ? "article-media-empty" : "")}>
         <ArticlePhoto key={itemPage.image || 'no-photo'} image={pagePhotoMissing ? '' : itemPage.image}
           label={photoLabel(itemPage)} fullCaption={itemPage.caption} priority={imagePriority} background={!interactive} photoVersion={photoVersion}

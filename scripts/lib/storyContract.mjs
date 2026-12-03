@@ -8,6 +8,7 @@ export const CONTRACT_LEVELS=Object.freeze(['A1-A2','B1-B2','C1-C2'])
 export const CONTRACT_MIN_PAGES=5
 export const CONTRACT_MAX_PAGES=8
 export const CONTRACT_PAGE_WORD_BOUNDS=Object.freeze({min:35,max:75})
+export const CONTRACT_PAGE_CHAR_TARGET=360
 export const CONTRACT_PHOTO_BOUNDS=Object.freeze({
  minWidth:640,
  minHeight:350,
@@ -35,7 +36,7 @@ export function isApprovedPhotoOrigin(imageUrl,provenance){
  * Validates one story against the unified SAGA editorial & media contract:
  * - 5-8 pages per article across A1-A2, B1-B2, C1-C2.
  * - 1:1 Page-to-Photo hard rule across all tiers (0 text-only pages, unique photos).
- * - Per-page word density hard floor & ceiling (60..120w) on ALL tiers (A, B, C).
+ * - Per-page word density hard floor & ceiling (35..75w; target 38..52w / <=360 chars) on ALL tiers (A, B, C).
  * - Valid Wikimedia Commons / Wikipedia-embedded / Openverse CC provenance on every photo.
  */
 export function validateStoryContract(story,{

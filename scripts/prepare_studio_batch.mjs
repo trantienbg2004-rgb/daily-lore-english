@@ -20,7 +20,7 @@ import { WIKI_TOPICS } from './wiki/discovery.mjs'
 import { fetchWikipediaParsePage } from './wiki/source.mjs'
 import { collectTwoTierArticlePhotos, formatCompleteCaption } from './wiki/batch-media.mjs'
 import { readWikiCatalog } from './wiki/catalog.mjs'
-import { CONTRACT_MAX_PAGES, CONTRACT_MIN_PAGES, CONTRACT_PAGE_WORD_BOUNDS } from './lib/storyContract.mjs'
+import { CONTRACT_MAX_PAGES, CONTRACT_MIN_PAGES, CONTRACT_PAGE_CHAR_TARGET, CONTRACT_PAGE_WORD_BOUNDS } from './lib/storyContract.mjs'
 import { createBrowserPixelDecoder, inspectImageUrlPixels } from './lib/pixelDiagramDetector.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -185,7 +185,7 @@ NON-NEGOTIABLE EDITORIAL & TECHNICAL CONTRACT (AUTOMATED CI GATE — ZERO EXCEPT
    - Headlines: Craft 3 distinct, compelling editorial headlines (5-10 words, <= 65 chars) calibrated to each level's vocabulary — NEVER copy the raw 1-2 word Wikipedia title verbatim.
 
 5. EXACT MOBILE SCREEN-FILL DENSITY (ZERO EMPTY WHITESPACE, ZERO OVERFLOW):
-   - EVERY SINGLE PAGE in A1-A2, B1-B2, and C1-C2 MUST be **38 to 52 words** (hard CI gate: ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words/page; 38-52 words fits 6-7 clean lines at fixed 19px typography on mobile with zero overflow).
+   - EVERY SINGLE PAGE in A1-A2, B1-B2, and C1-C2 MUST be **38 to 52 words** (aim <= ${CONTRACT_PAGE_CHAR_TARGET} chars; hard CI gate: ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words/page so every spread fits cleanly beneath the fixed ~39% Media Stage with zero image crushing).
    - Write 2 to 4 complete sentences per page ending cleanly with ".", "!", or "?". No bullet points, no headings inside page text, no ellipses cutoffs.
    - Include 4 to 6 high-value contextual "glossary" entries per level (exact substrings appearing in that level's pages, using the schema {"surface","lemma","pos","en_def","cefr"} so SAGA's 0ms instant tap-dictionary works immediately).
 
@@ -193,7 +193,7 @@ NON-NEGOTIABLE EDITORIAL & TECHNICAL CONTRACT (AUTOMATED CI GATE — ZERO EXCEPT
    - Before printing the JSON, verify for EVERY article:
      [x] Exact wikipediaTitle & topic copied verbatim.
      [x] Exact pageCount matched across A1-A2, B1-B2, and C1-C2.
-     [x] Every single page is 72-90 words (count carefully — no 45-word short pages, no 130-word walls).
+     [x] Every single page is 38-52 words (<= ${CONTRACT_PAGE_CHAR_TARGET} chars — split longer narratives onto an extra photo-paired page rather than overloading one spread).
      [x] Page P directly matches IMG_{P-1} AND [PAGE P SOURCE FACTS] with zero invented numbers/facts.
      [x] Clear CEFR separation across A1-A2 (8-12w/sent), B1-B2 (13-17w/sent), C1-C2 (18-24w/sent).
      [x] Valid, unescaped, parseable JSON array only.
