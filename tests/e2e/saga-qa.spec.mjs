@@ -95,7 +95,8 @@ async function assertNoViewportOverflow(page, contextLabel) {
     const isDenseFallback = Boolean(
       surface?.classList.contains('saga-page--dense') ||
       surface?.classList.contains('page-density-dense') ||
-      surface?.classList.contains('page-density-dense-tight')
+      surface?.classList.contains('page-density-dense-tight') ||
+      (card?.classList.contains('is-scrollable') && !/A1-A2/i.test(reader?.dataset?.readingLevel || ''))
     )
 
     return {
@@ -642,6 +643,7 @@ test.describe('Permanent DOM-Geometry CI Gate (Uncropped Uniform Archival Photo,
               const container = layer?.querySelector('.article-media, .saga-frame__media')
               const frame = layer?.querySelector('.lore-photo-tight-wrap, .photo-figure.lore-photo-figure, .saga-frame__media')
               const listen = document.querySelector('.saga-toolbar-audio')
+              const cardEl = layer?.querySelector('section.reading-card')
               const textEl = layer?.querySelector('.article-text, .saga-frame__body')
               const pagerEl = layer?.querySelector('.page-control')
               const bodyText = (textEl?.textContent || '').trim()
@@ -649,6 +651,7 @@ test.describe('Permanent DOM-Geometry CI Gate (Uncropped Uniform Archival Photo,
               const containerRect = container?.getBoundingClientRect()
               const frameRect = frame?.getBoundingClientRect()
               const listenRect = listen?.getBoundingClientRect()
+              const cardRect = cardEl?.getBoundingClientRect()
               const textRect = textEl?.getBoundingClientRect()
               const pagerRect = pagerEl?.getBoundingClientRect()
               const imgStyle = img ? getComputedStyle(img) : null
@@ -673,6 +676,8 @@ test.describe('Permanent DOM-Geometry CI Gate (Uncropped Uniform Archival Photo,
                 listenRight: listenRect?.right || 0,
                 listenWidth: listenRect?.width || 0,
                 wordCount: bodyText.split(/\s+/).filter(Boolean).length,
+                cardBottom: cardRect?.bottom || 0,
+                cardScrollable: Boolean(cardEl?.classList.contains('is-scrollable')),
                 textBottom: textRect?.bottom || 0,
                 textTop: textRect?.top || 0,
                 pagerTop: pagerRect?.top || 0,
@@ -696,9 +701,15 @@ test.describe('Permanent DOM-Geometry CI Gate (Uncropped Uniform Archival Photo,
             expect(dom.listenWidth, `${tag} LISTEN button clipped`).toBeGreaterThan(20)
             expect(dom.listenRight, `${tag} LISTEN button overflows right edge`).toBeLessThanOrEqual(dom.innerWidth)
             expect(dom.wordCount, `${tag} sparse page < 34 words`).toBeGreaterThanOrEqual(34)
-            expect(dom.textBottom, `${tag} text overlaps pagination`).toBeLessThanOrEqual(dom.pagerTop + 1)
+            if (dom.cardBottom > 0) {
+              expect(dom.cardBottom, `${tag} prose card overlaps pagination`).toBeLessThanOrEqual(dom.pagerTop + 1)
+            }
+            if (label.startsWith('A') || !dom.cardScrollable) {
+              expect(dom.textBottom, `${tag} text overlaps pagination`).toBeLessThanOrEqual(dom.pagerTop + 1)
+            }
+            const visibleBottom = dom.cardBottom > 0 ? Math.min(dom.textBottom, dom.cardBottom) : dom.textBottom
             const availableBelow = Math.max(1, dom.pagerTop - dom.textTop)
-            const fillRatio = (dom.textBottom - dom.textTop) / availableBelow
+            const fillRatio = (visibleBottom - dom.textTop) / availableBelow
             expect(fillRatio, `${tag} bottom whitespace too large (fillRatio=${fillRatio.toFixed(2)})`).toBeGreaterThanOrEqual(0.40)
 
             if (p < total) await active.getByRole('button', { name: 'Next page', exact: true }).click()

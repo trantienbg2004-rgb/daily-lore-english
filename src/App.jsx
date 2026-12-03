@@ -225,7 +225,7 @@ function fitPhoto(img) {
   if (natW > 0 && natH > 0 && media && media.closest('[data-editorial-layout="lore-cards-v2"]')) {
     const maxW = media.clientWidth
     const caption = media.querySelector('.lore-photo-caption')
-    const captionSpace = caption ? caption.offsetHeight + 5 : 23
+    const captionSpace = caption ? caption.offsetHeight + 6 : 24
     const maxH = Math.max(0, media.clientHeight - captionSpace)
     if (maxW > 40 && maxH > 40) {
       const scale = Math.min(maxW / natW, maxH / natH)

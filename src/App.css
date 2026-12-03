@@ -8363,12 +8363,18 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   white-space: normal;
 }
 
-/* Fixed 2-line headline slot so photo and text start at the exact same Y across levels and pages. */
+/* Page 1 headline takes only its natural 1-2 lines with tight editorial rhythm. */
+.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head.article-heading {
+  padding: 2px 0 3px;
+}
+
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head.article-heading h1,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head.article-heading h1.lore-headline-long,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head.article-heading.article-heading-continued h1,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head.article-heading.article-heading-continued h1.lore-headline-long {
-  min-height: calc(2 * 1.18em);
+  min-height: 0;
+  font-size: clamp(20px, 5.2vw, 25px);
+  line-height: 1.14;
 }
 
 .app-shell.lore-editorial-v5 .dictionary-sheet,
@@ -8425,9 +8431,10 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   margin: 0 0 6px;
 }
 
-/* Page 2+ spreads omit H1; give the top-anchored Media Stage crisp breathing room below the topbar. */
+/* Page 2+ spreads omit H1; give balanced top & caption-to-prose breathing. */
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface > .article-media:first-child:not(.article-media-empty) {
-  margin-top: 8px;
+  margin-top: 16px;
+  margin-bottom: 16px;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card,
@@ -8446,8 +8453,8 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   border-top: 0 !important;
   box-shadow: none !important;
   margin-top: 0;
-  padding-top: 4px;
-  padding-bottom: 10px;
+  padding-top: 2px;
+  padding-bottom: 2px;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card.is-scrollable {
@@ -8467,10 +8474,10 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-  --saga-body-size: 18.5px;
-  --saga-body-lh: 1.46;
-  --saga-photo-h: clamp(200px, 29vh, 250px);
-  --saga-media-h: calc(var(--saga-photo-h) + 23px);
+  --saga-body-size: 19.5px;
+  --saga-body-lh: 1.56;
+  --saga-photo-h: clamp(240px, 31vh, 275px);
+  --saga-media-h: calc(var(--saga-photo-h) + 24px);
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .article-text p + p {
@@ -8481,7 +8488,7 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   flex: 0 0 18px;
   width: 100%;
   height: 18px;
-  margin: 5px 0 0;
+  margin: 6px 0 0;
   font-size: 13px;
   line-height: 18px;
   color: var(--ink-secondary, #3c3a35);
@@ -8497,10 +8504,10 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
 
 @media (min-width: 480px) and (min-height: 800px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-    --saga-body-size: 19px;
-    --saga-body-lh: 1.50;
-    --saga-photo-h: clamp(210px, 29.5vh, 250px);
-    --saga-media-h: calc(var(--saga-photo-h) + 23px);
+    --saga-body-size: 19.5px;
+    --saga-body-lh: 1.56;
+    --saga-photo-h: clamp(235px, 31.5vh, 270px);
+    --saga-media-h: calc(var(--saga-photo-h) + 24px);
   }
 }
 
@@ -8606,19 +8613,34 @@ html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture[data-edito
 
 @media (max-height: 799px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-    --saga-body-size: 17px;
-    --saga-body-lh: 1.42;
-    --saga-photo-h: clamp(190px, 28vh, 225px);
-    --saga-media-h: calc(var(--saga-photo-h) + 23px);
+    --saga-body-size: 19px;
+    --saga-body-lh: 1.60;
+    --saga-photo-h: clamp(242px, 34.5vh, 254px);
+    --saga-media-h: calc(var(--saga-photo-h) + 24px);
   }
 }
 
 @media (max-height: 700px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-    --saga-body-size: 15.5px;
-    --saga-body-lh: 1.38;
-    --saga-photo-h: clamp(165px, 26.5vh, 195px);
-    --saga-media-h: calc(var(--saga-photo-h) + 23px);
+    --saga-body-size: 17.5px;
+    --saga-body-lh: 1.46;
+    --saga-photo-h: clamp(208px, 31.3vh, 214px);
+    --saga-media-h: calc(var(--saga-photo-h) + 24px);
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .reading-card .article-text {
+    letter-spacing: 0;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media:not(.article-media-empty) {
+    margin-bottom: 3px;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head.article-heading h1,
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head.article-heading h1.lore-headline-long {
+    font-size: 19px;
+    line-height: 1.12;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface > .article-media:first-child:not(.article-media-empty) {
+    margin-top: 12px;
+    margin-bottom: 12px;
   }
 }
 
@@ -8628,7 +8650,7 @@ html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture[data-edito
     --saga-body-size: 14px;
     --saga-body-lh: 1.32;
     --saga-photo-h: 140px;
-    --saga-media-h: calc(var(--saga-photo-h) + 23px);
+    --saga-media-h: calc(var(--saga-photo-h) + 24px);
   }
   .app-shell.lore-editorial-v5 .reader-gesture .page-surface .article-heading h1 {
     font-size: 17px;
