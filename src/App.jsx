@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, m } from 'motion/react'
 import { EASE_OUT_EXPO, MOTION_DURATIONS } from './lib/motionTokens.js'
 import './App.css'
+import './styles/soft-tabs.css'
 import { initializeSeenHistory, persistReadMarker, readLegacyHistory, replaceSeenHistory } from './lib/seenHistory.js'
 import { buildFeedQueue, fetchArchiveShard, storyId } from './lib/feedQueue.js'
 import { balancePhotoCoverPage, computeBoundedMicroFit, groupTokenClusters, mapSemanticPageIndex, planAnchoredWikiPages, planEditorialWikiPages, planReadingPages, rebalanceTextPages, splitParagraphs } from './lib/readerPagination.js'
@@ -850,9 +851,14 @@ function Icon({ name, size = 24 }) {
 
 const dictLookupCache = createDictionaryCache()
 
+function maskEmail(email) {
+  const raw = String(email || '').trim()
+  const at = raw.indexOf('@')
+  return at > 0 ? `${raw.slice(0, 1)}***${raw.slice(at)}` : raw
+}
+
 function App() {
   const [tab, setTab] = useState('read')
-  const [heatmapRange, setHeatmapRange] = useState('12w')
   const [storyIndex, setStoryIndex] = useState(0)
   const [readingLevel, setReadingLevel] = useState(() => loadNewsLevel(typeof localStorage === 'undefined' ? null : localStorage))
   const [indicatorLevel, setIndicatorLevel] = useState(readingLevel)
@@ -2588,7 +2594,7 @@ function App() {
     { id: 'night', label: 'Night', swatch: '#161514', ink: '#E4E0D8' },
   ]
   const AUDIO_SPEED_STOPS = [0.75, 0.9, 1.0, 1.15, 1.25]
-  const articlesReadCount = Math.max(completedEntries.length, seenRef.current?.size || 0)
+  const DISPLAY_SPEED_STOPS = [0.75, 1.0, 1.25]
 
   useEffect(() => {
     const themeId = prefs.readingTheme || 'paper'
@@ -3273,7 +3279,9 @@ function App() {
         {tab === 'words' && (
           <div key="tab-words" className="saga-tab-panel saga-tab-panel--words">
             <header className="section-header words-header">
+              <span className="soft-eyebrow">Vocabulary</span>
               <h1>Saved words<span className="period">.</span></h1>
+              <p className="soft-subtitle">{groupedWords.length} {groupedWords.length === 1 ? 'word' : 'words'} from your reading.</p>
             </header>
             {groupedWords.length === 0 ? (
               <div className="empty">
@@ -3404,6 +3412,9 @@ function App() {
                             {!multi && isSenseCefrMastered(item) && (
                               <span className="saved-mastered-tag">Mastered</span>
                             )}
+                            {!isExpanded && (item.definition || offlineMeaning(group.word)) && (
+                              <p className="saved-item-def-preview">{item.definition || offlineMeaning(group.word)}</p>
+                            )}
                           </div>
                           <div className="saved-item-actions">
                             <button
@@ -3533,6 +3544,11 @@ function App() {
                     </div>
                   )
                 })()}
+                <div className="soft-words-dock">
+                  <button type="button" className="soft-words-review-btn" onClick={() => openTab('review')}>
+                    Review {groupedWords.length} {groupedWords.length === 1 ? 'word' : 'words'}
+                  </button>
+                </div>
               </>
             )}
           </div>
@@ -3687,6 +3703,24 @@ function App() {
                     </article>
                   </div>
                 </div>
+                {revealed && (
+                  <div className="soft-review-actions">
+                    <button
+                      type="button"
+                      className="soft-review-btn soft-review-btn--again"
+                      onClick={() => handleReviewOutcome(false, { direction: 'left' })}
+                    >
+                      Again
+                    </button>
+                    <button
+                      type="button"
+                      className="soft-review-btn soft-review-btn--good"
+                      onClick={() => handleReviewOutcome(true, { direction: 'right' })}
+                    >
+                      Got it
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -3706,11 +3740,13 @@ function App() {
                   </span>
                   <span className="profile-account-copy">
                     <span className="profile-account-name">{cloudAuth.user.displayName || 'Reader'}</span>
-                    <span className="profile-account-email">{cloudAuth.user.email}</span>
-                  </span>
-                  <span className={'profile-sync-badge is-' + (cloudSyncStatus || 'idle')}>
-                    <span className="profile-sync-dot" aria-hidden="true" />
-                    {cloudSyncStatus === 'syncing' ? 'Syncing' : cloudSyncStatus === 'error' ? 'Offline' : 'Synced'}
+                    <span className="soft-account-subrow">
+                      <span className="profile-account-email">{maskEmail(cloudAuth.user.email)}</span>
+                      <span className={'profile-sync-badge is-' + (cloudSyncStatus || 'idle')}>
+                        <span className="profile-sync-dot" aria-hidden="true" />
+                        {cloudSyncStatus === 'syncing' ? 'Syncing' : cloudSyncStatus === 'error' ? 'Offline' : 'Synced'}
+                      </span>
+                    </span>
                   </span>
                 </div>
               ) : (
@@ -3738,70 +3774,36 @@ function App() {
               )}
             </section>
 
-            {/* Tier 2 — Reading Ledger */}
-            <section className="profile-tier profile-tier--ledger" aria-label="Reading ledger">
-              <div className="profile-ledger-grid">
-                <div className="profile-ledger-cell">
-                  <span className="profile-ledger-label">Active streak</span>
-                  <strong className="profile-ledger-value">
-                    {activityHeatmap.currentStreak}
-                    <span className="profile-ledger-unit">{activityHeatmap.currentStreak === 1 ? ' day' : ' days'}</span>
-                  </strong>
-                  <span className="profile-ledger-sub">
-                    Best: {activityHeatmap.bestStreak} {activityHeatmap.bestStreak === 1 ? 'day' : 'days'}
-                  </span>
-                </div>
-                <div className="profile-ledger-cell">
-                  <span className="profile-ledger-label">Articles read</span>
-                  <strong className="profile-ledger-value">{articlesReadCount}</strong>
-                  <span className="profile-ledger-sub">Archive count</span>
-                </div>
-                <div className="profile-ledger-cell">
-                  <span className="profile-ledger-label">Words saved</span>
-                  <strong className="profile-ledger-value">{words.length}</strong>
-                  <span className="profile-ledger-sub">Vocabulary</span>
-                </div>
-              </div>
-            </section>
-
-            {/* Tier 3 — Continuous Reading Rhythm */}
+            {/* Tier 3 — Reading Rhythm (This week + Last 12 weeks shown together) */}
             <section className="profile-tier profile-tier--rhythm" aria-label="Reading rhythm">
-              <div className="profile-rhythm-head">
-                <h2 className="profile-section-title">Reading rhythm</h2>
-                <div className="profile-range-pill" role="group" aria-label="Activity range">
-                  {[['7d', '7d'], ['12w', '12w']].map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      className={'profile-range-btn' + (heatmapRange === key ? ' is-active' : '')}
-                      aria-pressed={heatmapRange === key}
-                      onClick={() => setHeatmapRange(key)}
-                    >
-                      {label}
-                    </button>
+              <div className="soft-rhythm-block">
+                <h2 className="soft-rhythm-heading">This week</h2>
+                <div className="profile-week-strip" role="img" aria-label="Current 7-day reading activity strip">
+                  {activityHeatmap.currentWeek7.map(day => (
+                    <div key={day.key} className={'profile-week-day' + (day.isToday ? ' is-today' : '')}>
+                      <span className="profile-week-day-label">{day.shortDay}</span>
+                      <span
+                        className={
+                          'profile-heatmap-cell profile-week-cell'
+                          + (day.isToday ? ' is-today' : '')
+                          + (day.isFuture ? ' is-future' : '')
+                        }
+                        data-level={day.level}
+                        title={day.isFuture ? '' : `${day.dateKey}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`}
+                      />
+                    </div>
                   ))}
                 </div>
               </div>
 
-              {heatmapRange === '12w' ? (
+              <div className="soft-rhythm-block">
+                <h2 className="soft-rhythm-heading">Last 12 weeks</h2>
                 <div className="profile-heatmap-wrap">
                   <div
                     className="profile-heatmap-board profile-heatmap-board--12w"
                     role="img"
                     aria-label="Continuous 12-week reading activity heatmap"
                   >
-                    <div className="profile-heatmap-days" aria-hidden="true">
-                      <span className="profile-heatmap-day-header" />
-                      <div className="profile-heatmap-day-list">
-                        <span>M</span>
-                        <span />
-                        <span>W</span>
-                        <span />
-                        <span>F</span>
-                        <span />
-                        <span>S</span>
-                      </div>
-                    </div>
                     <div className="profile-heatmap-12w-main">
                       <div className="profile-heatmap-12w-months" aria-hidden="true">
                         {Array.from({ length: 12 }, (_, colIdx) => {
@@ -3829,32 +3831,8 @@ function App() {
                       </div>
                     </div>
                   </div>
-                  <div className="profile-heatmap-legend" aria-hidden="true">
-                    <span>Less</span>
-                    {[0, 1, 2, 3, 4].map(lvl => (
-                      <span key={lvl} className="profile-heatmap-cell" data-level={lvl} />
-                    ))}
-                    <span>More</span>
-                  </div>
                 </div>
-              ) : (
-                <div className="profile-week-strip" role="img" aria-label="Current 7-day reading activity strip">
-                  {activityHeatmap.currentWeek7.map(day => (
-                    <div key={day.key} className={'profile-week-day' + (day.isToday ? ' is-today' : '')}>
-                      <span className="profile-week-day-label">{day.shortDay}</span>
-                      <span
-                        className={
-                          'profile-heatmap-cell profile-week-cell'
-                          + (day.isToday ? ' is-today' : '')
-                          + (day.isFuture ? ' is-future' : '')
-                        }
-                        data-level={day.level}
-                        title={day.isFuture ? '' : `${day.dateKey}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'}`}
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
+              </div>
             </section>
 
             {/* Tier 4 — Reading Preferences */}
@@ -3865,9 +3843,9 @@ function App() {
                 <span className="profile-pref-label">Default reading level</span>
                 <div className="profile-level-pill" role="group" aria-label="Default reading level">
                   {[
-                    { code: 'A', label: 'A1–A2' },
-                    { code: 'B', label: 'B1–B2' },
-                    { code: 'C', label: 'C1–C2' },
+                    { code: 'A', label: 'A1–A2', sub: 'Beginner' },
+                    { code: 'B', label: 'B1–B2', sub: 'Intermediate' },
+                    { code: 'C', label: 'C1–C2', sub: 'Advanced' },
                   ].map(opt => {
                     const active = (prefs.defaultLevel || 'B') === opt.code
                     return (
@@ -3878,7 +3856,8 @@ function App() {
                         aria-pressed={active}
                         onClick={() => updatePreference('defaultLevel', opt.code)}
                       >
-                        {opt.label}
+                        <span className="soft-level-main">{opt.label}</span>
+                        <span className="soft-level-sub">{opt.sub}</span>
                       </button>
                     )
                   })}
@@ -3888,11 +3867,11 @@ function App() {
               <div className="profile-pref-row profile-pref-row--stack">
                 <span className="profile-pref-label">Audio playback speed</span>
                 <div className="profile-speed-stops" role="group" aria-label="Audio playback speed">
-                  {AUDIO_SPEED_STOPS.map(stop => {
+                  {DISPLAY_SPEED_STOPS.map(stop => {
                     const currentRate = Number(prefs.speechRate || 1)
-                    const closest = AUDIO_SPEED_STOPS.reduce((best, s) =>
+                    const closest = DISPLAY_SPEED_STOPS.reduce((best, s) =>
                       Math.abs(s - currentRate) < Math.abs(best - currentRate) ? s : best
-                    , AUDIO_SPEED_STOPS[2])
+                    , DISPLAY_SPEED_STOPS[1])
                     const active = stop === closest
                     const displayLabel = stop === 1.0 ? '1.0×' : `${stop}×`
                     return (

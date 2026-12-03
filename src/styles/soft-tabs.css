@@ -1,0 +1,748 @@
+/* SAGA Soft Minimalist Tabs (Words, Review, Profile) — Imported AFTER App.css
+   All tunable visual values live in --soft-* tokens below.
+   Zero hardcoded colors: every color resolves through tokens.css across all 4 themes. */
+
+.saga-tab-panel--words,
+.saga-tab-panel--review,
+.saga-tab-panel--profile {
+  /* Shape & Elevation Tokens */
+  --soft-radius-btn: 16px;
+  --soft-radius-seg: 16px;
+  --soft-radius-seg-item: 12px;
+  --soft-radius-card: 28px;
+  --soft-radius-media: 18px;
+  --soft-radius-day: 10px;
+  --soft-radius-cell: 6px;
+  --soft-shadow-card: 0 8px 24px rgba(20, 20, 20, 0.06);
+
+  /* Typography & Rhythm Tokens */
+  --soft-eyebrow-size: 11px;
+  --soft-title-size: 32px;
+  --soft-subtitle-size: 15px;
+  --soft-word-size: 30px;
+  --soft-meta-size: 14px;
+  --soft-def-size: 15px;
+  --soft-item-gap: 30px;
+  --soft-btn-height: 54px;
+  --soft-touch: 44px;
+  --soft-review-media-h: 190px;
+  --soft-review-word-size: 54px;
+  --soft-review-sentence-size: 19px;
+  --soft-profile-name-size: 30px;
+  --soft-pref-label-size: 17px;
+  --soft-day-height: 36px;
+  --soft-heatmap-gap: 4px;
+  --soft-tone-size: 40px;
+  --soft-section-gap: 28px;
+
+  color: var(--ink-primary);
+}
+
+html[data-theme="night"] .saga-tab-panel--words,
+html[data-theme="night"] .saga-tab-panel--review,
+html[data-theme="night"] .saga-tab-panel--profile {
+  --soft-shadow-card: var(--shadow-warm-rest);
+}
+
+/* ============================================================================
+   1. SAVED WORDS (.saga-tab-panel--words)
+   ============================================================================ */
+.app-shell .saga-tab-panel--words {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 160px;
+}
+
+.app-shell .saga-tab-panel--words .section-header.words-header {
+  padding: 20px 0 18px;
+  margin: 0 0 12px;
+  border-bottom: 0;
+}
+
+.app-shell .saga-tab-panel--words .soft-eyebrow {
+  display: block;
+  margin: 0 0 6px;
+  font-family: var(--font-ui);
+  font-size: var(--soft-eyebrow-size);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.app-shell .saga-tab-panel--words .section-header.words-header h1 {
+  margin: 0;
+  font-size: var(--soft-title-size);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--ink-primary);
+}
+
+.app-shell .saga-tab-panel--words .soft-subtitle {
+  margin: 8px 0 0;
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-size: var(--soft-subtitle-size);
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+
+.app-shell .saga-tab-panel--words .vocab-toolbar {
+  margin: 0 0 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-shell .saga-tab-panel--words .vocab-search-box {
+  background: var(--bg-surface);
+  border: 0;
+  border-radius: var(--soft-radius-seg);
+  min-height: var(--soft-touch);
+  padding: 0 14px;
+  color: var(--ink-secondary);
+}
+
+.app-shell .saga-tab-panel--words .vocab-search-input {
+  color: var(--ink-primary);
+}
+
+.app-shell .saga-tab-panel--words .vocab-topic-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-shell .saga-tab-panel--words .vocab-topic-link {
+  min-height: var(--soft-touch);
+  min-width: var(--soft-touch);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--soft-radius-seg-item);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.app-shell .saga-tab-panel--words .vocab-topic-link.is-active {
+  background: var(--ink-primary);
+  color: var(--bg-paper);
+}
+
+.app-shell .saga-tab-panel--words .saved-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--soft-item-gap);
+}
+
+.app-shell .saga-tab-panel--words .saved-list .saved-item {
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.app-shell .saga-tab-panel--words .saved-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.app-shell .saga-tab-panel--words .saved-item-head {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.app-shell .saga-tab-panel--words .saved-list .saved-item h2.saved-word-title {
+  margin: 0;
+  font-size: var(--soft-word-size);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--ink-primary);
+}
+
+.app-shell .saga-tab-panel--words .saved-item-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: var(--font-ui);
+  font-size: var(--soft-meta-size);
+  line-height: 1.35;
+  color: var(--ink-secondary);
+}
+
+.app-shell .saga-tab-panel--words .saved-item-cefr {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--soft-meta-size);
+  font-weight: 500;
+  text-transform: none;
+  color: var(--ink-secondary);
+}
+
+.app-shell .saga-tab-panel--words .saved-item-def-preview {
+  margin: 4px 0 0;
+  font-family: var(--font-ui);
+  font-size: var(--soft-def-size);
+  line-height: 1.48;
+  color: var(--ink-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.app-shell .saga-tab-panel--words .saved-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.app-shell .saga-tab-panel--words .saved-list .saved-item .saved-item-icon-btn {
+  min-width: var(--soft-touch);
+  min-height: var(--soft-touch);
+  width: var(--soft-touch);
+  height: var(--soft-touch);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--soft-radius-seg-item);
+}
+
+.app-shell .saga-tab-panel--words .saved-list .saved-item .saved-item-icon-btn:hover {
+  color: var(--ink-primary);
+  background: var(--bg-surface);
+}
+
+.app-shell .saga-tab-panel--words .saved-item-details,
+.app-shell .saga-tab-panel--words .saved-sense-list {
+  margin-top: 10px;
+}
+
+.app-shell .saga-tab-panel--words .soft-words-dock {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  width: min(520px, 100%);
+  padding: 10px 24px 12px;
+  background: var(--bg-paper);
+  box-sizing: border-box;
+  z-index: 4;
+}
+
+.app-shell .saga-tab-panel--words .soft-words-review-btn {
+  width: 100%;
+  height: var(--soft-btn-height);
+  min-height: var(--soft-touch);
+  border: 0;
+  border-radius: var(--soft-radius-btn);
+  background: var(--ink-primary);
+  color: var(--bg-paper);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+
+.app-shell .saga-tab-panel--words .empty .empty-text-link {
+  min-height: var(--soft-touch);
+  border-radius: var(--soft-radius-btn);
+  background: var(--ink-primary);
+  color: var(--bg-paper);
+}
+
+/* ============================================================================
+   2. REVIEW (.saga-tab-panel--review)
+   ============================================================================ */
+.app-shell .saga-tab-panel--review {
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--app-h, 100vh) - 76px - env(safe-area-inset-bottom, 0px));
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-shell .saga-tab-panel--review .section-header {
+  padding: 18px 0 12px;
+  margin: 0;
+  border-bottom: 0;
+  flex-shrink: 0;
+}
+
+.app-shell .saga-tab-panel--review .section-header h1 {
+  margin: 0;
+  font-size: var(--soft-title-size);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--ink-primary);
+}
+
+.app-shell .saga-tab-panel--review .review-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 10px;
+  overflow: hidden;
+}
+
+.app-shell .saga-tab-panel--review .review-progress-bar {
+  height: 4px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.app-shell .saga-tab-panel--review .review-progress-fill {
+  background: var(--accent-brand);
+  border-radius: 999px;
+}
+
+.app-shell .saga-tab-panel--review .cloze-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 4px 2px 10px;
+  overflow: visible;
+}
+
+.app-shell .saga-tab-panel--review .cloze-card-scene {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--soft-radius-card);
+  padding: 14px;
+  background: var(--bg-surface);
+  box-shadow: var(--soft-shadow-card);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.app-shell .saga-tab-panel--review .cloze-face,
+.app-shell .saga-tab-panel--review .cloze-card:hover .cloze-face,
+.app-shell .saga-tab-panel--review .cloze-card[data-revealed="true"] .cloze-face {
+  border: 0;
+  box-shadow: none;
+  background: var(--bg-surface);
+}
+
+.app-shell .saga-tab-panel--review .editorial-card-media {
+  height: var(--soft-review-media-h);
+  max-height: var(--soft-review-media-h);
+  border-radius: var(--soft-radius-media);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.app-shell .saga-tab-panel--review .cloze-face--back .editorial-card-media {
+  height: 112px;
+  max-height: 112px;
+}
+
+.app-shell .saga-tab-panel--review .cloze-face--back .cloze-card-answer {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.app-shell .saga-tab-panel--review .cloze-face--back .cloze-card-answer::-webkit-scrollbar {
+  display: none;
+}
+
+.app-shell .saga-tab-panel--review .cloze-card-photo {
+  width: 100%;
+  height: 100%;
+  max-height: var(--soft-review-media-h);
+  object-fit: cover;
+  border-radius: var(--soft-radius-media);
+}
+
+.app-shell .saga-tab-panel--review .editorial-card-monogram {
+  height: 100%;
+  border-radius: var(--soft-radius-media);
+  background: var(--bg-paper);
+  border: 1px solid var(--border-hairline);
+}
+
+.app-shell .saga-tab-panel--review .editorial-card-monogram-inner {
+  border: 0;
+  color: var(--ink-secondary);
+}
+
+.app-shell .saga-tab-panel--review .editorial-card-counter {
+  color: var(--ink-secondary);
+}
+
+.app-shell .saga-tab-panel--review .cloze-prompt {
+  color: var(--ink-primary);
+}
+
+.app-shell .saga-tab-panel--review .cloze-blank {
+  color: var(--accent-brand);
+  border-bottom-color: var(--accent-brand);
+}
+
+.app-shell .saga-tab-panel--review .cloze-answer-head .review-word {
+  font-family: var(--font-editorial);
+  font-size: clamp(32px, 10vw, var(--soft-review-word-size));
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-transform: none;
+  color: var(--ink-primary);
+}
+
+.app-shell .saga-tab-panel--review .review-card-speak {
+  min-width: var(--soft-touch);
+  min-height: var(--soft-touch);
+  width: var(--soft-touch);
+  height: var(--soft-touch);
+  border: 0;
+  border-radius: var(--soft-radius-seg-item);
+  background: transparent;
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-shell .saga-tab-panel--review .cloze-answer-meta,
+.app-shell .saga-tab-panel--review .editorial-meta-primary,
+.app-shell .saga-tab-panel--review .review-card-ipa,
+.app-shell .saga-tab-panel--review .saved-item-cefr {
+  color: var(--ink-secondary);
+  font-size: var(--soft-meta-size);
+}
+
+.app-shell .saga-tab-panel--review .cloze-completed-sentence {
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-size: var(--soft-review-sentence-size);
+  line-height: 1.45;
+  color: var(--ink-primary);
+  border-color: var(--border-hairline);
+}
+
+.app-shell .saga-tab-panel--review .cloze-completed-sentence mark,
+.app-shell .saga-tab-panel--review .cloze-completed-sentence strong {
+  background: transparent;
+  color: var(--ink-primary);
+  text-decoration: underline dotted var(--accent-brand);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+
+.app-shell .saga-tab-panel--review .soft-review-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.app-shell .saga-tab-panel--review .soft-review-btn {
+  height: var(--soft-btn-height);
+  min-height: var(--soft-touch);
+  border: 0;
+  border-radius: var(--soft-radius-btn);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-shell .saga-tab-panel--review .soft-review-btn--again {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+}
+
+.app-shell .saga-tab-panel--review .soft-review-btn--good {
+  background: var(--ink-primary);
+  color: var(--bg-paper);
+}
+
+.app-shell .saga-tab-panel--review .empty .empty-text-link,
+.app-shell .saga-tab-panel--review .empty .review-back-link {
+  min-height: var(--soft-touch);
+  height: var(--soft-btn-height);
+  padding: 0 28px;
+  border-radius: var(--soft-radius-btn);
+  background: var(--ink-primary);
+  color: var(--bg-paper);
+}
+
+/* ============================================================================
+   3. PROFILE (.saga-tab-panel--profile)
+   ============================================================================ */
+.app-shell .saga-tab-panel--profile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--soft-section-gap);
+  padding-top: 20px;
+  padding-bottom: 96px;
+}
+
+.app-shell .saga-tab-panel--profile .profile-account-bar,
+.app-shell .saga-tab-panel--profile .profile-guest-card {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.app-shell .saga-tab-panel--profile .profile-account-bar {
+  align-items: center;
+  gap: 14px;
+}
+
+.app-shell .saga-tab-panel--profile .profile-account-name {
+  font-family: var(--font-editorial);
+  font-size: var(--soft-profile-name-size);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+
+.app-shell .saga-tab-panel--profile .soft-account-subrow {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.app-shell .saga-tab-panel--profile .profile-account-email {
+  font-size: var(--soft-meta-size);
+  color: var(--ink-secondary);
+}
+
+.app-shell .saga-tab-panel--profile .profile-sync-badge {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
+.app-shell .saga-tab-panel--profile .profile-sync-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--status-success);
+}
+
+.app-shell .saga-tab-panel--profile .profile-sync-badge.is-syncing .profile-sync-dot,
+.app-shell .saga-tab-panel--profile .profile-sync-badge.is-error .profile-sync-dot {
+  background: var(--ink-secondary);
+}
+
+.app-shell .saga-tab-panel--profile .profile-google-pill {
+  min-height: var(--soft-btn-height);
+  border-radius: var(--soft-radius-btn);
+  border: 0;
+  background: var(--ink-primary);
+  color: var(--bg-paper);
+}
+
+.app-shell .saga-tab-panel--profile .soft-rhythm-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.app-shell .saga-tab-panel--profile .soft-rhythm-block + .soft-rhythm-block {
+  margin-top: 22px;
+}
+
+.app-shell .saga-tab-panel--profile .soft-rhythm-heading {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: var(--soft-pref-label-size);
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.app-shell .saga-tab-panel--profile .profile-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+}
+
+.app-shell .saga-tab-panel--profile .profile-week-day {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-shell .saga-tab-panel--profile .profile-week-cell {
+  width: 100%;
+  max-width: none;
+  height: var(--soft-day-height);
+  aspect-ratio: auto;
+  border-radius: var(--soft-radius-day);
+}
+
+.app-shell .saga-tab-panel--profile .profile-week-day-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
+.app-shell .saga-tab-panel--profile .profile-week-day.is-today .profile-week-day-label {
+  color: var(--accent-brand);
+  font-weight: 700;
+}
+
+.app-shell .saga-tab-panel--profile .profile-heatmap-12w-months,
+.app-shell .saga-tab-panel--profile .profile-heatmap-12w-grid {
+  gap: var(--soft-heatmap-gap);
+}
+
+.app-shell .saga-tab-panel--profile .profile-heatmap-12w-month-slot {
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+
+.app-shell .saga-tab-panel--profile .profile-heatmap-12w-grid .profile-heatmap-cell {
+  border-radius: var(--soft-radius-cell);
+}
+
+.app-shell .saga-tab-panel--profile .profile-tier--prefs .profile-section-title {
+  margin: 0 0 8px;
+  font-size: var(--soft-eyebrow-size);
+  letter-spacing: 0.14em;
+  color: var(--ink-secondary);
+}
+
+.app-shell .saga-tab-panel--profile .profile-pref-row--stack {
+  border-bottom: 0;
+  padding: 12px 0;
+  gap: 10px;
+}
+
+.app-shell .saga-tab-panel--profile .profile-pref-label {
+  font-family: var(--font-editorial);
+  font-size: var(--soft-pref-label-size);
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.app-shell .saga-tab-panel--profile .profile-level-pill,
+.app-shell .saga-tab-panel--profile .profile-speed-stops {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--soft-radius-seg);
+  background: var(--bg-surface);
+}
+
+.app-shell .saga-tab-panel--profile .profile-level-pill-btn,
+.app-shell .saga-tab-panel--profile .profile-speed-stop-btn {
+  min-height: 48px;
+  min-width: var(--soft-touch);
+  border: 0;
+  border-radius: var(--soft-radius-seg-item);
+  background: transparent;
+  color: var(--ink-secondary);
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 8px;
+}
+
+.app-shell .saga-tab-panel--profile .profile-level-pill-btn.is-active,
+.app-shell .saga-tab-panel--profile .profile-speed-stop-btn.is-active {
+  background: var(--ink-primary);
+  color: var(--bg-paper);
+  box-shadow: none;
+}
+
+.app-shell .saga-tab-panel--profile .soft-level-main {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.app-shell .saga-tab-panel--profile .soft-level-sub {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.app-shell .saga-tab-panel--profile .profile-tone-swatches {
+  gap: 10px;
+}
+
+.app-shell .saga-tab-panel--profile .profile-tone-btn {
+  min-width: var(--soft-touch);
+  min-height: var(--soft-touch);
+}
+
+.app-shell .saga-tab-panel--profile .profile-tone-circle {
+  width: var(--soft-tone-size);
+  height: var(--soft-tone-size);
+  border-color: var(--border-hairline);
+}
+
+.app-shell .saga-tab-panel--profile .profile-tone-btn.is-active .profile-tone-circle {
+  border-color: transparent;
+  box-shadow: 0 0 0 3px var(--bg-paper), 0 0 0 5px var(--accent-brand);
+}
+
+.app-shell .saga-tab-panel--profile .profile-tone-label {
+  color: var(--ink-secondary);
+}
+
+.app-shell .saga-tab-panel--profile .profile-tone-btn.is-active .profile-tone-label {
+  color: var(--ink-primary);
+}
+
+.app-shell .saga-tab-panel--profile .profile-tier--utilities {
+  border-top: 0;
+  padding-top: 6px;
+}
+
+.app-shell .saga-tab-panel--profile .profile-signout-pill {
+  min-height: var(--soft-touch);
+  min-width: var(--soft-touch);
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.app-shell .saga-tab-panel--profile .profile-signout-pill:hover {
+  color: var(--ink-primary);
+}

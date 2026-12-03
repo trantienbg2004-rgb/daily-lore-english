@@ -142,7 +142,7 @@ test('Review cards show editorial contextual cloze flashcards with audio, shuffl
  assert.match(css,/\.cloze-face\s*\{[\s\S]*?background:\s*var\(--bg-surface\);[\s\S]*?border-radius:\s*0;/)
  assert.match(css,/\.cloze-card-scene \.cloze-card\[data-revealed="true"\]\s*\{\s*transform:\s*rotateY\(180deg\);/)
 })
-test('Profile tab renders 5-tier Editorial Reading Ledger, continuous 12w/7d rhythm, and pill/circular preferences',async()=>{
+test('Profile tab renders soft minimalist account, simultaneous 7d/12w rhythm, and segmented/circular preferences',async()=>{
  const app=await fs.readFile(new URL('../../src/App.jsx',import.meta.url),'utf8')
  const { buildActivityHeatmap, computeLongestStreak }=await import('../../src/lib/vocabDb.js')
  const start=app.indexOf("{tab === 'profile' &&")
@@ -157,10 +157,6 @@ test('Profile tab renders 5-tier Editorial Reading Ledger, continuous 12w/7d rhy
  assert.match(profileTab,/handleGoogleSignIn/)
  assert.match(profileTab,/className="profile-signout-pill"/)
  assert.doesNotMatch(profileTab,/profile-flame-icon|type="range"/)
- assert.match(profileTab,/className="profile-ledger-grid"/)
- assert.match(profileTab,/Active streak/)
- assert.match(profileTab,/Articles read/)
- assert.match(profileTab,/Words saved/)
  assert.match(profileTab,/profile-heatmap-12w-grid/)
  assert.match(profileTab,/profile-week-strip/)
  assert.match(profileTab,/Default reading level/)
