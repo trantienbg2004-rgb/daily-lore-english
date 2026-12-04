@@ -238,6 +238,7 @@ const CLEAN_DEF_OVERRIDES = {
   ibn: { p: 'noun', d: 'Son of (used in Arabic names).' },
   declining: { p: 'noun', d: 'A gradual decrease, weakening, or downward movement.' },
   central: { p: 'noun', d: 'A central office, hub, or main point.' },
+  make: { p: 'verb', d: 'To create, build, or produce something; to cause something to happen.' },
 }
 
 const CATALOG_IPA_OVERRIDES = {
@@ -268,7 +269,7 @@ const CLUNKY_DEF_RE = /^(?:If (?:x|y|I|you|someone|something|a |an |the )|Someon
 const OBSCURE_PROPER_NOUN_RE =
   /unincorporated community|census-designated place|\btownship\b|civil parish|\ba surname\b|\bis a surname\b|\ba male given name\b|\ba female given name\b|\bis a (?:male|female) given name\b|diminutive of the (?:male|female) given name/i
 const ADULT_OR_NICHE_RE =
-  /cohabit and have sexual relations|the genitals,?\s*short for private parts|\bpornhub\b|^Semen\.?$|^A game in which players must only say questions\b|^Australian rules football\b|all available toppings on food|designating the left-hand side, from the player's point of view/i
+  /cohabit and have sexual relations|the genitals,?\s*short for private parts|\bpornhub\b|^Semen\.?$|target of seduction|^A game in which players must only say questions\b|^Australian rules football\b|all available toppings on food|designating the left-hand side, from the player's point of view/i
 const JARGON_PENALTY_RE =
   /\b(?:pertaining|constituting|designating|historiography)\b|as opposed to things or animals|advertisement by which an individual attempts to meet/i
 
@@ -653,9 +654,16 @@ async function main() {
       v.length > k.length &&
       v.startsWith(k) &&
       /^(?:d|ed|s|es|ing|er|est|ly|y)$/i.test(v.slice(k.length))
-    const isBackwardsY = k.endsWith('y') && v === `${k.slice(0, -1)}ied`
+    const isBackwardsY = k.endsWith('y') && (v === `${k.slice(0, -1)}ied` || v === `${k.slice(0, -1)}ies`)
     const isBackwardsIngToEd = k.endsWith('ing') && v.endsWith('ed')
-    if (isBackwardsPrefix || isBackwardsY || isBackwardsIngToEd) {
+    const isBackwardsDoubleConsonant =
+      v.length > k.length &&
+      v.startsWith(k) &&
+      /^[bcdfghjklmnpqrstvwxz](?:ed|ing|er|est)$/i.test(v.slice(k.length))
+    const isBackwardsCycle =
+      lemmas[v] === k &&
+      (k.length < v.length || (cefrMap[k] && !cefrMap[v]) || /^(?:understand|break|be|eat|buy|take|give|know|stand|speak|write|drive|choose|fall|grow|draw|fly|rise|swim|sing|ring|drink|begin|swim)$/.test(k))
+    if (isBackwardsPrefix || isBackwardsY || isBackwardsIngToEd || isBackwardsDoubleConsonant || isBackwardsCycle) {
       delete lemmas[k]
       lemmasRemoved++
     }

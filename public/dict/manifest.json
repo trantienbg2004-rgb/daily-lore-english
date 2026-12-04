@@ -9,11 +9,11 @@
   "simpleWordsIncluded": 19546,
   "properNounsIncluded": 15204,
   "phrases": 2600,
-  "senses": 109693,
+  "senses": 109692,
   "lemmas": 78240,
   "shards": 470,
-  "shardBytes": 10622657,
-  "lemmasBytes": 1618922,
+  "shardBytes": 10622609,
+  "lemmasBytes": 1617291,
   "phrasesBytes": 413456,
-  "totalBytes": 12655035
+  "totalBytes": 12653356
 }
