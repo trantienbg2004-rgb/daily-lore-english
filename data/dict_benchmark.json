@@ -1,0 +1,1922 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-04T09:16:34.266Z",
+  "totalCases": 216,
+  "cases": [
+    {
+      "term": "questions",
+      "sentence": "Philosophy asks big questions about life.",
+      "expectedLemma": "question",
+      "expectedPos": "noun",
+      "expectedIpa": "/ˈkwɛsʧən/",
+      "source": "regression-guard"
+    },
+    {
+      "term": "Live together",
+      "sentence": "How should people live together in society?",
+      "expectedLemma": "live together",
+      "expectedPos": "phrasal verb",
+      "source": "regression-guard"
+    },
+    {
+      "term": "Personal",
+      "sentence": "Personal freedom is important in a democracy.",
+      "expectedLemma": "personal",
+      "expectedPos": "adj",
+      "source": "regression-guard"
+    },
+    {
+      "term": "Have",
+      "sentence": "Have you ever wondered how governments work?",
+      "expectedLemma": "have",
+      "expectedPos": "verb",
+      "source": "regression-guard"
+    },
+    {
+      "term": "Rising",
+      "sentence": "Japan is known as the Land of the Rising Sun.",
+      "expectedLemma": "rising",
+      "expectedPos": "adj",
+      "source": "regression-guard"
+    },
+    {
+      "term": "people",
+      "sentence": "Many people live in Tokyo.",
+      "expectedLemma": "people",
+      "expectedPos": "noun",
+      "expectedIpa": "/ˈpiː.pəl/",
+      "source": "regression-guard"
+    },
+    {
+      "term": "Known",
+      "sentence": "Known for its culture, Japan has a long history.",
+      "expectedLemma": "known",
+      "expectedPos": "adj",
+      "source": "regression-guard"
+    },
+    {
+      "term": "forested",
+      "sentence": "Japan has forested terrain and mountains.",
+      "expectedLemma": "forested",
+      "expectedPos": "adj",
+      "source": "regression-guard"
+    },
+    {
+      "term": "created",
+      "sentence": "They created a new system of government.",
+      "expectedLemma": "create",
+      "expectedPos": "verb",
+      "source": "regression-guard"
+    },
+    {
+      "term": "mountainous",
+      "sentence": "The country has mountainous regions.",
+      "expectedLemma": "mountainous",
+      "expectedPos": "adj",
+      "source": "regression-guard"
+    },
+    {
+      "term": "Community",
+      "sentence": "A strong community helps everyone.",
+      "expectedLemma": "community",
+      "expectedPos": "noun",
+      "source": "regression-guard"
+    },
+    {
+      "term": "Government",
+      "sentence": "The government passed a new law.",
+      "expectedLemma": "government",
+      "expectedPos": "noun",
+      "source": "regression-guard"
+    },
+    {
+      "term": "King",
+      "sentence": "Magna Carta was a royal agreement sealed by King John of England at Runnymede in June 1215.",
+      "expectedLemma": "king",
+      "expectedPos": "noun",
+      "source": "regression-guard"
+    },
+    {
+      "term": "disease",
+      "sentence": "Malaria is a mosquito-borne infectious disease that affects humans and other animals.",
+      "expectedLemma": "disease",
+      "expectedPos": "noun",
+      "source": "regression-guard"
+    },
+    {
+      "term": "acts",
+      "sentence": "CRISPR is a family of DNA sequences found in bacteria and archaea that acts as a natural defense against viruses.",
+      "expectedLemma": "act",
+      "expectedPos": "verb",
+      "source": "regression-guard"
+    },
+    {
+      "term": "missile",
+      "sentence": "The Cuban Missile Crisis brought the world close to nuclear war.",
+      "expectedLemma": "missile",
+      "expectedPos": "noun",
+      "expectedCefr": "C2",
+      "source": "regression-guard"
+    },
+    {
+      "term": "makes",
+      "sentence": "What makes Hyderabad a famous place in India?",
+      "storyId": "saga-wiki:37534",
+      "level": "A1-A2",
+      "expectedLemma": "make",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "year",
+      "sentence": "In the year 1591, a ruler named Muhammad Quli Qutb Shah built a new city.",
+      "storyId": "saga-wiki:37534",
+      "level": "A1-A2",
+      "expectedLemma": "year",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "title",
+      "sentence": "The title means Lion City to honor Caliph Ali.",
+      "storyId": "saga-wiki:37534",
+      "level": "A1-A2",
+      "expectedLemma": "title",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "past",
+      "sentence": "In the past, busy local markets made the area rich and famous.",
+      "storyId": "saga-wiki:37534",
+      "level": "A1-A2",
+      "expectedLemma": "pass",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "historic",
+      "sentence": "Today, this historic city connects its long past with modern daily life.",
+      "storyId": "saga-wiki:37534",
+      "level": "A1-A2",
+      "expectedLemma": "historic",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "along",
+      "sentence": "Nestled on the Deccan Plateau along the Musi River, Hyderabad stands as the proud capital and largest city of Telangana.",
+      "storyId": "saga-wiki:37534",
+      "level": "B1-B2",
+      "expectedLemma": "along",
+      "expectedPos": "prep",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "city",
+      "sentence": "The city was founded in 1591 by Muhammad Quli Qutb Shah of the Qutb Shahi dynasty.",
+      "storyId": "saga-wiki:37534",
+      "level": "B1-B2",
+      "expectedLemma": "city",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "records",
+      "sentence": "Old records state the city name means Lion City.",
+      "storyId": "saga-wiki:37534",
+      "level": "B1-B2",
+      "expectedLemma": "record",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "known",
+      "sentence": "Historically known as the City of Pearls, Hyderabad held a prominent role as a major trading center for Golconda diamonds until the nineteenth century.",
+      "storyId": "saga-wiki:37534",
+      "level": "B1-B2",
+      "expectedLemma": "known",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "historic",
+      "sentence": "The historic Old City sits south of the river, linked directly to modern districts by ancient bridges like Purana Pul.",
+      "storyId": "saga-wiki:37534",
+      "level": "B1-B2",
+      "expectedLemma": "historic",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "polity",
+      "sentence": "The polity originated in 1591 under the rule of Muhammad Quli Qutb Shah.",
+      "storyId": "saga-wiki:37534",
+      "level": "C1-C2",
+      "expectedLemma": "polity",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "analysis",
+      "sentence": "Linguistic analysis traces the city's nomenclature to Haydar, signifying lion-like valor in tribute to Caliph Ali.",
+      "storyId": "saga-wiki:37534",
+      "level": "C1-C2",
+      "expectedLemma": "analysis",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "historically",
+      "sentence": "Renowned historically for its pearl syndicates and as a major emporium for Golconda diamonds, the municipality sustained a lucrative commercial network throughout the region.",
+      "storyId": "saga-wiki:37534",
+      "level": "C1-C2",
+      "expectedLemma": "historically",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "traditional",
+      "sentence": "The traditional Old City south of the Musi contrasts with modern metropolitan expansion.",
+      "storyId": "saga-wiki:37534",
+      "level": "C1-C2",
+      "expectedLemma": "traditional",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ever",
+      "sentence": "Have you ever wondered why people wear shiny metal in their skin?",
+      "storyId": "saga-wiki:21496150",
+      "level": "A1-A2",
+      "expectedLemma": "ever",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "shows",
+      "sentence": "History shows that people wore earrings thousands of years ago.",
+      "storyId": "saga-wiki:21496150",
+      "level": "A1-A2",
+      "expectedLemma": "show",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "people",
+      "sentence": "Today, people choose to decorate their bodies for many personal reasons.",
+      "storyId": "saga-wiki:21496150",
+      "level": "A1-A2",
+      "expectedLemma": "people",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "putting",
+      "sentence": "However, putting metal through the skin can sometimes cause health problems.",
+      "storyId": "saga-wiki:21496150",
+      "level": "A1-A2",
+      "expectedLemma": "put",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "wearing",
+      "sentence": "After World War II, wearing body jewelry became much more common in cities everywhere.",
+      "storyId": "saga-wiki:21496150",
+      "level": "A1-A2",
+      "expectedLemma": "wearing",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "people",
+      "sentence": "Why do people decide to make small holes in their skin for decoration?",
+      "storyId": "saga-wiki:21496150",
+      "level": "B1-B2",
+      "expectedLemma": "people",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "records",
+      "sentence": "Historical records prove that ear and nose body modifications started thousands of years ago on different continents.",
+      "storyId": "saga-wiki:21496150",
+      "level": "B1-B2",
+      "expectedLemma": "record",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "choose",
+      "sentence": "People choose body art for many personal reasons, such as self-expression or religious faith.",
+      "storyId": "saga-wiki:21496150",
+      "level": "B1-B2",
+      "expectedLemma": "choose",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "piercing",
+      "sentence": "Because piercing breaks the skin barrier, it brings medical risks like allergic reactions and infections.",
+      "storyId": "saga-wiki:21496150",
+      "level": "B1-B2",
+      "expectedLemma": "piercing",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "professional",
+      "sentence": "Modern professional studios use safe metals like titanium and surgical steel to protect clients.",
+      "storyId": "saga-wiki:21496150",
+      "level": "B1-B2",
+      "expectedLemma": "professional",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "drives",
+      "sentence": "What drives the enduring human impulse to modify physical appearance through ornamentation?",
+      "storyId": "saga-wiki:21496150",
+      "level": "C1-C2",
+      "expectedLemma": "drive",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "professional",
+      "sentence": "Contemporary professional standards prioritize biocompatible materials like titanium and specific gold alloys to mitigate severe allergic reactions.",
+      "storyId": "saga-wiki:21496150",
+      "level": "C1-C2",
+      "expectedLemma": "professional",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "mainstream",
+      "sentence": "Despite mainstream integration since the 1990s, body piercing remains legally contentious in many regions.",
+      "storyId": "saga-wiki:21496150",
+      "level": "C1-C2",
+      "expectedLemma": "mainstream",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "aron",
+      "sentence": "Aaron Charles Rodgers was born in California in December 1983.",
+      "storyId": "saga-wiki:1284267",
+      "level": "A1-A2",
+      "expectedLemma": "aron",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "high",
+      "sentence": "Out of high school, reports indicate that Rodgers was not heavily recruited because he was small.",
+      "storyId": "saga-wiki:1284267",
+      "level": "A1-A2",
+      "expectedLemma": "high",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "reen",
+      "sentence": "The Green Bay Packers chose Rodgers in the first round of the 2005 NFL draft.",
+      "storyId": "saga-wiki:1284267",
+      "level": "A1-A2",
+      "expectedLemma": "reen",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "became",
+      "sentence": "In 2008, Rodgers became the main starting quarterback for the Packers.",
+      "storyId": "saga-wiki:1284267",
+      "level": "A1-A2",
+      "expectedLemma": "become",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "league",
+      "sentence": "Rodgers has won the league MVP award four times in his career.",
+      "storyId": "saga-wiki:1284267",
+      "level": "A1-A2",
+      "expectedLemma": "league",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "scores",
+      "sentence": "Whenever he scores a touchdown, Rodgers does a famous celebration called the Championship Belt.",
+      "storyId": "saga-wiki:1284267",
+      "level": "A1-A2",
+      "expectedLemma": "score",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "aron",
+      "sentence": "Aaron Charles Rodgers was born in Chico, California, in December 1983.",
+      "storyId": "saga-wiki:1284267",
+      "level": "B1-B2",
+      "expectedLemma": "aron",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "strong",
+      "sentence": "Despite a strong high school record, major college programs overlooked Rodgers due to his height and weight.",
+      "storyId": "saga-wiki:1284267",
+      "level": "B1-B2",
+      "expectedLemma": "strong",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "elected",
+      "sentence": "Selected by the Green Bay Packers in the 2005 NFL draft, Rodgers spent three seasons as a backup.",
+      "storyId": "saga-wiki:1284267",
+      "level": "B1-B2",
+      "expectedLemma": "elect",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "uring",
+      "sentence": "During the 2010 NFL campaign, Rodgers guided the Packers through the postseason to win Super Bowl XLV.",
+      "storyId": "saga-wiki:1284267",
+      "level": "B1-B2",
+      "expectedLemma": "ure",
+      "expectedPos": "proper noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "achieved",
+      "sentence": "Rodgers has achieved numerous records, including exceptional touchdown ratios and multiple MVP titles.",
+      "storyId": "saga-wiki:1284267",
+      "level": "B1-B2",
+      "expectedLemma": "achieve",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "athletic",
+      "sentence": "Beyond his athletic achievements, Rodgers is well known for his Championship Belt touchdown celebration.",
+      "storyId": "saga-wiki:1284267",
+      "level": "B1-B2",
+      "expectedLemma": "athletic",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "impressive",
+      "sentence": "Despite impressive high school credentials, recruiting scouts overlooked Rodgers due to his modest stature.",
+      "storyId": "saga-wiki:1284267",
+      "level": "C1-C2",
+      "expectedLemma": "impressive",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "orchestrated",
+      "sentence": "Rodgers orchestrated a triumphant championship run during the 2010 NFL season.",
+      "storyId": "saga-wiki:1284267",
+      "level": "C1-C2",
+      "expectedLemma": "orchestrate",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "unprecedented",
+      "sentence": "Distinguished by unprecedented efficiency metrics, Rodgers holds elite career passer ratings.",
+      "storyId": "saga-wiki:1284267",
+      "level": "C1-C2",
+      "expectedLemma": "unprecedented",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "gridiron",
+      "sentence": "Beyond gridiron accolades, Rodgers remains a culturally distinct figure through his popular Championship Belt celebration.",
+      "storyId": "saga-wiki:1284267",
+      "level": "C1-C2",
+      "expectedLemma": "gridiron",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ever",
+      "sentence": "Have you ever wondered how a football player starts his journey?",
+      "storyId": "saga-wiki:24268296",
+      "level": "A1-A2",
+      "expectedLemma": "ever",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "tate",
+      "sentence": "At Michigan State, Cousins led his team to great success.",
+      "storyId": "saga-wiki:24268296",
+      "level": "A1-A2",
+      "expectedLemma": "tate",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "selected",
+      "sentence": "In 2012, the Washington Redskins selected Cousins in the fourth round of the NFL draft.",
+      "storyId": "saga-wiki:24268296",
+      "level": "A1-A2",
+      "expectedLemma": "select",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "chance",
+      "sentence": "Cousins got his big chance in 2015 when the main starter got hurt.",
+      "storyId": "saga-wiki:24268296",
+      "level": "A1-A2",
+      "expectedLemma": "chance",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "playing",
+      "sentence": "After playing for Washington for several seasons, Cousins made a huge career move in free agency.",
+      "storyId": "saga-wiki:24268296",
+      "level": "A1-A2",
+      "expectedLemma": "play",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "became",
+      "sentence": "In Minnesota, Cousins became a key player and earned more Pro Bowl selections.",
+      "storyId": "saga-wiki:24268296",
+      "level": "A1-A2",
+      "expectedLemma": "become",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "does",
+      "sentence": "What does it take to become a successful NFL quarterback?",
+      "storyId": "saga-wiki:24268296",
+      "level": "B1-B2",
+      "expectedLemma": "does",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "tate",
+      "sentence": "At Michigan State University, Cousins steadily developed his athletic skills over time.",
+      "storyId": "saga-wiki:24268296",
+      "level": "B1-B2",
+      "expectedLemma": "tate",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "selected",
+      "sentence": "The Washington Redskins selected Cousins in the fourth round of the 2012 NFL draft.",
+      "storyId": "saga-wiki:24268296",
+      "level": "B1-B2",
+      "expectedLemma": "select",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "patiently",
+      "sentence": "Cousins patiently waited for his opportunity on the bench.",
+      "storyId": "saga-wiki:24268296",
+      "level": "B1-B2",
+      "expectedLemma": "patiently",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "years",
+      "sentence": "Following years of playing under franchise tags without a long-term agreement, Cousins entered free agency in 2018.",
+      "storyId": "saga-wiki:24268296",
+      "level": "B1-B2",
+      "expectedLemma": "year",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "uring",
+      "sentence": "During his tenure with Minnesota, Cousins earned multiple Pro Bowl nods and climbed high on the franchise passing lists.",
+      "storyId": "saga-wiki:24268296",
+      "level": "B1-B2",
+      "expectedLemma": "ure",
+      "expectedPos": "proper noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "does",
+      "sentence": "How does a collegiate athlete navigate the transition to professional football?",
+      "storyId": "saga-wiki:24268296",
+      "level": "C1-C2",
+      "expectedLemma": "does",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "injuries",
+      "sentence": "When injuries sidelined Griffin in 2015, Cousins seized the unexpected opportunity.",
+      "storyId": "saga-wiki:24268296",
+      "level": "C1-C2",
+      "expectedLemma": "injury",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "turbulent",
+      "sentence": "Navigating turbulent contract negotiations involving consecutive franchise tags, Cousins engineered a major career transition in 2018.",
+      "storyId": "saga-wiki:24268296",
+      "level": "C1-C2",
+      "expectedLemma": "turbulent",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ever",
+      "sentence": "Have you ever wondered how China became a world leader in trade?",
+      "storyId": "saga-wiki:19284336",
+      "level": "A1-A2",
+      "expectedLemma": "ever",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "known",
+      "sentence": "China is known as the factory of the world.",
+      "storyId": "saga-wiki:19284336",
+      "level": "A1-A2",
+      "expectedLemma": "known",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "work",
+      "sentence": "Traditional work like farming and fishing remains important across many regions.",
+      "storyId": "saga-wiki:19284336",
+      "level": "A1-A2",
+      "expectedLemma": "work",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "country",
+      "sentence": "The country has the largest group of workers in the entire world.",
+      "storyId": "saga-wiki:19284336",
+      "level": "A1-A2",
+      "expectedLemma": "country",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "stock",
+      "sentence": "Big stock markets and banks help manage the flow of money every day.",
+      "storyId": "saga-wiki:19284336",
+      "level": "A1-A2",
+      "expectedLemma": "stock",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ever",
+      "sentence": "Have you ever wondered how China became a global economic leader?",
+      "storyId": "saga-wiki:19284336",
+      "level": "B1-B2",
+      "expectedLemma": "ever",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "foremost",
+      "sentence": "As the foremost manufacturing superpower, China exports vast quantities of goods worldwide.",
+      "storyId": "saga-wiki:19284336",
+      "level": "B1-B2",
+      "expectedLemma": "fore",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "economic",
+      "sentence": "Historically, China was an economic powerhouse for many centuries, producing a large fraction of global output long before the modern era.",
+      "storyId": "saga-wiki:19284336",
+      "level": "B1-B2",
+      "expectedLemma": "economic",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "domestic",
+      "sentence": "While the domestic labor force remains the world's largest, it now faces a shift due to a rapidly aging population.",
+      "storyId": "saga-wiki:19284336",
+      "level": "B1-B2",
+      "expectedLemma": "domestic",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "supply",
+      "sentence": "Recent supply chain adjustments have led some major companies to diversify manufacturing locations across multiple countries.",
+      "storyId": "saga-wiki:19284336",
+      "level": "B1-B2",
+      "expectedLemma": "supply",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ever",
+      "sentence": "Have you ever considered the mechanisms behind China's rise as a global economic leader?",
+      "storyId": "saga-wiki:19284336",
+      "level": "C1-C2",
+      "expectedLemma": "ever",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "international",
+      "sentence": "Dominating international trade, China functions as the primary global manufacturing superpower.",
+      "storyId": "saga-wiki:19284336",
+      "level": "C1-C2",
+      "expectedLemma": "international",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "long",
+      "sentence": "This long-standing commercial preeminence shaped regional markets and trade routes.",
+      "storyId": "saga-wiki:19284336",
+      "level": "C1-C2",
+      "expectedLemma": "long",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "boasting",
+      "sentence": "Despite boasting the world's largest workforce, demographic pressures from an aging population present acute structural challenges to sustained expansion.",
+      "storyId": "saga-wiki:19284336",
+      "level": "C1-C2",
+      "expectedLemma": "boast",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "measures",
+      "sentence": "Such measures reconfigure traditional sourcing models and distribution channels.",
+      "storyId": "saga-wiki:19284336",
+      "level": "C1-C2",
+      "expectedLemma": "measure",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ever",
+      "sentence": "Have you ever wondered about the tiny creatures working under your feet?",
+      "storyId": "saga-wiki:2594",
+      "level": "A1-A2",
+      "expectedLemma": "ever",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "small",
+      "sentence": "Long ago, small ants grew from wasp-like insects during the Cretaceous period.",
+      "storyId": "saga-wiki:2594",
+      "level": "A1-A2",
+      "expectedLemma": "small",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "group",
+      "sentence": "Every ant group has different jobs.",
+      "storyId": "saga-wiki:2594",
+      "level": "A1-A2",
+      "expectedLemma": "group",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "talk",
+      "sentence": "Ants talk to each other using special body smells.",
+      "storyId": "saga-wiki:2594",
+      "level": "A1-A2",
+      "expectedLemma": "talk",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "insects",
+      "sentence": "These insects have spread to almost every large piece of land on Earth.",
+      "storyId": "saga-wiki:2594",
+      "level": "A1-A2",
+      "expectedLemma": "insect",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "studies",
+      "sentence": "New studies guess there are about twenty quadrillion ants on Earth today.",
+      "storyId": "saga-wiki:2594",
+      "level": "A1-A2",
+      "expectedLemma": "study",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ever",
+      "sentence": "Have you ever noticed the busy trails of ants in your garden?",
+      "storyId": "saga-wiki:2594",
+      "level": "B1-B2",
+      "expectedLemma": "ever",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "rowing",
+      "sentence": "Growing from early wasp ancestors long ago, ants have a very long history on our planet.",
+      "storyId": "saga-wiki:2594",
+      "level": "B1-B2",
+      "expectedLemma": "row",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "work",
+      "sentence": "Colonies work together like a single giant organism divided into specialized groups, including workers, soldiers, and queens.",
+      "storyId": "saga-wiki:2594",
+      "level": "B1-B2",
+      "expectedLemma": "work",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "talk",
+      "sentence": "Ants talk to each other using special scents, touch, and sounds.",
+      "storyId": "saga-wiki:2594",
+      "level": "B1-B2",
+      "expectedLemma": "talk",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "cold",
+      "sentence": "Except for cold Antarctica and isolated islands, ants live on nearly every major landmass.",
+      "storyId": "saga-wiki:2594",
+      "level": "B1-B2",
+      "expectedLemma": "cold",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "population",
+      "sentence": "Global population estimates suggest roughly twenty quadrillion individual ants exist worldwide today.",
+      "storyId": "saga-wiki:2594",
+      "level": "B1-B2",
+      "expectedLemma": "population",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ants",
+      "sentence": "How do ants manage to dominate diverse terrestrial ecosystems across the globe?",
+      "storyId": "saga-wiki:2594",
+      "level": "C1-C2",
+      "expectedLemma": "ant",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "scientific",
+      "sentence": "Recent scientific estimates calculate that Earth holds about twenty quadrillion individual ants at any given time.",
+      "storyId": "saga-wiki:2594",
+      "level": "C1-C2",
+      "expectedLemma": "scientific",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "people",
+      "sentence": "Long ago, people built simple wooden bridges to cross rivers and streams.",
+      "storyId": "saga-wiki:3397",
+      "level": "A1-A2",
+      "expectedLemma": "people",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "evolution",
+      "sentence": "Later, the Industrial Revolution changed bridge building completely.",
+      "storyId": "saga-wiki:3397",
+      "level": "A1-A2",
+      "expectedLemma": "evolution",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ridges",
+      "sentence": "Bridges come in many different forms for different tasks.",
+      "storyId": "saga-wiki:3397",
+      "level": "A1-A2",
+      "expectedLemma": "ridge",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "rossing",
+      "sentence": "Crossing deep water needs very smart building ideas today.",
+      "storyId": "saga-wiki:3397",
+      "level": "A1-A2",
+      "expectedLemma": "ross",
+      "expectedPos": "proper noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ridges",
+      "sentence": "Bridges do not only carry cars, trains, and walking people across.",
+      "storyId": "saga-wiki:3397",
+      "level": "A1-A2",
+      "expectedLemma": "ridge",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "train",
+      "sentence": "Modern train lines often need tall bridges in mountain areas.",
+      "storyId": "saga-wiki:3397",
+      "level": "A1-A2",
+      "expectedLemma": "train",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ever",
+      "sentence": "Have you ever wondered how bridges changed over time?",
+      "storyId": "saga-wiki:3397",
+      "level": "B1-B2",
+      "expectedLemma": "ever",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "evolution",
+      "sentence": "The Industrial Revolution brought mass-produced steel, which changed bridge building forever.",
+      "storyId": "saga-wiki:3397",
+      "level": "B1-B2",
+      "expectedLemma": "evolution",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ridges",
+      "sentence": "Bridges are classified by their design, such as arch, truss, or suspension types.",
+      "storyId": "saga-wiki:3397",
+      "level": "B1-B2",
+      "expectedLemma": "ridge",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "rossing",
+      "sentence": "Crossing deep water is a difficult challenge for engineers.",
+      "storyId": "saga-wiki:3397",
+      "level": "B1-B2",
+      "expectedLemma": "ross",
+      "expectedPos": "proper noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ridges",
+      "sentence": "Bridges do more than just carry cars and trains.",
+      "storyId": "saga-wiki:3397",
+      "level": "B1-B2",
+      "expectedLemma": "ridge",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "engineers",
+      "sentence": "Railway engineers often face steep mountains that are hard to cross.",
+      "storyId": "saga-wiki:3397",
+      "level": "B1-B2",
+      "expectedLemma": "engineer",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "engineers",
+      "sentence": "How do engineers span vast obstacles while ensuring structural longevity?",
+      "storyId": "saga-wiki:3397",
+      "level": "C1-C2",
+      "expectedLemma": "engineer",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "evolution",
+      "sentence": "The Industrial Revolution triggered a shift in structural engineering through mass-produced steel.",
+      "storyId": "saga-wiki:3397",
+      "level": "C1-C2",
+      "expectedLemma": "evolution",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "bridge",
+      "sentence": "Modern bridge taxonomy categorizes spans by mechanical configuration, balancing dead loads against environmental stresses.",
+      "storyId": "saga-wiki:3397",
+      "level": "C1-C2",
+      "expectedLemma": "bridge",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "formidable",
+      "sentence": "Navigating formidable aquatic topography requires innovative buoyancy solutions.",
+      "storyId": "saga-wiki:3397",
+      "level": "C1-C2",
+      "expectedLemma": "formidable",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "infrastructure",
+      "sentence": "Logistical infrastructure occasionally requires specialized hydrological conduits to traverse valleys.",
+      "storyId": "saga-wiki:3397",
+      "level": "C1-C2",
+      "expectedLemma": "infrastructure",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "elevation",
+      "sentence": "Topographical elevation constraints in alpine railway engineering demand sophisticated geometric routing.",
+      "storyId": "saga-wiki:3397",
+      "level": "C1-C2",
+      "expectedLemma": "elevation",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "itting",
+      "sentence": "Sitting next to the blue waters of Lake Erie, a major Ohio city is full of life today.",
+      "storyId": "saga-wiki:5951",
+      "level": "A1-A2",
+      "expectedLemma": "it",
+      "expectedPos": "pron",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "named",
+      "sentence": "A man named Moses Cleaveland started the town long ago in 1796.",
+      "storyId": "saga-wiki:5951",
+      "level": "A1-A2",
+      "expectedLemma": "name",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "town",
+      "sentence": "The town grew fast because of the river and lake.",
+      "storyId": "saga-wiki:5951",
+      "level": "A1-A2",
+      "expectedLemma": "town",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "city",
+      "sentence": "Today, the city is famous for many great cultural places.",
+      "storyId": "saga-wiki:5951",
+      "level": "A1-A2",
+      "expectedLemma": "city",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "population",
+      "sentence": "The population changed a lot over the past few years.",
+      "storyId": "saga-wiki:5951",
+      "level": "A1-A2",
+      "expectedLemma": "population",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "life",
+      "sentence": "Cultural life remains strong throughout the entire community.",
+      "storyId": "saga-wiki:5951",
+      "level": "A1-A2",
+      "expectedLemma": "life",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "sits",
+      "sentence": "Cleveland sits proudly along the southern shore of Lake Erie in Ohio.",
+      "storyId": "saga-wiki:5951",
+      "level": "B1-B2",
+      "expectedLemma": "sit",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "oses",
+      "sentence": "General Moses Cleaveland founded the settlement in 1796 with surveyors from the Connecticut Land Company.",
+      "storyId": "saga-wiki:5951",
+      "level": "B1-B2",
+      "expectedLemma": "os",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "uring",
+      "sentence": "During the late nineteenth century, the local economy grew quickly through trade and steel manufacturing.",
+      "storyId": "saga-wiki:5951",
+      "level": "B1-B2",
+      "expectedLemma": "ure",
+      "expectedPos": "proper noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "spots",
+      "sentence": "Cultural spots like the famous Rock and Roll Hall of Fame draw visitors every day.",
+      "storyId": "saga-wiki:5951",
+      "level": "B1-B2",
+      "expectedLemma": "spot",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "numbers",
+      "sentence": "Population numbers changed a lot over recent decades.",
+      "storyId": "saga-wiki:5951",
+      "level": "B1-B2",
+      "expectedLemma": "number",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "groups",
+      "sentence": "Artistic groups maintain a rich heritage of public engagement across the region.",
+      "storyId": "saga-wiki:5951",
+      "level": "B1-B2",
+      "expectedLemma": "group",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "along",
+      "sentence": "Positioned along the southern periphery of Lake Erie, Cleveland represents a cornerstone of Northeast Ohio urbanization; as a principal port linked via the St.",
+      "storyId": "saga-wiki:5951",
+      "level": "C1-C2",
+      "expectedLemma": "along",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "formally",
+      "sentence": "Surveyors of the Connecticut Land Company formally established the settlement in 1796 under General Moses Cleaveland.",
+      "storyId": "saga-wiki:5951",
+      "level": "C1-C2",
+      "expectedLemma": "formally",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "propelled",
+      "sentence": "Industrialization propelled unprecedented growth throughout the late nineteenth and early twentieth centuries.",
+      "storyId": "saga-wiki:5951",
+      "level": "C1-C2",
+      "expectedLemma": "propel",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "analyses",
+      "sentence": "Demographic analyses reveal substantial population contraction from mid-century peaks, reflecting broader Rust Belt trends.",
+      "storyId": "saga-wiki:5951",
+      "level": "C1-C2",
+      "expectedLemma": "analysis",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "park",
+      "sentence": "Extensive park systems and renowned performing arts centers sustain an exceptional quality of civic life, although industrial restructuring presents ongoing municipal challenges.",
+      "storyId": "saga-wiki:5951",
+      "level": "C1-C2",
+      "expectedLemma": "park",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ever",
+      "sentence": "Have you ever wondered why you start a new project or finish your homework?",
+      "storyId": "saga-wiki:232495",
+      "level": "A1-A2",
+      "expectedLemma": "ever",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "main",
+      "sentence": "Three main parts make up your motivation.",
+      "storyId": "saga-wiki:232495",
+      "level": "A1-A2",
+      "expectedLemma": "main",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "here",
+      "sentence": "There are two main types of motivation.",
+      "storyId": "saga-wiki:232495",
+      "level": "A1-A2",
+      "expectedLemma": "here",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "people",
+      "sentence": "Sometimes people feel no interest in doing anything at all.",
+      "storyId": "saga-wiki:232495",
+      "level": "A1-A2",
+      "expectedLemma": "people",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "scientists",
+      "sentence": "Many scientists study how we get things done.",
+      "storyId": "saga-wiki:232495",
+      "level": "A1-A2",
+      "expectedLemma": "scientist",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "choose",
+      "sentence": "Why do we choose to start or stop a task?",
+      "storyId": "saga-wiki:232495",
+      "level": "B1-B2",
+      "expectedLemma": "choose",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "states",
+      "sentence": "Motivational states are defined by three key components: direction, intensity, and persistence.",
+      "storyId": "saga-wiki:232495",
+      "level": "B1-B2",
+      "expectedLemma": "state",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "often",
+      "sentence": "Motivation is often categorized by its source.",
+      "storyId": "saga-wiki:232495",
+      "level": "B1-B2",
+      "expectedLemma": "often",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "motivation",
+      "sentence": "Amotivation is the absence of interest, often leading to apathy.",
+      "storyId": "saga-wiki:232495",
+      "level": "B1-B2",
+      "expectedLemma": "motivation",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "study",
+      "sentence": "Researchers study motivation through psychology and neuroscience.",
+      "storyId": "saga-wiki:232495",
+      "level": "B1-B2",
+      "expectedLemma": "study",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "elucidate",
+      "sentence": "How can we elucidate the internal force propelling organisms toward deliberate objectives?",
+      "storyId": "saga-wiki:232495",
+      "level": "C1-C2",
+      "expectedLemma": "elucidate",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "states",
+      "sentence": "Motivational states are characterized by direction, intensity, and persistence.",
+      "storyId": "saga-wiki:232495",
+      "level": "C1-C2",
+      "expectedLemma": "state",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "study",
+      "sentence": "The study of motivation integrates psychology, neuroscience, and philosophy.",
+      "storyId": "saga-wiki:232495",
+      "level": "C1-C2",
+      "expectedLemma": "study",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ever",
+      "sentence": "Have you ever heard of the Land of the Rising Sun?",
+      "storyId": "saga-wiki:15573",
+      "level": "A1-A2",
+      "expectedLemma": "ever",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "round",
+      "sentence": "Around 36,000 years ago, the first people lived in Japan.",
+      "storyId": "saga-wiki:15573",
+      "level": "A1-A2",
+      "expectedLemma": "round",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "leader",
+      "sentence": "In 1600, a leader named Tokugawa unified Japan and started a strict rule that kept the country closed.",
+      "storyId": "saga-wiki:15573",
+      "level": "A1-A2",
+      "expectedLemma": "leader",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "time",
+      "sentence": "The 1868 Meiji time brought back royal power and new ways to the land.",
+      "storyId": "saga-wiki:15573",
+      "level": "A1-A2",
+      "expectedLemma": "time",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "until",
+      "sentence": "Japan was in World War II until the fight ended in 1945.",
+      "storyId": "saga-wiki:15573",
+      "level": "A1-A2",
+      "expectedLemma": "until",
+      "expectedPos": "conj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "special",
+      "sentence": "Japan has a special government where a symbolic emperor lives with a prime minister.",
+      "storyId": "saga-wiki:15573",
+      "level": "A1-A2",
+      "expectedLemma": "special",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "island",
+      "sentence": "Known as the Land of the Rising Sun, this island nation in East Asia consists of over 14,000 islands.",
+      "storyId": "saga-wiki:15573",
+      "level": "B1-B2",
+      "expectedLemma": "island",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "uman",
+      "sentence": "Human history here began around 36,000 BC.",
+      "storyId": "saga-wiki:15573",
+      "level": "B1-B2",
+      "expectedLemma": "uman",
+      "expectedPos": "proper noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "shogunate",
+      "sentence": "In 1600, the Tokugawa shogunate unified the country and began a policy of isolation.",
+      "storyId": "saga-wiki:15573",
+      "level": "B1-B2",
+      "expectedLemma": "shogunate",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "uring",
+      "sentence": "During the Meiji period, the nation transformed into an industrial power.",
+      "storyId": "saga-wiki:15573",
+      "level": "B1-B2",
+      "expectedLemma": "ure",
+      "expectedPos": "proper noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "nation",
+      "sentence": "After the war, the nation experienced incredible economic growth and became a key ally of the United States.",
+      "storyId": "saga-wiki:15573",
+      "level": "B1-B2",
+      "expectedLemma": "nation",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "nation",
+      "sentence": "The nation faces modern challenges, including a declining population and an aging society.",
+      "storyId": "saga-wiki:15573",
+      "level": "B1-B2",
+      "expectedLemma": "nation",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "sian",
+      "sentence": "Positioned off the Asian mainland, the archipelago comprises 14,125 islands with mountainous terrain.",
+      "storyId": "saga-wiki:15573",
+      "level": "C1-C2",
+      "expectedLemma": "sian",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "commenced",
+      "sentence": "The Paleolithic era commenced circa 36,000 BC before the Jōmon and Yayoi periods.",
+      "storyId": "saga-wiki:15573",
+      "level": "C1-C2",
+      "expectedLemma": "commence",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "arrival",
+      "sentence": "The 1853 arrival of an American fleet dismantled isolationism, precipitating the 1868 Meiji Restoration.",
+      "storyId": "saga-wiki:15573",
+      "level": "C1-C2",
+      "expectedLemma": "arrival",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "reconstruction",
+      "sentence": "Post-war reconstruction facilitated emergence as a major economic power.",
+      "storyId": "saga-wiki:15573",
+      "level": "C1-C2",
+      "expectedLemma": "reconstruction",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "nation",
+      "sentence": "The nation contends with significant demographic shifts, including a shrinking population and the highest proportion of elderly citizens globally.",
+      "storyId": "saga-wiki:15573",
+      "level": "C1-C2",
+      "expectedLemma": "nation",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "serves",
+      "sentence": "The National Diet serves as the bicameral legislature, reflecting democratic governance.",
+      "storyId": "saga-wiki:15573",
+      "level": "C1-C2",
+      "expectedLemma": "serve",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "know",
+      "sentence": "Did you know that a young boy from Liverpool would become a famous football star?",
+      "storyId": "saga-wiki:199445",
+      "level": "A1-A2",
+      "expectedLemma": "know",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "started",
+      "sentence": "He started playing for Everton when he was only nine years old.",
+      "storyId": "saga-wiki:199445",
+      "level": "A1-A2",
+      "expectedLemma": "start",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "joined",
+      "sentence": "In 2004, he joined Manchester United.",
+      "storyId": "saga-wiki:199445",
+      "level": "A1-A2",
+      "expectedLemma": "join",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "made",
+      "sentence": "Wayne Rooney made his senior international debut for England in 2003 at the age of seventeen.",
+      "storyId": "saga-wiki:199445",
+      "level": "A1-A2",
+      "expectedLemma": "make",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "became",
+      "sentence": "Later, he became a manager at Derby County.",
+      "storyId": "saga-wiki:199445",
+      "level": "A1-A2",
+      "expectedLemma": "become",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "retired",
+      "sentence": "He retired from playing football in 2021.",
+      "storyId": "saga-wiki:199445",
+      "level": "A1-A2",
+      "expectedLemma": "retire",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "showed",
+      "sentence": "Born in Liverpool in 1985, Wayne Rooney showed early promise.",
+      "storyId": "saga-wiki:199445",
+      "level": "B1-B2",
+      "expectedLemma": "show",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "began",
+      "sentence": "Rooney began his professional journey at Everton.",
+      "storyId": "saga-wiki:199445",
+      "level": "B1-B2",
+      "expectedLemma": "begin",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "moved",
+      "sentence": "In 2004, he moved to Manchester United for £25.6 million.",
+      "storyId": "saga-wiki:199445",
+      "level": "B1-B2",
+      "expectedLemma": "move",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "made",
+      "sentence": "Wayne Rooney made his senior England debut in 2003 at just 17 years old, becoming their youngest goalscorer.",
+      "storyId": "saga-wiki:199445",
+      "level": "B1-B2",
+      "expectedLemma": "make",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "playing",
+      "sentence": "After his playing career, he moved into management at Derby County.",
+      "storyId": "saga-wiki:199445",
+      "level": "B1-B2",
+      "expectedLemma": "playing",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "retired",
+      "sentence": "Rooney retired from professional football in 2021.",
+      "storyId": "saga-wiki:199445",
+      "level": "B1-B2",
+      "expectedLemma": "retire",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "nited",
+      "sentence": "Joining United in 2004 for £25.6 million, Rooney became their top goalscorer with 253 goals.",
+      "storyId": "saga-wiki:199445",
+      "level": "C1-C2",
+      "expectedLemma": "nit",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "serves",
+      "sentence": "Currently, Rooney serves as a television pundit, offering analytical insights into the sport.",
+      "storyId": "saga-wiki:199445",
+      "level": "C1-C2",
+      "expectedLemma": "serve",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ever",
+      "sentence": "Have you ever seen a giant copper woman holding a bright torch high in New York Harbor?",
+      "storyId": "saga-wiki:28617",
+      "level": "A1-A2",
+      "expectedLemma": "ever",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "amazing",
+      "sentence": "This amazing statue is a very powerful symbol of freedom for people everywhere today.",
+      "storyId": "saga-wiki:28617",
+      "level": "A1-A2",
+      "expectedLemma": "amazing",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "talented",
+      "sentence": "A talented man named Frédéric Auguste Bartholdi designed this great statue.",
+      "storyId": "saga-wiki:28617",
+      "level": "A1-A2",
+      "expectedLemma": "talented",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "statue",
+      "sentence": "Before the big statue was fully finished, small parts were shown to the public to build great excitement today.",
+      "storyId": "saga-wiki:28617",
+      "level": "A1-A2",
+      "expectedLemma": "statue",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "officially",
+      "sentence": "The Statue of Liberty was officially dedicated on October 28, 1886.",
+      "storyId": "saga-wiki:28617",
+      "level": "A1-A2",
+      "expectedLemma": "officially",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "statue",
+      "sentence": "Today, the statue is a national monument.",
+      "storyId": "saga-wiki:28617",
+      "level": "A1-A2",
+      "expectedLemma": "statue",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "colossal",
+      "sentence": "The Statue of Liberty, a colossal neoclassical sculpture, stands on Liberty Island in New York Harbor.",
+      "storyId": "saga-wiki:28617",
+      "level": "B1-B2",
+      "expectedLemma": "colossal",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "statue",
+      "sentence": "The statue was designed by French sculptor Frédéric Auguste Bartholdi.",
+      "storyId": "saga-wiki:28617",
+      "level": "B1-B2",
+      "expectedLemma": "statue",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "engineered",
+      "sentence": "Gustave Eiffel engineered the statue's complex metal framework to ensure its stability.",
+      "storyId": "saga-wiki:28617",
+      "level": "B1-B2",
+      "expectedLemma": "engineer",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "full",
+      "sentence": "Before the full assembly, Bartholdi exhibited the torch-bearing arm at the 1876 Centennial Exposition in Philadelphia.",
+      "storyId": "saga-wiki:28617",
+      "level": "B1-B2",
+      "expectedLemma": "full",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "statue",
+      "sentence": "On October 28, 1886, the statue was officially dedicated in a ceremony led by President Grover Cleveland.",
+      "storyId": "saga-wiki:28617",
+      "level": "B1-B2",
+      "expectedLemma": "statue",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "statue",
+      "sentence": "The statue has served various roles, including as a lighthouse.",
+      "storyId": "saga-wiki:28617",
+      "level": "B1-B2",
+      "expectedLemma": "statue",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "stands",
+      "sentence": "The Statue of Liberty, or Liberty Enlightening the World, stands as a colossal neoclassical monument in New York Harbor.",
+      "storyId": "saga-wiki:28617",
+      "level": "C1-C2",
+      "expectedLemma": "stand",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "popular",
+      "sentence": "While popular lore attributes the statue's conception to an 1865 conversation between Bartholdi and Édouard de Laboulaye, the National Park Service identifies this as a legend.",
+      "storyId": "saga-wiki:28617",
+      "level": "C1-C2",
+      "expectedLemma": "popular",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "statue",
+      "sentence": "The statue's design incorporates deep symbolism, notably the broken chain and shackle at her feet, which commemorate the abolition of slavery.",
+      "storyId": "saga-wiki:28617",
+      "level": "C1-C2",
+      "expectedLemma": "statue",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "promotional",
+      "sentence": "Bartholdi’s promotional strategy involved exhibiting the torch-bearing arm at the 1876 Centennial Exposition.",
+      "storyId": "saga-wiki:28617",
+      "level": "C1-C2",
+      "expectedLemma": "promotional",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "statue",
+      "sentence": "The statue's dedication on October 28, 1886, was a historic milestone.",
+      "storyId": "saga-wiki:28617",
+      "level": "C1-C2",
+      "expectedLemma": "statue",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ince",
+      "sentence": "Since 1916, public access to the torch has been prohibited, limiting visitor experience to the pedestal and crown.",
+      "storyId": "saga-wiki:28617",
+      "level": "C1-C2",
+      "expectedLemma": "ince",
+      "expectedPos": "proper noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "know",
+      "sentence": "Do you know why humans choose to live together in large groups?",
+      "storyId": "saga-wiki:37235",
+      "level": "A1-A2",
+      "expectedLemma": "know",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "umans",
+      "sentence": "Humans are social animals who are born to live with other people in a society.",
+      "storyId": "saga-wiki:37235",
+      "level": "A1-A2",
+      "expectedLemma": "uman",
+      "expectedPos": "proper noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "here",
+      "sentence": "There are many different types of human societies in our modern world today.",
+      "storyId": "saga-wiki:37235",
+      "level": "A1-A2",
+      "expectedLemma": "here",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "single",
+      "sentence": "Every single society has important rules that we call norms today.",
+      "storyId": "saga-wiki:37235",
+      "level": "A1-A2",
+      "expectedLemma": "single",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "always",
+      "sentence": "Societies are always changing over time in many different ways.",
+      "storyId": "saga-wiki:37235",
+      "level": "A1-A2",
+      "expectedLemma": "always",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "society",
+      "sentence": "A society is a large group of people sharing a territory and political authority.",
+      "storyId": "saga-wiki:37235",
+      "level": "B1-B2",
+      "expectedLemma": "society",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "umans",
+      "sentence": "Humans are inherently social creatures.",
+      "storyId": "saga-wiki:37235",
+      "level": "B1-B2",
+      "expectedLemma": "uman",
+      "expectedPos": "proper noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "classify",
+      "sentence": "Sociologists classify societies based on their technology and economic activity.",
+      "storyId": "saga-wiki:37235",
+      "level": "B1-B2",
+      "expectedLemma": "classify",
+      "expectedPos": "verb",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "norms",
+      "sentence": "Social norms are the shared standards that guide our behavior.",
+      "storyId": "saga-wiki:37235",
+      "level": "B1-B2",
+      "expectedLemma": "norm",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "static",
+      "sentence": "Societies are not static; they evolve through cultural and technological change.",
+      "storyId": "saga-wiki:37235",
+      "level": "B1-B2",
+      "expectedLemma": "static",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "umans",
+      "sentence": "Humans are biologically hardwired for sociability, distinguishing us from other primates through language and labor specialization.",
+      "storyId": "saga-wiki:37235",
+      "level": "C1-C2",
+      "expectedLemma": "uman",
+      "expectedPos": "proper noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "norms",
+      "sentence": "Social norms serve as the primary mechanism for regulating human behavior.",
+      "storyId": "saga-wiki:37235",
+      "level": "C1-C2",
+      "expectedLemma": "norm",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "sociological",
+      "sentence": "Modern sociological theory views society as a dialectic process: we create society, and it, in turn, molds us.",
+      "storyId": "saga-wiki:37235",
+      "level": "C1-C2",
+      "expectedLemma": "sociological",
+      "expectedPos": "adj",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "ever",
+      "sentence": "Have you ever wondered about the heart of Europe?",
+      "storyId": "saga-wiki:11867",
+      "level": "A1-A2",
+      "expectedLemma": "ever",
+      "expectedPos": "adv",
+      "source": "catalog-sample"
+    },
+    {
+      "term": "tribes",
+      "sentence": "Long ago, many tribes lived in this land.",
+      "storyId": "saga-wiki:11867",
+      "level": "A1-A2",
+      "expectedLemma": "tribe",
+      "expectedPos": "noun",
+      "source": "catalog-sample"
+    }
+  ]
+}
