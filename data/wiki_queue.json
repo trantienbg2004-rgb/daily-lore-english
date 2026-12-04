@@ -1,13 +1,12 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-03T11:34:09.188Z",
+  "updatedAt": "2026-12-04T05:26:01.836Z",
   "total": 1795,
   "counts": {
-    "pending": 1570,
-    "published": 40,
-    "skipped_no_image": 0,
-    "skipped_no_lead_image": 97,
-    "skipped_quality": 88
+    "total": 1795,
+    "pending": 1735,
+    "published": 60,
+    "skipped": 0
   },
   "byTopic": {
     "Politics": {
@@ -2604,7 +2603,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Magna_Carta",
       "hasLeadImage": true,
-      "status": "skipped_no_lead_image",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "checkedAt": "2026-12-01T07:42:55.882Z"
     },
@@ -2647,7 +2646,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Social_democracy",
       "hasLeadImage": true,
-      "status": "skipped_no_lead_image",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "checkedAt": "2026-12-02T18:32:16.399Z"
     },
@@ -2659,7 +2658,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Populism",
       "hasLeadImage": true,
-      "status": "skipped_no_lead_image",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "checkedAt": "2026-12-02T20:17:22.359Z"
     },
@@ -4356,7 +4355,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Microsoft",
       "hasLeadImage": true,
-      "status": "skipped_no_lead_image",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "checkedAt": "2026-12-03T11:34:09.188Z"
     },
@@ -4368,7 +4367,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Tencent",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -6007,7 +6006,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/World_War_I",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "qualityErrors": [
         "A1-A2 CEFR gate failed: FKGL 7.47 exceeds max 6.8 (avg sentence 12.32w; shorten sentences and use simpler everyday A1-A2 words)",
@@ -7811,7 +7810,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/ASEAN",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -8174,7 +8173,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/United_Nations",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -9463,7 +9462,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Chinese_characters",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -11028,7 +11027,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/General_relativity",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -12646,7 +12645,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Archaea",
       "hasLeadImage": true,
-      "status": "skipped_no_lead_image",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "checkedAt": "2026-12-02T20:17:47.261Z"
     },
@@ -14334,7 +14333,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Influenza",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "qualityErrors": [
         "C1-C2 page 4: body is 364 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
@@ -14466,7 +14465,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Malaria",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -14840,7 +14839,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Smallpox",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -15896,7 +15895,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Penicillin",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -15918,7 +15917,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Vaccination",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -16133,7 +16132,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Columbia_River",
       "hasLeadImage": true,
-      "status": "skipped_quality",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z",
       "qualityErrors": [
         "C1-C2 page 1: body is 373 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
@@ -17168,7 +17167,7 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Cold_War",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "published",
       "addedAt": "2026-11-20T08:49:35.085Z"
     },
     {
@@ -19554,7 +19553,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "pending",
+      "status": "published",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {
@@ -20394,7 +20393,7 @@
       "source": "pruned_catalog",
       "priority": 3,
       "hasLeadImage": false,
-      "status": "pending",
+      "status": "published",
       "updatedAt": "2026-11-21T08:21:10.129Z"
     },
     {

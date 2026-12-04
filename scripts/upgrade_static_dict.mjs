@@ -239,6 +239,15 @@ const CLEAN_DEF_OVERRIDES = {
   declining: { p: 'noun', d: 'A gradual decrease, weakening, or downward movement.' },
   central: { p: 'noun', d: 'A central office, hub, or main point.' },
   make: { p: 'verb', d: 'To create, build, or produce something; to cause something to happen.' },
+  sina: { p: 'proper noun', d: 'SINA Corporation, a major Chinese internet media company.' },
+  pestis: { p: 'noun', d: 'The bacterium or infectious plague disease (Yersinia pestis).' },
+  unfair: { p: 'adj', d: 'Not fair, equal, or just.' },
+  afterward: { p: 'adv', d: 'At a later time; after an event has happened.' },
+  neatly: { p: 'adv', d: 'In a clean, tidy, and careful way.' },
+  untreated: { p: 'adj', d: 'Not given medical care, processing, or treatment.' },
+  unresolved: { p: 'adj', d: 'Not yet solved, settled, or decided.' },
+  crystallize: { p: 'verb', d: 'To form crystals; to become clear and definite.' },
+  visible: { p: 'adj', d: 'Able to be seen with the eyes; clear and noticeable.' },
 }
 
 const CATALOG_IPA_OVERRIDES = {
@@ -259,6 +268,34 @@ const CATALOG_IPA_OVERRIDES = {
   opposing: '/əˈpoʊzɪŋ/',
   scrambling: '/ˈskræmblɪŋ/',
   forested: '/ˈfɒrɪstɪd/',
+  excluding: '/ɪkˈskluːdɪŋ/',
+  famously: '/ˈfeɪməsli/',
+  philosophically: '/ˌfɪləˈsɒfɪkli/',
+  plotter: '/ˈplɒtər/',
+  weakening: '/ˈwiːkənɪŋ/',
+  industrialized: '/ɪnˈdʌstriəlaɪzd/',
+  mechanized: '/ˈmɛkənaɪzd/',
+  coder: '/ˈkoʊdər/',
+  financially: '/faɪˈnænʃəli/',
+  microcomputer: '/ˌmaɪkroʊkəmˈpjuːtər/',
+  earnings: '/ˈɜːrnɪŋz/',
+  crossroad: '/ˈkrɒsroʊd/',
+  uniting: '/juːˈnaɪtɪŋ/',
+  memorably: '/ˈmɛmərəbli/',
+  geographically: '/ˌdʒiːəˈɡræfɪkli/',
+  transforming: '/trænsˈfɔːrmɪŋ/',
+  clinically: '/ˈklɪnɪkli/',
+  untreated: '/ʌnˈtriːtɪd/',
+  devastating: '/ˈdɛvəsteɪtɪŋ/',
+  integrating: '/ˈɪntɪɡreɪtɪŋ/',
+  wetland: '/ˈwɛtlænd/',
+  uplifting: '/ʌpˈlɪftɪŋ/',
+  positional: '/pəˈzɪʃənəl/',
+  sustaining: '/səˈsteɪnɪŋ/',
+  ecologically: '/ˌiːkəˈlɒdʒɪkli/',
+  urgently: '/ˈɜːrdʒəntli/',
+  skyward: '/ˈskaɪwərd/',
+  internationally: '/ˌɪntərˈnæʃənəli/',
 }
 
 const STUB_RE =
@@ -269,7 +306,7 @@ const CLUNKY_DEF_RE = /^(?:If (?:x|y|I|you|someone|something|a |an |the )|Someon
 const OBSCURE_PROPER_NOUN_RE =
   /unincorporated community|census-designated place|\btownship\b|civil parish|\ba surname\b|\bis a surname\b|\ba male given name\b|\ba female given name\b|\bis a (?:male|female) given name\b|diminutive of the (?:male|female) given name/i
 const ADULT_OR_NICHE_RE =
-  /cohabit and have sexual relations|the genitals,?\s*short for private parts|\bpornhub\b|^Semen\.?$|target of seduction|^A game in which players must only say questions\b|^Australian rules football\b|all available toppings on food|designating the left-hand side, from the player's point of view/i
+  /cohabit and have sexual relations|the genitals,?\s*short for private parts|\bpornhub\b|^Semen\.?$|target of seduction|as opposed to things or animals|designating a particularly notable war|^A game in which players must only say questions\b|^Australian rules football\b|all available toppings on food|designating the left-hand side, from the player's point of view/i
 const JARGON_PENALTY_RE =
   /\b(?:pertaining|constituting|designating|historiography)\b|as opposed to things or animals|advertisement by which an individual attempts to meet/i
 
@@ -767,6 +804,11 @@ async function main() {
     rec.m = finalM.slice(0, 6)
   }
 
+  // Drop obscure given-name traps on inflected verb/noun forms (e.g. drew -> draw)
+  if (allEntries.has('drew') && lemmas.drew === 'draw') {
+    allEntries.delete('drew')
+  }
+
   // Ensure sun has noun sense first (so "the Rising Sun" recognizes Sun as a noun)
   if (allEntries.has('sun')) {
     const sRec = allEntries.get('sun')
@@ -838,6 +880,36 @@ async function main() {
     c: 'A2',
     ipa: '/ˈjuːst tə/',
     m: [{ p: 'phrase', d: 'Accustomed to; or describing a past habit or state that no longer exists.' }],
+  }
+  phrases['in favor of'] = {
+    p: 'phrase',
+    c: 'A2',
+    ipa: '/ɪn ˈfeɪvər əv/',
+    m: [{ p: 'phrase', d: 'Supporting, approving of, or choosing something.' }],
+  }
+  phrases['at least'] = {
+    p: 'phrase',
+    c: 'A2',
+    ipa: '/æt ˈliːst/',
+    m: [{ p: 'phrase', d: 'Not less than a certain amount; at the minimum.' }],
+  }
+  phrases['no longer'] = {
+    p: 'phrase',
+    c: 'A1',
+    ipa: '/noʊ ˈlɔːŋɡər/',
+    m: [{ p: 'phrase', d: 'Not any more; used to say something has stopped.' }],
+  }
+  phrases['give up'] = {
+    p: 'phrasal verb',
+    c: 'A1',
+    ipa: '/ˈɡɪv ʌp/',
+    m: [{ p: 'phrasal verb', d: 'To stop trying to do something; to surrender or hand over.' }],
+  }
+  phrases['cut out'] = {
+    p: 'phrasal verb',
+    c: 'A1',
+    ipa: '/ˈkʌt aʊt/',
+    m: [{ p: 'phrasal verb', d: 'To remove something by cutting; to stop doing something.' }],
   }
   fs.writeFileSync(phrasesPath, JSON.stringify(phrases), 'utf8')
   console.log(`Cleaned phrases.json: purged ${phrasesCleaned} meta/adult senses; ${Object.keys(phrases).length} phrases remain.`)

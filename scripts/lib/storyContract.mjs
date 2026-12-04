@@ -45,6 +45,7 @@ export function validateStoryContract(story,{
  minWords=CONTRACT_PAGE_WORD_BOUNDS.min,
  maxWords=CONTRACT_PAGE_WORD_BOUNDS.max,
  requirePhotoPerPage=true,
+ requirePhotoDimensions=false,
 }={}){
  const errors=[]
  if(!story||typeof story!=='object')return {ok:false,errors:['missing-story']}
@@ -80,6 +81,16 @@ export function validateStoryContract(story,{
      !APPROVED_LICENSE_URL.test(p.licenseUrl||'')||
      !isApprovedPhotoOrigin(img,p)){
      errors.push(`${level}:page-${idx+1}:photo-provenance`)
+    }
+    const hasDims=page?.imageWidth!=null||page?.imageHeight!=null
+    if(hasDims||requirePhotoDimensions){
+     const w=Number(page?.imageWidth||0),h=Number(page?.imageHeight||0)
+     const aspect=h>0?w/h:0
+     if(!Number.isFinite(w)||!Number.isFinite(h)||w<CONTRACT_PHOTO_BOUNDS.minWidth||h<CONTRACT_PHOTO_BOUNDS.minHeight){
+      errors.push(`${level}:page-${idx+1}:photo-dimensions(${w}x${h})`)
+     }else if(aspect<CONTRACT_PHOTO_BOUNDS.minAspect||aspect>CONTRACT_PHOTO_BOUNDS.maxAspect){
+      errors.push(`${level}:page-${idx+1}:photo-aspect(${aspect.toFixed(2)})`)
+     }
     }
    }
    urls.push(img)

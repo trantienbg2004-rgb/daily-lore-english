@@ -193,6 +193,10 @@ async function hydrateExternalDraft(item, {
         if (photo) {
           const prov = photo.provenance || photo.imageProvenance || {}
           basePage.image = photo.image || photo.url
+          if (Number(photo.width) > 0 && Number(photo.height) > 0) {
+            basePage.imageWidth = Number(photo.width)
+            basePage.imageHeight = Number(photo.height)
+          }
           basePage.caption = formatCompleteCaption(photo.caption || photo.description || parsed.sourceTitle)
           basePage.imageProvenance = {
             ...prov,

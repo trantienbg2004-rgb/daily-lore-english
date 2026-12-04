@@ -70,7 +70,7 @@ test('partitionMonthlyArchives: keeps <= 40 active with empty archives, splits >
   assert.equal(smallSplit.archives.length, 0)
 
   const large = Array.from({ length: MAX_ACTIVE_MANIFEST_STORIES + 5 }, (_, i) => {
-    const month = i < 40 ? '2026-11' : i < 43 ? '2026-10' : '2026-09'
+    const month = i < MAX_ACTIVE_MANIFEST_STORIES ? '2026-11' : i < MAX_ACTIVE_MANIFEST_STORIES + 3 ? '2026-10' : '2026-09'
     const day = String((i % 25) + 1).padStart(2, '0')
     return makeStory(i + 1, { publishedAt: `${month}-${day}T00:00:00.000Z` })
   })

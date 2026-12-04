@@ -12,7 +12,7 @@ const catalogHash=(entries,stories)=>hash({entries:entries.map(row=>[row.id,row.
 const levels=['A1-A2','B1-B2','C1-C2']
 export const WIKI_TARGET_STORIES=200
 export const WIKI_TARGET_PER_TOPIC=15
-export const MAX_ACTIVE_MANIFEST_STORIES=40
+export const MAX_ACTIVE_MANIFEST_STORIES=60
 export const EDITORIAL_PROFILE_LORE_V1='lore-v1'
 export const EDITORIAL_PROFILE_LORE_CARDS_V2='lore-cards-v2'
 
@@ -60,6 +60,7 @@ export function makeWikiStory({source,topic,draft,photos,evidence=[],now=new Dat
  if(!WIKI_TOPICS.includes(topic)||!source?.pageId||!draft?.variants||!photos?.length)throw Error('Incomplete Wiki story')
  const variants=Object.fromEntries(levels.map(level=>[level,{headline:draft.variants[level]?.headline,
   pages:draft.variants[level]?.pages?.map(page=>({text:page.text,image:page.image||'',caption:page.caption||'',
+   ...(Number(page.imageWidth)>0&&Number(page.imageHeight)>0?{imageWidth:Number(page.imageWidth),imageHeight:Number(page.imageHeight)}:{}),
    ...(page.imageProvenance?{imageProvenance:page.imageProvenance}:{}),evidenceIds:page.evidenceIds,
    // Page Contract v1: focus words shown on the vocabulary card of pages without a photo.
    ...(Array.isArray(page.focus)&&page.focus.length?{focus:page.focus.map(f=>({surface:String(f?.surface||''),ipa:String(f?.ipa||''),vi:String(f?.vi||'')}))}:{})})),

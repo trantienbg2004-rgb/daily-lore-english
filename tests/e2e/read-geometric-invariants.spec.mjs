@@ -255,7 +255,7 @@ function assertSpreadInvariants(m, label, levelKey, { vpName, targetId } = {}) {
 test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & Dead-Space Ceiling', () => {
   for (const vp of VIEWPORTS) {
     test(`[${vp.name}] full audit of Apple (1/6..6/6), Motivation (1/5..5/5), China (1/5..5/5) + all 17 catalog stories`, async ({ page }) => {
-      test.setTimeout(180_000)
+      test.setTimeout(300_000)
       await page.setViewportSize({ width: vp.width, height: vp.height })
       const errors = []
       page.on('pageerror', err => errors.push(String(err)))
@@ -268,7 +268,7 @@ test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & De
       const foundTargets = new Set()
       const seenStories = new Set()
 
-      for (let step = 0; step < 30; step++) {
+      for (let step = 0; step < 52; step++) {
         await selectLevel(page, LEVELS[0].ariaLabel)
         await rewindToPageOne(page)
         const p1A = await measureSpread(page)
@@ -326,7 +326,7 @@ test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & De
           pagerTops.push(c1.pager.top)
         }
 
-        if (step < 29) await nextStory(page)
+        if (step < 51) await nextStory(page)
       }
 
       expect(seenStories.size, `${vp.name}: must sweep at least 17 catalog stories`).toBeGreaterThanOrEqual(17)

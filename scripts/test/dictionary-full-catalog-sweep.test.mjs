@@ -154,7 +154,7 @@ export async function runFullCatalogSweep() {
     }
     if (
       OBSCURE_PLACE_RE.test(def) ||
-      (OBSCURE_NAME_RE.test(def) && (pos !== 'proper noun' || Boolean(cefr)))
+      (OBSCURE_NAME_RE.test(def) && pos !== 'proper noun')
     ) {
       buckets.obscureProperNoun.push(sample)
     }

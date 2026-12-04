@@ -489,8 +489,7 @@ export function rerankSensesByContext(
     !isSentenceStart
 
   const isCommonWordWithOtherPos =
-    availablePos.size > 1 &&
-    (Boolean(cefrWordlist[norm] || cefrWordlist[lemma]) || prevWord === 'the')
+    availablePos.size > 1 && prevWord === 'the'
 
   if (isMidSentenceCap && availablePos.has('proper noun') && !isCommonWordWithOtherPos) {
     addBoost('proper noun', 120)
@@ -553,6 +552,7 @@ export function rerankSensesByContext(
       !FUNCTION_STOP_WORDS.has(prevWord) &&
       !prevIsDet
     const isAuxHave = prevWord === 'have' || prevWord === 'has' || prevWord === 'had' || prevWord === "haven't" || prevWord === "hasn't" || prevWord === "hadn't"
+    const isAuxBeIng = norm.endsWith('ing') && (prevWord === 'is' || prevWord === 'am' || prevWord === 'are' || prevWord === 'was' || prevWord === 'were' || prevWord === 'be' || prevWord === 'been')
 
     if (
       (norm.endsWith('ed') || norm.endsWith('ing') || norm === 'known') &&
@@ -574,10 +574,10 @@ export function rerankSensesByContext(
       certainPos = 'adj'
     } else if (
       availablePos.has('verb') &&
-      (prevWord === 'to' || MODALS_AUX.has(prevWord) || isAuxHave)
+      (prevWord === 'to' || MODALS_AUX.has(prevWord) || isAuxHave || isAuxBeIng)
     ) {
       addBoost('verb', 90)
-      if (isAuxHave || prevWord === 'to' || MODALS_AUX.has(prevWord)) {
+      if (isAuxHave || isAuxBeIng || prevWord === 'to' || MODALS_AUX.has(prevWord)) {
         certainPos = 'verb'
       }
     } else if (
@@ -923,7 +923,14 @@ async function resolveWordFromShards(termKey, lemmaMap, { baseUrl, fetchImpl }) 
       options.push(...lemmaOptions, ...inflectedAsLemma)
     } else {
       ipa = exactRec.ipa || ''
-      options.push(...exactOptions)
+      const lemmaCefr = String(lemmaRec?.c || '').trim().toUpperCase()
+      options.push(
+        ...exactOptions.map(o =>
+          lemmaRec && normalizePosCategory(o.partOfSpeech) === 'verb'
+            ? { ...o, fromLemma: mappedLemma, phonetic: lemmaRec.ipa || o.phonetic, cefr: o.cefr || lemmaCefr }
+            : o
+        )
+      )
       if (lemmaRec) {
         if (!ipa) ipa = lemmaRec.ipa || ''
         const lemmaOptions = formatShardRecord(mappedLemma, lemmaRec, mappedLemma)

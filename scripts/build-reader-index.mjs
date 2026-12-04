@@ -59,7 +59,7 @@ export async function verifyWikiRelease(root=base,{requirePhotoPerPage=false}={}
   const gate=validateWikiStory(story)
   if(!gate.accepted||ids.has(story.sourcePageId))throw Error('Invalid or duplicate Wiki story')
   if(requirePhotoPerPage){
-   const contract=validateStoryContract(story,{requirePhotoPerPage:true})
+   const contract=validateStoryContract(story,{requirePhotoPerPage:true,requirePhotoDimensions:true})
    if(!contract.ok)throw Error(`Story contract failed (${story.sourcePageId}): ${contract.errors.join(',')}`)
   }
   ids.add(story.sourcePageId);counts[story.category]++
