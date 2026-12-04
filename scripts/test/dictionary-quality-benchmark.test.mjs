@@ -268,6 +268,7 @@ test('locks all 11 known dictionary regressions plus Community & Government guar
     ['King', 'Magna Carta was a royal agreement sealed by King John of England at Runnymede in June 1215.', { lemma: 'king', pos: 'noun' }],
     ['disease', 'Malaria is a mosquito-borne infectious disease that affects humans and other animals.', { lemma: 'disease', pos: 'noun' }],
     ['acts', 'CRISPR is a family of DNA sequences found in bacteria and archaea that acts as a natural defense against viruses.', { lemma: 'act', pos: 'verb' }],
+    ['missile', 'The Cuban Missile Crisis brought the world close to nuclear war.', { lemma: 'missile', pos: 'noun', cefr: 'C2' }],
   ]
 
   for (const [term, sent, exp] of cases) {
@@ -276,6 +277,7 @@ test('locks all 11 known dictionary regressions plus Community & Government guar
     assert.equal(res.lemma, exp.lemma, `Expected ${term} lemma=${exp.lemma}, got ${res.lemma}`)
     assert.equal(res.pos, exp.pos, `Expected ${term} pos=${exp.pos}, got ${res.pos} (${res.en_def})`)
     if (exp.ipa) assert.equal(res.ipa, exp.ipa, `Expected ${term} ipa=${exp.ipa}, got ${res.ipa}`)
+    if (exp.cefr) assert.equal(res.cefr, exp.cefr, `Expected ${term} cefr=${exp.cefr}, got ${res.cefr}`)
     assert.ok(res.cefr, `Expected ${term} to have CEFR`)
     assert.ok(!/used other than figuratively|pertaining|unincorporated community|^If a /i.test(res.en_def), `Bad def for ${term}: ${res.en_def}`)
     assert.ok(!/:\)\.|;\s*\($/.test(res.en_def), `Broken punctuation for ${term}: ${res.en_def}`)

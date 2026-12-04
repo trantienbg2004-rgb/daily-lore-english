@@ -27,6 +27,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DICT_DIR = path.join(ROOT, 'public', 'dict')
 const WIKI_DIR = path.join(ROOT, 'public', 'wiki-reader')
 const CEFR_PATH = path.join(ROOT, 'data', 'cefr_wordlist.json')
+const CEFR_OVERRIDES_PATH = path.join(ROOT, 'data', 'cefr_overrides.json')
 
 const ENGLISH_WIKTIONARY_URL =
   'https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz'
@@ -564,11 +565,21 @@ async function fetchCleanFromKaikki(targetSet) {
 }
 
 async function main() {
-  const cefrMap = fs.existsSync(CEFR_PATH)
+  const cefrOverridesMap = fs.existsSync(CEFR_OVERRIDES_PATH)
     ? Object.fromEntries(
-        Object.entries(JSON.parse(fs.readFileSync(CEFR_PATH, 'utf8'))).map(([k, v]) => [k.toLowerCase(), String(v).toUpperCase()])
+        (JSON.parse(fs.readFileSync(CEFR_OVERRIDES_PATH, 'utf8')) || [])
+          .filter(e => e && e.lemma && e.level)
+          .map(e => [String(e.lemma).toLowerCase(), String(e.level).toUpperCase()])
       )
     : {}
+  const cefrMap = {
+    ...(fs.existsSync(CEFR_PATH)
+      ? Object.fromEntries(
+          Object.entries(JSON.parse(fs.readFileSync(CEFR_PATH, 'utf8'))).map(([k, v]) => [k.toLowerCase(), String(v).toUpperCase()])
+        )
+      : {}),
+    ...cefrOverridesMap,
+  }
 
   const lemmas = JSON.parse(fs.readFileSync(path.join(DICT_DIR, 'lemmas.json'), 'utf8'))
   const shardFiles = fs.readdirSync(DICT_DIR).filter(f => /^[a-z_]{2}\.json$/.test(f)).sort()
@@ -787,7 +798,9 @@ async function main() {
       continue
     }
 
-    if (!rec.c && cefrMap[w]) {
+    if (cefrOverridesMap[w]) {
+      rec.c = cefrOverridesMap[w]
+    } else if (!rec.c && cefrMap[w]) {
       rec.c = cefrMap[w]
     }
 

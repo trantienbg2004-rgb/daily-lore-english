@@ -21,6 +21,14 @@
 
 import { matchStaticPhraseWords } from '../utils/dictionaryTokenizer.js'
 import cefrWordlist from '../../data/cefr_wordlist.json' with { type: 'json' }
+import cefrOverrides from '../../data/cefr_overrides.json' with { type: 'json' }
+
+const CEFR_OVERRIDE_MAP = Object.fromEntries(
+  (Array.isArray(cefrOverrides) ? cefrOverrides : [])
+    .filter((e) => e && e.lemma && e.level)
+    .map((e) => [String(e.lemma).toLowerCase(), String(e.level).toUpperCase()])
+)
+const effectiveCefrWordlist = { ...cefrWordlist, ...CEFR_OVERRIDE_MAP }
 
 const shardCache = new Map()
 let lemmasPromise = null
@@ -176,14 +184,16 @@ const IRREGULAR_LEMMAS = {
 const CEFR_RANK = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 }
 
 function lookupCefr(term, lemmaMap = null, shardCefr = '') {
+  const clean = normalizeLookupTerm(term)
+  if (clean && CEFR_OVERRIDE_MAP[clean]) return CEFR_OVERRIDE_MAP[clean]
+
   const directShard = String(shardCefr || '').trim().toUpperCase()
   if (CEFR_RANK[directShard]) return directShard
 
-  const clean = normalizeLookupTerm(term)
   if (!clean) return ''
 
   if (clean.includes(' ')) {
-    if (cefrWordlist[clean]) return cefrWordlist[clean]
+    if (effectiveCefrWordlist[clean]) return effectiveCefrWordlist[clean]
     let best = ''
     for (const part of clean.split(/\s+/u)) {
       if (!part || FUNCTION_STOP_WORDS.has(part)) continue
@@ -193,11 +203,11 @@ function lookupCefr(term, lemmaMap = null, shardCefr = '') {
     return best
   }
 
-  if (cefrWordlist[clean]) return cefrWordlist[clean]
+  if (effectiveCefrWordlist[clean]) return effectiveCefrWordlist[clean]
   const mapped = lemmaMap && typeof lemmaMap[clean] === 'string' ? lemmaMap[clean] : ''
-  if (mapped && cefrWordlist[mapped]) return cefrWordlist[mapped]
+  if (mapped && effectiveCefrWordlist[mapped]) return effectiveCefrWordlist[mapped]
   for (const cand of suffixLemmaCandidates(clean)) {
-    if (cefrWordlist[cand]) return cefrWordlist[cand]
+    if (effectiveCefrWordlist[cand]) return effectiveCefrWordlist[cand]
   }
   // Derivational stems for common news/academic nouns & adjectives
   const derivational = []
@@ -211,7 +221,7 @@ function lookupCefr(term, lemmaMap = null, shardCefr = '') {
   if (clean.endsWith('al') && clean.length > 5) derivational.push(clean.slice(0, -2))
   if (clean.endsWith('ous') && clean.length > 5) derivational.push(clean.slice(0, -3), clean.slice(0, -4), clean.slice(0, -3) + 'e')
   for (const stem of derivational) {
-    if (cefrWordlist[stem]) return cefrWordlist[stem]
+    if (effectiveCefrWordlist[stem]) return effectiveCefrWordlist[stem]
   }
   return ''
 }

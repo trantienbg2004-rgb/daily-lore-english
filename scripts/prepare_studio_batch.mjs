@@ -177,12 +177,13 @@ NON-NEGOTIABLE EDITORIAL & TECHNICAL CONTRACT (AUTOMATED CI GATE — ZERO EXCEPT
      * Pages 2 to N-1: Escalate smoothly through origins, key turning points, mechanisms, or real-world tensions — each page anchored to its paired photo and source section with natural transitions from the previous page.
      * Final Page: Bring the story full circle to its enduring legacy or modern impact (anchored to the final photo and source section).
 
-4. TRUE INDEPENDENT CEFR REWRITING (ALL 3 LEVELS MUST SOUND GENUINELY DIFFERENT):
+4. TRUE INDEPENDENT CEFR REWRITING (ALL 3 LEVELS MUST SOUND GENUINELY DIFFERENT — HARD CI GATE):
+   - Declare at most 3 "topicTerms" lemmas per story (each must appear in the title or >= 3 times in the story).
    - Do NOT lightly swap synonyms. Rewrite every page from scratch for each reader tier while preserving the SAME verified facts and SAME photo alignment on Page P:
-     * A1-A2 (Beginner — Warm, Concrete, Effortless): High-frequency everyday vocabulary, active voice, concrete actions, short crisp sentences (8-12 words/sentence, FKGL ~3.8-6.0). Explain any unavoidable proper noun or concept simply in context.
-     * B1-B2 (Intermediate — Sharp Magazine Journalism): Clear cause-and-effect explanations, natural connectors ("however", "as a result", "meanwhile"), balanced clauses (13-17 words/sentence, FKGL ~7.5-10.5).
-     * C1-C2 (Advanced — Prestige Analytical Prose): Rich, incisive Economist-grade writing, precise high-register lexis, nuanced caveats, subordinate & participial structures (18-24 words/sentence, FKGL ~12.0-16.5).
-   - Headlines: Craft 3 distinct, compelling editorial headlines (5-10 words, <= 65 chars) calibrated to each level's vocabulary — NEVER copy the raw 1-2 word Wikipedia title verbatim.
+     * A1-A2 (Beginner — Warm, Concrete, Effortless): >= 75% A1-A2 content lemmas, <= 5% C1+/OOV, <= 2 non-topic C1+ words per page, avg 8-13.5 words/sentence, HARD MAX 22 words in any single sentence, Difficulty <= 3.45. Example ("Vaccination"): "Vaccination: How Shots Protect Our Bodies" — "A vaccine helps your body fight a dangerous germ before you get sick."
+     * B1-B2 (Intermediate — Sharp Magazine Journalism): >= 84% A1-B2 content lemmas, <= 16% C1+/OOV, avg 12-17 words/sentence (max 28), Difficulty 3.48-4.85 (>= 0.30 above A1-A2). Example ("Vaccination"): "Vaccination: Training the Immune System for Global Health"
+     * C1-C2 (Advanced — Prestige Analytical Prose): >= 35% B2+ content lemmas AND avg >= 13.5 words/sentence, Difficulty >= 4.90 (>= 0.80 above B1-B2). Example ("Vaccination"): "Vaccination: Immunological Priming and Population Protection"
+   - Headlines: Craft 3 distinct editorial headlines (5-10 words, <= 65 chars). A1-A2 H1 must have ZERO non-topic C1+ or academic jargon (never "Pathogenesis", "Eradication", etc.).
 
 5. EXACT MOBILE SCREEN-FILL DENSITY (ZERO EMPTY WHITESPACE, ZERO OVERFLOW):
    - EVERY SINGLE PAGE in A1-A2, B1-B2, and C1-C2 MUST be **38 to 52 words** (aim <= ${CONTRACT_PAGE_CHAR_TARGET} chars; hard CI gate: ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words/page so every spread fits cleanly beneath the fixed ~39% Media Stage with zero image crushing).

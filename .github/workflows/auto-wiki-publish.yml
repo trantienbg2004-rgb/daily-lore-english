@@ -139,7 +139,6 @@ jobs:
       - name: Verify Wiki catalog and queue integrity
         id: verify
         if: ${{ !cancelled() }}
-        continue-on-error: true
         env:
           DRY_RUN: ${{ (inputs.dry_run == true || github.event.inputs.dry_run == 'true') && 'true' || 'false' }}
         run: |

@@ -27,7 +27,7 @@ import {
   readWikiCatalog,
   validateWikiStory,
 } from './wiki/catalog.mjs'
-import { evaluateArticleCEFR } from './wiki/cefrProfiler.mjs'
+import { evaluateAbsoluteCEFRGate, evaluateArticleCEFR } from './wiki/cefrProfiler.mjs'
 import { verifyWikiRelease } from './build-reader-index.mjs'
 import { CONTRACT_MIN_PAGES, CONTRACT_MAX_PAGES, CONTRACT_PAGE_WORD_BOUNDS, validateStoryContract } from './lib/storyContract.mjs'
 
@@ -86,6 +86,11 @@ function validateVariantsProse(variants, { strictCefr = true, sourceTitle = '' }
     if (!cefr.ok) {
       const reasons = (cefr.errors || []).slice(0, 3).join('; ')
       errors.push(`cefr_gate_failed:${reasons || 'band_mismatch'}`)
+    }
+    const absCefr = evaluateAbsoluteCEFRGate({ sourceTitle, levelVariants: variants })
+    if (!absCefr.ok) {
+      const reasons = (absCefr.errors || []).slice(0, 3).join('; ')
+      errors.push(`cefr_absolute_gate_failed:${reasons || 'band_mismatch'}`)
     }
   }
   return errors

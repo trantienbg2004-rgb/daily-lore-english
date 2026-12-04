@@ -5,7 +5,9 @@ import os from 'node:os'
 import path from 'node:path'
 import {
  countSyllables,
+ evaluateAbsoluteCEFRGate,
  evaluateArticleCEFR,
+ getEffectiveCEFRWordlist,
  loadCEFRWordlist,
  profileTextCEFR
 } from '../wiki/cefrProfiler.mjs'
@@ -21,7 +23,7 @@ import {
  validateArticleQuality
 } from '../publish_wiki_batch.mjs'
 import {applyCEFRRequeue,auditStoriesCEFR} from '../audit_wiki_cefr.mjs'
-import {makeWikiStory,rewriteWikiCatalog} from '../wiki/catalog.mjs'
+import {makeWikiStory,readWikiCatalog,rewriteWikiCatalog} from '../wiki/catalog.mjs'
 
 test('independent CEFR reviewer chain excludes every model used to generate or repair the article',()=>{
  const chain=[
@@ -404,4 +406,32 @@ test('applyCEFRRequeue enforces safety floor, prepends removed stories to FRONT 
  assert.equal(schedule[2].title,'Existing Queue Item')
 
  await fs.rm(tmpDir,{recursive:true,force:true})
+})
+
+test('evaluateAbsoluteCEFRGate passes Golden PASS set (Vaccination, General relativity), enforces overrides (missile=C2), and fails Smallpox A jargon',async()=>{
+ const eff=getEffectiveCEFRWordlist()
+ assert.equal(eff.missile,'C2')
+ assert.equal(eff.pathogenesis,'C2')
+ assert.equal(eff.catastrophic,'C1')
+
+ const {stories}=await readWikiCatalog(process.cwd())
+ for(const title of ['Vaccination','General relativity']){
+  const story=stories.find(s=>s.sourceTitle===title)
+  assert.ok(story,`Missing Golden PASS story ${title}`)
+  const gate=evaluateAbsoluteCEFRGate(story)
+  assert.equal(gate.ok,true,`Expected ${title} to PASS absolute CEFR gate, got: ${gate.errors.join('; ')}`)
+ }
+
+ const smallpox=stories.find(s=>s.sourceTitle==='Smallpox')
+ assert.ok(smallpox)
+ const badSmallpoxA=structuredClone(smallpox)
+ badSmallpoxA.levelVariants['A1-A2'].headline='Smallpox: Variola Pathogenesis and Historic Eradication'
+ badSmallpoxA.levelVariants['A1-A2'].pages[0].text='Variola pathogenesis caused catastrophic morbidity and mortality across millennia. Orthopoxvirus transmission remained contagious and inflicted acute systemic lesions before global eradication.'
+ const failGate=evaluateAbsoluteCEFRGate(badSmallpoxA)
+ assert.equal(failGate.ok,false)
+ assert.ok(failGate.failingLevels.includes('A1-A2'))
+ assert.ok(failGate.levelErrors['A1-A2'].some(e=>e.includes('H1 non-topic C1+')))
+
+ const badTopicTerms=evaluateAbsoluteCEFRGate(smallpox,{topicTerms:['a','b','c','d']})
+ assert.equal(badTopicTerms.ok,false)
 })
