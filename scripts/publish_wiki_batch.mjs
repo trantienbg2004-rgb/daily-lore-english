@@ -18,7 +18,7 @@ import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {fetchWikipediaParsePage,WikiApiPause} from './wiki/source.mjs'
 import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,makeWikiStory,readWikiCatalog,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
 import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption} from './wiki/batch-media.mjs'
-import {CEFR_ABSOLUTE_THRESHOLDS,CEFR_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR} from './wiki/cefrProfiler.mjs'
+import {CEFR_ABSOLUTE_THRESHOLDS,CEFR_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR} from './wiki/cefrProfiler.mjs'
 import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-prompts.mjs'
 import {CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_WORD_BOUNDS} from './lib/storyContract.mjs'
 import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagramDetector.mjs'
@@ -1544,22 +1544,53 @@ export function normalizeStoryGlossary(raw){
  return {glossary,inflections,phrases}
 }
 
+export function selectGlossaryTargets(variants,{limit=40}={}){
+ const best=new Map()
+ for(const level of LEVELS){
+  const v=variants?.[level]
+  if(!v)continue
+  const text=[v.headline||'',...(v.pages||[]).map(p=>p.text||'')].join(' ')
+  const prof=profileTextCEFR(text,{})
+  for(const w of prof.overLevelWords||[]){
+   const lemma=String(w||'').toLowerCase().trim()
+   if(lemma.length<3)continue
+   const prev=best.get(lemma)
+   if(!prev||2>prev.rank)best.set(lemma,{lemma,rank:2})
+  }
+  for(const w of prof.b2Words||[]){
+   const lemma=String(w||'').toLowerCase().trim()
+   if(lemma.length<3)continue
+   const prev=best.get(lemma)
+   if(!prev||1>prev.rank)best.set(lemma,{lemma,rank:1})
+  }
+ }
+ return [...best.values()]
+  .sort((a,b)=>b.rank-a.rank||a.lemma.localeCompare(b.lemma))
+  .slice(0,limit)
+  .map(x=>x.lemma)
+}
+
 export function buildStoryGlossaryPrompt(sourceTitle,variants){
  const blocks=LEVELS.map(level=>{
   const v=variants?.[level]
   if(!v)return ''
   return `${level} (${v.headline||''}):\n${(v.pages||[]).map((p,i)=>`[${i+1}] ${p.text||''}`).join('\n')}`
  }).filter(Boolean).join('\n\n')
+ const targets=selectGlossaryTargets(variants,{limit:40})
+ const targetLine=targets.length
+  ?`- Priority deterministic target lemmas from this article (cover these first plus any notable collocations): ${targets.join(', ')}.`
+  :''
  return [
   `Build a compact contextual learner glossary for the SAGA article "${sourceTitle}". Return pure JSON only.`,
   '- Select 25–45 distinct learnable base lemmas appearing across Levels A1-A2, B1-B2, and C1-C2 (prioritize B1–C2 vocabulary, domain concepts, and key verbs/adjectives/nouns used in the cards).',
+  targetLine,
   '- For each entry provide: lemma (lowercase base form), ipa (e.g. "/prəˈpʌlʃn/"), pos ("noun", "verb", "adj", "adv", "prep", etc.), cefr ("A2", "B1", "B2", "C1", or "C2"), en (concise English definition matching how the word is used in THIS story), vi (concise natural Vietnamese meaning matching the exact story context).',
   '- In inflections, map every inflected surface form appearing in the cards (e.g. {"surface":"deployed","lemma":"deploy"}, {"surface":"casings","lemma":"casing"}) to its matching lemma in entries.',
   '- In phrases, include 8–15 notable multi-word phrasal verbs, idioms, or collocations appearing in the cards (e.g. {"phrase":"in the wake of","variants":[],"pos":"phrase","cefr":"C1","en":"Following and as a result of something.","vi":"sau và do hậu quả của"}).',
   '',
   'ARTICLE CARDS:',
   blocks
- ].join('\n')
+ ].filter(Boolean).join('\n')
 }
 
 export async function enrichStoryGlossary({sourceTitle,variants,callGemini}){

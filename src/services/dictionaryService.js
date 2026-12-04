@@ -33,6 +33,8 @@ const effectiveCefrWordlist = { ...cefrWordlist, ...CEFR_OVERRIDE_MAP }
 const shardCache = new Map()
 let lemmasPromise = null
 let lemmasCacheKey = null
+let learnerLexiconPromise = null
+let learnerLexiconCacheKey = null
 let phrasesPromise = null
 let phrasesCacheKey = null
 
@@ -777,6 +779,16 @@ export async function loadPhraseMap({ baseUrl = defaultBaseUrl(), fetchImpl = fe
   return phrasesPromise
 }
 
+export async function loadLearnerLexicon({ baseUrl = defaultBaseUrl(), fetchImpl = fetch } = {}) {
+  const key = `${baseUrl}dict/learner-lexicon.json`
+  if (learnerLexiconPromise && learnerLexiconCacheKey === key) return learnerLexiconPromise
+  learnerLexiconCacheKey = key
+  learnerLexiconPromise = fetchJsonSafe(key, fetchImpl).then(data =>
+    data && typeof data === 'object' ? data : {}
+  )
+  return learnerLexiconPromise
+}
+
 export async function loadDictionaryShard(shardKey, { baseUrl = defaultBaseUrl(), fetchImpl = fetch } = {}) {
   const url = `${baseUrl}dict/${shardKey}.json`
   if (shardCache.has(url)) return shardCache.get(url)
@@ -793,6 +805,8 @@ export function clearDictionaryCache() {
   lemmasCacheKey = null
   phrasesPromise = null
   phrasesCacheKey = null
+  learnerLexiconPromise = null
+  learnerLexiconCacheKey = null
 }
 
 /**
@@ -1114,6 +1128,55 @@ export async function lookupDictionaryTerm(
   }
 
   const lemmaMap = await loadLemmaMap({ baseUrl, fetchImpl })
+
+  // Tier 1.25: curated learner lexicon (/dict/learner-lexicon.json, optional)
+  if (!normalizedKeepApostrophe.includes(' ')) {
+    const learnerLexicon = await loadLearnerLexicon({ baseUrl, fetchImpl })
+    if (learnerLexicon && Object.keys(learnerLexicon).length > 0) {
+      const candidates = [normalized]
+      const mapped = lemmaMap?.[normalized]
+      if (mapped && !candidates.includes(mapped)) candidates.push(mapped)
+      for (const cand of candidates) {
+        const entry = learnerLexicon[cand]
+        const rawOptions = Array.isArray(entry?.senses)
+          ? entry.senses
+          : Array.isArray(entry?.options)
+            ? entry.options
+            : entry?.en_def || entry?.definition
+              ? [{ partOfSpeech: entry.pos || entry.partOfSpeech || '', definition: entry.en_def || entry.definition, example: entry.example || '' }]
+              : []
+        if (rawOptions.length) {
+          const ordered = rerankSensesByContext(rawOptions, {
+            term: rawSurface,
+            sentence,
+            prevWord,
+            nextWord,
+            isSentenceStart,
+          })
+          const primary = ordered[0]
+          return {
+            tier: 1.25,
+            source: 'learner-lexicon',
+            found: true,
+            surface: rawSurface,
+            lemma: String(entry.lemma || cand).trim(),
+            type: 'word',
+            pos: String(primary.partOfSpeech || entry.pos || '').trim(),
+            ipa: String(entry.ipa || '').trim(),
+            cefr: String(entry.cefr || resolveCefrLevel(cand, cand) || '').trim(),
+            vi_context: '',
+            en_def: String(primary.definition || '').trim(),
+            options: ordered.map(opt => ({
+              partOfSpeech: String(opt.partOfSpeech || '').trim(),
+              definition: String(opt.definition || '').trim(),
+              example: String(opt.example || '').trim(),
+            })),
+            cambridgeUrl: buildCambridgeUrl(entry.lemma || cand),
+          }
+        }
+      }
+    }
+  }
 
   // Tier 1.5: multi-word phrase lookup
   if (normalizedKeepApostrophe.includes(' ')) {
