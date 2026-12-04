@@ -18,7 +18,7 @@ import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {fetchWikipediaParsePage,WikiApiPause} from './wiki/source.mjs'
 import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,makeWikiStory,readWikiCatalog,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
 import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption} from './wiki/batch-media.mjs'
-import {CEFR_THRESHOLDS,evaluateArticleCEFR} from './wiki/cefrProfiler.mjs'
+import {CEFR_ABSOLUTE_THRESHOLDS,CEFR_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR} from './wiki/cefrProfiler.mjs'
 import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-prompts.mjs'
 import {CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_WORD_BOUNDS} from './lib/storyContract.mjs'
 import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagramDetector.mjs'
@@ -1120,7 +1120,8 @@ export function validateArticleQuality(draft,sourceTitle,{
  editorialRhythm=false,
  measuredLayout=false,
  loreCardsV2=false,
- enforceC1C2Ceiling=false
+ enforceC1C2Ceiling=false,
+ enforceAbsoluteCEFR=loreCardsV2
 }={}){
  const effectiveMinPages=loreCardsV2?LORE_CARDS_PAGE_BOUNDS.min:minPages
  const effectiveMaxPages=loreCardsV2?LORE_CARDS_PAGE_BOUNDS.max:maxPages
@@ -1305,6 +1306,11 @@ export function validateArticleQuality(draft,sourceTitle,{
   }
  }
 
+ const absGate=evaluateAbsoluteCEFRGate(draft.variants,{sourceTitle})
+ if(enforceAbsoluteCEFR&&!absGate.ok&&process.env.SAGA_ABSOLUTE_CEFR_GATE!=='0'){
+  errors.push(...absGate.errors)
+ }
+
  // Source-grounding, cross-level factual consistency, and uncertainty preservation checks
  if((Array.isArray(evidence)&&evidence.length)||draft.factSheet||draft.outline){
   const factual=validateFactualConsistency(draft,{source,evidence:evidence||[],independentPages:editorialRhythm})
@@ -1313,7 +1319,7 @@ export function validateArticleQuality(draft,sourceTitle,{
   }
  }
 
- return {ok:errors.length===0,errors,metrics,cefr}
+ return {ok:errors.length===0,errors,metrics,cefr,absGate}
 }
 
 function formatEmbeddedImageCatalog(verifiedPhotos=[]){
@@ -1377,7 +1383,7 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   'A1-A2 READER PROFILE',
   '- A1 readers recognise familiar names, words and basic phrases in very short, simple text and may reread.',
   '- A2 readers understand short, simple texts on familiar, concrete matters using high-frequency everyday or job-related language.',
-  '- Aim at the A1–A2 range: concrete, explicit, familiar wording; one main idea at a time; simple clause patterns; clear sequence; short explanations for unavoidable topic terms.',
+  '- Aim at the A1–A2 range: concrete, explicit, familiar wording; one main idea at a time; simple clause patterns; clear sequence; short explanations for unavoidable topic terms (<= '+CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxC1PlusTypesPct+'% C1+/OOV, <= '+CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxC1PerPage+' non-topic C1+ per page, avg <= '+CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxAvgSentenceLength+'w/sent, max '+CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxSingleSentenceLength+'w/sent, >= '+CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].minA1A2TypesPct+'% A1-A2, Difficulty <= '+CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxDifficulty+'). Example ("Vaccination"): "Vaccination: How Shots Protect Our Bodies" — "A vaccine helps your body fight a dangerous germ before you get sick."',
   '- Select the most essential, concrete facts. Omit advanced side debates, specialist subfields and abstract detail unless essential to understanding the topic. Do NOT omit a critical safety warning, exception or uncertainty; explain it in plain language.',
   '- Never keep a difficult technical term merely because it appears in Wikipedia. Prefer a common explanation; if the term is essential, introduce it once and explain it immediately in simple words.',
   '- Do not make the article childish, inaccurate or a list of disconnected tiny sentences.',
@@ -1386,7 +1392,7 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '- B1 readers understand straightforward factual texts on topics related to their interests and can follow main points and clear explanations.',
   '- B2 readers read independently across different texts and purposes, with a broad active reading vocabulary; low-frequency idioms may still cause difficulty.',
   '- Include more context, explanations, cause-and-effect links, relevant chronology and selected viewpoints. Develop main points rather than merely adding longer words.',
-  '- Use natural collocations, varied but controlled sentence structures and topic vocabulary that a general educated reader can follow. Explain specialist terms when first needed.',
+  '- Use natural collocations, varied but controlled sentence structures and topic vocabulary that a general educated reader can follow. Explain specialist terms when first needed (>= '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].minA1ToB2TypesPct+'% A1-B2, <= '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxC1PlusTypesPct+'% C1+/OOV, avg <= '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxAvgSentenceLength+'w/sent, max '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxSingleSentenceLength+'w/sent, Difficulty '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].minDifficulty+'-'+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxDifficulty+'). Example ("Vaccination"): "Vaccination: Training the Immune System for Global Health"',
   '- Include more facts and relationships than A1-A2, but do not turn the article into academic prose.',
   '',
   'C1-C2 READER PROFILE',
@@ -1394,7 +1400,7 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '- C2 readers can understand abstract and structurally complex texts, appreciating subtle distinctions of style and implicit as well as explicit meaning.',
   '- Use the source real intellectual depth: precise specialist vocabulary where it adds meaning, layered relationships, qualifications, contrasting interpretations, implications and nuanced distinctions.',
   '- Vary syntax and cohesion naturally; make reasoning and evidence relationships visible. Preserve uncertainty and distinguish established facts from interpretations.',
-  '- Do NOT simulate advanced English with artificial academic jargon, rare-word stuffing, needless subordinate clauses, padding or thesaurus synonyms. Aim for natural journalistic sophistication (target FKGL 11.0–16.5 with natural sentence cadence) rather than cramming ultra-long jargon into short sentences.',
+  '- Do NOT simulate advanced English with artificial academic jargon, rare-word stuffing, needless subordinate clauses, padding or thesaurus synonyms. Natural quality journalism in the style of The Economist; precise vocabulary only where it adds meaning; varied sentence length; no dangling modifiers (>= '+CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minB2PlusTypesPct+'% B2+, avg >= '+CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minAvgSentenceLength+'w/sent, max '+CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].maxSingleSentenceLength+'w/sent, <= '+CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].maxC2OrUnlistedPerPage+' C2/OOV per page, <= '+CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].maxSemicolonSentencesPerPage+' semicolon sentence/page, Difficulty >= '+CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minDifficulty+'). Example ("Vaccination"): "Vaccination: Immunological Priming and Population Protection"',
   '',
   'STEP 4 — WRITE EACH VERSION FROM ITS OWN PLAN',
   '- A1-A2 must follow levelPlans[A1-A2]; B1-B2 must follow levelPlans[B1-B2]; C1-C2 must follow levelPlans[C1-C2].',
@@ -2378,6 +2384,8 @@ export async function callGeminiWithFailover(
     if(err instanceof PublishingBudgetExceeded||err?.isBudget)throw err
 
     if(isTemporaryRateLimitError(err)){
+     state.rateLimit429ByKey??={}
+     state.rateLimit429ByKey[current.label]=(state.rateLimit429ByKey[current.label]||0)+1
      recordApiError(state,'rate_limit')
      lastRateLimitError=err instanceof GeminiRateLimitError?err:new GeminiRateLimitError(err.message,429,{retryAfterMs:err?.retryAfterMs})
      if(!retriedRateLimitKeys.has(current.label)){
@@ -2399,6 +2407,8 @@ export async function callGeminiWithFailover(
     }
 
     if(isQuotaError(err)){
+     state.rateLimit429ByKey??={}
+     state.rateLimit429ByKey[current.label]=(state.rateLimit429ByKey[current.label]||0)+1
      recordApiError(state,'quota_exhausted')
      lastQuotaError=err
      state.unavailableRoutes.add(rKey)
@@ -2758,8 +2768,8 @@ function makeDryRunDraft(source,evidence,verifiedPhotos=[]){
   :`As trade grew across the region, local writers and builders studied ${bodyFocus} closely and shared useful methods far from home. Schools, workshops, and town groups changed parts of ${bodyFocus} to fit local needs in growing cities.\n\nThrough shared guides and visiting teachers, this joint effort helped trained teams reach curious readers across borders, building a steady base for future work.`
 
  const c1P3Text=p2ImgId
-  ?`As transnational communication networks expanded alongside increasingly precise instrumentation, scholars analyzing ${bodyFocus} observed how evolving methodologies transcended their original geographic boundaries.\n\nAcademic institutions and policy bodies continually recalibrated inherited conventions surrounding ${bodyFocus} in direct response to newly documented empirical and historical realities across continents.`
-  :`As transnational communication networks expanded alongside increasingly precise scientific instrumentation, scholars analyzing ${bodyFocus} observed how evolving methodologies systematically transcended their original geographic and disciplinary boundaries.\n\nAcademic institutions, archival repositories, and regional policy bodies continually recalibrated inherited conventions surrounding ${bodyFocus} in direct response to newly documented empirical and historical realities. Through sustained cross-border correspondence, collaborative fieldwork, and comparative translation, specialists integrated diverse regional evidence into broader analytical frameworks that reshaped institutional planning across multiple continents.`
+  ?`As international communication networks expanded alongside precise instruments, scholars studying ${bodyFocus} observed how evolving methods crossed their original geographic boundaries.\n\nAcademic institutions and policy bodies continually adjusted inherited conventions surrounding ${bodyFocus} in direct response to newly documented empirical realities across continents.`
+  :`As international communication networks expanded alongside precise scientific instruments, scholars studying ${bodyFocus} observed how evolving methods systematically crossed their original geographic and disciplinary boundaries.\n\nAcademic institutions, historic archives, and regional policy bodies continually adjusted inherited conventions surrounding ${bodyFocus} in response to newly documented empirical realities. Through sustained cross-border dialogue, collaborative fieldwork, and comparative study, specialists integrated diverse regional evidence into broader analytical frameworks.`
 
  return {
   factSheet:{
@@ -2807,11 +2817,11 @@ function makeDryRunDraft(source,evidence,verifiedPhotos=[]){
    'C1-C2':{
     headline:`Why ${topicWord} Continues to Reshape Modern Perspective`,
     pages:[
-     {text:`Long before contemporary scholarship systematically categorized ${topicWord}, observant practitioners recognized subtle historical anomalies that quietly undermined conventional assumptions across established intellectual traditions.\n\nOver subsequent decades, those recurring methodological questions catalyzed an enduring re-evaluation of both formal theoretical frameworks and everyday institutional practice across diverse regions.`,imageId:p0ImgId,caption:shortCaption(coverPhoto),evidenceIds:[eId(0)]},
-     {text:`Throughout its foundational period, methodical investigators synthesized comparative archival documentation from disparate regions while rigorously interrogating prevailing frameworks through sustained empirical scrutiny. By publishing transparent analytical records detailing both structural breakthroughs and persistent methodological uncertainties, they established durable intellectual benchmarks that enabled subsequent scholars to distinguish verifiable causal mechanisms from speculative consensus.\n\nWithin emerging scholarly networks, disciplined peer verification gradually transformed scattered regional observations into a coherent, self-correcting body of comparative historical and technical knowledge.`,imageId:null,caption:'',evidenceIds:[eId(1)]},
+     {text:`Long before contemporary scholarship systematically classified ${topicWord}, observant practitioners recognized subtle historical anomalies that quietly challenged conventional assumptions across established intellectual traditions.\n\nOver subsequent decades, those recurring questions drove a lasting re-evaluation of both formal theoretical frameworks and everyday institutional practice across diverse regions.`,imageId:p0ImgId,caption:shortCaption(coverPhoto),evidenceIds:[eId(0)]},
+     {text:`Throughout its foundational period, methodical researchers combined comparative archival records from distinct regions while rigorously testing prevailing frameworks through sustained empirical scrutiny. By publishing transparent analytical reports detailing both major breakthroughs and persistent uncertainties, they established durable intellectual benchmarks that enabled later scholars to distinguish verifiable mechanisms from speculation.\n\nWithin emerging scholarly networks, disciplined peer review gradually transformed scattered regional observations into a coherent body of comparative knowledge.`,imageId:null,caption:'',evidenceIds:[eId(1)]},
      {text:c1P3Text,imageId:p2ImgId,caption:shortCaption(bodyPhoto),evidenceIds:[bodyEvidence.id]},
-     {text:`Nevertheless, rapid institutional transformation invariably generated substantive intellectual tension whenever competing constituencies negotiated unfamiliar standards of public accountability, long-term civic governance, and rigorous evidentiary transparency.\n\nWhile cautious observers insisted that comprehensive empirical verification must necessarily precede sweeping structural reform, persistent advocates countered that delaying essential modernization carried equally severe economic and administrative consequences. Resolving those competing imperatives demanded sustained public deliberation across legislative forums, professional associations, and independent research committees committed to balancing institutional stability with measured adaptation.`,imageId:null,caption:'',evidenceIds:[eId(3)]},
-     {text:`Viewed within a broader comparative historical perspective, the long trajectory of ${topicWord} vividly illustrates how cumulative critical inquiry continually renegotiates the boundaries between established institutional orthodoxy and empirical scientific discovery.\n\nRather than settling into a static historical footnote, the subject still provides contemporary analysts an indispensable conceptual framework for evaluating complex social and institutional adaptation under uncertainty. Ultimately, its enduring relevance underscores why transparent archival documentation, methodological humility, and cross-generational dialogue remain vital whenever modern societies confront transformative historical change.`,imageId:null,caption:'',evidenceIds:[eId(0),eId(3)]}
+     {text:`Nevertheless, rapid institutional transformation invariably generated substantive intellectual tension whenever competing groups negotiated unfamiliar standards of public accountability, long-term civic governance, and evidentiary transparency.\n\nWhile cautious observers insisted that comprehensive empirical verification must precede sweeping structural reform, persistent advocates countered that delaying modernization carried severe economic and administrative consequences. Resolving those competing demands required sustained public deliberation across legislative forums, professional associations, and independent research committees.`,imageId:null,caption:'',evidenceIds:[eId(3)]},
+     {text:`Viewed within a broader comparative historical perspective, the long trajectory of ${topicWord} vividly illustrates how cumulative critical inquiry continually reshapes the boundaries between established orthodoxy and empirical scientific discovery.\n\nRather than settling into a minor historical footnote, the subject still provides contemporary analysts an indispensable conceptual framework for evaluating complex social adaptation under uncertainty. Ultimately, its enduring relevance underscores why transparent records and cross-generational dialogue remain vital whenever modern societies confront change.`,imageId:null,caption:'',evidenceIds:[eId(0),eId(3)]}
     ],
     glossary:[]
    }
@@ -2923,6 +2933,7 @@ export function formatPublishStepSummary(summary){
   `| Valid Repo Changes | \`${Boolean(summary.hasValidChanges)}\` |`,
   `| Elapsed Time | ${summary.elapsedSeconds??0}s |`
  ]
+ lines.push('', `**Run Summary:** candidates_tried=${summary.scannedCount??0} | published=${summary.generatedCount??0} | gemini_calls=${summary.geminiCalls??0} | 429s_per_key=${JSON.stringify(summary.rateLimit429ByKey||{})}`)
  const apiEntries=Object.entries(summary.apiErrorCounts||{}).filter(([,c])=>c>0).sort((a,b)=>b[1]-a[1])
  if(apiEntries.length){
   lines.push('', '**API Errors:** '+apiEntries.map(([k,v])=>`\`${k}\`: ${v}`).join(', '))
@@ -2969,8 +2980,19 @@ export async function writeGithubStepSummary(summary,summaryPath=process.env.GIT
 
 let lastRunProgress={generatedCount:0,addedToCatalog:0,replacedInCatalog:0,queuePersisted:false,catalogTotal:0,scannedCount:0}
 const isCheapDeterministicCefrOrCharError=errors=>(errors||[]).some(err=>
- /CEFR (?:gate|ceiling gate|lexical|over-level|FKGL|sentence-length)|body is \d+ characters; must be \d+-\d+/i.test(String(err||''))
+ /CEFR (?:gate|ceiling gate|lexical|over-level|FKGL|sentence-length)|body is \d+ characters; must be \d+-\d+|maxSentenceLength|maxSemicolonSentencesPerPage|maxC2OrUnlistedPerPage|a1a2TypesPct|c1PlusTypesPct|b2PlusTypesPct|Difficulty/i.test(String(err||''))
 )
+function isNearAbsoluteCEFRThreshold(absGate,t=CEFR_ABSOLUTE_THRESHOLDS){
+ if(!absGate||!absGate.ok)return true
+ const mA=absGate.metrics?.['A1-A2'],mB=absGate.metrics?.['B1-B2'],mC=absGate.metrics?.['C1-C2']
+ if(!mA||!mB||!mC)return true
+ const tA=t['A1-A2'],tB=t['B1-B2'],tC=t['C1-C2']
+ const nearMax=(val,max)=>val>=max*0.9
+ const nearMin=(val,min)=>val<=min*1.1
+ return nearMax(mA.difficulty,tA.maxDifficulty)||nearMax(mA.avgSentenceLength,tA.maxAvgSentenceLength)||nearMin(mA.a1a2TypesPct,tA.minA1A2TypesPct)||nearMax(mA.c1PlusTypesPct,tA.maxC1PlusTypesPct)
+  ||nearMin(mB.difficulty,tB.minDifficulty)||nearMax(mB.difficulty,tB.maxDifficulty)||nearMin(mB.a1ToB2TypesPct,tB.minA1ToB2TypesPct)
+  ||nearMin(mC.difficulty,tC.minDifficulty)||nearMin(mC.b2PlusTypesPct,tC.minB2PlusTypesPct)||nearMin(mC.avgSentenceLength,tC.minAvgSentenceLength)
+}
 
 export async function runPublishWikiBatch({
  root=ROOT,
@@ -3347,7 +3369,7 @@ export async function runPublishWikiBatch({
     candidateUsedImages=new Set([...usedImages].filter(u=>!ownImages.has(u)))
    }
 
-   // Cover / Three-Tier Photo Gate + Mathematical Pixel Diagram Filter
+   // Cover / Three-Tier Photo Gate + Mathematical Pixel Diagram Filter (deterministic before Gemini vision)
    const mediaCheck=await resolvedCollectPhotosImpl(source,{usedImages:candidateUsedImages,fetchImpl,spacingMs:250})
    let verifiedPhotos=mediaCheck.photos||[]
    if(effectiveLoreCardsV2&&!dryRun&&fetchImpl===fetch&&process.env.SAGA_PIXEL_FILTER!=='0'&&verifiedPhotos.length){
@@ -3424,7 +3446,6 @@ export async function runPublishWikiBatch({
     continue
    }
 
-   // Trim Wikipedia text cleanly (~1,200-1,500 words) preserving sectionIndex
    const trimmed=trimWikipediaEvidence(source,{targetMinWords:1200,targetMaxWords:1500})
 
    let normalizedDraft
@@ -3444,7 +3465,7 @@ export async function runPublishWikiBatch({
     usedModel=firstRes.model||usedModel
     generationModelsUsed.add(usedModel)
     normalizedDraft=prepareEditorial({draft:normalizeDraftForCatalog(firstRes.draft,{source,evidence:trimmed.evidence,verifiedPhotos}),source,trimmed,verifiedPhotos,usedImages:candidateUsedImages})
-    quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),loreCardsV2:effectiveLoreCardsV2,enforceC1C2Ceiling:!dryRun})
+    quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),loreCardsV2:effectiveLoreCardsV2,enforceC1C2Ceiling:!dryRun,enforceAbsoluteCEFR:true})
 
     // Run pre-reviewer cheap repair on the generator for structural parity OR deterministic CEFR / char-bound issues
     // before spending the independent CEFR reviewer call.
@@ -3469,9 +3490,10 @@ export async function runPublishWikiBatch({
     if(budgetStopped)break
    }
 
-   // Mandatory independent CEFR descriptor review for every live candidate.
-   // The reviewer may repair each failing level once, then must assess the final text.
-   if(!dryRun&&callGeminiImpl===callGeminiFlashLite){
+   // Skip LLM CEFR reviewer when deterministic gate passes with >10% margin on every threshold.
+   const nearThreshold=isNearAbsoluteCEFRThreshold(quality.absGate)
+   const needsCefrReview=!dryRun&&callGeminiImpl===callGeminiFlashLite&&(!quality.ok||nearThreshold)
+   if(needsCefrReview){
     const structuralStillBroken=identifyRepairTargets(normalizedDraft,quality).structuralParityFailed
     if(!structuralStillBroken){
      const qualityFailedBeforeReview=!quality.ok
@@ -3492,7 +3514,7 @@ export async function runPublishWikiBatch({
      if(qualityFailedBeforeReview||(reviewRes.draft?.repairs||[]).length)repairRounds++
      const reviewOutcome=applyCEFRReviewRepairs(normalizedDraft,reviewRes.draft,{requiredRepairLevels:[...requiredRepairLevels],validEvidenceIds:new Set(trimmed.evidence.map(e=>e.id))})
      normalizedDraft=normalizeDraftForCatalog(reviewOutcome.draft,{source,evidence:trimmed.evidence,verifiedPhotos})
-     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:true,loreCardsV2:effectiveLoreCardsV2,enforceC1C2Ceiling:!dryRun})
+     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:true,loreCardsV2:effectiveLoreCardsV2,enforceC1C2Ceiling:!dryRun,enforceAbsoluteCEFR:true})
      quality=await auditEditorial(normalizedDraft,quality)
      quality.cefrReview=reviewOutcome.finalAssessment||null
      if(!reviewOutcome.ok){
@@ -3541,7 +3563,7 @@ export async function runPublishWikiBatch({
      consecutiveInfraFailures=0
      const retryReviewOutcome=applyCEFRReviewRepairs(normalizedDraft,retryReviewRes.draft,{requiredRepairLevels:[...retryRequiredRepairLevels],validEvidenceIds:new Set(trimmed.evidence.map(e=>e.id))})
      normalizedDraft=normalizeDraftForCatalog(retryReviewOutcome.draft,{source,evidence:trimmed.evidence,verifiedPhotos})
-     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:true,loreCardsV2:effectiveLoreCardsV2,enforceC1C2Ceiling:!dryRun})
+     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:true,loreCardsV2:effectiveLoreCardsV2,enforceC1C2Ceiling:!dryRun,enforceAbsoluteCEFR:true})
      quality=await auditEditorial(normalizedDraft,quality)
      quality.cefrReview=retryReviewOutcome.finalAssessment||null
      if(!retryReviewOutcome.ok){
@@ -3878,6 +3900,8 @@ export async function runPublishWikiBatch({
   skippedNoImageCount:skippedNoImage.length,
   skippedNoLeadImageCount:skippedNoLeadImage.length,
   skippedQualityCount:skippedQuality.length,
+  geminiCalls,
+  rateLimit429ByKey:{...(keyState.rateLimit429ByKey||{})},
   exhaustedKeys:[...keyState.exhaustedKeys],
   apiErrorCounts:{...keyState.apiErrors},
   qualityErrorHistogram,

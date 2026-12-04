@@ -27,7 +27,27 @@ const BLOCKED_EXT=/\.(?:svg|gif|tif|tiff|ogv|webm|mp4|pdf|djvu|xcf)$/i
 const BLOCKED_FILE_NAME=/(?:^|[\s_\-/])(?:logo|icon|flag|coat[\s_-]*of[\s_-]*arms|seal[\s_-]*of|emblem|crest|insignia|symbol|question[\s_-]*mark|wikimedia|wikipedia|commons[\s_-]*logo|blank[\s_-]*map|location[\s_-]*map|locator[\s_-]*map|outline[\s_-]*map|political[\s_-]*map|world[\s_-]*map|relief[\s_-]*location|map[\s_-]*of|diagram|chart|graph|plot|flowchart|schematic|signature|autograph|wordmark|badge|stub|placeholder|nuvola|ambox|crystal[\s_-]*clear|edit[\s_-]*clear|gnome[\s_-]*|tango[\s_-]*|increase|decrease|steady|p[\s_-]*vip|red[\s_-]*pog|blue[\s_-]*pog|dot[\s_-]*yellow|col?lage|multi[\s_-]*panel|infographic)(?:$|[\s_\-/.0-9])/i
 const BLOCKED_META=/\b(?:non.?commercial|no.?derivatives|fair use|all rights reserved|permission required|copyrighted free use|reuters|getty|shutterstock|alamy|associated press|agencia efe|afp|istock|dreamstime|by-nc|by-nd)\b/i
 const BLOCKED_GRAPHIC_DESC=/\b(?:blank map|locator map|location map|outline map|coat of arms|official logo|company logo|flag of|diagram showing|flowchart|bar chart|pie chart|line graph|scatter plot|vector graphic|svg version|signature of|white background|isolated on white|on a white background|transparent background|clip ?art|line ?art|multi-wavelength|spectral plot|collage of)\b/i
-const BLOCKED_CLINICAL_GRAPHIC=/\b(?:barotrauma|mask[\s_-]*squeeze|subconjunctival|bloodshot|h?aemorrhag(?:e|ic)|hemorrhag(?:e|ic)|open[\s_-]*wound|gunshot[\s_-]*wound|stab[\s_-]*wound|laceration|ulcer(?:ation)?|abscess|pustule|skin[\s_-]*lesion|lesions?\b|rash(?:es)?\b|eczema|dermatitis|necrosis|gangrene|autopsy|cadaver|corpse|dissection|surgical[\s_-]*incision|open[\s_-]*surgery|amputation|bloody|gore|gory|myiasis|botfly|maggots?[\s_-]*in|tick[\s_-]*on[\s_-]*skin|parasite[\s_-]*on[\s_-]*skin|eye[\s_-]*injury|infected[\s_-]*eye|bruised[\s_-]*eye|black[\s_-]*eye)\b/i
+const BLOCKED_CLINICAL_GRAPHIC=/\b(?:barotrauma|mask[\s_-]*squeeze|subconjunctival|bloodshot|h?aemorrhag(?:e|ic)|hemorrhag(?:e|ic)|open[\s_-]*wound|gunshot[\s_-]*wound|stab[\s_-]*wound|laceration|ulcer(?:ation)?|abscess|pustule|skin[\s_-]*lesion|lesions?\b|rash(?:es)?\b|eczema|dermatitis|necrosis|gangrene|autopsy|cadaver|corpse|dissection|surgical[\s_-]*incision|open[\s_-]*surgery|amputation|bloody|gore|gory|myiasis|botfly|maggots?[\s_-]*in|tick[\s_-]*on[\s_-]*skin|parasite[\s_-]*on[\s_-]*skin|eye[\s_-]*injury|infected[\s_-]*eye|bruised[\s_-]*eye|black[\s_-]*eye|facial[\s_-]*scarring|child[\s_-]*with[\s_-]*smallpox|smallpox[\s_-]*patient|disease[\s_-]*lesions?|medical[\s_-]*procedure|smallpox[\s_-]*and[\s_-]*cowpox)\b/i
+const CAPTION_ABBR_RE=/\b(?:c|ca|Mr|Mrs|Ms|Dr|Prof|St|Sr|Jr|vs|etc|e\.g|i\.e|U\.S|U\.K|U\.N|B\.C|A\.D|No|Fig)\.|(?<![\p{L}])[A-Z]\./gu
+function hasUnbalancedDelimiters(text){
+ const s=String(text||'')
+ const openP=(s.match(/\(/g)||[]).length,closeP=(s.match(/\)/g)||[]).length
+ const quotes=(s.match(/"/g)||[]).length
+ return openP!==closeP||quotes%2!==0
+}
+function trimBalancedCaption(text){
+ let s=String(text||'').replace(/[,;:\-–—\s]+$/g,'').trim()
+ while(s&&hasUnbalancedDelimiters(s)){
+  const words=s.split(/\s+/)
+  if(words.length<=1)break
+  words.pop()
+  s=words.join(' ').replace(/[,;:\-–—(\s]+$/g,'').trim()
+ }
+ while(/\s[A-Za-z]\.?$/.test(s)&&s.split(/\s+/).length>3){
+  s=s.replace(/\s+[A-Za-z]\.?$/,'').replace(/[,;:\-–—\s]+$/g,'').trim()
+ }
+ return s
+}
 const APPROVED_LICENSE_URL=/^https:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa)\/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain\/(?:zero|mark)\/1\.0)(?:\/|$|[?#])/i
 const PHOTO_STOPWORDS=new Set('about above after again also among article being between caption century commons during first from history image images into large main many other people photo picture shown shows some source their these this those through under which while with world years view file thumb right left center near area part'.split(' '))
 
@@ -296,20 +316,21 @@ export function formatCompleteCaption(rawCaption,{maxChars=65,maxWords=10}={}){
  const words=cleaned.split(/\s+/).filter(Boolean)
  if(cleaned.length<=maxChars&&words.length<=maxWords)return cleaned
 
- // Prefer the first complete sentence/clause if it fits cleanly
- const clauses=cleaned.split(/(?<=[.!?])\s+|;\s+|\s+[—–-]\s+/)
+ // Prefer the first complete sentence/clause if it fits cleanly (protecting abbreviations)
+ const protectedClean=cleaned.replace(CAPTION_ABBR_RE,m=>m.replace(/\./g,'<DOT>'))
+ const clauses=protectedClean.split(/(?<=[.!?])\s+|;\s+|\s+[—–-]\s+/).map(s=>s.replace(/<DOT>/g,'.'))
  for(const clause of clauses){
   const c=clause.trim().replace(/[,;:\-–—\s]+$/g,'')
   const cw=c.split(/\s+/).filter(Boolean)
-  if(cw.length>=3&&cw.length<=maxWords&&c.length<=maxChars)return c
+  if(cw.length>=3&&cw.length<=maxWords&&c.length<=maxChars&&!hasUnbalancedDelimiters(c))return c
  }
 
  // Next try before the first comma if that yields a complete phrase
  const beforeComma=cleaned.split(/,\s+/)[0].trim().replace(/[,;:\-–—\s]+$/g,'')
  const bcWords=beforeComma.split(/\s+/).filter(Boolean)
- if(bcWords.length>=3&&bcWords.length<=maxWords&&beforeComma.length<=maxChars)return beforeComma
+ if(bcWords.length>=3&&bcWords.length<=maxWords&&beforeComma.length<=maxChars&&!hasUnbalancedDelimiters(beforeComma))return beforeComma
 
- // Last resort: accumulate whole words within limits, trimming dangling function words
+ // Last resort: accumulate whole words within limits, trimming dangling function words and unbalanced delimiters
  const chosen=[]
  for(const w of words){
   if(chosen.length>=maxWords)break
@@ -320,8 +341,8 @@ export function formatCompleteCaption(rawCaption,{maxChars=65,maxWords=10}={}){
  while(chosen.length>3&&DANGLING_CAPTION_END.has(chosen[chosen.length-1].toLowerCase().replace(/[^a-z]/g,''))){
   chosen.pop()
  }
- const out=chosen.join(' ').replace(/[,;:\-–—\s]+$/g,'')
- return out||words.slice(0,Math.min(words.length,maxWords)).join(' ')
+ const out=trimBalancedCaption(chosen.join(' '))
+ return out||trimBalancedCaption(words.slice(0,Math.min(words.length,maxWords)).join(' '))
 }
 
 function normalizePhrase(value){
@@ -992,7 +1013,7 @@ export async function filterPhotosWithVision(photos,{
   '- "map_or_diagram": maps, charts, graphs, diagrams, schematics, dark-background scientific plots/spectra, multi-panel collages, white-background cutouts/illustrations, engravings/line-drawings, or UI screenshots.',
   '- "era_mismatch": modern buildings/vehicles/signs/crowds mismatched onto an ancient or medieval historical topic (unless it is clearly a well-framed authentic historical artifact/ruin/museum piece).',
   '- "irrelevant": tangential portraits, unrelated objects, watermarks, or off-topic scenes.',
-  '- "low_quality": blurry, heavily cropped, or visually cluttered/unreadable.',
+  '- "low_quality": blurry, heavily cropped, visually cluttered/unreadable, or close-up photos of disease lesions, wounds, injuries, corpses, or medical procedures on patients.',
   'Return JSON only matching {"decisions":[{"imageId":"IMG_0","keep":true,"score":5,"rejectType":"none","reason":"..."}]}.'
  ].filter(Boolean).join('\n')
 

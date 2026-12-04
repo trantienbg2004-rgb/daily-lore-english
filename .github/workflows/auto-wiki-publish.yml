@@ -2,12 +2,12 @@ name: Auto Wiki Publish
 
 on:
   schedule:
-    # Run 4 daily UTC slots: 01:00, 09:00, 13:00, 17:00 UTC (08:00, 16:00, 20:00, 00:00 UTC+7)
+    # Run every 3 hours at minute 17 (avoids top-of-hour queue congestion).
     # Automatic 3-Phase Zero-Touch Autopilot inside scripts/publish_wiki_batch.mjs:
-    # - Phase 1 (BOOTSTRAP, total < 200): 4 runs/day (01:00, 09:00, 13:00, 17:00 UTC = 120 builds/mo max, 25 articles/run, maxCandidates 50)
-    # - Phase 2 (GROWTH, 200 <= total < 1000): 4 runs/day (01:00, 09:00, 13:00, 17:00 UTC = 120 builds/mo, 15 articles/run, maxCandidates 35)
-    # - Phase 3 (MAINTENANCE, total >= 1000): 1 run/day (01:00 UTC = 30 builds/mo, 3 articles/run, maxCandidates 10)
-    - cron: '0 1,9,13,17 * * *'
+    # - Phase 1 (BOOTSTRAP, total < 200): 25 articles/run, maxCandidates 50
+    # - Phase 2 (GROWTH, 200 <= total < 1000): 15 articles/run, maxCandidates 35
+    # - Phase 3 (MAINTENANCE, total >= 1000): 3 articles/run, maxCandidates 10
+    - cron: '17 */3 * * *'
   workflow_dispatch:
     inputs:
       count:

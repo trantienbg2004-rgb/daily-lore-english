@@ -20,6 +20,7 @@ import { WIKI_TOPICS } from './wiki/discovery.mjs'
 import { fetchWikipediaParsePage } from './wiki/source.mjs'
 import { collectTwoTierArticlePhotos, formatCompleteCaption } from './wiki/batch-media.mjs'
 import { readWikiCatalog } from './wiki/catalog.mjs'
+import { CEFR_ABSOLUTE_THRESHOLDS } from './wiki/cefrProfiler.mjs'
 import { CONTRACT_MAX_PAGES, CONTRACT_MIN_PAGES, CONTRACT_PAGE_CHAR_TARGET, CONTRACT_PAGE_WORD_BOUNDS } from './lib/storyContract.mjs'
 import { createBrowserPixelDecoder, inspectImageUrlPixels } from './lib/pixelDiagramDetector.mjs'
 
@@ -36,11 +37,11 @@ function cleanPromptCaption(raw, fallback) {
   const text = String(raw || '').replace(/\[\d+\]/g, '').replace(/\s+/g, ' ').trim()
   if (!text) return String(fallback || 'Documentary photograph').trim()
   if (text.length <= 220) return text
-  const cut = text.slice(0, 220)
+  const cut = text.slice(0, 220).replace(/\b(?:c|ca|Mr|Mrs|Ms|Dr|Prof|St|Sr|Jr|vs|etc|e\.g|i\.e|U\.S|U\.K|U\.N)\.|(?<![\p{L}])[A-Z]\./gu, m => m.replace(/\./g, '<DOT>'))
   const lastStop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('; '))
-  if (lastStop >= 80) return cut.slice(0, lastStop + 1).trim()
+  if (lastStop >= 80) return cut.slice(0, lastStop + 1).replace(/<DOT>/g, '.').trim()
   const lastSpace = cut.lastIndexOf(' ')
-  return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trim()}...`
+  return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).replace(/<DOT>/g, '.').trim()}...`
 }
 
 function trimWordsClean(text, maxWords = 180) {
@@ -180,9 +181,9 @@ NON-NEGOTIABLE EDITORIAL & TECHNICAL CONTRACT (AUTOMATED CI GATE — ZERO EXCEPT
 4. TRUE INDEPENDENT CEFR REWRITING (ALL 3 LEVELS MUST SOUND GENUINELY DIFFERENT — HARD CI GATE):
    - Declare at most 3 "topicTerms" lemmas per story (each must appear in the title or >= 3 times in the story).
    - Do NOT lightly swap synonyms. Rewrite every page from scratch for each reader tier while preserving the SAME verified facts and SAME photo alignment on Page P:
-     * A1-A2 (Beginner — Warm, Concrete, Effortless): >= 75% A1-A2 content lemmas, <= 5% C1+/OOV, <= 2 non-topic C1+ words per page, avg 8-13.5 words/sentence, HARD MAX 22 words in any single sentence, Difficulty <= 3.45. Example ("Vaccination"): "Vaccination: How Shots Protect Our Bodies" — "A vaccine helps your body fight a dangerous germ before you get sick."
-     * B1-B2 (Intermediate — Sharp Magazine Journalism): >= 84% A1-B2 content lemmas, <= 16% C1+/OOV, avg 12-17 words/sentence (max 28), Difficulty 3.48-4.85 (>= 0.30 above A1-A2). Example ("Vaccination"): "Vaccination: Training the Immune System for Global Health"
-     * C1-C2 (Advanced — Prestige Analytical Prose): >= 35% B2+ content lemmas AND avg >= 13.5 words/sentence, Difficulty >= 4.90 (>= 0.80 above B1-B2). Example ("Vaccination"): "Vaccination: Immunological Priming and Population Protection"
+     * A1-A2 (Beginner — Warm, Concrete, Effortless): >= ${CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].minA1A2TypesPct}% A1-A2 content lemmas, <= ${CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxC1PlusTypesPct}% C1+/OOV, <= ${CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxC1PerPage} non-topic C1+ words per page, avg <= ${CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxAvgSentenceLength} words/sentence, HARD MAX ${CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxSingleSentenceLength} words in any single sentence, Difficulty <= ${CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxDifficulty}. Example ("Vaccination"): "Vaccination: How Shots Protect Our Bodies" — "A vaccine helps your body fight a dangerous germ before you get sick."
+     * B1-B2 (Intermediate — Sharp Magazine Journalism): >= ${CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].minA1ToB2TypesPct}% A1-B2 content lemmas, <= ${CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxC1PlusTypesPct}% C1+/OOV, avg <= ${CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxAvgSentenceLength} words/sentence (max ${CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxSingleSentenceLength}), Difficulty ${CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].minDifficulty}-${CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxDifficulty} (>= ${CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].minGapAboveA} above A1-A2). Example ("Vaccination"): "Vaccination: Training the Immune System for Global Health"
+     * C1-C2 (Advanced — Prestige Analytical Prose): >= ${CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minB2PlusTypesPct}% B2+ content lemmas AND avg >= ${CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minAvgSentenceLength} words/sentence, max ${CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].maxSingleSentenceLength}w/sent, <= ${CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].maxC2OrUnlistedPerPage} non-topic C2/OOV per page, Difficulty >= ${CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minDifficulty} (>= ${CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minGapAboveB} above B1-B2). Example ("Vaccination"): "Vaccination: Immunological Priming and Population Protection"
    - Headlines: Craft 3 distinct editorial headlines (5-10 words, <= 65 chars). A1-A2 H1 must have ZERO non-topic C1+ or academic jargon (never "Pathogenesis", "Eradication", etc.).
 
 5. EXACT MOBILE SCREEN-FILL DENSITY (ZERO EMPTY WHITESPACE, ZERO OVERFLOW):

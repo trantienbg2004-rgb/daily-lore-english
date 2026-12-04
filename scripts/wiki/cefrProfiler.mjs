@@ -55,7 +55,8 @@ const SYLLABLE_OVERRIDES={
  theory:3,theories:3,various:3,video:3,videos:3,violent:3,violence:3
 }
 
-const ABBREVIATIONS_RE=/\b(?:Mr|Mrs|Ms|Dr|Prof|St|Sr|Jr|vs|etc|e\.g|i\.e|U\.S|U\.K|U\.N|B\.C|A\.D|a\.m|p\.m|No|Fig|Jan|Feb|Mar|Apr|Aug|Sept|Oct|Nov|Dec)\./gi
+const ABBREVIATIONS_RE=/\b(?:Mr|Mrs|Ms|Dr|Prof|St|Sr|Jr|vs|etc|ca|c|e\.g|i\.e|U\.S|U\.K|U\.N|B\.C|A\.D|a\.m|p\.m|No|Fig|Jan|Feb|Mar|Apr|Aug|Sept|Oct|Nov|Dec)\.|(?<![\p{L}])[A-Z]\./gu
+const SENTENCE_INITIAL_PROPER_NOUNS=new Set(['china','india','japan','korea','vietnam','russia','germany','france','england','britain','spain','italy','greece','egypt','persia','rome','athens','europe','asia','africa','america','australia','antarctica'])
 const ROMAN_NUMERAL_RE=/^(?:M{0,3})(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$/
 const ORDINAL_OR_NUM_RE=/^(?:\d[\d,.:/%-]*|\d+(?:st|nd|rd|th)|1\d{3}s|20\d{2}s)$/i
 
@@ -155,7 +156,7 @@ export function splitSentences(text){
  return protectedText
   .split(/(?<=[.!?])["')\]\s]+|(?<=[.!?])$/)
   .map(s=>s.replace(/<DOT>/g,'.').trim())
-  .filter(s=>(s.match(/[A-Za-z]+(?:['-][A-Za-z]+)*/g)||[]).length>=1)
+  .filter(s=>(s.match(/[\p{L}]+(?:['-][\p{L}]+)*/gu)||[]).length>=1)
 }
 
 function stripPossessive(token){
@@ -183,12 +184,12 @@ function lookupSingleWordBand(rawLower,wordlist,lemmaMap){
  if(w.endsWith('es')&&w.length>4){candidates.push(w.slice(0,-2));candidates.push(w.slice(0,-1))}
  if(w.endsWith('s')&&w.length>3&&!w.endsWith('ss'))candidates.push(w.slice(0,-1))
  if(w.endsWith('ied')&&w.length>4)candidates.push(`${w.slice(0,-3)}y`)
- if(w.endsWith('ed')&&w.length>4){
+ if(w.endsWith('ed')&&w.length>=4){
   const stem=w.slice(0,-2)
   candidates.push(stem,w.slice(0,-1))
   if(stem.length>=3&&stem[stem.length-1]===stem[stem.length-2])candidates.push(stem.slice(0,-1))
  }
- if(w.endsWith('ing')&&w.length>5){
+ if(w.endsWith('ing')&&w.length>=5){
   const stem=w.slice(0,-3)
   candidates.push(stem,`${stem}e`)
   if(stem.length>=3&&stem[stem.length-1]===stem[stem.length-2])candidates.push(stem.slice(0,-1))
@@ -208,7 +209,7 @@ function lookupSingleWordBand(rawLower,wordlist,lemmaMap){
  */
 export function lookupWordCEFR(word,wordlist,lemmaMap){
  const lower=stripPossessive(String(word||'').toLowerCase().replace(/[\u2018\u2019]/g,"'"))
- if(!lower||!/[a-z]/.test(lower))return null
+ if(!lower||!/\p{L}/u.test(lower))return null
 
  const direct=lookupSingleWordBand(lower,wordlist,lemmaMap)
  if(direct)return direct
@@ -233,7 +234,7 @@ export function lookupWordCEFR(word,wordlist,lemmaMap){
 }
 
 function isAcronymOrRoman(raw){
- const alpha=raw.replace(/[^A-Za-z]/g,'')
+ const alpha=raw.replace(/[^\p{L}]/gu,'')
  if(!alpha)return true
  if(alpha==='I')return false
  // All-caps acronym of 2+ letters (NATO, UNESCO, ADHD, DNA, GDP, EU)
@@ -245,10 +246,10 @@ function isAcronymOrRoman(raw){
 
 function extractTitleProperNouns(sourceTitle){
  const set=new Set()
- const tokens=String(sourceTitle||'').match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g)||[]
+ const tokens=String(sourceTitle||'').match(/[\p{L}]+(?:['’-][\p{L}]+)*/gu)||[]
  for(const tok of tokens){
   const clean=stripPossessive(tok.replace(/[\u2018\u2019]/g,"'"))
-  if(/^[A-Z][a-z]/.test(clean))set.add(clean.toLowerCase())
+  if(/^\p{Lu}\p{Ll}/u.test(clean))set.add(clean.toLowerCase())
  }
  return set
 }
@@ -280,12 +281,12 @@ export function profileTextCEFR(text,{
  const midSentenceCapWords=new Set()
  const sentenceTokenLists=[]
  for(const sentence of sentences){
-  const rawTokens=sentence.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g)||[]
+  const rawTokens=sentence.match(/[\p{L}0-9]+(?:['’-][\p{L}0-9]+)*/gu)||[]
   sentenceTokenLists.push(rawTokens)
   rawTokens.forEach((tok,idx)=>{
    if(idx===0)return
    const clean=stripPossessive(tok.replace(/[\u2018\u2019]/g,"'"))
-   if(/^[A-Z][a-z]+/.test(clean)){
+   if(/^\p{Lu}\p{Ll}+/u.test(clean)){
     midSentenceCapWords.add(clean.toLowerCase())
    }
   })
@@ -304,7 +305,7 @@ export function profileTextCEFR(text,{
  for(const rawTokens of sentenceTokenLists){
   rawTokens.forEach((rawTok,idx)=>{
    const tok=rawTok.replace(/[\u2018\u2019]/g,"'")
-   const hasLetters=/[A-Za-z]/.test(tok)
+   const hasLetters=/\p{L}/u.test(tok)
 
    // FKGL counts all standard words (alphabetic + numeric tokens with digits/letters)
    if(hasLetters){
@@ -331,7 +332,7 @@ export function profileTextCEFR(text,{
    }
 
    // Exclude mid-sentence capitalized proper nouns (Warsaw, Poland, Pushkin, etc.)
-   const isCapitalized=/^[A-Z]/.test(baseToken)
+   const isCapitalized=/^\p{Lu}/u.test(baseToken)
    if(idx>0&&isCapitalized&&baseToken!=='I'&&!/^I'(?:m|ve|ll|d)$/i.test(baseToken)){
     excludedProperNouns.add(baseToken)
     return
@@ -343,7 +344,7 @@ export function profileTextCEFR(text,{
 
    // Sentence-initial proper noun check: if capitalized at idx===0, unlisted in CEFR wordlist,
    // AND either appeared capitalized mid-sentence in this text or in sourceTitle proper nouns -> exclude
-   if(idx===0&&isCapitalized&&band==='unlisted'&&(midSentenceCapWords.has(lower)||titleProperSet.has(lower))){
+   if(idx===0&&isCapitalized&&band==='unlisted'&&(midSentenceCapWords.has(lower)||titleProperSet.has(lower)||SENTENCE_INITIAL_PROPER_NOUNS.has(lower))){
     excludedProperNouns.add(baseToken)
     return
    }
@@ -557,7 +558,11 @@ export const CEFR_ABSOLUTE_THRESHOLDS={
   minDifficulty:4.90,
   minB2PlusTypesPct:35.0,
   minAvgSentenceLength:13.5,
-  minGapAboveB:0.80
+  minGapAboveB:0.80,
+  maxSingleSentenceLength:35,
+  maxSemicolonSentencesPerPage:1,
+  maxC2OrUnlistedPerPage:10,
+  maxHeadlineC2OrUnlistedNonTopic:1
  }
 }
 
@@ -657,13 +662,13 @@ function extractAbsTokens(text,sourceTitle,dict,lemmas,{isHeadline=false,extraPr
  const sentences=splitSentences(text)
  const titleProperSet=extractTitleProperNouns(sourceTitle)
  const midCap=new Set()
- const sentTokens=sentences.map(s=>s.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g)||[])
+ const sentTokens=sentences.map(s=>s.match(/[\p{L}0-9]+(?:['’-][\p{L}0-9]+)*/gu)||[])
  if(!isHeadline){
   for(const toks of sentTokens){
    toks.forEach((t,idx)=>{
     if(idx===0)return
     const c=stripPossessive(t.replace(/[\u2018\u2019]/g,"'"))
-    if(/^[A-Z][a-z]+/.test(c))midCap.add(c.toLowerCase())
+    if(/^\p{Lu}\p{Ll}+/u.test(c))midCap.add(c.toLowerCase())
    })
   }
  }
@@ -673,7 +678,7 @@ function extractAbsTokens(text,sourceTitle,dict,lemmas,{isHeadline=false,extraPr
   let sentWords=0
   toks.forEach((rawTok,idx)=>{
    const tok=rawTok.replace(/[\u2018\u2019]/g,"'")
-   if(!/[A-Za-z]/.test(tok)){
+   if(!/\p{L}/u.test(tok)){
     if(/^\d/.test(tok)){totalWords++;sentWords++}
     return
    }
@@ -682,11 +687,11 @@ function extractAbsTokens(text,sourceTitle,dict,lemmas,{isHeadline=false,extraPr
    const base=stripPossessive(tok)
    const lower=base.toLowerCase()
    if(isAcronymOrRoman(base))return
-   const isCap=/^[A-Z]/.test(base)
+   const isCap=/^\p{Lu}/u.test(base)
    if(!isHeadline&&idx>0&&isCap&&base!=='I'&&!/^I'(?:m|ve|ll|d)$/i.test(base))return
    const {lemma,band}=resolveAbsLemmaAndBand(lower,dict,lemmas)
    if(isHeadline&&isCap&&band==='unlisted'&&(titleProperSet.has(lower)||(extraProperSet&&extraProperSet.has(lower))))return
-   if(idx===0&&isCap&&band==='unlisted'&&(midCap.has(lower)||titleProperSet.has(lower)))return
+   if(idx===0&&isCap&&band==='unlisted'&&(midCap.has(lower)||titleProperSet.has(lower)||SENTENCE_INITIAL_PROPER_NOUNS.has(lower)))return
    if(GATE_STOPWORDS.has(lower)||GATE_STOPWORDS.has(lemma)||lemma.length<2)return
    contentLemmas.push({lemma,band})
   })
@@ -698,7 +703,7 @@ function extractAbsTokens(text,sourceTitle,dict,lemmas,{isHeadline=false,extraPr
 export function inferStoryTopicTerms(variants,sourceTitle='',dict=getEffectiveCEFRWordlist(),lemmas=loadLemmaMap()){
  const counts=new Map(),titleLemmas=new Set()
  const headlineA=variants?.['A1-A2']?.headline||''
- const titleTokens=`${sourceTitle} ${headlineA}`.match(/[A-Za-z]+/g)||[]
+ const titleTokens=`${sourceTitle} ${headlineA}`.match(/[\p{L}]+/gu)||[]
  for(const t of titleTokens){
   const {lemma}=resolveAbsLemmaAndBand(t.toLowerCase(),dict,lemmas)
   if(!GATE_STOPWORDS.has(lemma)&&lemma.length>=3)titleLemmas.add(lemma)
@@ -794,26 +799,42 @@ export function evaluateAbsoluteCEFRGate(storyOrVariants,{
   const b2PlusTypesPct=Number(((b2Plus/typeCount)*100).toFixed(1))
 
   let maxC1PerPage=0
+  let maxC2PerPage=0
+  let maxSemiPerPage=0
   const pageC1Details=[]
+  const pageC2Details=[]
+  const pageSemiDetails=[]
   pages.forEach((p,pi)=>{
-   const pToks=extractAbsTokens(String(p?.text||''),title,dict,lemmas).contentLemmas
+   const pText=String(p?.text||'')
+   const pToks=extractAbsTokens(pText,title,dict,lemmas).contentLemmas
    const pC1=new Set()
-   for(const {lemma,band} of pToks)if(!topicSet.has(lemma)&&ABS_BAND_SCORE[band]>=5)pC1.add(lemma)
+   const pC2=new Set()
+   for(const {lemma,band} of pToks){
+    if(topicSet.has(lemma))continue
+    if(ABS_BAND_SCORE[band]>=5)pC1.add(lemma)
+    if(ABS_BAND_SCORE[band]>=6)pC2.add(lemma)
+   }
+   const semiCount=splitSentences(pText).filter(s=>s.includes(';')).length
    if(pC1.size>maxC1PerPage)maxC1PerPage=pC1.size
+   if(pC2.size>maxC2PerPage)maxC2PerPage=pC2.size
+   if(semiCount>maxSemiPerPage)maxSemiPerPage=semiCount
    if(pC1.size>0)pageC1Details.push({page:pi+1,words:[...pC1]})
+   if(pC2.size>0)pageC2Details.push({page:pi+1,words:[...pC2]})
+   if(semiCount>0)pageSemiDetails.push({page:pi+1,count:semiCount})
   })
 
   const hToks=extractAbsTokens(String(v?.headline||''),title,dict,lemmas,{isHeadline:true,extraProperSet:midCap}).contentLemmas
   const hC1NonTopic=new Set(hToks.filter(({lemma,band})=>!topicSet.has(lemma)&&ABS_BAND_SCORE[band]>=5).map(x=>x.lemma))
   const hC1Topic=new Set(hToks.filter(({lemma,band})=>topicSet.has(lemma)&&ABS_BAND_SCORE[band]>=5).map(x=>x.lemma))
+  const hC2NonTopic=new Set(hToks.filter(({lemma,band})=>!topicSet.has(lemma)&&ABS_BAND_SCORE[band]>=6).map(x=>x.lemma))
 
   // Masked FKGL (mask proper nouns & topicTerms with 1-syllable placeholders)
   let maskedSyl=0,maskedCnt=0
   for(const s of splitSentences(fullText)){
-   for(const raw of (s.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g)||[])){
+   for(const raw of (s.match(/[\p{L}0-9]+(?:['’-][\p{L}0-9]+)*/gu)||[])){
     maskedCnt++
     const {lemma,band}=resolveAbsLemmaAndBand(stripPossessive(raw.toLowerCase()),dict,lemmas)
-    if(/^\d/.test(raw)||isAcronymOrRoman(raw)||topicSet.has(lemma)||(/^[A-Z]/.test(raw)&&band==='unlisted'))maskedSyl+=1
+    if(/^\d/.test(raw)||isAcronymOrRoman(raw)||topicSet.has(lemma)||(/^\p{Lu}/u.test(raw)&&band==='unlisted'))maskedSyl+=1
     else maskedSyl+=countSyllables(raw)
    }
   }
@@ -823,8 +844,8 @@ export function evaluateAbsoluteCEFRGate(storyOrVariants,{
   metrics[lvl]={
    difficulty,meanBand,avgSentenceLength,maxSentenceLength,typeCount:uniqueTypes.size,
    a1a2TypesPct,a1ToB2TypesPct,c1PlusTypesPct,b2PlusTypesPct,
-   c1PlusCount:c1Plus,c1Words,maxC1PerPage,pageC1Details,
-   headlineC1NonTopic:[...hC1NonTopic],headlineC1Topic:[...hC1Topic],
+   c1PlusCount:c1Plus,c1Words,maxC1PerPage,maxC2PerPage,maxSemiPerPage,pageC1Details,pageC2Details,pageSemiDetails,
+   headlineC1NonTopic:[...hC1NonTopic],headlineC1Topic:[...hC1Topic],headlineC2NonTopic:[...hC2NonTopic],
    maskedFkgl
   }
  }
@@ -852,12 +873,16 @@ export function evaluateAbsoluteCEFRGate(storyOrVariants,{
  const gapBA=Number((mB.difficulty-mA.difficulty).toFixed(2))
  if(gapBA<tB.minGapAboveA)addErr('B1-B2',`Difficulty gap B-A = ${gapBA} < min ${tB.minGapAboveA}`)
 
- // C1-C2 gates (AND: density AND syntax/difficulty)
+ // C1-C2 gates (AND: density AND syntax/difficulty + naturalness ceilings)
  if(mC.difficulty<tC.minDifficulty)addErr('C1-C2',`C1-C2 Difficulty ${mC.difficulty} < min ${tC.minDifficulty}`)
  if(mC.b2PlusTypesPct<tC.minB2PlusTypesPct)addErr('C1-C2',`C1-C2 b2PlusTypesPct ${mC.b2PlusTypesPct}% < min ${tC.minB2PlusTypesPct}%`)
  if(mC.avgSentenceLength<tC.minAvgSentenceLength)addErr('C1-C2',`C1-C2 avgSentenceLength ${mC.avgSentenceLength} < min ${tC.minAvgSentenceLength}`)
  const gapCB=Number((mC.difficulty-mB.difficulty).toFixed(2))
  if(gapCB<tC.minGapAboveB)addErr('C1-C2',`Difficulty gap C-B = ${gapCB} < min ${tC.minGapAboveB}`)
+ if(tC.maxSingleSentenceLength!=null&&mC.maxSentenceLength>tC.maxSingleSentenceLength)addErr('C1-C2',`C1-C2 maxSentenceLength ${mC.maxSentenceLength} > max ${tC.maxSingleSentenceLength}`)
+ if(tC.maxSemicolonSentencesPerPage!=null&&mC.maxSemiPerPage>tC.maxSemicolonSentencesPerPage)addErr('C1-C2',`C1-C2 maxSemicolonSentencesPerPage ${mC.maxSemiPerPage} > max ${tC.maxSemicolonSentencesPerPage}`)
+ if(tC.maxC2OrUnlistedPerPage!=null&&mC.maxC2PerPage>tC.maxC2OrUnlistedPerPage)addErr('C1-C2',`C1-C2 maxC2OrUnlistedPerPage ${mC.maxC2PerPage} > max ${tC.maxC2OrUnlistedPerPage}`)
+ if(tC.maxHeadlineC2OrUnlistedNonTopic!=null&&mC.headlineC2NonTopic.length>tC.maxHeadlineC2OrUnlistedNonTopic)addErr('C1-C2',`C1-C2 H1 non-topic C2/OOV words: [${mC.headlineC2NonTopic.join(', ')}]`)
 
  const failingLevels=LEVELS.filter(l=>levelErrors[l].length>0)
  return {

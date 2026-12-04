@@ -1,1 +1,316 @@
-[]
+[
+  {
+    "storyId": "saga-wiki:37534",
+    "title": "Tracing the Heritage and Legacy of Hyderabad",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 37 > max 35"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:21496150",
+    "title": "The History and Risks of Body Piercing",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 38 > max 35"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:24268296",
+    "title": "From College Star to NFL Veteran",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 43 > max 35"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:2594",
+    "title": "How Tiny Ants Rule the Earth",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 41 > max 35",
+      "C1-C2 maxC2OrUnlistedPerPage 11 > max 10"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:3397",
+    "title": "The Evolution of Modern Bridge Engineering",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxC2OrUnlistedPerPage 12 > max 10"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:5951",
+    "title": "Exploring Cleveland Past and Present",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 40 > max 35"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:232495",
+    "title": "The Essential Drivers of Human Motivation",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 36 > max 35",
+      "C1-C2 maxC2OrUnlistedPerPage 13 > max 10"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:199445",
+    "title": "The Career of Football Legend Wayne Rooney",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 38 > max 35"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:37235",
+    "title": "How Societies Organize and Function",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 37 > max 35"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:30439",
+    "title": "How Totalitarian States Control Society",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 40 > max 35"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:856",
+    "title": "How Apple Became a Global Tech Giant",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 37 > max 35"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:9028799",
+    "title": "Understanding the Life of Bacteria",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 42 > max 35"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:23040",
+    "title": "The Roots of Political Thought",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxC2OrUnlistedPerPage 14 > max 10"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:18247265",
+    "title": "Social Democracy: Welfare States, Rights, and Modern Reform",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 42 > max 35",
+      "C1-C2 H1 non-topic C2/OOV words: [gradualist, capitalism, revisionism]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:4764461",
+    "title": "World War I: Rival Alliances, Sarajevo, and Global Conflict",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 H1 non-topic C2/OOV words: [diplomatic, fracture, warfare]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:19001",
+    "title": "Microsoft: Altair Beginnings, Windows Dominance, and Trillion-Dollar Scale",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 H1 non-topic C2/OOV words: [hegemony, valuation]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:106539",
+    "title": "ASEAN: Consensus Diplomacy and Regional Integration",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxC2OrUnlistedPerPage 11 > max 10",
+      "C1-C2 H1 non-topic C2/OOV words: [non-interference, diplomacy, integration]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:19572217",
+    "title": "Influenza: Virology, Transmission, and Seasonal Vaccination",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxC2OrUnlistedPerPage 14 > max 10",
+      "C1-C2 H1 non-topic C2/OOV words: [viral, taxonomy, aerosol]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:91231",
+    "title": "Chinese Characters: Logographs, Evolution, and Square Structure",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxC2OrUnlistedPerPage 12 > max 10",
+      "C1-C2 H1 non-topic C2/OOV words: [morphemic, logography, paleography, geometry]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:19179592",
+    "title": "Archaea: Genetic Discovery, Deep Origins, and Strange Shapes",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 42 > max 35",
+      "C1-C2 maxC2OrUnlistedPerPage 14 > max 10",
+      "C1-C2 H1 non-topic C2/OOV words: [phylogenomics, biosignatures, morphology]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:211484",
+    "title": "Populism: Contested Meaning, Economic Roots, and Leadership",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 42 > max 35",
+      "C1-C2 maxC2OrUnlistedPerPage 15 > max 10",
+      "C1-C2 H1 non-topic C2/OOV words: [conceptual, polysemy, grievance, mobilization]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:23312",
+    "title": "Penicillin: From Lab Discovery to Global Antibiotic",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxC2OrUnlistedPerPage 14 > max 10"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:16829895",
+    "title": "Smallpox: From Ancient Scourge to Global Eradication",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxC2OrUnlistedPerPage 11 > max 10",
+      "C1-C2 H1 non-topic C2/OOV words: [variola, pathogenesis]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:27692",
+    "title": "The Steam Engine: From Mine Pumps to Global Industry",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxC2OrUnlistedPerPage 11 > max 10",
+      "C1-C2 H1 non-topic C2/OOV words: [thermodynamics, industrialization]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:20423",
+    "title": "Malaria: Parasite Life Cycle, Symptoms, and Prevention",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxC2OrUnlistedPerPage 18 > max 10"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:30030",
+    "title": "The Treaty of Versailles: Terms, Blame, and Debate",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxC2OrUnlistedPerPage 11 > max 10"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:325329",
+    "title": "The Cold War: Global Rivalry and Nuclear Deterrence",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 H1 non-topic C2/OOV words: [bipolar, geopolitics, systemic]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:6827",
+    "title": "The Cuban Missile Crisis: Brinkmanship in October 1962",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 H1 non-topic C2/OOV words: [brinkmanship, backchannel, diplomacy]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:31769",
+    "title": "The United Nations: Global Diplomacy Since 1945",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 H1 non-topic C2/OOV words: [institutional, multilateralism]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:20958",
+    "title": "Magna Carta: The 1215 Charter and Rule of Law",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 H1 non-topic C2/OOV words: [feudal, constitutional]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:5408",
+    "title": "The Columbia River: Glacial Headwaters, Power, and Ancient History",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 H1 non-topic C2/OOV words: [tectonic, accretion, hydrology]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:2146034",
+    "title": "CRISPR: Precision Gene Editing From Bacteria to Medicine",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxC2OrUnlistedPerPage 15 > max 10",
+      "C1-C2 H1 non-topic C2/OOV words: [prokaryotic, immunity, programmable]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:16772",
+    "title": "The Korean War: Cold War Flashpoint and Stalemate",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 44 > max 35",
+      "C1-C2 H1 non-topic C2/OOV words: [proxy, escalation, unresolved, armistice]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:54253",
+    "title": "The Silk Road: Commerce and Cultural Exchange Across Eurasia",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 44 > max 35",
+      "C1-C2 H1 non-topic C2/OOV words: [trans-eurasian, globalization]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:70983",
+    "title": "The Great Barrier Reef: Marine Biodiversity Under Threat",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxC2OrUnlistedPerPage 15 > max 10",
+      "C1-C2 H1 non-topic C2/OOV words: [calcified, vulnerability]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:48139",
+    "title": "The Amazon Rainforest: Biodiversity, Climate, and Conservation",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 maxSentenceLength 45 > max 35",
+      "C1-C2 maxC2OrUnlistedPerPage 13 > max 10",
+      "C1-C2 H1 non-topic C2/OOV words: [neotropical, biome, planetary, regulator]"
+    ]
+  },
+  {
+    "storyId": "saga-wiki:21671401",
+    "title": "The Suffragettes: Militant Protest and Votes for Women",
+    "level": "C1-C2",
+    "reasons": [
+      "C1-C2 H1 non-topic C2/OOV words: [militant, suffragism]"
+    ]
+  }
+]

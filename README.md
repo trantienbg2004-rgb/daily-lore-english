@@ -1,8 +1,8 @@
-# SAGA — English World News Reader
+# SAGA — English World-Knowledge Reader
 
-SAGA is a React/Vite reader for sourced world news at https://saga.id.vn/. It offers three English reading levels, adaptive pages, and vocabulary learning through Read, Words and Review. The current Reader is **news only**; historical DAILY LORE article files remain stored but are excluded from its index.
+SAGA is a React/Vite reader for sourced English world-knowledge articles at https://saga.id.vn/. It offers three independent CEFR reading levels (`A1-A2`, `B1-B2`, `C1-C2`), adaptive mobile pages, and vocabulary learning through Read, Words, and Review.
 
-Read [project context](docs/SAGA_CONTEXT.md) for current architecture, verified status, open issues and release rules. Codex contributors should also read [AGENTS.md](AGENTS.md).
+Read [project context](docs/SAGA_CONTEXT.md) for current architecture, verified status, open issues, and release rules. Contributors should also read [AGENTS.md](AGENTS.md).
 
 ## Local development
 
@@ -11,9 +11,16 @@ npm ci
 npm run dev
 npm test
 node scripts/lore-verify.mjs
+npm run lint
 npm run build
 ```
 
-`public/lore-reader/` is the active news catalog. `scripts/discover-collect.mjs` stages RSS and rights checks; the Gemini-backed publisher uses `GEMINI_API_KEY` from GitHub Actions. Staging reports in `reports/saga-discover-local/` must not be committed. The scheduled workflow is `.github/workflows/saga-discover-publish.yml`; the old DAILY LORE workflow is disabled.
+## Catalog & Content Pipelines
 
-Never treat an RSS image URL as reuse permission. A news photo requires per-image license evidence and attribution. Do not manually rebuild or delete published shards, or expose browser vocabulary/history data or API secrets.
+- **Active Reader Catalog:** `public/wiki-reader/` (`manifest.json`, shard JSONs, `catalog-index-*.json`), serving verified `contentType: "wiki"` articles adapted under CC BY-SA 4.0 from English Wikipedia.
+- **Three Pipelines:**
+  1. **Wiki Auto-Publish (active):** `scripts/build_wiki_queue.mjs` + `scripts/publish_wiki_batch.mjs`, scheduled via `.github/workflows/auto-wiki-publish.yml` using free-tier Gemini keys from GitHub Actions Secrets. Only the publishing workflow (or an explicitly approved release) may push catalog commits to `main`.
+  2. **Studio / External Import (manual):** `scripts/prepare_studio_batch.mjs` (`npm run studio:prepare`) + `scripts/import_external_batch.mjs` (`npm run import:batch`) for zero-API-token batch preparation and validated import.
+  3. **News Discover (inactive):** `scripts/discover-collect.mjs`, `scripts/discover-live-qa.mjs`, and `scripts/discover-publish.mjs` remain in the repo without an active scheduled workflow.
+- **CEFR & Media Gates:** All Wiki and Studio articles pass deterministic CEFR lexical + syntactic checks (`evaluateArticleCEFR` and `evaluateAbsoluteCEFRGate` in `scripts/wiki/cefrProfiler.mjs`) and strict Wikimedia Commons per-image license/non-graphic verification (`scripts/wiki/batch-media.mjs`).
+- **Static Dictionary:** `public/dict/` (CC BY-SA 4.0 Wiktionary-derived shards, see `public/dict/ATTRIBUTION.md` / `manifest.json`). Do not manually delete published shards or commit API secrets.

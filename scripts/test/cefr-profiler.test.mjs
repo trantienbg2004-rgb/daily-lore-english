@@ -9,8 +9,12 @@ import {
  evaluateArticleCEFR,
  getEffectiveCEFRWordlist,
  loadCEFRWordlist,
- profileTextCEFR
+ loadLemmaMap,
+ lookupWordCEFR,
+ profileTextCEFR,
+ splitSentences
 } from '../wiki/cefrProfiler.mjs'
+import {formatCompleteCaption,verifyRealPhoto} from '../wiki/batch-media.mjs'
 import {
  applyCEFRReviewRepairs,
  buildCEFRReviewRepairPrompt,
@@ -434,4 +438,36 @@ test('evaluateAbsoluteCEFRGate passes Golden PASS set (Vaccination, General rela
 
  const badTopicTerms=evaluateAbsoluteCEFRGate(smallpox,{topicTerms:['a','b','c','d']})
  assert.equal(badTopicTerms.ok,false)
+})
+
+test('Part 1 gates: Unicode tokenizer, -ing/-ed lemmas, abbreviation-safe captions, graphic medical rejection, and C1-C2 ceilings',async ()=>{
+ const dict=getEffectiveCEFRWordlist()
+ const lemmas=loadLemmaMap()
+ assert.equal(lookupWordCEFR('using',dict,lemmas),'A1')
+ const prof=profileTextCEFR('Frédéric Auguste Bartholdi built the statue. China helped trade.',{targetLevel:'A1-A2',sourceTitle:'Statue of Liberty'})
+ assert.ok(!prof.overLevelWords.includes('d')&&!prof.overLevelWords.includes('ric'))
+ assert.ok(!prof.overLevelWords.includes('china'))
+
+ const sents=splitSentences('Portrait of a Young Woman (c. 1480) from the Solomon R. Guggenheim Museum.')
+ assert.equal(sents.length,1)
+
+ const cap1=formatCompleteCaption('Portrait of a Young Woman (c. 1480) by Sandro Botticelli in Florence',{maxChars:32,maxWords:6})
+ assert.ok(!/\($/.test(cap1)&&!/\bc\.?$/.test(cap1))
+ const cap2=formatCompleteCaption('Albert Gleizes, 1915, Composition for "Jazz" from the Solomon R. Guggenheim Museum',{maxChars:58,maxWords:10})
+ assert.ok(!/\bR\.?$/.test(cap2)&&(cap2.match(/"/g)||[]).length%2===0)
+
+ const med=verifyRealPhoto(
+  {fileTitle:'File:Child with Smallpox Bangladesh.jpg',sectionIndex:0},
+  {title:'File:Child with Smallpox Bangladesh.jpg',imageinfo:[{mime:'image/jpeg',width:1000,height:800,thumburl:'https://upload.wikimedia.org/wikipedia/commons/6/66/Child.jpg',descriptionurl:'https://commons.wikimedia.org/wiki/File:Child_with_Smallpox_Bangladesh.jpg',extmetadata:{LicenseShortName:{value:'Public domain'},Artist:{value:'WHO'}}}]}
+ )
+ assert.equal(med.ok,false)
+ assert.equal(med.reason,'blocked-clinical-graphic')
+
+ const {stories}=await readWikiCatalog(process.cwd())
+ const vac=structuredClone(stories.find(s=>s.sourceTitle==='Vaccination'))
+ const badVac={variants:structuredClone(vac.levelVariants)}
+ badVac.variants['A1-A2'].pages[0].text='Immunological priming stimulates adaptive pathophysiology and clinical morbidity across populations.'
+ const badRes=validateArticleQuality(badVac,'Vaccination',{enforceAbsoluteCEFR:true})
+ assert.equal(badRes.ok,false)
+ assert.ok(badRes.errors.some(e=>/A1-A2/.test(e)))
 })
