@@ -265,6 +265,9 @@ test('locks all 11 known dictionary regressions plus Community & Government guar
     ['mountainous', 'The country has mountainous regions.', { lemma: 'mountainous', pos: 'adj' }],
     ['Community', 'A strong community helps everyone.', { lemma: 'community', pos: 'noun' }],
     ['Government', 'The government passed a new law.', { lemma: 'government', pos: 'noun' }],
+    ['King', 'Magna Carta was a royal agreement sealed by King John of England at Runnymede in June 1215.', { lemma: 'king', pos: 'noun' }],
+    ['disease', 'Malaria is a mosquito-borne infectious disease that affects humans and other animals.', { lemma: 'disease', pos: 'noun' }],
+    ['acts', 'CRISPR is a family of DNA sequences found in bacteria and archaea that acts as a natural defense against viruses.', { lemma: 'act', pos: 'verb' }],
   ]
 
   for (const [term, sent, exp] of cases) {

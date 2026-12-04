@@ -79,6 +79,12 @@ const NON_ADVERB_LY_WORDS = new Set([
   'apply', 'supply', 'imply', 'comply', 'multiply', 'assembly', 'monopoly',
 ])
 
+const NON_ING_VERB_LEMMAS = new Set([
+  'king', 'ring', 'sing', 'wing', 'thing', 'bring', 'spring', 'string',
+  'swing', 'sting', 'sling', 'cling', 'fling', 'wring', 'evening', 'morning',
+  'ceiling', 'building', 'meaning', 'feeling', 'wedding', 'painting',
+])
+
 const DEGREE_ADVERBS = new Set([
   'very', 'quite', 'fairly', 'rather', 'pretty', 'extremely', 'really',
   'truly', 'remarkably', 'especially', 'particularly', 'so', 'too', 'as', 'how',
@@ -496,7 +502,9 @@ export function rerankSensesByContext(
     certainPos = 'proper noun'
   } else if (!certainPos) {
     // 2. Determiner / Noun / Adjective rules
-    const prevIsDet = DETERMINERS.has(prevWord)
+    const isPluralOr3pS = norm !== lemma && /(?:s|es|ies)$/u.test(norm)
+    const prevIsSingularDem = prevWord === 'this' || prevWord === 'that'
+    const prevIsDet = DETERMINERS.has(prevWord) && !(prevIsSingularDem && isPluralOr3pS)
     const prevPrevIsDet = DETERMINERS.has(prevPrevWord)
 
     if ((prevIsDet || isSentenceStart) && nextWordIsNoun && availablePos.has('adj')) {
@@ -528,6 +536,25 @@ export function rerankSensesByContext(
       addBoost('noun', 85)
       certainPos = 'noun'
     } else if (
+      prevWordIsAdj &&
+      !prevIsDet &&
+      !nextWordIsNoun &&
+      availablePos.has('noun')
+    ) {
+      // Adjective + noun: "infectious disease", "royal agreement", "important rules"
+      addBoost('noun', 75)
+      if (isPluralOr3pS) {
+        certainPos = 'noun'
+      }
+    } else if (
+      isMidSentenceCap &&
+      (nextWordIsNoun || nextWord === 'one' || nextWord === 'two' || nextWord === 'three') &&
+      !prevIsDet &&
+      availablePos.has('noun')
+    ) {
+      // Mid-sentence capitalized title before a name/noun/number: "by King John", "World War Two"
+      addBoost('noun', 75)
+    } else if (
       norm !== lemma &&
       /(?:s|es|ies)$/u.test(norm) &&
       !SINGULAR_SUBJECTS.has(prevWord) &&
@@ -544,11 +571,18 @@ export function rerankSensesByContext(
 
     // 3. Verb & Participial Adjective rules
     const prevIsPreposition = prevWord === 'of' || prevWord === 'in' || prevWord === 'on' || prevWord === 'at' || prevWord === 'by' || prevWord === 'for' || prevWord === 'with' || prevWord === 'from' || prevWord === 'into'
-    const nextIsObjectCue = nextWord === 'that' || DETERMINERS.has(nextWord)
+    const nextIsObjectCue =
+      (nextWord !== 'that' &&
+        !(isMidSentenceCap && (nextWord === 'one' || nextWord === 'two' || nextWord === 'three')) &&
+        DETERMINERS.has(nextWord)) ||
+      (nextWord === 'that' && !prevWordIsAdj && !prevPrevIsDet && certainPos !== 'noun')
     const prevLooksPluralSubject =
       Boolean(prevWord) &&
+      !isMidSentenceCap &&
       prevWord.endsWith('s') &&
       prevWord.length >= 4 &&
+      !/(?:ous|ss|us|is)$/u.test(prevWord) &&
+      !prevWordIsAdj &&
       !FUNCTION_STOP_WORDS.has(prevWord) &&
       !prevIsDet
     const isAuxHave = prevWord === 'have' || prevWord === 'has' || prevWord === 'had' || prevWord === "haven't" || prevWord === "hasn't" || prevWord === "hadn't"
@@ -582,10 +616,23 @@ export function rerankSensesByContext(
       }
     } else if (
       availablePos.has('verb') &&
+      norm !== lemma &&
+      /(?:s|es|ies)$/u.test(norm) &&
+      !prevIsDet &&
+      !prevIsPreposition &&
+      !prevWordIsAdj &&
+      (SINGULAR_SUBJECTS.has(prevWord) || nextWord === 'as' || nextWord === 'like')
+    ) {
+      // 3rd-person singular verb: "that acts as a defense", "it works like..."
+      addBoost('verb', 90)
+      certainPos = 'verb'
+    } else if (
+      availablePos.has('verb') &&
       !prevIsDet &&
       !prevPrevIsDet &&
+      !NON_ING_VERB_LEMMAS.has(norm) &&
       /(?:ed|ing)$/u.test(norm) &&
-      norm.length >= 4
+      norm.length >= 5
     ) {
       addBoost('verb', 80)
       if (norm.endsWith('ed')) {
@@ -636,13 +683,16 @@ export function rerankSensesByContext(
     }
   }
 
-  // Lightweight lexical overlap tie-break within same POS tier (0 to +14)
+  // Lightweight lexical overlap tie-break within same POS tier (0 to +14).
+  // When no grammatical POS cue fired, keep the primary POS tier above secondary POS tiers.
+  const primaryPos = normalizePosCategory(options[0]?.partOfSpeech)
+  const noPosCue = posBoosts.size === 0
   const sentWords = contentWordsOf(sentence, lemma)
   const sentStems = sentWords.map(w => (w.length >= 5 ? w.slice(0, 5) : w))
 
   const scored = options.map((opt, idx) => {
     const posCat = normalizePosCategory(opt.partOfSpeech)
-    const pBoost = posBoosts.get(posCat) || 0
+    const pBoost = posBoosts.get(posCat) || (noPosCue && posCat === primaryPos ? 15 : 0)
 
     let lexBoost = 0
     if (sentWords.length) {
@@ -1147,6 +1197,7 @@ export async function lookupDictionaryTerm(
         ctx.nextWord &&
         (DETERMINERS.has(ctx.prevWord) ||
           DETERMINERS.has(ctx.prevPrevWord) ||
+          (posSet.has('noun') && /^[A-Z]/u.test(ctx.matchedSurface || rawSurface) && !ctx.isSentenceStart) ||
           (posSet.has('adj') && (ctx.isSentenceStart || /(?:ed|ing)$/u.test(normalized) || normalized === 'known')))
       ) {
         const nextInfo = await inspectNeighborPos(ctx.nextWord, lemmaMap, { baseUrl, fetchImpl })
@@ -1155,7 +1206,7 @@ export async function lookupDictionaryTerm(
       if (
         ctx.prevWord &&
         !DETERMINERS.has(ctx.prevWord) &&
-        (posSet.has('adv') || (posSet.has('noun') && posSet.has('verb') && /(?:s|es|ies)$/u.test(normalized)))
+        (posSet.has('adv') || (posSet.has('noun') && posSet.has('verb')))
       ) {
         const prevInfo = await inspectNeighborPos(ctx.prevWord, lemmaMap, { baseUrl, fetchImpl })
         prevWordIsVerb = prevInfo.isVerb

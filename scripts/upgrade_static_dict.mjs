@@ -811,12 +811,32 @@ async function main() {
     allEntries.delete('drew')
   }
 
-  // Ensure sun has noun sense first (so "the Rising Sun" recognizes Sun as a noun)
-  if (allEntries.has('sun')) {
-    const sRec = allEntries.get('sun')
-    const nouns = (sRec.m || []).filter(m => m.p === 'noun')
-    const rest = (sRec.m || []).filter(m => m.p !== 'noun')
-    if (nouns.length) sRec.m = [...nouns, ...rest].slice(0, 6)
+  // Ensure noun-dominant everyday words rank noun senses ahead of rare verbs
+  const NOUN_DOMINANT_WORDS = new Set([
+    'king', 'disease', 'queen', 'author', 'doctor', 'country', 'history', 'culture',
+    'century', 'science', 'student', 'family', 'music', 'war', 'city', 'world',
+    'person', 'child', 'woman', 'man', 'friend', 'school', 'teacher', 'house',
+    'food', 'money', 'story', 'nation', 'region', 'island', 'ocean', 'river',
+    'mountain', 'forest', 'animal', 'plant', 'human', 'body', 'brain', 'heart',
+    'blood', 'virus', 'gene', 'cell', 'atom', 'planet', 'star', 'sun', 'moon', 'earth',
+  ])
+  for (const w of NOUN_DOMINANT_WORDS) {
+    if (!allEntries.has(w)) continue
+    const rec = allEntries.get(w)
+    const nouns = (rec.m || []).filter(m => m.p === 'noun')
+    const rest = (rec.m || []).filter(m => m.p !== 'noun')
+    if (nouns.length) rec.m = [...nouns, ...rest].slice(0, 6)
+  }
+
+  // Ensure "act" includes a clear general verb sense alongside its noun and theatrical senses
+  if (allEntries.has('act')) {
+    const aRec = allEntries.get('act')
+    const generalVerb = { p: 'verb', d: 'To behave, function, or serve a particular role or action.' }
+    const existing = (aRec.m || []).filter(m => m.d !== generalVerb.d)
+    const nouns = existing.filter(m => m.p === 'noun')
+    const verbs = existing.filter(m => m.p === 'verb')
+    const others = existing.filter(m => m.p !== 'noun' && m.p !== 'verb')
+    aRec.m = [...nouns.slice(0, 2), generalVerb, ...verbs, ...others].slice(0, 6)
   }
 
   // Ensure people is its own primary A1 noun lemma with /ˈpiː.pəl/ and clean verb sense

@@ -111,6 +111,7 @@ export async function runFullCatalogSweep() {
     missingMalformedIpa: [],
     headwordIpaOrPluralHijack: [],
     contextPosFailure: [],
+    nounDominantAsVerb: [],
   }
 
   // Deduplicate identical (raw + sentence) lookups while testing 100% of occurrences
@@ -206,6 +207,19 @@ export async function runFullCatalogSweep() {
       ['forested', 'known', 'united', 'developed', 'advanced', 'limited', 'organized', 'detailed', 'crowded', 'skilled'].includes(normRaw)
     ) {
       buckets.contextPosFailure.push({ ...sample, reason: 'prenoun-ed-adj-as-verb' })
+    }
+
+    // Bucket 9: noun-dominant A1-B2 words hijacked by rare verb senses
+    const NOUN_DOMINANT_A1_B2 = new Set([
+      'king', 'disease', 'queen', 'doctor', 'student', 'country', 'family',
+      'history', 'music', 'war', 'century', 'author', 'culture', 'science',
+    ])
+    if (
+      NOUN_DOMINANT_A1_B2.has(normRaw) &&
+      pos === 'verb' &&
+      !['to', 'will', 'would', 'can', 'could', 'should', 'must', 'may', 'might', 'did', 'does', 'do'].includes(prevLower)
+    ) {
+      buckets.nounDominantAsVerb.push(sample)
     }
   }
 
