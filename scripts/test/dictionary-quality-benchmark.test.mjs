@@ -148,7 +148,12 @@ test('context-aware POS disambiguation across >= 15 ambiguous sentences', async 
 test('catalog-wide wiki-reader coverage has zero stubs and < 2.0% missing words', async () => {
   clearDictionaryCache()
   const files = fs.readdirSync(WIKI_DIR).filter(f => /^\d{4}\.json$/.test(f)).sort()
-  assert.ok(files.length >= 17, `Expected >= 17 wiki articles, found ${files.length}`)
+  let articleCount = 0
+  for (const f of files) {
+    const parsed = JSON.parse(fs.readFileSync(path.join(WIKI_DIR, f), 'utf8'))
+    articleCount += Array.isArray(parsed) ? parsed.length : 1
+  }
+  assert.ok(articleCount >= 17, `Expected >= 17 wiki articles, found ${articleCount}`)
 
   const words = new Map()
   const extract = pages =>

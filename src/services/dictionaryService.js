@@ -599,6 +599,7 @@ export function rerankSensesByContext(
     const isAuxBeIng = norm.endsWith('ing') && (prevWord === 'is' || prevWord === 'am' || prevWord === 'are' || prevWord === 'was' || prevWord === 'were' || prevWord === 'be' || prevWord === 'been')
 
     if (
+      !isAuxBeIng &&
       (norm.endsWith('ed') || norm.endsWith('ing') || norm === 'known') &&
       nextWordIsNoun &&
       availablePos.has('adj')
