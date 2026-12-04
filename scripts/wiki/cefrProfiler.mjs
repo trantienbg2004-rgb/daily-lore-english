@@ -607,12 +607,12 @@ function lookupAbsBandSingle(w,dict,lemmas){
  if(w.endsWith('es')&&w.length>4)cands.push(w.slice(0,-2),w.slice(0,-1))
  if(w.endsWith('s')&&w.length>3&&!w.endsWith('ss')&&!w.endsWith('us')&&!w.endsWith('is'))cands.push(w.slice(0,-1))
  if(w.endsWith('ied')&&w.length>4)cands.push(`${w.slice(0,-3)}y`)
- if(w.endsWith('ed')&&w.length>4){
+ if(w.endsWith('ed')&&w.length>=4){
   const s=w.slice(0,-2)
   cands.push(s,w.slice(0,-1))
   if(s.length>=3&&s[s.length-1]===s[s.length-2])cands.push(s.slice(0,-1))
  }
- if(w.endsWith('ing')&&w.length>5){
+ if(w.endsWith('ing')&&w.length>=5){
   const s=w.slice(0,-3)
   cands.push(s,`${s}e`)
   if(s.length>=3&&s[s.length-1]===s[s.length-2])cands.push(s.slice(0,-1))
