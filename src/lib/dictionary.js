@@ -34,7 +34,7 @@ const IRREGULAR_LEMMAS_SHORT = {
   shook: 'shake', shaken: 'shake', struck: 'strike', swore: 'swear', sworn: 'swear',
   tore: 'tear', torn: 'tear', wore: 'wear', worn: 'wear', withdrew: 'withdraw', withdrawn: 'withdraw',
   dealt: 'deal', sped: 'speed', laid: 'lay', children: 'child', men: 'man', women: 'woman',
-  people: 'person', feet: 'foot', teeth: 'tooth', mice: 'mouse', criteria: 'criterion',
+  feet: 'foot', teeth: 'tooth', geese: 'goose', mice: 'mouse', criteria: 'criterion',
   phenomena: 'phenomenon', analyses: 'analysis', crises: 'crisis', better: 'good', best: 'good',
   worse: 'bad', worst: 'bad',
 }

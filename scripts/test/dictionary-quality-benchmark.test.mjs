@@ -249,3 +249,32 @@ test('base lemma headwords, strict contextual POS filtering, and CEFR resolution
     assert.ok(res.cefr, `Expected ${surface} to resolve CEFR`)
   }
 })
+
+test('locks all 11 known dictionary regressions plus Community & Government guards', async () => {
+  clearDictionaryCache()
+  const cases = [
+    ['questions', 'Philosophy asks big questions about life.', { lemma: 'question', pos: 'noun', ipa: '/ˈkwɛsʧən/' }],
+    ['Live together', 'How should people live together in society?', { lemma: 'live together', pos: 'phrasal verb' }],
+    ['Personal', 'Personal freedom is important in a democracy.', { lemma: 'personal', pos: 'adj' }],
+    ['Have', 'Have you ever wondered how governments work?', { lemma: 'have', pos: 'verb' }],
+    ['Rising', 'Japan is known as the Land of the Rising Sun.', { lemma: 'rising', pos: 'adj' }],
+    ['people', 'Many people live in Tokyo.', { lemma: 'people', pos: 'noun', ipa: '/ˈpiː.pəl/' }],
+    ['Known', 'Known for its culture, Japan has a long history.', { lemma: 'known', pos: 'adj' }],
+    ['forested', 'Japan has forested terrain and mountains.', { lemma: 'forested', pos: 'adj' }],
+    ['created', 'They created a new system of government.', { lemma: 'create', pos: 'verb' }],
+    ['mountainous', 'The country has mountainous regions.', { lemma: 'mountainous', pos: 'adj' }],
+    ['Community', 'A strong community helps everyone.', { lemma: 'community', pos: 'noun' }],
+    ['Government', 'The government passed a new law.', { lemma: 'government', pos: 'noun' }],
+  ]
+
+  for (const [term, sent, exp] of cases) {
+    const res = await lookupDictionaryTerm(term, { sentence: sent, fetchImpl: localFetch })
+    assert.equal(res.found, true, `Expected ${term} to be found`)
+    assert.equal(res.lemma, exp.lemma, `Expected ${term} lemma=${exp.lemma}, got ${res.lemma}`)
+    assert.equal(res.pos, exp.pos, `Expected ${term} pos=${exp.pos}, got ${res.pos} (${res.en_def})`)
+    if (exp.ipa) assert.equal(res.ipa, exp.ipa, `Expected ${term} ipa=${exp.ipa}, got ${res.ipa}`)
+    assert.ok(res.cefr, `Expected ${term} to have CEFR`)
+    assert.ok(!/used other than figuratively|pertaining|unincorporated community|^If a /i.test(res.en_def), `Bad def for ${term}: ${res.en_def}`)
+    assert.ok(!/:\)\.|;\s*\($/.test(res.en_def), `Broken punctuation for ${term}: ${res.en_def}`)
+  }
+})

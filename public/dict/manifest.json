@@ -5,15 +5,15 @@
   "frequencySource": "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/en/en_full.txt",
   "simpleLinesRead": 62247,
   "englishLinesRead": 1499161,
-  "words": 57460,
+  "words": 56979,
   "simpleWordsIncluded": 19546,
   "properNounsIncluded": 15204,
   "phrases": 2600,
-  "senses": 112836,
+  "senses": 109693,
   "lemmas": 78240,
   "shards": 470,
-  "shardBytes": 10844201,
-  "lemmasBytes": 1654699,
-  "phrasesBytes": 430839,
-  "totalBytes": 12929739
+  "shardBytes": 10622657,
+  "lemmasBytes": 1618922,
+  "phrasesBytes": 413456,
+  "totalBytes": 12655035
 }

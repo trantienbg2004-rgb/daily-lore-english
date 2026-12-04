@@ -234,10 +234,54 @@ const CLEAN_DEF_OVERRIDES = {
   prestigious: { p: 'adj', d: 'Inspiring respect and admiration; having high status.' },
   communicate: { p: 'verb', d: 'To share or exchange information, news, or ideas with others.' },
   stabilize: { p: 'verb', d: 'To make or become steady, stable, and unlikely to change suddenly.' },
+  limiting: { p: 'adj', d: 'Restricting or setting a limit on something; preventing full freedom or growth.' },
+  ibn: { p: 'noun', d: 'Son of (used in Arabic names).' },
+  declining: { p: 'noun', d: 'A gradual decrease, weakening, or downward movement.' },
+  central: { p: 'noun', d: 'A central office, hub, or main point.' },
 }
 
-const STUB_RE = /^(?:plural of|past tense of|past participle of|present participle of|simple past of|third-person singular|alternative form of|alternative spelling of|archaic form of|obsolete form of|misspelling of|inflection of|comparative of|superlative of|gerund of|diminutive of|female equivalent of|dated form of|eye dialect of|augmentative of|pejorative of)\b/i
-const CLUNKY_DEF_RE = /^If (?:x|y|I|you|someone|something)\b/i
+const CATALOG_IPA_OVERRIDES = {
+  scientist: '/ˈsaɪəntɪst/',
+  ornamentation: '/ˌɔːrnəmɛnˈteɪʃən/',
+  selecting: '/səˈlɛktɪŋ/',
+  openness: '/ˈoʊpənnəs/',
+  culturally: '/ˈkʌltʃərəli/',
+  'long-term': '/ˌlɔːŋ ˈtɜːrm/',
+  teamwork: '/ˈtiːmwɜːrk/',
+  technologically: '/ˌtɛknəˈlɒdʒɪkli/',
+  biologically: '/ˌbaɪəˈlɒdʒɪkli/',
+  distinguishing: '/dɪˈstɪŋɡwɪʃɪŋ/',
+  stunning: '/ˈstʌnɪŋ/',
+  reunification: '/riːˌjuːnɪfɪˈkeɪʃən/',
+  worldview: '/ˈwɜːrldvjuː/',
+  overemphasizing: '/ˌoʊvərˈɛmfəsaɪzɪŋ/',
+  opposing: '/əˈpoʊzɪŋ/',
+  scrambling: '/ˈskræmblɪŋ/',
+  forested: '/ˈfɒrɪstɪd/',
+}
+
+const STUB_RE =
+  /^(?:see also|plural of|past tense of|past participle of|present participle(?: and gerund)? of|simple past(?: tense)? and past participle of|simple past of|third-person singular|alternative form of|alternative spelling of|archaic form of|obsolete form of|misspelling of|inflection of|comparative of|superlative of|gerund of|diminutive of|female equivalent of|dated form of|eye dialect of|augmentative of|pejorative of|ellipsis of|clipping of|short for)\b/i
+const META_NON_GLOSS_RE =
+  /^Used other than figuratively or idiomaticall?y|\bsee\s+[a-z]+,\s*[a-z]+/i
+const CLUNKY_DEF_RE = /^(?:If (?:x|y|I|you|someone|something|a |an |the )|Someone \w+ something if\b)/i
+const OBSCURE_PROPER_NOUN_RE =
+  /unincorporated community|census-designated place|\btownship\b|civil parish|\ba surname\b|\bis a surname\b|\ba male given name\b|\ba female given name\b|\bis a (?:male|female) given name\b|diminutive of the (?:male|female) given name/i
+const ADULT_OR_NICHE_RE =
+  /cohabit and have sexual relations|the genitals,?\s*short for private parts|\bpornhub\b|^Semen\.?$|^A game in which players must only say questions\b|^Australian rules football\b|all available toppings on food|designating the left-hand side, from the player's point of view/i
+const JARGON_PENALTY_RE =
+  /\b(?:pertaining|constituting|designating|historiography)\b|as opposed to things or animals|advertisement by which an individual attempts to meet/i
+
+const FUNCTION_WORD_IPAS = {
+  these: '/ðiːz/',
+  those: '/ðoʊz/',
+  has: '/hæz/',
+  does: '/dʌz/',
+  was: '/wʌz/',
+  were: '/wɜːr/',
+  are: '/ɑːr/',
+  been: '/bɪn/',
+}
 
 const POS_MAP = {
   noun: 'noun', verb: 'verb', adj: 'adj', adjective: 'adj',
@@ -266,24 +310,115 @@ export function normalizeIpa(raw) {
   return `/${s}/`
 }
 
-function cleanGloss(raw) {
-  let text = String(raw || '').replace(/\s+/g, ' ').trim()
+function fixUnmatchedParens(text) {
+  let out = String(text || '')
+  let depth = 0
+  let lastOpen = -1
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] === '(') {
+      if (depth === 0) lastOpen = i
+      depth++
+    } else if (out[i] === ')') {
+      depth--
+      if (depth < 0) {
+        out = out.slice(0, i) + out.slice(i + 1)
+        i--
+        depth = 0
+      }
+    }
+  }
+  if (depth > 0 && lastOpen >= 0) {
+    const before = out.slice(0, lastOpen).replace(/[\s,;:-]+$/, '').trim()
+    if (before.length >= 12) return before + '.'
+    out = out.replace(/[()]/g, '')
+  }
+  return out
+}
+
+function polishDefinition(raw) {
+  let text = String(raw || '')
+    .replace(/\[\[[^\]]*\]\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!text) return ''
+
+  // Strip "Used other than figuratively or idiomatically: see X, Y: <actual gloss>"
+  const metaWithGloss = text.match(/^Used other than figuratively or idiomaticall?y:\s*see\s+[^:]+:\s*(.+)$/i)
+  if (metaWithGloss) {
+    text = metaWithGloss[1].trim()
+  }
+
+  // Strip broken leading "Ordinal billionth) " or "(..."
+  text = text.replace(/^Ordinal\s+[a-z-]+\)\s+/i, '')
   for (let i = 0; i < 3; i++) {
     const stripped = text.replace(/^\([^()]{1,70}\)\s*/, '').trim()
     if (!stripped || stripped === text) break
     text = stripped
   }
-  text = text.replace(/\s+([,.;:!?])/g, '$1').trim()
+
+  // Simplify dense Wiktionary lead-ins into plain English
+  text = text
+    .replace(/^Relating to or pertaining to\b/i, 'Relating to')
+    .replace(/^Of or pertaining to\b/i, 'Relating to')
+    .replace(/^Pertaining to\b/i, 'Relating to')
+    .replace(/\bof or pertaining to\b/gi, 'relating to')
+    .replace(/\bpertaining to\b/gi, 'relating to')
+    .replace(/^Characterized by\b/i, 'Having')
+    .replace(/;\s*characterized by\b/gi, '; having')
+    .replace(/^Denoting\b/i, 'Showing')
+    .replace(/^One who\b/i, 'A person who')
+    .replace(/^That which\b/i, 'Something that')
+
+  // Clean broken/truncated punctuation & parentheticals
+  text = text
+    .replace(/;\s*\([^)]*:\)\.?$/g, '.')
+    .replace(/:\)\.?$/g, '.')
+    .replace(/\s*\(:\s*$/g, '')
+    .replace(/;\s*\.$/g, '.')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .trim()
+
+  text = fixUnmatchedParens(text).trim()
+  text = text.replace(/[;,:]+$/, '.').trim()
   if (text.length < 4) return ''
   text = text.charAt(0).toUpperCase() + text.slice(1)
+  if (!/[.!?…]$/.test(text)) text += '.'
+  return text
+}
+
+function cleanGloss(raw) {
+  let text = polishDefinition(raw)
+  if (!text) return ''
   if (text.length > 140) {
     const semi = text.indexOf(';')
-    if (semi >= 20 && semi <= 139) return text.slice(0, semi).trim() + '.'
+    if (semi >= 20 && semi <= 139) return fixUnmatchedParens(text.slice(0, semi).trim()) + '.'
     const clipped = text.slice(0, 139)
     const sp = clipped.lastIndexOf(' ')
-    return (sp > 20 ? clipped.slice(0, sp) : clipped).replace(/[ ,;:-]+$/, '') + '…'
+    const base = (sp > 20 ? clipped.slice(0, sp) : clipped).replace(/[ ,;:-]+$/, '')
+    return fixUnmatchedParens(base).replace(/[ ,;:-]+$/, '') + '…'
   }
   return text
+}
+
+function scoreLearnerReadability(def, pos, cefrMap) {
+  let score = 0
+  if (CLUNKY_DEF_RE.test(def)) score -= 60
+  if (JARGON_PENALTY_RE.test(def)) score -= 45
+  if (ADULT_OR_NICHE_RE.test(def)) score -= 80
+  if (def.length < 14) score -= 25
+  if (def.length >= 20 && def.length <= 110) score += 10
+  if (pos === 'proper noun') score -= 15
+  const tokens = def.toLowerCase().match(/[a-z]{3,}/g) || []
+  if (tokens.length) {
+    let simple = 0
+    for (const t of tokens) {
+      const lvl = cefrMap[t]
+      if (lvl === 'A1' || lvl === 'A2' || lvl === 'B1') simple++
+      else if (lvl === 'C1' || lvl === 'C2') score -= 4
+    }
+    score += Math.round((simple / tokens.length) * 20)
+  }
+  return score
 }
 
 function collectWikiWords() {
@@ -499,24 +634,67 @@ async function main() {
       existing.m = [override, ...rest].slice(0, 6)
     }
   }
+  for (const [w, ipa] of Object.entries(CATALOG_IPA_OVERRIDES)) {
+    const existing = allEntries.get(w)
+    if (existing) existing.ipa = ipa
+  }
 
-  // Step 4: Stub cleanup + CEFR embedding
+  // Step 3.5: Clean lemmas.json (drop backwards lemmas, people->person, rising->rose, rise->rose, art->be, modify->modified, evolving->evolved)
+  let lemmasRemoved = 0
+  for (const k of ['people', 'rising', 'rise', 'art', 'modify', 'evolving']) {
+    if (lemmas[k]) {
+      delete lemmas[k]
+      lemmasRemoved++
+    }
+  }
+  for (const [k, v] of Object.entries(lemmas)) {
+    if (typeof v !== 'string') continue
+    const isBackwardsPrefix =
+      v.length > k.length &&
+      v.startsWith(k) &&
+      /^(?:d|ed|s|es|ing|er|est|ly|y)$/i.test(v.slice(k.length))
+    const isBackwardsY = k.endsWith('y') && v === `${k.slice(0, -1)}ied`
+    const isBackwardsIngToEd = k.endsWith('ing') && v.endsWith('ed')
+    if (isBackwardsPrefix || isBackwardsY || isBackwardsIngToEd) {
+      delete lemmas[k]
+      lemmasRemoved++
+    }
+  }
+  fs.writeFileSync(path.join(DICT_DIR, 'lemmas.json'), JSON.stringify(lemmas), 'utf8')
+  console.log(`Cleaned lemmas.json: removed ${lemmasRemoved} broken/backwards entries.`)
+
+  // Step 4: Stub, meta/non-gloss, obscure proper-noun, punctuation cleanup + Readability Ranker + CEFR embedding
   let stubsRemoved = 0
   let stubsResolved = 0
   const ALT_TARGET_RE = /^(?:alternative\s+(?:form|spelling)\s+of|obsolete\s+form\s+of|dated\s+form\s+of)\s+([a-z][a-z'-]+)\.?$/i
+  const PRESERVE_GOLD = new Set(['community', 'government'])
 
   for (const [w, rec] of allEntries.entries()) {
+    const rawList = rec.m || []
+    const hasCommonNonProperPos = rawList.some(
+      m =>
+        m &&
+        m.p &&
+        m.p !== 'proper noun' &&
+        !STUB_RE.test(m.d || '') &&
+        !META_NON_GLOSS_RE.test(m.d || '') &&
+        !OBSCURE_PROPER_NOUN_RE.test(m.d || '')
+    )
+
     const cleanM = []
-    for (const item of rec.m || []) {
-      const def = String(item?.d || '').trim()
+    for (const item of rawList) {
+      const rawDef = String(item?.d || '').trim()
+      if (!rawDef) continue
+      const def = polishDefinition(rawDef)
       if (!def) continue
-      if (STUB_RE.test(def)) {
-        const m = def.match(ALT_TARGET_RE)
+
+      if (STUB_RE.test(def) || META_NON_GLOSS_RE.test(def)) {
+        const m = rawDef.match(ALT_TARGET_RE)
         if (m) {
           const target = m[1].toLowerCase()
           const targetRec = allEntries.get(target)
           if (targetRec && targetRec.m && targetRec.m.length && !STUB_RE.test(targetRec.m[0].d)) {
-            cleanM.push({ p: item.p || targetRec.m[0].p, d: targetRec.m[0].d })
+            cleanM.push({ p: item.p || targetRec.m[0].p, d: polishDefinition(targetRec.m[0].d) })
             stubsResolved++
             continue
           }
@@ -524,17 +702,137 @@ async function main() {
         stubsRemoved++
         continue
       }
-      cleanM.push(item)
+
+      if (
+        OBSCURE_PROPER_NOUN_RE.test(def) &&
+        (hasCommonNonProperPos || /unincorporated community|census-designated place|\btownship\b/i.test(def))
+      ) {
+        continue
+      }
+
+      cleanM.push({
+        ...item,
+        p: /\bis a (?:male|female) given name\b|\bis a surname\b/i.test(def) ? 'proper noun' : item.p,
+        d: def,
+      })
     }
-    if (!cleanM.length) {
+
+    // Filter out adult/niche senses if clean everyday senses exist
+    const nonAdult = cleanM.filter(m => !ADULT_OR_NICHE_RE.test(m.d))
+    let finalM = nonAdult.length ? nonAdult : cleanM
+
+    // Drop ultra-short (< 10 char) 1-word stub glosses when cleaner fuller glosses exist
+    const cleanFull = finalM.filter(m => !CLUNKY_DEF_RE.test(m.d) && m.d.length >= 12)
+    if (cleanFull.length) {
+      finalM = [
+        ...cleanFull,
+        ...finalM.filter(m => (CLUNKY_DEF_RE.test(m.d) || m.d.length < 12) && m.d.length >= 10),
+      ]
+    } else {
+      const nonClunky = finalM.filter(m => !CLUNKY_DEF_RE.test(m.d))
+      if (nonClunky.length) {
+        finalM = [...nonClunky, ...finalM.filter(m => CLUNKY_DEF_RE.test(m.d))]
+      }
+    }
+
+    if (!finalM.length) {
       allEntries.delete(w)
       continue
     }
-    rec.m = cleanM
+
     if (!rec.c && cefrMap[w]) {
       rec.c = cefrMap[w]
     }
+
+    // Learner Readability Ranker for A1-B1 headwords (preserving gold-standard entries)
+    const lvl = rec.c || cefrMap[w] || ''
+    if (!PRESERVE_GOLD.has(w) && (lvl === 'A1' || lvl === 'A2' || lvl === 'B1') && finalM.length > 1) {
+      const scored = finalM.map((m, idx) => ({
+        m,
+        idx,
+        score: scoreLearnerReadability(m.d, m.p, cefrMap) + (w === 'personal' && m.p === 'adj' ? 40 : 0),
+      }))
+      scored.sort((a, b) => b.score - a.score || a.idx - b.idx)
+      finalM = scored.map(x => x.m)
+    }
+
+    rec.m = finalM.slice(0, 6)
   }
+
+  // Ensure sun has noun sense first (so "the Rising Sun" recognizes Sun as a noun)
+  if (allEntries.has('sun')) {
+    const sRec = allEntries.get('sun')
+    const nouns = (sRec.m || []).filter(m => m.p === 'noun')
+    const rest = (sRec.m || []).filter(m => m.p !== 'noun')
+    if (nouns.length) sRec.m = [...nouns, ...rest].slice(0, 6)
+  }
+
+  // Ensure people is its own primary A1 noun lemma with /ˈpiː.pəl/ and clean verb sense
+  if (allEntries.has('people')) {
+    const pRec = allEntries.get('people')
+    const nounSenses = (pRec.m || []).filter(m => m.p === 'noun')
+    const otherSenses = (pRec.m || [])
+      .filter(m => m.p !== 'noun' && !CLUNKY_DEF_RE.test(m.d))
+      .map(m => (m.p === 'verb' && /peopled/i.test(m.d) ? { p: 'verb', d: 'To populate a place with people.' } : m))
+    allEntries.set('people', {
+      ipa: '/ˈpiː.pəl/',
+      c: 'A1',
+      m: [
+        ...(nounSenses.length
+          ? nounSenses
+          : [{ p: 'noun', d: 'Human beings in general, or a group of men, women, and children.' }]),
+        ...otherSenses,
+      ].slice(0, 6),
+    })
+  }
+
+  // Step 4.5: Purge meta/non-gloss & adult/niche from phrases.json
+  const phrasesPath = path.join(DICT_DIR, 'phrases.json')
+  const phrases = JSON.parse(fs.readFileSync(phrasesPath, 'utf8'))
+  let phrasesCleaned = 0
+  for (const [pk, pRec] of Object.entries(phrases)) {
+    const nextM = []
+    for (const item of pRec.m || []) {
+      const rawDef = String(item?.d || '').trim()
+      if (!rawDef) continue
+      const def = polishDefinition(rawDef)
+      if (!def || STUB_RE.test(def) || META_NON_GLOSS_RE.test(def) || ADULT_OR_NICHE_RE.test(def)) {
+        phrasesCleaned++
+        continue
+      }
+      nextM.push({ ...item, d: def })
+    }
+    if (!nextM.length) {
+      delete phrases[pk]
+    } else {
+      pRec.m = nextM
+    }
+  }
+  phrases['live together'] = {
+    p: 'phrasal verb',
+    c: 'A1',
+    m: [{ p: 'phrasal verb', d: 'To share a home, neighborhood, or society with one another.' }],
+  }
+  phrases['come in'] = {
+    p: 'phrasal verb',
+    c: 'A1',
+    ipa: '/ˌkʌm ˈɪn/',
+    m: [{ p: 'phrasal verb', d: 'To enter a place or arrive; to become available.' }],
+  }
+  phrases['up to'] = {
+    p: 'phrase',
+    c: 'A1',
+    ipa: '/ˈʌp tə/',
+    m: [{ p: 'phrase', d: 'As far as a certain point; until; depending on.' }],
+  }
+  phrases['used to'] = {
+    p: 'phrase',
+    c: 'A2',
+    ipa: '/ˈjuːst tə/',
+    m: [{ p: 'phrase', d: 'Accustomed to; or describing a past habit or state that no longer exists.' }],
+  }
+  fs.writeFileSync(phrasesPath, JSON.stringify(phrases), 'utf8')
+  console.log(`Cleaned phrases.json: purged ${phrasesCleaned} meta/adult senses; ${Object.keys(phrases).length} phrases remain.`)
 
   // Step 5: Apply Function Word Overrides AFTER stub cleanup
   for (const [w, [fwPos, fwDef, fwCefr]] of Object.entries(FUNCTION_WORD_OVERRIDES)) {
@@ -552,8 +850,9 @@ async function main() {
       }
       return true
     })
+    const ipa = existing.ipa || FUNCTION_WORD_IPAS[w] || ''
     allEntries.set(w, {
-      ...(existing.ipa ? { ipa: existing.ipa } : {}),
+      ...(ipa ? { ipa } : {}),
       c: fwCefr,
       m: [{ p: fwPos, d: fwDef }, ...filteredM].slice(0, 6),
     })
