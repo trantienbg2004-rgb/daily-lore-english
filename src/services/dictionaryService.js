@@ -47,7 +47,7 @@ const MODALS_AUX = new Set([
 ])
 
 const SUBJECT_PRONOUNS = new Set(['i', 'you', 'we', 'they', 'he', 'she', 'it', 'who'])
-const SINGULAR_SUBJECTS = new Set(['he', 'she', 'it'])
+const SINGULAR_SUBJECTS = new Set(['he', 'she', 'it', 'that', 'which', 'who'])
 
 const FUNCTION_STOP_WORDS = new Set([
   ...DETERMINERS,

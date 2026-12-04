@@ -248,6 +248,8 @@ const CLEAN_DEF_OVERRIDES = {
   unresolved: { p: 'adj', d: 'Not yet solved, settled, or decided.' },
   crystallize: { p: 'verb', d: 'To form crystals; to become clear and definite.' },
   visible: { p: 'adj', d: 'Able to be seen with the eyes; clear and noticeable.' },
+  seal: { p: 'verb', d: 'To close or fasten tightly; to stamp an official mark on a document.' },
+  affect: { p: 'verb', d: 'To influence, change, or have an effect on someone or something.' },
 }
 
 const CATALOG_IPA_OVERRIDES = {
@@ -304,7 +306,7 @@ const META_NON_GLOSS_RE =
   /^Used other than figuratively or idiomaticall?y|\bsee\s+[a-z]+,\s*[a-z]+/i
 const CLUNKY_DEF_RE = /^(?:If (?:x|y|I|you|someone|something|a |an |the )|Someone \w+ something if\b)/i
 const OBSCURE_PROPER_NOUN_RE =
-  /unincorporated community|census-designated place|\btownship\b|civil parish|\ba surname\b|\bis a surname\b|\ba male given name\b|\ba female given name\b|\bis a (?:male|female) given name\b|diminutive of the (?:male|female) given name/i
+  /unincorporated community|census-designated place|\btownship\b|civil parish|^A village in\b|\ba surname\b|\bis a surname\b|\ba male given name\b|\ba female given name\b|\bis a (?:male|female) given name\b|diminutive of the (?:male|female) given name/i
 const ADULT_OR_NICHE_RE =
   /cohabit and have sexual relations|the genitals,?\s*short for private parts|\bpornhub\b|^Semen\.?$|target of seduction|as opposed to things or animals|designating a particularly notable war|^A game in which players must only say questions\b|^Australian rules football\b|all available toppings on food|designating the left-hand side, from the player's point of view/i
 const JARGON_PENALTY_RE =
