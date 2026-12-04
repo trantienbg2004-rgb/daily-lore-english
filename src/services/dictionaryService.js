@@ -356,7 +356,7 @@ export function extractSentenceContext(
   }
 
   const tokens = []
-  const re = /[A-Za-z][A-Za-z'’-]*/gu
+  const re = /\p{L}[\p{L}'’-]*/gu
   let m
   while ((m = re.exec(src)) !== null) {
     tokens.push({ text: m[0], index: m.index, end: m.index + m[0].length })

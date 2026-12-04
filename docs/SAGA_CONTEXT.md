@@ -1,23 +1,24 @@
 # Bối cảnh dự án SAGA
 
-Cập nhật: 2026-10-17. Xem mục **Trạng thái mới nhất** ở cuối tài liệu trước khi dùng các số liệu lịch sử bên dưới. Đối chiếu lại Git, dữ liệu và website ở đầu mỗi giai đoạn; các con số quét RSS thay đổi theo thời gian.
+Cập nhật: 2026-12-04. Xem mục **Trạng thái mới nhất** ở cuối tài liệu trước khi dùng các số liệu lịch sử bên dưới. Đối chiếu lại Git, dữ liệu và website ở đầu mỗi giai đoạn.
 
 ## Mục tiêu sản phẩm
 
-SAGA (https://saga.id.vn/) là ứng dụng đọc tin tức thế giới bằng tiếng Anh, kết hợp học từ vựng, giao diện tối giản nền giấy kem. Nội dung ưu tiên chính trị thế giới, kinh tế toàn cầu và sự kiện quốc tế, đồng thời giữ sự đa dạng. Chỉ dùng tin thật có nguồn, không tạo tin giả, tôn trọng bản quyền và hướng đến chi phí vận hành 0 đồng.
+SAGA (https://saga.id.vn/) là ứng dụng đọc kiến thức thế giới bằng tiếng Anh, kết hợp học từ vựng, giao diện tối giản nền giấy kem. Nội dung đa dạng 10 chủ đề từ English Wikipedia (CC BY-SA 4.0), tôn trọng bản quyền và hướng đến chi phí vận hành 0 đồng.
 
-Reader chỉ được nhận `contentType: "news"`. Ba Level A1–A2, B1–B2 và C1–C2 có nội dung, độ dài và số trang độc lập. Chia trang thích ứng với màn hình; giữ vuốt ngang chuyển trang, vuốt dọc chuyển bài, đọc lại tin khi hết bài mới. Read, Words, Review, tra/lưu từ và nền giấy kem là chức năng cốt lõi. Ảnh có thể vắng; chỉ hiển thị khi quyền của từng ảnh được chứng minh và ghi nguồn đầy đủ.
+Reader hiện tải `public/wiki-reader/` (`contentType: "wiki"`). Ba Level A1–A2, B1–B2 và C1–C2 có nội dung độc lập, kiểm soát bởi cổng CEFR (`evaluateArticleCEFR` và `evaluateAbsoluteCEFRGate`). Chia trang thích ứng với màn hình; giữ vuốt ngang chuyển trang, vuốt dọc chuyển bài, đọc lại bài đã xuất bản khi hết bài mới. Read, Words, Review, tra/lưu từ và nền giấy kem là chức năng cốt lõi. Ảnh chỉ hiển thị khi quyền của từng ảnh được chứng minh trên Wikimedia Commons và không phải ảnh y khoa ghê rợn.
 
 ## Kiến trúc thực tế
 
 | Thành phần | Vai trò |
 | --- | --- |
-| `src/App.jsx`, `src/App.css`, `src/lib/` | React Reader, Level, cử chỉ, phân trang, ảnh, từ vựng và lịch sử đọc. Từ đã lưu ở localStorage; lịch sử đọc dùng IndexedDB, có đường dự phòng. |
-| `public/lore-reader/` | Manifest, các shard JSON và catalog index cho Reader. Chế độ `newsOnly` lọc lore cũ; các shard lore vẫn còn để phục hồi. |
-| `scripts/discover-collect.mjs`, `scripts/discover/` | RSS → lọc trùng → lấy bài → kiểm tra quyền văn bản và từng ảnh → Gemini 2.5 Flash tạo ba Level. Báo cáo staging ở `reports/saga-discover-local/`, bị Git bỏ qua. |
-| `scripts/discover-live-qa.mjs`, `scripts/discover-publish.mjs`, `scripts/discover/bridge.mjs` | Kiểm tra bản thảo, chỉ thêm bài hợp lệ, cập nhật manifest/index. Không dùng snippet hoặc ảnh RSS như bằng chứng bản quyền. |
-| `.github/workflows/saga-discover-publish.yml` | Workflow 6 giờ một lần hoặc chạy thủ công, dùng GitHub secret `GEMINI_API_KEY`, kiểm thử, xuất bản và đẩy catalog sau khi mã đã được chấp nhận vào `main`. |
-| `wrangler.jsonc` | Cấu hình Cloudflare dùng thư mục build `dist`. Workflow DAILY LORE cũ đã bị vô hiệu hóa. |
+| `src/App.jsx`, `src/App.css`, `src/lib/`, `src/services/` | React Reader, Level, cử chỉ, phân trang, ảnh, từ điển tĩnh (`dictionaryService.js`), từ đã lưu (`localStorage`) và lịch sử đọc (`IndexedDB`). |
+| `public/wiki-reader/` | Manifest (`manifest.json`), các shard JSON (`0000.json`...) và `catalog-index-*.json` cho Reader. |
+| `public/dict/` | Từ điển tĩnh 3 tầng (Tier 1 story glossary, Tier 1.5 `phrases.json`, Tier 2 `lemmas.json` + shard 2 chữ cái từ Kaikki Wiktionary CC BY-SA 4.0). |
+| **Wiki Auto-Publish (hoạt động)** | `scripts/build_wiki_queue.mjs` + `scripts/publish_wiki_batch.mjs` + `scripts/wiki/` + `.github/workflows/auto-wiki-publish.yml`. Chỉ workflow xuất bản (hoặc phát hành được phê duyệt) mới được push commit catalog lên `main`. |
+| **Studio / External Import (thủ công)** | `scripts/prepare_studio_batch.mjs` (`npm run studio:prepare`) + `scripts/import_external_batch.mjs` (`npm run import:batch`). |
+| **News Discover (tạm ngưng)** | `scripts/discover-collect.mjs`, `scripts/discover-live-qa.mjs`, `scripts/discover-publish.mjs`, `scripts/discover/` (không có workflow chạy theo lịch). |
+| `wrangler.jsonc` | Cấu hình Cloudflare dùng thư mục build `dist`. |
 
 Nguồn hiện tại: Global Voices và VOA Learning English có thể vào bước xét quyền văn bản; BBC, NPR và The Conversation chỉ dùng metadata để khám phá, không tự đưa nội dung/ảnh của họ vào Reader. Các feed VOA đang cấu hình không có bài mới trong lần quét 2026-10-17. Global Voices có feed tổng cùng feed quan hệ quốc tế, kinh tế và chính trị trên nhánh cục bộ. Nội dung có dấu hiệu syndication hoặc thiếu giấy phép riêng bị chặn.
 
