@@ -18,7 +18,12 @@ import { evictPhoto, resolvePhoto, photoResult } from './lib/photoLoad.js'
 import { buildPreloadQueue, collectPreloadPlan, isDataSaverEnabled, startSequentialPreload } from './lib/imagePreload.js'
 import { createPaginationCache, makePaginationCacheKey } from './lib/paginationCache.js'
 import { prefetchFullArticle } from './services/fullArticleService.js'
-import { displayHeadline, preventHeadlineWidow, readerSection } from './lib/editorial.js'
+import { displayHeadline, preventHeadlineWidow, readerSection, shortCategoryLabel } from './lib/editorial.js'
+
+function getAppHeight() {
+  if (typeof window === 'undefined') return 0
+  return Math.round(window.visualViewport?.height || window.innerHeight || 0)
+}
 import { loadRecommendationProfile, rememberReading, rankRecommendations } from './lib/recommendationEngine.js'
 import { handleReaderArrowKey } from './lib/readerKeyboard.js'
 import {NEWS_LEVELS, NEWS_LEVEL_KEY, isNewsLevel, loadNewsLevel, applyNewsLevel} from './lib/newsLevels.js'
@@ -584,7 +589,7 @@ function layoutPages(item, reader, badImages = new Set()) {
           const computedMax = figMaxStr.endsWith('px') ? parseFloat(figMaxStr) : NaN
           const maxHeight = Number.isFinite(computedMax) && computedMax > 0
             ? computedMax
-            : Math.min(235, Math.max(120, window.innerHeight * 0.24))
+            : Math.min(235, Math.max(120, getAppHeight() * 0.24))
           const ratio = asset?.width && asset?.height ? asset.width / asset.height : 4 / 3
           const measuredHeight = Math.min(maxHeight, media.clientWidth / ratio)
           const measuredWidth = Math.min(media.clientWidth, measuredHeight * ratio)
@@ -686,13 +691,13 @@ function layoutPages(item, reader, badImages = new Set()) {
         const parsedMax = figMaxStr.endsWith('px') ? parseFloat(figMaxStr) : NaN
         basePhotoMaxPx = Number.isFinite(parsedMax) && parsedMax > 0
           ? parsedMax
-          : Math.min(235, Math.max(120, window.innerHeight * 0.24))
+          : Math.min(235, Math.max(120, getAppHeight() * 0.24))
       }
       const result = computeBoundedMicroFit({
         baseBodyPx,
         baseLineHeight,
         basePhotoMaxPx,
-        viewportHeight: window.innerHeight || bounds.height,
+        viewportHeight: getAppHeight() || bounds.height,
         hasPhoto: Boolean(candidate.image),
         alreadyOverflowing: true,
         // Lock body font-size and line-height across all pages; only photoMaxPx may adjust.
@@ -960,6 +965,12 @@ function App() {
     setBrokenImages(previous => (previous.size ? new Set() : previous))
   }, [storyIndex, readingLevel])
   const [selected, setSelected] = useState('')
+  const selectedRef = useRef(false)
+  selectedRef.current = Boolean(selected)
+  const [appHeight, setAppHeight] = useState(() => getAppHeight())
+  const [articleScale, setArticleScale] = useState(1)
+  const debugLayoutEnabled = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debugLayout') === '1'
+  const [debugLayoutInfo, setDebugLayoutInfo] = useState(null)
   const [selectedSurface, setSelectedSurface] = useState('')
   const [selectedGlossaryEntry, setSelectedGlossaryEntry] = useState(null)
   const [selectedSentenceOverride, setSelectedSentenceOverride] = useState('')
@@ -1307,18 +1318,150 @@ function App() {
   }, [tab, storyIndex, stories.length, readingLevel, brokenImages, photoVersion, fontVersion])
 
   useLayoutEffect(() => {
-    const syncAppHeight = () => {
-      const h = Math.round(window.visualViewport?.height || window.innerHeight || 0)
-      if (h > 0) document.documentElement.style.setProperty('--app-h', `${h}px`)
+    let timer = null
+    const applyHeight = () => {
+      if (selectedRef.current) return
+      const activeTag = document.activeElement?.tagName || ''
+      if (/^(INPUT|TEXTAREA|SELECT)$/i.test(activeTag)) return
+      const h = getAppHeight()
+      if (h > 0) {
+        document.documentElement.style.setProperty('--app-h', `${h}px`)
+        setAppHeight(prev => (prev === h ? prev : h))
+      }
     }
-    syncAppHeight()
-    window.addEventListener('resize', syncAppHeight)
-    window.visualViewport?.addEventListener('resize', syncAppHeight)
+    const scheduleHeight = () => {
+      clearTimeout(timer)
+      timer = setTimeout(applyHeight, 150)
+    }
+    applyHeight()
+    window.addEventListener('resize', scheduleHeight)
+    window.visualViewport?.addEventListener('resize', scheduleHeight)
     return () => {
-      window.removeEventListener('resize', syncAppHeight)
-      window.visualViewport?.removeEventListener('resize', syncAppHeight)
+      clearTimeout(timer)
+      window.removeEventListener('resize', scheduleHeight)
+      window.visualViewport?.removeEventListener('resize', scheduleHeight)
     }
   }, [])
+
+  useEffect(() => {
+    if (tab !== 'read' || !story || !isFixedCardStory(story)) {
+      setArticleScale(1)
+      return undefined
+    }
+    let cancelled = false
+    const measureArticleScale = async () => {
+      try { await document.fonts?.ready } catch {}
+      if (cancelled) return
+      const reader = document.querySelector('[data-story-slot="0"] .reader-gesture[data-editorial-layout="lore-cards-v2"]')
+      const surface = reader?.querySelector('.page-surface')
+      if (!reader || !surface || reader.clientWidth < 120) return
+
+      // Pick at most 2 longest pages across all 3 levels: longest Page 1 (with H1) and longest Page 2+ (running head).
+      const variants = story.levelVariants ? Object.values(story.levelVariants) : [{ headline: displayHeadline(story), pages: story.pages || [] }]
+      let longestFirst = null
+      let longestRest = null
+      for (const v of variants) {
+        const pages = Array.isArray(v?.pages) ? v.pages : []
+        const hl = String(v?.headline || displayHeadline(story)).trim()
+        pages.forEach((p, idx) => {
+          const text = String(p?.text || '').trim()
+          if (!text) return
+          const cand = { idx, text, headline: hl, hasPhoto: Boolean(p?.image) }
+          if (idx === 0) {
+            if (!longestFirst || cand.text.length > longestFirst.text.length) longestFirst = cand
+          } else {
+            if (!longestRest || cand.text.length > longestRest.text.length) longestRest = cand
+          }
+        })
+      }
+      const candidates = [longestFirst, longestRest].filter(Boolean)
+      if (!candidates.length) {
+        if (!cancelled) setArticleScale(1)
+        return
+      }
+
+      const liveMedia = reader.querySelector('.article-media')
+      const liveMediaH = liveMedia ? liveMedia.getBoundingClientRect().height : 0
+      const probe = document.createElement('div')
+      probe.className = 'reader-gesture'
+      probe.setAttribute('data-editorial-layout', 'lore-cards-v2')
+      probe.setAttribute('aria-hidden', 'true')
+      probe.style.cssText = `position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none;width:${reader.clientWidth}px;`
+
+      const probeSurface = document.createElement('div')
+      probeSurface.className = 'page-surface'
+      probeSurface.style.setProperty('width', `${surface.clientWidth}px`, 'important')
+      probeSurface.style.setProperty('height', `${surface.clientHeight}px`, 'important')
+      probeSurface.style.setProperty('max-height', `${surface.clientHeight}px`, 'important')
+      probeSurface.style.setProperty('display', 'flex', 'important')
+      probeSurface.style.setProperty('flex-direction', 'column', 'important')
+      const probeHead = document.createElement('div')
+      probeHead.className = 'post-head article-heading lore-article-heading'
+      const probeH1 = document.createElement('h1')
+      probeHead.appendChild(probeH1)
+      const probeRunning = document.createElement('p')
+      probeRunning.className = 'saga-running-head'
+      const probeMedia = document.createElement('div')
+      probeMedia.className = 'article-media'
+      probeMedia.appendChild(document.createElement('span'))
+      if (liveMediaH > 0) {
+        probeMedia.style.setProperty('display', 'block', 'important')
+        probeMedia.style.setProperty('flex', `0 0 ${liveMediaH}px`, 'important')
+        probeMedia.style.setProperty('height', `${liveMediaH}px`, 'important')
+      }
+      const probeCard = document.createElement('section')
+      probeCard.className = 'reading-card reading-card-with-photo'
+      probeCard.style.setProperty('flex', '1 1 0px', 'important')
+      probeCard.style.setProperty('min-height', '0', 'important')
+      probeCard.style.setProperty('overflow-y', 'auto', 'important')
+      const probeText = document.createElement('div')
+      probeText.className = 'article-text'
+      probeCard.appendChild(probeText)
+      probeSurface.append(probeHead, probeRunning, probeMedia, probeCard)
+      probe.append(probeSurface)
+
+      const appShell = reader.closest('.app-shell') || document.body
+      appShell.appendChild(probe)
+
+      let chosen = 1
+      try {
+        for (let step = 100; step >= 90; step -= 1) {
+          const scale = step / 100
+          probe.style.setProperty('--saga-article-scale', scale.toFixed(2))
+          let allFit = true
+          for (const cand of candidates) {
+            probeHead.style.display = cand.idx === 0 ? '' : 'none'
+            probeRunning.style.display = cand.idx > 0 ? '' : 'none'
+            probeH1.textContent = cand.headline
+            probeRunning.textContent = cand.headline
+            probeMedia.style.setProperty('display', cand.hasPhoto ? 'block' : 'none', 'important')
+            probeCard.className = `reading-card ${cand.hasPhoto ? 'reading-card-with-photo' : 'reading-card-no-photo'}`
+            const paras = splitParagraphs(cand.text)
+            probeText.replaceChildren(...(paras.length ? paras : [cand.text]).map(t => {
+              const p = document.createElement('p')
+              p.className = 'article-paragraph'
+              p.textContent = t
+              return p
+            }))
+            if (probeCard.scrollHeight > probeCard.clientHeight + 1) {
+              allFit = false
+              break
+            }
+          }
+          if (allFit) {
+            chosen = scale
+            break
+          }
+          if (step === 90) chosen = 0.9
+        }
+      } finally {
+        probe.remove()
+      }
+      if (!cancelled) setArticleScale(chosen)
+    }
+    measureArticleScale()
+    return () => { cancelled = true }
+  }, [tab, story?.id, appHeight, fontVersion])
 
   useLayoutEffect(() => {
     if (tab !== 'read' || !story) return undefined
@@ -1326,7 +1469,6 @@ function App() {
       const reader = document.querySelector('[data-story-slot="0"] .reader-gesture[data-editorial-layout="lore-cards-v2"]')
       const surface = reader?.querySelector('.page-surface')
       if (surface) {
-        // Keep body font size, line-height, and fixed photo slot 100% uniform across every page and CEFR level.
         surface.style.removeProperty('--saga-fit-body-size')
         surface.style.removeProperty('--saga-fit-line-height')
         surface.style.removeProperty('--saga-dyn-photo-h')
@@ -1335,29 +1477,6 @@ function App() {
       const textEl = card?.querySelector('.article-text')
       if (card && surface && textEl) {
         card.scrollTop = 0
-        // Prose-only micro-fit: keep default editorial size on pages that fit;
-        // ONLY when prose overflows, step down in 0.5px increments to the legibility floor.
-        // Never shrink --saga-photo-h or .article-media.
-        if (card.scrollHeight > card.clientHeight + 1) {
-          const cs = window.getComputedStyle(textEl)
-          const baseSize = parseFloat(cs.fontSize) || 18.6
-          const baseLhPx = parseFloat(cs.lineHeight)
-          const baseLh = Number.isFinite(baseLhPx) && baseSize > 0 ? baseLhPx / baseSize : 1.54
-          const vw = window.innerWidth || 390
-          const vh = window.innerHeight || 736
-          const floor = vw >= 480 ? 16.5 : (vw >= 400 && vh >= 700 ? 16 : 14.5)
-          const minLh = Math.max(1.34, baseLh - 0.14)
-          const totalSteps = Math.max(1, Math.round((baseSize - floor) / 0.5))
-          let step = 0
-          for (let sz = baseSize - 0.5; sz >= floor - 0.01; sz -= 0.5) {
-            step += 1
-            const nextSize = Math.max(floor, Math.round(sz * 2) / 2)
-            const nextLh = baseLh - ((baseLh - minLh) * (step / totalSteps))
-            surface.style.setProperty('--saga-fit-body-size', `${nextSize}px`)
-            surface.style.setProperty('--saga-fit-line-height', nextLh.toFixed(2))
-            if (card.scrollHeight <= card.clientHeight + 1) break
-          }
-        }
         const updateFade = () => {
           const remaining = card.scrollHeight - card.clientHeight - card.scrollTop
           card.classList.toggle('is-scrollable', remaining > 10)
@@ -1367,6 +1486,19 @@ function App() {
       }
       const img = reader?.querySelector('.article-media img')
       if (img) fitPhoto(img)
+      if (debugLayoutEnabled && textEl) {
+        const cs = window.getComputedStyle(textEl)
+        setDebugLayoutInfo({
+          vw: window.innerWidth,
+          vh: window.innerHeight,
+          vvH: Math.round(window.visualViewport?.height || 0),
+          appH: document.documentElement.style.getPropertyValue('--app-h') || 'unset',
+          fontSize: cs.fontSize,
+          lineHeight: cs.lineHeight,
+          scale: reader?.style.getPropertyValue('--saga-article-scale') || '1',
+          fontFamily: cs.fontFamily,
+        })
+      }
     }
     fitActiveCard()
     const raf = requestAnimationFrame(fitActiveCard)
@@ -1375,7 +1507,7 @@ function App() {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', fitActiveCard)
     }
-  }, [tab, storyIndex, page, story?.pages, readingLevel, fontVersion, photoVersion, prefs.readingTheme])
+  }, [tab, storyIndex, page, story?.pages, readingLevel, fontVersion, photoVersion, prefs.readingTheme, articleScale, debugLayoutEnabled])
 
 
   // D12: search BOTH verified reader pools rather than selecting a single
@@ -3105,7 +3237,7 @@ function App() {
     const coverPhotoMissing = !item.pages[0]?.image || brokenImages.has(item.pages[0].image)
     const pageHasPhoto = Boolean(!closing && !pagePhotoMissing)
     const dotTotal = item.pages.length
-    const topicLabel = readerSection(item).replace(/^DISCOVER\s*·\s*/i, '').trim()
+    const topicLabel = shortCategoryLabel(readerSection(item))
     const handleReadFullArticleClick = event => {
       if (!interactive || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
       event.preventDefault()
@@ -3144,7 +3276,7 @@ function App() {
       })
     }
     const editorialLayout = isFixedCardStory(item) ? 'lore-cards-v2' : (item.readerLayoutVersion === 3 ? 'shared' : '')
-    return <div className="reader-gesture" data-reading-level={item.readingLevel || ''} data-editorial-layout={editorialLayout} data-reading-scale={isFixedCardStory(item) ? '' : (itemPage?.readingScale || '')} aria-hidden={!interactive} onTouchStart={interactive ? startGesture : undefined} onTouchMove={interactive ? moveGesture : undefined} onTouchEnd={interactive ? endGesture : undefined} onTouchCancel={interactive ? cancelGesture : undefined} onPointerDown={interactive ? startPointer : undefined} onPointerMove={interactive ? movePointer : undefined} onPointerUp={interactive ? endPointer : undefined} onPointerCancel={interactive ? () => {pointerGesture.current = null; releaseSwipeTransform({ spring: true })} : undefined}>
+    return <div className="reader-gesture" style={isFixedCardStory(item) ? { '--saga-article-scale': interactive ? String(articleScale) : '1' } : undefined} data-reading-level={item.readingLevel || ''} data-editorial-layout={editorialLayout} data-reading-scale={isFixedCardStory(item) ? '' : (itemPage?.readingScale || '')} aria-hidden={!interactive} onTouchStart={interactive ? startGesture : undefined} onTouchMove={interactive ? moveGesture : undefined} onTouchEnd={interactive ? endGesture : undefined} onTouchCancel={interactive ? cancelGesture : undefined} onPointerDown={interactive ? startPointer : undefined} onPointerMove={interactive ? movePointer : undefined} onPointerUp={interactive ? endPointer : undefined} onPointerCancel={interactive ? () => {pointerGesture.current = null; releaseSwipeTransform({ spring: true })} : undefined}>
       <header className="topbar lore-reader-topbar">
         <div className="saga-topbar-slot saga-topbar-left">
           {interactive && item.levelVariants && (
@@ -4122,6 +4254,13 @@ function App() {
           </m.div>
         )}
       </AnimatePresence>
+      {debugLayoutEnabled && tab === 'read' && debugLayoutInfo && (
+        <aside className="saga-debug-layout" aria-live="off">
+          <div>{debugLayoutInfo.vw}x{debugLayoutInfo.vh} · vv:{debugLayoutInfo.vvH} · --app-h:{debugLayoutInfo.appH}</div>
+          <div>fs:{debugLayoutInfo.fontSize} · lh:{debugLayoutInfo.lineHeight} · scale:{debugLayoutInfo.scale}</div>
+          <div>font:{debugLayoutInfo.fontFamily}</div>
+        </aside>
+      )}
     </div>
   )
 }

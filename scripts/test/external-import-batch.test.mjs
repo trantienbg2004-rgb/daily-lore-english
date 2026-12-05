@@ -164,9 +164,9 @@ test('prepareStudioBatch + importExternalBatch reuse .studio-cache.json photos a
     wikipediaTitle: 'Panama Canal',
     topic: 'History & Geography',
     variants: {
-      'A1-A2': { headline: 'How the Panama Canal Connects Two Great Oceans', pages: makeDraftPages() },
-      'B1-B2': { headline: 'Inside the Engineering of the Panama Canal Waterway', pages: makeDraftPages() },
-      'C1-C2': { headline: 'Hydraulic Lock Engineering and the Modern Panama Canal', pages: makeDraftPages() },
+      'A1-A2': { headline: 'How the Panama Canal Joins Two Oceans', pages: makeDraftPages() },
+      'B1-B2': { headline: 'Inside the Engineering of the Panama Canal', pages: makeDraftPages() },
+      'C1-C2': { headline: 'Hydraulic Locks and the Panama Canal', pages: makeDraftPages() },
     },
   }], null, 2))
 

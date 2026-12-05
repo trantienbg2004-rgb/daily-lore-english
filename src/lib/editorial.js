@@ -16,6 +16,26 @@ export function preventHeadlineWidow(text) {
   if (lastTwo.length > 18) return clean
   return `${words.slice(0, -2).join(' ')} ${words[words.length - 2]}\u00A0${words[words.length - 1]}`
 }
+const CATEGORY_SHORT_LABELS = {
+  politics: 'POLITICS',
+  economy: 'ECONOMY',
+  'conflict & security': 'SECURITY',
+  society: 'SOCIETY',
+  culture: 'CULTURE',
+  'science & technology': 'SCIENCE',
+  environment: 'NATURE',
+  health: 'HEALTH',
+  'history & geography': 'HISTORY',
+  sports: 'SPORTS',
+}
+export function shortCategoryLabel(category) {
+  const raw = String(category || '').replace(/^(DISCOVER|NEWS)\s*·\s*/i, '').trim()
+  if (!raw) return 'KNOWLEDGE'
+  const mapped = CATEGORY_SHORT_LABELS[raw.toLowerCase()]
+  if (mapped) return mapped
+  const beforeAmp = raw.split('&')[0].trim()
+  return (beforeAmp.split(/\s+/)[0] || raw).toUpperCase()
+}
 export function readerSection(item) {
   const source = lower(item?.sourceUrl)
   if (item?.contentType === 'lore') return 'DISCOVER · ' + String(item.category || 'KNOWLEDGE').toUpperCase()
