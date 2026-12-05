@@ -20,7 +20,8 @@ import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_V1,appendWikiStor
 import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption} from './wiki/batch-media.mjs'
 import {CEFR_ABSOLUTE_THRESHOLDS,CEFR_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR} from './wiki/cefrProfiler.mjs'
 import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-prompts.mjs'
-import {CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_WORD_BOUNDS} from './lib/storyContract.mjs'
+import {CAPTION_MAX_CHARS,CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_WORD_BOUNDS,HEADLINE_MAX_CHARS} from './lib/storyContract.mjs'
+export {CAPTION_MAX_CHARS,HEADLINE_MAX_CHARS}
 import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagramDetector.mjs'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
@@ -171,7 +172,7 @@ const measuredGuidance=budgets=>budgets?[
 ].join('\n'):' '
 const EDITORIAL_CARD_GUIDANCE='Use 260–420 characters (at least '+PAGE_MIN_WORDS.photo+' words, aim 42–56w) of natural body prose on EACH cover/photo page (target ~340 chars), and 440–660 characters (at least '+PAGE_MIN_WORDS.text+' words, aim 62–86w) on EACH text-only page (target ~540 chars; spaces included, caption excluded), including the final page. Aim for ~220–320 total words in EACH level including C1-C2 (never cut C1-C2 into a 130–150w stub). Count the actual characters and words of each completed body before returning JSON; do not count the caption, headline or evidence IDs. Revise any page outside the stated range before submitting. Use 1–2 coherent paragraphs on cover/photo pages and 1–3 coherent paragraphs on text-only pages, separated by a blank line. Expand with source-supported explanation and concrete detail, not repetition or filler. These are visual budgets, NOT CEFR criteria.'
 export const HEADLINE_WORD_BOUNDS=Object.freeze({min:5,max:11})
-export const HEADLINE_MAX_CHARS=44
+// Unified 44-char limit imported from ./lib/storyContract.mjs (HEADLINE_MAX_CHARS = CAPTION_MAX_CHARS = 44)
 const TITLE_CASE_MINOR_WORDS=new Set(['a','an','the','and','but','or','nor','for','yet','so','as','at','by','in','of','on','to','per','via'])
 
 /** Normalize an English headline into clean editorial Title Case while preserving acronyms and hyphenated compounds. */
@@ -199,7 +200,7 @@ export function toEditorialTitleCase(headline){
   return formatPart(token,isEdge,afterBreak)
  }).join(' ')
 }
-export const CAPTION_LIMITS=Object.freeze({minWords:3,maxWords:10,maxChars:65,targetMinWords:5,targetMaxWords:8,targetMaxChars:48})
+export const CAPTION_LIMITS=Object.freeze({minWords:3,maxWords:10,maxChars:CAPTION_MAX_CHARS,targetMinWords:5,targetMaxWords:8,targetMaxChars:CAPTION_MAX_CHARS})
 export const LEVEL_WORD_BOUNDS=Object.freeze({
  'A1-A2':{photo:[42,58],text:[65,88]},
  'B1-B2':{photo:[42,58],text:[65,88]},
@@ -1420,7 +1421,7 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
    ?['- EVERY card (Page 1 through Page '+cardCountMax+') MUST have a UNIQUE verified imageId from AVAILABLE IMAGES below (100% photo coverage, 0 text-only cards, 0 duplicate imageIds).',
      '- Match each imageId to the exact card whose text describes that image’s concrete subject. Reject/avoid any off-topic, generic, visually unpleasant, gory, or graphic medical/injury close-up photo in favor of clean editorial imagery.',
      '- CHRONOLOGICAL & ERA ALIGNMENT (MANDATORY): NEVER pair a modern or 20th-century photograph (e.g., a WWII German V-2 rocket) with a card discussing ancient or medieval history (e.g., 13th-century Mongol rockets). Every card’s paired image MUST match both the topic AND the historical period described in that specific card (or the card text must explicitly focus on the image’s actual period).',
-     '- Captions must be accurate, natural, '+CAPTION_LIMITS.targetMinWords+'–'+CAPTION_LIMITS.targetMaxWords+' words, and at most 52 chars so they fit cleanly on a single line. Every caption MUST strictly align with both the actual photo AND the historical period/focus of its paired card text (if an archival image predates the event discussed in the card, either explain the connection naturally in the card text or phrase the caption cleanly without a confusing date contradiction).']
+     '- Captions must be accurate, natural, '+CAPTION_LIMITS.targetMinWords+'–'+CAPTION_LIMITS.targetMaxWords+' words, and at most '+CAPTION_MAX_CHARS+' chars so they fit cleanly on a single line. Every caption MUST strictly align with both the actual photo AND the historical period/focus of its paired card text (if an archival image predates the event discussed in the card, either explain the connection naturally in the card text or phrase the caption cleanly without a confusing date contradiction).']
    :['- Page 1 must use a verified lead/infobox photo ('+(leadIds.length?'one of '+leadIds.join(', '):'the verified main-subject fallback '+coverHint)+').',
      adaptive?'- Use at most 3 distinct verified images in total (Page 1 cover + at most 2 interior pages); leave remaining pages as text-only (imageId: null) so pages stay rich and balanced.':'- Use at most 3 distinct verified images in total across the article (Page 1 cover + at most 2 interior pages) that depict the subject for ALL three levels; leave remaining pages as text-only (imageId: null) so pages stay rich and balanced.',
      '- Never reuse an imageId. Avoid visually unpleasant, gory, or graphic medical/injury close-up photos. CHRONOLOGICAL & ERA ALIGNMENT (MANDATORY): NEVER pair a modern or 20th-century photograph with a card discussing ancient or medieval history; every paired image must match both the topic AND the historical period of that card (or the card text must match the image’s actual period). Captions must be accurate, natural, '+CAPTION_LIMITS.targetMinWords+'–'+CAPTION_LIMITS.targetMaxWords+' words where possible, no more than '+CAPTION_LIMITS.maxChars+' chars, and strictly aligned with both the photo and the paired card’s historical period/focus. Text-only pages use an empty caption.']),
@@ -2784,7 +2785,7 @@ function makeDryRunDraft(source,evidence,verifiedPhotos=[]){
   :'early craft'
  const shortCaption=photo=>{
   if(!photo)return ''
-  return formatCompleteCaption(photo.wikiCaption||photo.caption||source.sourceTitle,{maxChars:48,maxWords:8})
+  return formatCompleteCaption(photo.wikiCaption||photo.caption||source.sourceTitle,{maxChars:CAPTION_MAX_CHARS,maxWords:8})
  }
 
  const p0ImgId=coverPhoto?.imageId||null

@@ -10,6 +10,7 @@
 import {load} from 'cheerio'
 import {wikiJson} from './source.mjs'
 import {eraCompatible} from './media.mjs'
+import {CAPTION_MAX_CHARS} from '../lib/storyContract.mjs'
 
 const COMMONS_API='https://commons.wikimedia.org/w/api.php'
 const LEVELS=['A1-A2','B1-B2','C1-C2']
@@ -299,13 +300,13 @@ export async function fetchLinkedCommonsCategoryPhotos(){
  return {category:'',photos:[],disabled:true}
 }
 
-const DANGLING_CAPTION_END=new Set(['a','an','the','of','in','on','at','to','for','by','with','from','as','and','or','but','near','into','over','under','between','during','through','about'])
+const DANGLING_CAPTION_END=new Set(['a','an','the','of','in','on','at','to','for','by','with','from','as','and','or','but','near','into','over','under','between','during','through','about','is','are','was','were','has','have','had','can','will','be','been','being'])
 
 /**
  * Produce a concise, complete caption without cutting words mid-word, leaving dangling
- * prepositions/articles, or changing the caption's meaning.
+ * prepositions/articles/verbs, or changing the caption's meaning.
  */
-export function formatCompleteCaption(rawCaption,{maxChars=65,maxWords=10}={}){
+export function formatCompleteCaption(rawCaption,{maxChars=CAPTION_MAX_CHARS,maxWords=10}={}){
  const cleaned=String(rawCaption||'')
   .replace(/\[\d+\]/g,'')
   .replace(/\s+/g,' ')
@@ -322,7 +323,14 @@ export function formatCompleteCaption(rawCaption,{maxChars=65,maxWords=10}={}){
  for(const clause of clauses){
   const c=clause.trim().replace(/[,;:\-–—\s]+$/g,'')
   const cw=c.split(/\s+/).filter(Boolean)
-  if(cw.length>=3&&cw.length<=maxWords&&c.length<=maxChars&&!hasUnbalancedDelimiters(c))return c
+  if(cw.length>=2&&cw.length<=maxWords&&c.length<=maxChars&&!hasUnbalancedDelimiters(c))return c
+ }
+
+ // Try removing a parenthetical comma appositive (e.g. "Manaus, with 2.2M inhabitants, is the largest city" -> "Manaus is the largest city")
+ const withoutAppositive=cleaned.replace(/,\s+[^,]{3,},\s+/g,' ').replace(/\s+/g,' ').trim()
+ if(withoutAppositive!==cleaned){
+  const aw=withoutAppositive.split(/\s+/).filter(Boolean)
+  if(aw.length>=2&&aw.length<=maxWords&&withoutAppositive.length<=maxChars&&!hasUnbalancedDelimiters(withoutAppositive))return withoutAppositive
  }
 
  // Next try before the first comma if that yields a complete phrase
@@ -338,7 +346,7 @@ export function formatCompleteCaption(rawCaption,{maxChars=65,maxWords=10}={}){
   if(candidate.length>maxChars)break
   chosen.push(w)
  }
- while(chosen.length>3&&DANGLING_CAPTION_END.has(chosen[chosen.length-1].toLowerCase().replace(/[^a-z]/g,''))){
+ while(chosen.length>2&&DANGLING_CAPTION_END.has(chosen[chosen.length-1].toLowerCase().replace(/[^a-z]/g,''))){
   chosen.pop()
  }
  const out=trimBalancedCaption(chosen.join(' '))
@@ -562,7 +570,7 @@ function normalizeImageId(value){
 function chooseConciseCaption(pageCaption,photo){
  const raw=String(pageCaption||'').replace(/\s+/g,' ').trim()
  if(raw){
-  const formatted=formatCompleteCaption(raw,{maxChars:65,maxWords:10})
+  const formatted=formatCompleteCaption(raw,{maxChars:CAPTION_MAX_CHARS,maxWords:10})
   if(formatted&&formatted.split(/\s+/).length>=3){
    // Ensure the generated caption does not alter meaning away from the photo's subject when photo metadata has specific terms
    const photoSubject=buildPhotoSubject(photo)
@@ -572,7 +580,7 @@ function chooseConciseCaption(pageCaption,photo){
    }
   }
  }
- return formatCompleteCaption(photo.caption||photo.wikiCaption||'',{maxChars:65,maxWords:10})||
+ return formatCompleteCaption(photo.caption||photo.wikiCaption||'',{maxChars:CAPTION_MAX_CHARS,maxWords:10})||
   String(photo.caption||photo.wikiCaption||'').replace(/\s+/g,' ').trim()
 }
 
