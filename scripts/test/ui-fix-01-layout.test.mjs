@@ -122,7 +122,7 @@ test('App.css UI Fix 01 enforces Lore proportions, unified left-axis layout, mic
   const css = fs.readFileSync(new URL('../../src/App.css', import.meta.url), 'utf8')
   const fixBlock = css.slice(css.indexOf('UI Fix 01'))
   assert.ok(fixBlock.length > 500, 'UI Fix 01 CSS block must exist at bottom of App.css')
-  assert.match(fixBlock, /--saga-body-base:\s*clamp\(16\.5px,\s*calc\(var\(--app-h,\s*100vh\)\s*\*\s*0\.030\),\s*19\.5px\);/)
+  assert.match(fixBlock, /--saga-body-base:\s*clamp\(16\.5px,\s*calc\(var\(--app-h,\s*100vh\)\s*\*\s*0\.030\),\s*var\(--saga-body-max,\s*17\.5px\)\);/)
   assert.match(fixBlock, /--saga-body-size:\s*max\(var\(--saga-body-floor,\s*15px\),\s*calc\(var\(--saga-body-base\)\s*\*\s*var\(--saga-article-scale,\s*1\)\)\);/)
   assert.match(fixBlock, /--saga-body-lh:\s*1\.50;/)
   assert.match(fixBlock, /--saga-photo-max-h:\s*clamp\(175px,\s*31(?:cqh|dvh),\s*280px\);/)

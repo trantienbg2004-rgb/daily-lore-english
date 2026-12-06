@@ -1441,10 +1441,32 @@ function App() {
             probeText.replaceChildren(...(paras.length ? paras : [cand.text]).map(t => {
               const p = document.createElement('p')
               p.className = 'article-paragraph'
-              p.textContent = t
+              const clustered = groupTokenClusters(tokenizeWithGlossary(t, story.glossary, [], null))
+              for (const piece of clustered) {
+                if (piece.kind === 'text') {
+                  p.appendChild(document.createTextNode(piece.text))
+                } else if (piece.kind === 'cluster') {
+                  const cluster = document.createElement('span')
+                  cluster.className = 'saga-word-cluster'
+                  if (piece.leading) cluster.appendChild(document.createTextNode(piece.leading))
+                  const btn = document.createElement('button')
+                  btn.type = 'button'
+                  btn.className = 'word-token'
+                  btn.textContent = piece.token.text
+                  cluster.appendChild(btn)
+                  if (piece.clinging) cluster.appendChild(document.createTextNode(piece.clinging))
+                  p.appendChild(cluster)
+                } else {
+                  const btn = document.createElement('button')
+                  btn.type = 'button'
+                  btn.className = 'word-token'
+                  btn.textContent = piece.token.text
+                  p.appendChild(btn)
+                }
+              }
               return p
             }))
-            if (probeCard.scrollHeight > probeCard.clientHeight - 2) {
+            if (probeCard.scrollHeight > probeCard.clientHeight) {
               allFit = false
               break
             }
@@ -4257,9 +4279,7 @@ function App() {
       </AnimatePresence>
       {debugLayoutEnabled && tab === 'read' && debugLayoutInfo && (
         <aside className="saga-debug-layout" aria-live="off">
-          <div>{debugLayoutInfo.vw}x{debugLayoutInfo.vh} · vv:{debugLayoutInfo.vvH} · --app-h:{debugLayoutInfo.appH}</div>
-          <div>fs:{debugLayoutInfo.fontSize} · lh:{debugLayoutInfo.lineHeight} · scale:{debugLayoutInfo.scale}</div>
-          <div>font:{debugLayoutInfo.fontFamily}</div>
+          {debugLayoutInfo.vw}x{debugLayoutInfo.vh} · vv:{debugLayoutInfo.vvH} · --app-h:{debugLayoutInfo.appH} · fs:{debugLayoutInfo.fontSize} · lh:{debugLayoutInfo.lineHeight} · sc:{debugLayoutInfo.scale} · {debugLayoutInfo.fontFamily.split(',')[0].replace(/["']/g, '')}
         </aside>
       )}
     </div>

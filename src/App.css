@@ -8487,16 +8487,18 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] {
   --saga-body-font: "Source Serif 4", Georgia, "Times New Roman", serif;
   --saga-body-floor: 15px;
+  --saga-body-max: 17.5px;
 }
 
 @media (min-width: 390px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] {
     --saga-body-floor: 16.5px;
+    --saga-body-max: 19.5px;
   }
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-  --saga-body-base: clamp(16.5px, calc(var(--app-h, 100vh) * 0.030), 19.5px);
+  --saga-body-base: clamp(16.5px, calc(var(--app-h, 100vh) * 0.030), var(--saga-body-max, 17.5px));
   --saga-body-size: max(var(--saga-body-floor, 15px), calc(var(--saga-body-base) * var(--saga-article-scale, 1)));
   --saga-body-lh: 1.50;
   --saga-photo-h: clamp(150px, calc(var(--app-h, 100vh) * 0.31), 275px);
@@ -8685,20 +8687,34 @@ html[data-theme="night"] .app-shell .bottom-nav button.current {
   color: var(--ink-primary, #E4E0D8);
 }
 
+html[data-theme="night"] .lore-editorial-v5 .reader-gesture .dots span {
+  background: rgba(228, 224, 216, 0.34);
+}
+
+html[data-theme="night"] .lore-editorial-v5 .reader-gesture .dots span.active {
+  background: var(--ink-primary, #F3EFE6);
+}
+
+html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-zoom-trigger {
+  background: rgba(34, 32, 29, 0.82);
+  border: 1px solid rgba(243, 239, 230, 0.45);
+  color: #F3EFE6;
+}
+
 .saga-debug-layout {
   position: fixed;
-  top: 2px;
+  bottom: 0;
   left: 50%;
   transform: translateX(-50%);
   z-index: 9999;
   background: rgba(20, 20, 20, 0.86);
   color: #f7f6f2;
-  font: 10px/1.25 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: 9px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 4px 4px 0 0;
   pointer-events: none;
   white-space: nowrap;
-  max-width: calc(100vw - 12px);
+  max-width: calc(100vw - 8px);
   overflow: hidden;
   text-overflow: ellipsis;
 }
