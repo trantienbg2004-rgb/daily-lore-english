@@ -104,8 +104,8 @@ function makeSynchronizedDraft(title,{p0ImgId='IMG_0',p2ImgId=null,withUncertain
   ?`Later in 1912, skilled builders added tall stone arches and heavy bronze gates at ${title}. Cool shaded walks blocked the hot sun for visitors. Careful artists cut neat shapes into the north wall so local guests could admire the craft.`
   :`Later in 1912, skilled builders drew plans for a big new wing at ${title}. Workers lifted tall stone arches and hung heavy bronze gates at the main door. They added long cool walks to block the hot sun. Careful artists also cut neat shapes into the north wall. Today, guests still walk under those arches and admire that patient work.`
  const b1P3=p2ImgId
-  ?`During the 1912 work, builders added tall stone arches and strong bronze gates. They also built shaded walks along the walls of ${title}. Those open halls blocked midday heat during busy summer markets while artisans carved detailed scenes along the north wall.`
-  :`During the 1912 building work, skilled builders added tall stone arches, strong bronze gates, and shaded walks along the walls of ${title}. Those wide open halls blocked hot midday sun during crowded summer markets and weekly town fairs. Later teams sketched carved stone scenes along the north wall showing proud local craft styles from across the region.`
+  ?`During the 1912 work, builders added tall stone arches and strong metal gates. They also built shaded walks along the walls of ${title}. Those open halls blocked midday heat during busy summer markets. Local artists also carved scenes on the north wall.`
+  :`During the 1912 building work, skilled builders added tall stone arches, strong metal gates, and shaded walks around ${title}. Those wide halls blocked hot midday sun during crowded summer markets and weekly town fairs. Later teams drew carved stone scenes along the north wall showing proud local styles.`
  const c1P3=p2ImgId
   ?`Throughout its 1912 architectural expansion, regional designers integrated vaulted stone arches, heavy bronze gates, and shaded walkways around ${title} to moderate summer heat. Simultaneously, specialized craft guilds created carved reliefs along the northern wall that historians continue examining for evidence of regional municipal support.`
   :`Throughout its 1912 architectural expansion, prominent regional designers incorporated vaulted stone arches, heavy bronze entry gates, and deeply shaded outer walkways built specifically to moderate extreme summer heat around ${title}. Simultaneously, specialized craft guilds created detailed carved reliefs along the northern wall that historians continue analyzing for evidence of regional craft networks and municipal support.`
@@ -277,8 +277,8 @@ test('content engine: prompt uses single-source-of-truth midpoint targets & natu
  const prompt=buildBatchPrompt(source,'History & Geography',trimmed.evidence,[leadPhoto])
  assert.match(prompt,/factSheet/)
  assert.match(prompt,/outline/)
- assert.match(prompt,new RegExp(`~${wordRangeMidpoint(LEVEL_WORD_BOUNDS['A1-A2'].photo)}w`))
- assert.match(prompt,new RegExp(`~${wordRangeMidpoint(LEVEL_WORD_BOUNDS['B1-B2'].text)}w`))
+ assert.match(prompt,/200–230 characters/)
+ assert.match(prompt,/5–7 thin-slice mobile pages/)
  assert.match(prompt,new RegExp(`${HEADLINE_WORD_BOUNDS.min} to ${HEADLINE_WORD_BOUNDS.max} words`))
  assert.match(prompt,new RegExp(`${PAGE_COUNT_BOUNDS.min}-${PAGE_COUNT_BOUNDS.max} PAGE OUTLINE`))
  assert.match(prompt,new RegExp(`${CAPTION_LIMITS.maxChars} chars`))

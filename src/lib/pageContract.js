@@ -143,7 +143,7 @@ export function copyfitInstruction({ level, kind, lu, words }) {
   const perLine = words && lu > 0 ? words / Math.max(1, lu - 0.25) : PAGE_CONTRACT.levelYield[level]?.wordsPerLine || 5
   const deltaWords = Math.round(deltaLines * perLine)
   const action = deltaWords > 0
-    ? `ADD about ${deltaWords} words (≈${Math.abs(deltaLines)} lines) using facts already cited on this page`
+    ? 'Add concrete source facts already supported by the Wikipedia passages (or reduce card count to a minimum of 4 if real facts are scarce); never add generic closing filler'
     : `CUT about ${Math.abs(deltaWords)} words (≈${Math.abs(deltaLines)} lines); remove the least important clause first`
   return {
     status: verdict.status,

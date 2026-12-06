@@ -21,7 +21,7 @@ export const MIN_PHOTO_HEIGHT=350
 export const MAX_ARTICLE_PHOTOS=3
 export const LORE_CARDS_MIN_ASPECT=0.65
 export const LORE_CARDS_MAX_ASPECT=2.0
-export const LORE_CARDS_MIN_PHOTOS=5
+export const LORE_CARDS_MIN_PHOTOS=4
 export const LORE_CARDS_MAX_PHOTOS=8
 
 const BLOCKED_EXT=/\.(?:svg|gif|tif|tiff|ogv|webm|mp4|pdf|djvu|xcf)$/i

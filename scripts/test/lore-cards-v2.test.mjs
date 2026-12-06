@@ -50,7 +50,7 @@ test('lore-cards-v2: verifyRealPhoto enforces 0.65..2.0 portrait+landscape aspec
 
 test('lore-cards-v2: validateArticleQuality enforces 5-8 cards, 100% unique photos, and 35-65w / 185-440 char bounds',()=>{
  const makeCard=(prefix,idx)=>{
-  const text=`${prefix} card ${idx+1} explains a concrete historical event in clear prose across coastal towns. Engineers tested the new arch design across busy port cities during the late nineteenth century, helping later builders construct safer steel bridges over major tidal rivers.`
+  const text=`${prefix} card ${idx+1} explains a concrete historical event in clear prose across coastal towns. Engineers tested this arch design across busy port cities in 1884 to carry tidal traffic safely every day.`
   assert.ok(text.length>=LORE_CARDS_CHAR_BOUNDS.min&&text.length<=LORE_CARDS_CHAR_BOUNDS.max,`len=${text.length}`)
   return {text,imageId:`IMG_${idx}`,caption:`Historical view number ${idx+1}`,evidenceIds:['P1']}
  }

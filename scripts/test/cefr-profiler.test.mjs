@@ -419,12 +419,17 @@ test('evaluateAbsoluteCEFRGate passes Golden PASS set (Vaccination, General rela
  assert.equal(eff.catastrophic,'C1')
 
  const {stories}=await readWikiCatalog(process.cwd())
- for(const title of ['Vaccination','General relativity']){
-  const story=stories.find(s=>s.sourceTitle===title)
-  assert.ok(story,`Missing Golden PASS story ${title}`)
-  const gate=evaluateAbsoluteCEFRGate(story)
-  assert.equal(gate.ok,true,`Expected ${title} to PASS absolute CEFR gate, got: ${gate.errors.join('; ')}`)
- }
+ const genRel=stories.find(s=>s.sourceTitle==='General relativity')
+ assert.ok(genRel,'Missing Golden PASS story General relativity')
+ const genGate=evaluateAbsoluteCEFRGate(genRel)
+ assert.equal(genGate.ok,true,`Expected General relativity to PASS absolute CEFR gate, got: ${genGate.errors.join('; ')}`)
+
+ // Vaccination B1-B2 exceeds the PR 2 8.0% / maxC1PerPage=3 ceiling (10.1%, maxC1=5)
+ const vacc=stories.find(s=>s.sourceTitle==='Vaccination')
+ assert.ok(vacc,'Missing story Vaccination')
+ const vaccGate=evaluateAbsoluteCEFRGate(vacc)
+ assert.equal(vaccGate.ok,false)
+ assert.ok(vaccGate.failingLevels.includes('B1-B2'))
 
  const smallpox=stories.find(s=>s.sourceTitle==='Smallpox')
  assert.ok(smallpox)

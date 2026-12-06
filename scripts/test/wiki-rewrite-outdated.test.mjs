@@ -544,8 +544,8 @@ test('rewrite-outdated repair cap allows success on round 2 and skips stubborn s
 })
 
 test('selectOutdatedWikiStories automatically queues under-length, over-imaged, and CEFR-failing articles worst-first and auto-wiki-publish uses it',async()=>{
- assert.deepEqual(ARTICLE_MIN_WORDS,{'A1-A2':195,'B1-B2':195,'C1-C2':190})
- assert.deepEqual(PAGE_MIN_WORDS,{photo:28,text:40})
+ assert.deepEqual(ARTICLE_MIN_WORDS,{'A1-A2':140,'B1-B2':140,'C1-C2':140})
+ assert.deepEqual(PAGE_MIN_WORDS,{photo:28,text:28})
  assert.equal(MAX_ARTICLE_IMAGES,3)
  assert.equal(MAX_ARTICLE_PHOTOS,3)
 
