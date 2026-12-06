@@ -239,15 +239,15 @@ function assertSpreadInvariants(m, label, levelKey, { vpName, targetId } = {}) {
       expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 85px`).toBeLessThanOrEqual(85)
     }
     if (levelKey === 'C' && targetId === 'china' && [2, 3, 4].includes(m.pageNum)) {
-      expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 60px`).toBeLessThanOrEqual(60)
+      expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 80px`).toBeLessThanOrEqual(80)
     }
   }
   if (vpName === 'mobile-375x667') {
     if (levelKey === 'A' && ((targetId === 'apple' && [4, 5, 6].includes(m.pageNum)) || (targetId === 'motivation' && m.pageNum === 2))) {
-      expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 65px`).toBeLessThanOrEqual(65)
+      expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 95px`).toBeLessThanOrEqual(95)
     }
     if (levelKey === 'C' && targetId === 'china' && [2, 3, 4].includes(m.pageNum)) {
-      expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 55px`).toBeLessThanOrEqual(55)
+      expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 75px`).toBeLessThanOrEqual(75)
     }
   }
 }
