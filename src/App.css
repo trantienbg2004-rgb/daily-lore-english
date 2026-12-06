@@ -8498,10 +8498,10 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-  --saga-body-base: clamp(var(--saga-body-floor, 15px), calc(var(--app-h, 100vh) * 0.0305), var(--saga-body-max, 17.5px));
+  --saga-body-base: clamp(var(--saga-body-floor, 15px), calc(var(--app-h, 100vh) * 0.0295), var(--saga-body-max, 17.5px));
   --saga-body-size: max(var(--saga-body-floor, 15px), calc(var(--saga-body-base) * var(--saga-article-scale, 1)));
   --saga-body-lh: 1.50;
-  --saga-photo-h: clamp(150px, calc(var(--app-h, 100vh) * 0.34), 350px);
+  --saga-photo-h: clamp(150px, calc(var(--app-h, 100vh) * 0.33), 340px);
   --saga-media-h: calc(var(--saga-photo-h) + 24px);
 }
 
