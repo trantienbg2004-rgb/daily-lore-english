@@ -3197,9 +3197,7 @@ export async function generateLoreCardsV2ThreeStep({
  if(!quality.ok){
   for(const level of LEVELS){
    const collectLevelErrors=q=>{
-    const errs=(q?.errors||[]).filter(e=>String(e).startsWith(level))
-    const g=validateStoryGlossaryTier1(normalizedDraft.variants,{glossary:normalizedDraft.glossary,inflections:normalizedDraft.glossaryInflections},{sourceTitle:source.sourceTitle,levels:[level]})
-    return [...new Set([...errs,...(g.errors||[])])]
+    return [...new Set((q?.errors||[]).filter(e=>String(e).startsWith(level)))]
    }
    let lvlErrs=collectLevelErrors(quality)
    let attempts=0
@@ -3233,6 +3231,42 @@ export async function generateLoreCardsV2ThreeStep({
     lvlErrs=collectLevelErrors(quality)
    }
   }
+ }
+
+ // Step 3b: Deterministic Tier 1 glossary fill (exact missing C1+/OOV lemmas or non-A1-B1 definitions)
+ let gCheck=validateStoryGlossaryTier1(normalizedDraft.variants,{glossary:normalizedDraft.glossary,inflections:normalizedDraft.glossaryInflections},{sourceTitle:source.sourceTitle})
+ let glossaryAttempts=0
+ while(!gCheck.ok&&glossaryAttempts<2){
+  glossaryAttempts++
+  const badList=gCheck.nonA1B1Definitions.map(d=>`${d.lemma} (uses ${d.badWords.join(', ')})`)
+  const fillPrompt=[
+   `Fix ONLY the Tier 1 learner glossary for "${source.sourceTitle}". Return pure JSON matching {entries, inflections, phrases}.`,
+   gCheck.missingLemmas.length?`- REQUIRED MISSING LEMMAS (add every single one): ${gCheck.missingLemmas.join(', ')}`:'',
+   badList.length?`- REWRITE THESE DEFINITIONS USING ONLY A1-B1 ENGLISH WORDS: ${badList.join('; ')}`:'',
+   '- Every entry MUST have: lemma, ipa, pos, cefr, en (simple A1-B1 English words only!), vi (natural Vietnamese).',
+   '',
+   'ARTICLE CONTEXT:',
+   LEVELS.map(l=>`${l}: ${(normalizedDraft.variants[l]?.pages||[]).map(p=>p.text).join(' ')}`).join('\n')
+  ].filter(Boolean).join('\n')
+  const gRes=await invokeGemini(fillPrompt,{reserveMs:minRetryBudgetMs,schema:STORY_GLOSSARY_SCHEMA})
+  geminiCalls++
+  if(gRes?.model)modelsUsed.add(gRes.model)
+  const gEntries=Array.isArray(gRes?.draft?.entries)?gRes.draft.entries:[]
+  const badSet=new Set(gCheck.nonA1B1Definitions.map(d=>d.lemma))
+  for(const lvl of LEVELS){
+   perLevelGlossaries[lvl]=(perLevelGlossaries[lvl]||[]).filter(it=>!badSet.has(String(it?.lemma||'').toLowerCase()))
+  }
+  perLevelGlossaries['C1-C2']=[...(perLevelGlossaries['C1-C2']||[]),...gEntries]
+  normalizedDraft=assembleDraft()
+  quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{
+   source,
+   evidence,
+   loreCardsV2:true,
+   enforceC1C2Ceiling:true,
+   enforceAbsoluteCEFR:true,
+   enforceGlossaryTier1:true
+  })
+  gCheck=validateStoryGlossaryTier1(normalizedDraft.variants,{glossary:normalizedDraft.glossary,inflections:normalizedDraft.glossaryInflections},{sourceTitle:source.sourceTitle})
  }
 
  return {
@@ -3915,7 +3949,7 @@ export async function runPublishWikiBatch({
 
    // Skip LLM CEFR reviewer when deterministic gate passes with >10% margin on every threshold.
    const nearThreshold=isNearAbsoluteCEFRThreshold(quality.absGate)
-   const needsCefrReview=!dryRun&&callGeminiImpl===callGeminiFlashLite&&(!quality.ok||nearThreshold)
+   const needsCefrReview=!effectiveLoreCardsV2&&!dryRun&&callGeminiImpl===callGeminiFlashLite&&(!quality.ok||nearThreshold)
    if(needsCefrReview){
     const structuralStillBroken=identifyRepairTargets(normalizedDraft,quality).structuralParityFailed
     if(!structuralStillBroken){
@@ -4495,7 +4529,7 @@ export function buildFatalPublishSummary(err,opts={},progress=lastRunProgress){
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const opts=parseArgs(process.argv.slice(2))
  const run=async()=>{
-  const needsEditorialMeter=(process.env.SAGA_EDITORIAL_LAYOUT==='3'||opts.editorialRhythm||opts.rewriteOutdated)&&!opts.dryRun
+  const needsEditorialMeter=(process.env.SAGA_EDITORIAL_LAYOUT==='3'||(opts.editorialRhythm&&process.env.SAGA_EDITORIAL_LAYOUT!=='4'))&&!opts.dryRun
   if(!needsEditorialMeter)return runPublishWikiBatch(opts)
   const baseURL=process.env.SAGA_EDITORIAL_BASE_URL||'http://127.0.0.1:4173'
   const meter=process.env.SAGA_PAGE_CONTRACT==='1'
