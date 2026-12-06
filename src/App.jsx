@@ -1432,7 +1432,7 @@ function App() {
           for (const cand of candidates) {
             probeHead.style.display = cand.idx === 0 ? '' : 'none'
             probeRunning.style.display = cand.idx > 0 ? '' : 'none'
-            probeH1.textContent = cand.headline
+            probeH1.textContent = preventHeadlineWidow(cand.headline)
             probeRunning.textContent = cand.headline
             probeMedia.style.setProperty('display', cand.hasPhoto ? 'block' : 'none', 'important')
             probeCard.className = `reading-card ${cand.hasPhoto ? 'reading-card-with-photo' : 'reading-card-no-photo'}`
@@ -1443,7 +1443,7 @@ function App() {
               p.textContent = t
               return p
             }))
-            if (probeCard.scrollHeight > probeCard.clientHeight + 1) {
+            if (probeCard.scrollHeight > probeCard.clientHeight - 2) {
               allFit = false
               break
             }

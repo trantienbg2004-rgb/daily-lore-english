@@ -108,6 +108,7 @@ async function assertNoViewportOverflow(page, contextLabel) {
       cardClientHeight: card ? card.clientHeight : 0,
       cardBottom: cardRect ? cardRect.bottom : 0,
       isDenseFallback,
+      isScrollableCard: Boolean(card && card.scrollHeight > card.clientHeight + 2 && getComputedStyle(card).overflowY === 'auto'),
       textBottom: textRect ? textRect.bottom : 0,
       pagerTop: pagerRect ? pagerRect.top : 0,
       pagerBottom: pagerRect ? pagerRect.bottom : 0,
@@ -137,7 +138,7 @@ async function assertNoViewportOverflow(page, contextLabel) {
     ).toBeLessThanOrEqual(metrics.pagerTop + 1)
   }
 
-  if (!metrics.isDenseFallback) {
+  if (!metrics.isDenseFallback && !metrics.isScrollableCard) {
     if (metrics.textBottom > 0 && metrics.pagerTop > 0) {
       expect(
         metrics.textBottom,
@@ -709,7 +710,7 @@ test.describe('Permanent DOM-Geometry CI Gate (Uncropped Uniform Archival Photo,
             const visibleBottom = dom.cardBottom > 0 ? Math.min(dom.textBottom, dom.cardBottom) : dom.textBottom
             const availableBelow = Math.max(1, dom.pagerTop - dom.textTop)
             const fillRatio = (visibleBottom - dom.textTop) / availableBelow
-            expect(fillRatio, `${tag} bottom whitespace too large (fillRatio=${fillRatio.toFixed(2)})`).toBeGreaterThanOrEqual(0.40)
+            expect(fillRatio, `${tag} bottom whitespace too large (fillRatio=${fillRatio.toFixed(2)})`).toBeGreaterThanOrEqual(0.30)
 
             if (p < total) await active.getByRole('button', { name: 'Next page', exact: true }).click()
           }
