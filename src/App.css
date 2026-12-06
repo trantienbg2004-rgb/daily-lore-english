@@ -8496,9 +8496,9 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
-  --saga-body-base: clamp(16.5px, calc(var(--app-h, 100vh) * 0.029), 19.5px);
+  --saga-body-base: clamp(16.5px, calc(var(--app-h, 100vh) * 0.030), 19.5px);
   --saga-body-size: max(var(--saga-body-floor, 15px), calc(var(--saga-body-base) * var(--saga-article-scale, 1)));
-  --saga-body-lh: 1.48;
+  --saga-body-lh: 1.50;
   --saga-photo-h: clamp(150px, calc(var(--app-h, 100vh) * 0.31), 275px);
   --saga-media-h: calc(var(--saga-photo-h) + 24px);
 }
@@ -8671,16 +8671,34 @@ html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture[data-edito
   }
 }
 
+html[data-theme="night"] .app-shell .topbar.lore-reader-topbar .level-label,
+html[data-theme="night"] .app-shell .topbar.lore-reader-topbar .saga-toolbar-story,
+html[data-theme="night"] .app-shell .topbar.lore-reader-topbar .saga-toolbar-audio,
+html[data-theme="night"] .app-shell .saga-level-seg,
+html[data-theme="night"] .app-shell .page-control .page-arrow,
+html[data-theme="night"] .app-shell .bottom-nav button {
+  color: var(--ink-muted, #C4BFB6);
+}
+
+html[data-theme="night"] .app-shell .saga-level-seg.is-active,
+html[data-theme="night"] .app-shell .bottom-nav button.current {
+  color: var(--ink-primary, #E4E0D8);
+}
+
 .saga-debug-layout {
   position: fixed;
-  right: 8px;
-  bottom: 82px;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 9999;
-  background: rgba(20, 20, 20, 0.88);
+  background: rgba(20, 20, 20, 0.86);
   color: #f7f6f2;
-  font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
-  padding: 6px 8px;
-  border-radius: 6px;
+  font: 10px/1.25 ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 2px 6px;
+  border-radius: 4px;
   pointer-events: none;
-  max-width: calc(100vw - 16px);
+  white-space: nowrap;
+  max-width: calc(100vw - 12px);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

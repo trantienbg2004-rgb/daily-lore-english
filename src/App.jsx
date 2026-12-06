@@ -1356,8 +1356,9 @@ function App() {
       const surface = reader?.querySelector('.page-surface')
       if (!reader || !surface || reader.clientWidth < 120) return
 
-      // Pick at most 2 longest pages across all 3 levels: longest Page 1 (with H1) and longest Page 2+ (running head).
-      const variants = story.levelVariants ? Object.values(story.levelVariants) : [{ headline: displayHeadline(story), pages: story.pages || [] }]
+      // Pick at most 2 longest pages of the active level: longest Page 1 (with H1) and longest Page 2+ (running head).
+      const activeVariant = story.levelVariants?.[readingLevel] || { headline: displayHeadline(story), pages: story.pages || [] }
+      const variants = [activeVariant]
       let longestFirst = null
       let longestRest = null
       for (const v of variants) {
@@ -1461,7 +1462,7 @@ function App() {
     }
     measureArticleScale()
     return () => { cancelled = true }
-  }, [tab, story?.id, appHeight, fontVersion])
+  }, [tab, story?.id, readingLevel, appHeight, fontVersion])
 
   useLayoutEffect(() => {
     if (tab !== 'read' || !story) return undefined

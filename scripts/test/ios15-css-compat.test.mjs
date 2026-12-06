@@ -14,6 +14,7 @@ const BANNED_IOS15_PATTERNS = [
   { name: 'container-name', regex: /\bcontainer-name\s*:/i },
   { name: '@container', regex: /@container\b/i },
   { name: '@property', regex: /@property\b/i },
+  { name: 'mq4-range', regex: /\(\s*(?:width|height)\s*[<>]=?/i },
   { name: ':has(', regex: /:has\s*\(/i },
 ]
 
