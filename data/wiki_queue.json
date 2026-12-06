@@ -1,92 +1,93 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04T05:26:01.836Z",
+  "updatedAt": "2026-12-06T03:08:03.554Z",
   "total": 1795,
   "counts": {
-    "total": 1795,
-    "pending": 1735,
+    "pending": 1526,
     "published": 60,
-    "skipped": 0
+    "skipped_no_image": 0,
+    "skipped_no_lead_image": 101,
+    "skipped_quality": 108
   },
   "byTopic": {
     "Politics": {
-      "pending": 155,
-      "published": 3,
+      "pending": 152,
+      "published": 6,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 11,
-      "skipped_quality": 12,
+      "skipped_no_lead_image": 10,
+      "skipped_quality": 13,
       "total": 181
     },
     "Economy": {
-      "pending": 154,
-      "published": 3,
+      "pending": 150,
+      "published": 5,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 11,
-      "skipped_quality": 12,
+      "skipped_no_lead_image": 10,
+      "skipped_quality": 15,
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 156,
-      "published": 6,
+      "pending": 150,
+      "published": 9,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 6,
-      "skipped_quality": 12,
+      "skipped_quality": 15,
       "total": 180
     },
     "Society": {
-      "pending": 156,
-      "published": 3,
+      "pending": 151,
+      "published": 5,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 13,
-      "skipped_quality": 7,
+      "skipped_no_lead_image": 15,
+      "skipped_quality": 8,
       "total": 179
     },
     "Culture": {
-      "pending": 158,
-      "published": 4,
+      "pending": 154,
+      "published": 5,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 10,
-      "skipped_quality": 7,
+      "skipped_no_lead_image": 12,
+      "skipped_quality": 8,
       "total": 179
     },
     "Science & Technology": {
-      "pending": 161,
-      "published": 2,
+      "pending": 157,
+      "published": 3,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 13,
-      "skipped_quality": 4,
+      "skipped_no_lead_image": 14,
+      "skipped_quality": 6,
       "total": 180
     },
     "Environment": {
-      "pending": 157,
-      "published": 4,
+      "pending": 154,
+      "published": 5,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 8,
-      "skipped_quality": 11,
+      "skipped_no_lead_image": 7,
+      "skipped_quality": 14,
       "total": 180
     },
     "Health": {
-      "pending": 152,
-      "published": 2,
+      "pending": 145,
+      "published": 7,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 20,
-      "skipped_quality": 6,
+      "skipped_no_lead_image": 21,
+      "skipped_quality": 7,
       "total": 180
     },
     "History & Geography": {
-      "pending": 162,
-      "published": 6,
+      "pending": 158,
+      "published": 8,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 2,
-      "skipped_quality": 11,
+      "skipped_no_lead_image": 3,
+      "skipped_quality": 12,
       "total": 181
     },
     "Sports": {
-      "pending": 159,
+      "pending": 155,
       "published": 7,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 3,
-      "skipped_quality": 6,
+      "skipped_quality": 10,
       "total": 175
     }
   },
@@ -1228,9 +1229,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Hamlet",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "C1-C2 page 1: body is 376 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 2: body is 394 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 358 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 379 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 5: body is 379 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-06T02:29:02.362Z"
     },
     {
       "title": "Apple Inc.",
@@ -1375,9 +1384,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Black_hole",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 2: body is 238 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "A1-A2 page 4: body is 247 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "A1-A2 page 5: body is 246 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 2: body is 347 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 maxC2OrUnlistedPerPage 13 > max 10"
+      ],
+      "checkedAt": "2026-12-06T02:36:47.649Z"
     },
     {
       "title": "European Union",
@@ -1565,9 +1582,10 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Slavery",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_no_lead_image",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "checkedAt": "2026-12-06T02:37:02.738Z"
     },
     {
       "title": "Venus",
@@ -1577,9 +1595,17 @@
       "priority": 0,
       "sourceUrl": "https://en.wikipedia.org/wiki/Venus",
       "hasLeadImage": true,
-      "status": "pending",
+      "status": "skipped_quality",
       "addedAt": "2026-11-20T08:49:35.085Z",
-      "requeuedAt": "2026-12-02T08:07:56.452Z"
+      "requeuedAt": "2026-12-02T08:07:56.452Z",
+      "qualityErrors": [
+        "A1-A2 page 1: body is 244 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 2: body is 381 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 392 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 5: body is 425 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "A1-A2 a1a2TypesPct 73.4% < min 75%"
+      ],
+      "checkedAt": "2026-12-06T02:48:48.492Z"
     },
     {
       "title": "Primate",
@@ -2732,8 +2758,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Welfare_state",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-06T02:35:08.937Z"
     },
     {
       "title": "Christian democracy",
@@ -2743,8 +2770,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Christian_democracy",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-06T02:46:46.868Z"
     },
     {
       "title": "International law",
@@ -2754,8 +2782,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/International_law",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 3: body is 370 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 6: body is 391 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "A1-A2 CEFR gate failed: FKGL 8.66 exceeds max 7.8 (avg sentence 13.47w; shorten sentences and use simpler everyday A1-A2 words)",
+        "B1-B2 CEFR gate failed: FKGL 15.05 outside target band 6.2-11.8 (avg sentence 13.78w)",
+        "A1-A2 Difficulty 3.59 > max 3.45"
+      ],
+      "checkedAt": "2026-12-06T03:02:35.302Z"
     },
     {
       "title": "Intellectual property",
@@ -4378,8 +4414,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Toyota",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 page 5: body is 253 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 5: body is 384 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 1: body is 381 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 398 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 413 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-06T02:30:59.702Z"
     },
     {
       "title": "Renewable energy",
@@ -4389,8 +4433,14 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Renewable_energy",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 4: body is 391 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 CEFR gate failed: FKGL 13.17 outside target band 6.2-11.8 (avg sentence 11.33w)",
+        "A1-A2 a1a2TypesPct 73.6% < min 75%"
+      ],
+      "checkedAt": "2026-12-06T02:43:23.852Z"
     },
     {
       "title": "McDonald's",
@@ -4400,8 +4450,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/McDonald%27s",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 page 1: body is 347 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 3: body is 372 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 5: body is 358 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 1: body is 413 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 2: body is 440 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-06T02:54:56.306Z"
     },
     {
       "title": "General Motors",
@@ -6134,8 +6192,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Land_mine",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 page 2: body is 359 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 429 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 414 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 5: body is 426 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 19.8 exceeds max 19.5 (avg sentence 17.38w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-06T02:27:01.049Z"
     },
     {
       "title": "Western Front (World War I)",
@@ -6145,8 +6211,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Western_Front_(World_War_I)",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 2: body is 369 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 379 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 395 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 5: body is 394 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 6: body is 386 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-06T02:41:12.829Z"
     },
     {
       "title": "Genocide",
@@ -6156,8 +6230,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Genocide",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 page 4: body is 250 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 page 6: body is 351 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 CEFR gate failed: FKGL 12.39 outside target band 6.2-11.8 (avg sentence 13.95w)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 23.86 exceeds max 19.5 (avg sentence 18.92w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)",
+        "B1-B2 maxSentenceLength 29 > max 28"
+      ],
+      "checkedAt": "2026-12-06T02:52:34.267Z"
     },
     {
       "title": "Katana",
@@ -6167,8 +6249,14 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Katana",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 page 6: body is 250 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 6: body is 355 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 maxC2OrUnlistedPerPage 14 > max 10"
+      ],
+      "checkedAt": "2026-12-06T03:08:03.554Z"
     },
     {
       "title": "Civil war",
@@ -7799,8 +7887,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Birth_control",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-06T02:49:06.816Z"
     },
     {
       "title": "ASEAN",
@@ -7821,8 +7910,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Princeton_University",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2: omits nuance/caveat language for source uncertainty"
+      ],
+      "checkedAt": "2026-12-06T03:04:40.291Z"
     },
     {
       "title": "Yale University",
@@ -9451,8 +9544,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Existence",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-06T02:41:29.416Z"
     },
     {
       "title": "Chinese characters",
@@ -9473,8 +9567,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Vampire",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-06T02:52:51.080Z"
     },
     {
       "title": "Ukiyo-e",
@@ -11038,8 +11133,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Planet",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-06T03:02:49.839Z"
     },
     {
       "title": "Dam",
@@ -12702,8 +12798,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Tiger",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 1: body is 357 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 2: body is 351 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 375 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 390 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 5: body is 355 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-06T02:32:36.463Z"
     },
     {
       "title": "Orca",
@@ -12713,8 +12817,14 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Orca",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 page 4: body is 246 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 5: body is 451 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 maxC2OrUnlistedPerPage 13 > max 10"
+      ],
+      "checkedAt": "2026-12-06T02:44:58.564Z"
     },
     {
       "title": "Lion",
@@ -12724,8 +12834,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Lion",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 1: body is 371 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 2: body is 425 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 400 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 438 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 5: body is 447 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-06T02:57:00.647Z"
     },
     {
       "title": "Dodo",
@@ -14421,8 +14539,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Flower",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2: headline too long (56 chars; must be <= 44 chars so it never truncates on mobile: \"The Evolutionary Biology and Ecology of Flowering Plants\")",
+        "C1-C2 page 1: body is 379 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 2: body is 382 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 392 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 5: body is 388 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-06T02:34:35.806Z"
     },
     {
       "title": "Menstrual cycle",
@@ -14432,8 +14558,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Menstrual_cycle",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-06T02:45:04.096Z"
     },
     {
       "title": "HIV/AIDS",
@@ -14443,8 +14570,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/HIV/AIDS",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2: headline too long (49 chars; must be <= 44 chars so it never truncates on mobile: \"Understanding Global HIV Prevention and Treatment\")",
+        "C1-C2 page 3: body is 423 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 411 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 21.39 exceeds max 19.5 (avg sentence 15.8w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)",
+        "A1-A2 a1a2TypesPct 74.6% < min 75%"
+      ],
+      "checkedAt": "2026-12-06T02:58:50.512Z"
     },
     {
       "title": "Chronic obstructive pulmonary disease",
@@ -16166,8 +16301,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Map",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-06T02:34:52.883Z"
     },
     {
       "title": "Manhattan Project",
@@ -16177,8 +16313,14 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Manhattan_Project",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 page 3: body is 251 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "A1-A2 CEFR gate failed: FKGL 8.26 exceeds max 7.8 (avg sentence 12.45w; shorten sentences and use simpler everyday A1-A2 words)",
+        "C1-C2 CEFR ceiling gate failed: FKGL 20.12 exceeds max 19.5 (avg sentence 18w; target natural journalistic sophistication at FKGL 11.0-16.5 instead of cramming long jargon into short sentences)"
+      ],
+      "checkedAt": "2026-12-06T02:46:43.203Z"
     },
     {
       "title": "Maya civilization",
@@ -16188,8 +16330,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Maya_civilization",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 6: body is 356 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "A1-A2 CEFR gate failed: FKGL 7.97 exceeds max 7.8 (avg sentence 12.25w; shorten sentences and use simpler everyday A1-A2 words)",
+        "A1-A2 a1a2TypesPct 72.3% < min 75%",
+        "C1-C2 avgSentenceLength 12.45 < min 13.5",
+        "C1-C2 maxC2OrUnlistedPerPage 11 > max 10"
+      ],
+      "checkedAt": "2026-12-06T03:00:54.157Z"
     },
     {
       "title": "Nile",
@@ -17917,8 +18067,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Tetris",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 page 1: body is 231 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 378 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 CEFR gate failed: FKGL 12.43 outside target band 6.2-11.8 (avg sentence 14.25w)",
+        "A1-A2 c1PlusTypesPct 6.1% > max 5% [alexey, neatly, floppy, nintendo, portable, legacy]",
+        "B1-B2 a1ToB2TypesPct 81.7% < min 84%"
+      ],
+      "checkedAt": "2026-12-06T02:25:39.960Z"
     },
     {
       "title": "Paralympic Games",
@@ -17928,8 +18086,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Paralympic_Games",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 page 1: body is 249 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 3: body is 372 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 4: body is 354 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 6: body is 366 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "B1-B2 CEFR gate failed: FKGL 12.95 outside target band 6.2-11.8 (avg sentence 8.85w)"
+      ],
+      "checkedAt": "2026-12-06T02:38:58.455Z"
     },
     {
       "title": "Pokémon",
@@ -17939,8 +18105,13 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Pok%C3%A9mon",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 4: body is 357 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "C1-C2 page 5: body is 352 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-06T02:50:46.305Z"
     },
     {
       "title": "Board game",
@@ -17950,8 +18121,14 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Board_game",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 page 1: body is 251 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "A1-A2 page 2: body is 251 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)",
+        "A1-A2 page 3: body is 247 characters; must be 255-345 characters (target 270-325 chars, 35-75 words)"
+      ],
+      "checkedAt": "2026-12-06T03:06:15.033Z"
     },
     {
       "title": "Olympic Games",
