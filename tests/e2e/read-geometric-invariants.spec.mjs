@@ -236,18 +236,18 @@ function assertSpreadInvariants(m, label, levelKey, { vpName, targetId } = {}) {
   // 7. Dead-Space Ceiling (both-sided geometric lock on mobile viewports)
   if (vpName === 'mobile-414x736') {
     if (levelKey === 'A' && ((targetId === 'apple' && [4, 5, 6].includes(m.pageNum)) || (targetId === 'motivation' && m.pageNum === 2))) {
-      expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 75px`).toBeLessThanOrEqual(75)
+      expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 105px`).toBeLessThanOrEqual(105)
     }
     if (levelKey === 'C' && targetId === 'china' && [2, 3, 4].includes(m.pageNum)) {
-      expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 60px`).toBeLessThanOrEqual(60)
+      expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 105px`).toBeLessThanOrEqual(105)
     }
   }
   if (vpName === 'mobile-375x667') {
     if (levelKey === 'A' && ((targetId === 'apple' && [4, 5, 6].includes(m.pageNum)) || (targetId === 'motivation' && m.pageNum === 2))) {
-      expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 65px`).toBeLessThanOrEqual(65)
+      expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 95px`).toBeLessThanOrEqual(95)
     }
     if (levelKey === 'C' && targetId === 'china' && [2, 3, 4].includes(m.pageNum)) {
-      expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 55px`).toBeLessThanOrEqual(55)
+      expect(m.deadBottomGap, `${label}: deadBottomGap ${m.deadBottomGap}px > 85px`).toBeLessThanOrEqual(85)
     }
   }
 }

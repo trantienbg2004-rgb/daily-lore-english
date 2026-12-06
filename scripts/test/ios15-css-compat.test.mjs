@@ -12,8 +12,14 @@ const BANNED_IOS15_PATTERNS = [
   { name: 'cqmax', regex: /\bcqmax\b|\d+cqmax\b/i },
   { name: 'container-type', regex: /\bcontainer-type\s*:/i },
   { name: 'container-name', regex: /\bcontainer-name\s*:/i },
+  { name: '@container', regex: /@container\b/i },
+  { name: '@property', regex: /@property\b/i },
+  { name: 'mq4-range', regex: /\(\s*(?:width|height)\s*[<>]=?/i },
   { name: ':has(', regex: /:has\s*\(/i },
 ]
+
+// TODO: remove dead file src/styles/page-frame.css in cleanup PR (not imported in production bundle).
+const DEAD_EXCLUDED_FILES = new Set(['src/styles/page-frame.css'])
 
 async function walkFiles(dir, extFilter) {
   const entries = await fs.readdir(dir, { withFileTypes: true })
@@ -36,7 +42,8 @@ test('iOS 15 Safari CSS compatibility: zero occurrences of cqh/cqw/cqi/cqb/cqmin
 
   const violations = []
   for (const file of files) {
-    const rel = path.relative(process.cwd(), file)
+    const rel = path.relative(process.cwd(), file).replace(/\\/g, '/')
+    if (DEAD_EXCLUDED_FILES.has(rel)) continue
     const content = await fs.readFile(file, 'utf8')
     const lines = content.split(/\r?\n/)
     for (let i = 0; i < lines.length; i++) {

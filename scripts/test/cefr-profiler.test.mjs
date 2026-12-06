@@ -455,6 +455,12 @@ test('Part 1 gates: Unicode tokenizer, -ing/-ed lemmas, abbreviation-safe captio
  assert.ok(!/\($/.test(cap1)&&!/\bc\.?$/.test(cap1))
  const cap2=formatCompleteCaption('Albert Gleizes, 1915, Composition for "Jazz" from the Solomon R. Guggenheim Museum',{maxChars:58,maxWords:10})
  assert.ok(!/\bR\.?$/.test(cap2)&&(cap2.match(/"/g)||[]).length%2===0)
+ const cap3=formatCompleteCaption('Manaus, with 2.2 million inhabitants, is the largest city')
+ assert.equal(cap3,'Manaus is the largest city')
+ assert.ok(cap3.length<=44)
+ const cap4=formatCompleteCaption('Ribeirinhos dwellings; Ribeirinhos are a traditional rural')
+ assert.equal(cap4,'Ribeirinhos dwellings')
+ assert.ok(cap4.length<=44)
 
  const med=verifyRealPhoto(
   {fileTitle:'File:Child with Smallpox Bangladesh.jpg',sectionIndex:0},

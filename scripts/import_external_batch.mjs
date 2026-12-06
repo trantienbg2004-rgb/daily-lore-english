@@ -241,7 +241,7 @@ async function hydrateExternalDraft(item, {
     photos: usablePhotos.map((p, idx) => ({ pageIndex: idx, ...p })),
     evidence,
   })
-  const contract = validateStoryContract(story, { requirePhotoPerPage: true })
+  const contract = validateStoryContract(story, { requirePhotoPerPage: true, enforceMaxChars: true })
   if (!contract.ok) {
     return { ok: false, reason: `contract_failed:${contract.errors.join(',')}` }
   }

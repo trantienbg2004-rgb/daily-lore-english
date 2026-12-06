@@ -9,6 +9,9 @@ export const CONTRACT_MIN_PAGES=5
 export const CONTRACT_MAX_PAGES=8
 export const CONTRACT_PAGE_WORD_BOUNDS=Object.freeze({min:35,max:75})
 export const CONTRACT_PAGE_CHAR_TARGET=360
+export const TITLE_CAPTION_MAX_CHARS=44
+export const HEADLINE_MAX_CHARS=TITLE_CAPTION_MAX_CHARS
+export const CAPTION_MAX_CHARS=TITLE_CAPTION_MAX_CHARS
 export const CONTRACT_PHOTO_BOUNDS=Object.freeze({
  minWidth:640,
  minHeight:350,
@@ -46,6 +49,7 @@ export function validateStoryContract(story,{
  maxWords=CONTRACT_PAGE_WORD_BOUNDS.max,
  requirePhotoPerPage=true,
  requirePhotoDimensions=false,
+ enforceMaxChars=false,
 }={}){
  const errors=[]
  if(!story||typeof story!=='object')return {ok:false,errors:['missing-story']}
@@ -58,6 +62,9 @@ export function validateStoryContract(story,{
   if(!nonempty(variant?.headline)||!Array.isArray(pages)||pages.length<minPages||pages.length>maxPages){
    errors.push(`${level}:page-count(${Array.isArray(pages)?pages.length:0})`)
    continue
+  }
+  if(enforceMaxChars&&variant.headline.trim().length>HEADLINE_MAX_CHARS){
+   errors.push(`${level}:headline-too-long(${variant.headline.trim().length}>${HEADLINE_MAX_CHARS})`)
   }
   pageCounts.push(pages.length)
   const seenInLevel=new Set()
@@ -81,6 +88,9 @@ export function validateStoryContract(story,{
      !APPROVED_LICENSE_URL.test(p.licenseUrl||'')||
      !isApprovedPhotoOrigin(img,p)){
      errors.push(`${level}:page-${idx+1}:photo-provenance`)
+    }
+    if(enforceMaxChars&&String(page?.caption||'').trim().length>CAPTION_MAX_CHARS){
+     errors.push(`${level}:page-${idx+1}:caption-too-long(${String(page.caption).trim().length}>${CAPTION_MAX_CHARS})`)
     }
     const hasDims=page?.imageWidth!=null||page?.imageHeight!=null
     if(hasDims||requirePhotoDimensions){
