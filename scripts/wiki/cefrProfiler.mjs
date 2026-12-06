@@ -923,6 +923,8 @@ export function validateStoryGlossaryTier1(storyOrVariants,glossaryInput=null,{
   if(hasOwn(glossaryMap,lemma))return glossaryMap[lemma]
   const mapped=inflectionMap[lemma]
   if(mapped&&hasOwn(glossaryMap,mapped))return glossaryMap[mapped]
+  if(lemma.endsWith('s')&&hasOwn(glossaryMap,lemma.slice(0,-1)))return glossaryMap[lemma.slice(0,-1)]
+  if(lemma.endsWith('es')&&hasOwn(glossaryMap,lemma.slice(0,-2)))return glossaryMap[lemma.slice(0,-2)]
   return null
  }
 

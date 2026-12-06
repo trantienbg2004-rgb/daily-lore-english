@@ -3197,7 +3197,13 @@ export async function generateLoreCardsV2ThreeStep({
  if(!quality.ok){
   for(const level of LEVELS){
    const collectLevelErrors=q=>{
-    return [...new Set((q?.errors||[]).filter(e=>String(e).startsWith(level)))]
+    return [...new Set((q?.errors||[]).filter(e=>{
+     const s=String(e)
+     if(s.startsWith(level))return true
+     if(level==='B1-B2'&&s.startsWith('Difficulty gap B-A'))return true
+     if(level==='C1-C2'&&s.startsWith('Difficulty gap C-B'))return true
+     return false
+    }))]
    }
    let lvlErrs=collectLevelErrors(quality)
    let attempts=0
@@ -3243,7 +3249,7 @@ export async function generateLoreCardsV2ThreeStep({
    `Fix ONLY the Tier 1 learner glossary for "${source.sourceTitle}". Return pure JSON matching {entries, inflections, phrases}.`,
    gCheck.missingLemmas.length?`- REQUIRED MISSING LEMMAS (add every single one): ${gCheck.missingLemmas.join(', ')}`:'',
    badList.length?`- REWRITE THESE DEFINITIONS USING ONLY A1-B1 ENGLISH WORDS: ${badList.join('; ')}`:'',
-   '- Every entry MUST have: lemma, ipa, pos, cefr, en (simple A1-B1 English words only!), vi (natural Vietnamese).',
+   '- Every entry MUST have: lemma, ipa, pos, cefr, en (ONLY simple A1-A2/B1 words; NEVER use B2+ words like "version", "fighting", "concept", "method", "system", "process" — use "way", "kind", "thing", "war", "idea", "plan"), vi (natural Vietnamese).',
    '',
    'ARTICLE CONTEXT:',
    LEVELS.map(l=>`${l}: ${(normalizedDraft.variants[l]?.pages||[]).map(p=>p.text).join(' ')}`).join('\n')
