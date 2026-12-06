@@ -961,8 +961,20 @@ export function validateStoryGlossaryTier1(storyOrVariants,glossaryInput=null,{
   const badWords=[]
   for(const {lemma,band} of contentLemmas){
    if(lemma===headLemma||lemma===String(rawKey||'').toLowerCase())continue
-   if(ABS_BAND_SCORE[band]>3){
-    badWords.push(`${lemma}(${band})`)
+   let effectiveBand=band
+   if(ABS_BAND_SCORE[effectiveBand]>3){
+    // Allow inflected/derived forms whose A1-B1 root is in dict (e.g. times->time, moving->move, fixed->fix, accord->according)
+    const candidates=[
+     lemma.replace(/(?:s|es|ed|ing)$/,''),
+     lemma.replace(/(?:ed|ing)$/,'e'),
+     lemma==='accord'?'according':''
+    ].filter(Boolean)
+    for(const c of candidates){
+     if(hasOwn(dict,c)&&ABS_BAND_SCORE[dict[c]]<=3){effectiveBand=dict[c];break}
+    }
+   }
+   if(ABS_BAND_SCORE[effectiveBand]>3){
+    badWords.push(`${lemma}(${effectiveBand})`)
    }
   }
   if(badWords.length){

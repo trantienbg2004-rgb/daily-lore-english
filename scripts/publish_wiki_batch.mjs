@@ -4048,7 +4048,8 @@ export async function runPublishWikiBatch({
      sourcePageId:source.pageId,
      ok:false,
      geminiCalls:articleGeminiCalls,
-     errors:quality.errors.slice(0,10)
+     errors:quality.errors.slice(0,10),
+     ...(normalizedDraft?.variants?{levelVariants:normalizedDraft.variants}:{})
     })
     if(!item._regenerate){
      item.status='skipped_quality'
