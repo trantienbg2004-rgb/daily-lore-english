@@ -90,7 +90,8 @@ export function assessStoryEnrichmentNeed(story,{
 }={}){
  if(!story||typeof story!=='object')return {needsEnrichment:false,reasons:[],minLevelWords:Infinity,cefrOk:true,photoCount:0}
  const reasons=[]
- const isLegacyProfile=story.editorialProfile!==targetProfile
+ const isLoreCardsV2=story.editorialProfile===EDITORIAL_PROFILE_LORE_CARDS_V2&&Number(story.readerLayoutVersion||0)>=4
+ const isLegacyProfile=!isLoreCardsV2&&story.editorialProfile!==targetProfile
  if(isLegacyProfile){
   if(includeOldV3||story.readerLayoutVersion!==3)reasons.push('outdated_profile')
  }
@@ -109,24 +110,28 @@ export function assessStoryEnrichmentNeed(story,{
      levelTotalWords+=wc
      const isPhoto=idx===0||Boolean(pageImageToken(page))
      if(isPhoto)levelPhotos++
-     const minPageW=isPhoto?PAGE_MIN_WORDS.photo:PAGE_MIN_WORDS.text
-     if(wc<minPageW&&!reasons.includes(`sparse_page:${level}`))reasons.push(`sparse_page:${level}`)
+     if(!isLoreCardsV2){
+      const minPageW=isPhoto?PAGE_MIN_WORDS.photo:PAGE_MIN_WORDS.text
+      if(wc<minPageW&&!reasons.includes(`sparse_page:${level}`))reasons.push(`sparse_page:${level}`)
+     }
     }
     if(levelTotalWords<minLevelWords)minLevelWords=levelTotalWords
-    if(levelTotalWords<(ARTICLE_MIN_WORDS[level]||190))reasons.push(`underlength:${level}:${levelTotalWords}w`)
+    if(!isLoreCardsV2){
+     if(levelTotalWords<(ARTICLE_MIN_WORDS[level]||190))reasons.push(`underlength:${level}:${levelTotalWords}w`)
+     if(levelPhotos>MAX_ARTICLE_IMAGES&&!reasons.includes('too_many_images'))reasons.push('too_many_images')
+    }
     if(levelPhotos>maxPhotoCount)maxPhotoCount=levelPhotos
-    if(levelPhotos>MAX_ARTICLE_IMAGES&&!reasons.includes('too_many_images'))reasons.push('too_many_images')
    }
   }
   if(includeCefrFailures){
-   const cefr=evaluateArticleCEFR(story.levelVariants,{sourceTitle:story.sourceTitle||story.title||''})
    const abs=evaluateAbsoluteCEFRGate(story.levelVariants,{sourceTitle:story.sourceTitle||story.title||''})
+   const cefr=isLoreCardsV2?{ok:true}:evaluateArticleCEFR(story.levelVariants,{sourceTitle:story.sourceTitle||story.title||''})
    if(!cefr.ok||!abs.ok){
     cefrOk=false
     reasons.push('cefr_fail')
    }
   }
-  if(targetProfile===EDITORIAL_PROFILE_LORE_CARDS_V2){
+  if(targetProfile===EDITORIAL_PROFILE_LORE_CARDS_V2||isLoreCardsV2){
    for(const level of LEVELS){
     const v=story.levelVariants[level]
     const h=String(v?.headline||'').trim()

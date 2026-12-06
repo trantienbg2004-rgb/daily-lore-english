@@ -14,7 +14,7 @@ export const CONTRACT_PAGE_CHAR_BOUNDS=Object.freeze({
  targetMin:200,
  targetMax:230,
 })
-export const CONTRACT_PAGE_WORD_BOUNDS=Object.freeze({min:25,max:75})
+export const CONTRACT_PAGE_WORD_BOUNDS=Object.freeze({min:20,max:75})
 export const CONTRACT_PAGE_CHAR_TARGET=230
 export const TITLE_CAPTION_MAX_CHARS=44
 export const HEADLINE_MAX_CHARS=TITLE_CAPTION_MAX_CHARS

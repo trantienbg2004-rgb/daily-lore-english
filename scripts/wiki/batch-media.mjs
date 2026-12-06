@@ -724,7 +724,8 @@ export function assignBatchPhotos(levelVariants,{source,articlePhotos=[],evidenc
    Object.assign(page,{
     image:photo.url,
     caption:chooseConciseCaption(page.caption,photo),
-    imageProvenance:provenance
+    imageProvenance:provenance,
+    ...(photo.width>0&&photo.height>0?{imageWidth:photo.width,imageHeight:photo.height}:{})
    })
   }
  }
@@ -1294,7 +1295,8 @@ export function assignFixedCardPhotos(levelVariants,{
    Object.assign(page,{
     image:photo.url,
     caption:chooseConciseCaption(page.caption,photo),
-    imageProvenance:provenance
+    imageProvenance:provenance,
+    ...(photo.width>0&&photo.height>0?{imageWidth:photo.width,imageHeight:photo.height}:{})
    })
   }
   attached.push({pageIndex,...photo,provenance})

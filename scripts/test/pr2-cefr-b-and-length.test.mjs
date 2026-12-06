@@ -18,9 +18,11 @@ import {
   isTruncatedCaptionPhrase,
 } from '../lib/storyContract.mjs'
 import {
+  assessStoryEnrichmentNeed,
   generateLoreCardsV2ThreeStep,
   validateArticleQuality,
 } from '../publish_wiki_batch.mjs'
+import { assignFixedCardPhotos } from '../wiki/batch-media.mjs'
 import {
   canRemoveStorySafely,
   readWikiCatalog,
@@ -308,4 +310,79 @@ test('PR 2 (2.4 & 2.6): 3-step blueprint/per-level generation repairs only faili
   const zeroCat = canRemoveStorySafely(stories35, 's-0', { minRemaining: 30 })
   assert.equal(zeroCat.ok, false)
   assert.match(zeroCat.reason, /category_would_hit_zero\(Sports\)/)
+})
+
+test('Hotfix: assignFixedCardPhotos writes imageWidth/imageHeight and assessStoryEnrichmentNeed accepts lore-cards-v2 while flagging lore-v1', async () => {
+  const source = {
+    pageId: 99999,
+    sourceRevisionId: 88888,
+    sourceUrl: 'https://en.wikipedia.org/wiki/Sample_Topic',
+    sourceRevisionUrl: 'https://en.wikipedia.org/w/index.php?oldid=88888',
+  }
+  const makePhoto = (idx) => ({
+    imageId: `IMG_${idx}`,
+    fileTitle: `File:Sample_${idx}.jpg`,
+    url: `https://upload.wikimedia.org/wikipedia/commons/a/ab/Sample_${idx}.jpg`,
+    width: 1000 + idx,
+    height: 750 + idx,
+    caption: `Sample photo ${idx + 1}`,
+    wikiCaption: `Sample photo ${idx + 1}`,
+    sectionIndex: idx === 0 ? 0 : 1,
+    sectionHeading: idx === 0 ? 'Lead' : 'History',
+    provenance: {
+      credit: 'Photographer',
+      license: 'CC BY 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+      imagePageUrl: `https://commons.wikimedia.org/wiki/File:Sample_${idx}.jpg`,
+      originType: 'wikipedia-embedded',
+    },
+  })
+  const photos = [0, 1, 2, 3, 4].map(makePhoto)
+  const v4Variants = {
+    'A1-A2': {
+      headline: 'Why This Old Town Grew So Fast',
+      pages: [0, 1, 2, 3, 4].map((i) => ({
+        text: padChars(`People built stone bridges and small markets near the wide river in 189${i} so boats could carry grain and wood safely to nearby towns every week.`, 210),
+        imageId: `IMG_${i}`,
+        caption: `Sample photo ${i + 1}`,
+        evidenceIds: ['P1'],
+      })),
+    },
+    'B1-B2': {
+      headline: 'How River Trade Shaped a Growing Town',
+      pages: [0, 1, 2, 3, 4].map((i) => ({
+        text: padChars(`Engineers constructed durable docks along the river in 189${i} so cargo vessels could supply regional workshops and coastal markets throughout the year.`, 210),
+        imageId: `IMG_${i}`,
+        caption: `Sample photo ${i + 1}`,
+        evidenceIds: ['P1'],
+      })),
+    },
+    'C1-C2': {
+      headline: 'Maritime Commerce in a River Port',
+      pages: [0, 1, 2, 3, 4].map((i) => ({
+        text: padChars(`Nineteenth-century municipal archives corroborate that masonry embankments facilitated reliable maritime logistics and sustained regional prosperity across decades.`, 210),
+        imageId: `IMG_${i}`,
+        caption: `Sample photo ${i + 1}`,
+        evidenceIds: ['P1'],
+      })),
+    },
+  }
+  const attached = assignFixedCardPhotos(v4Variants, { source, articlePhotos: photos })
+  assert.equal(attached.ok, true)
+  for (const lvl of ['A1-A2', 'B1-B2', 'C1-C2']) {
+    attached.levelVariants[lvl].pages.forEach((p, idx) => {
+      assert.equal(p.imageWidth, 1000 + idx)
+      assert.equal(p.imageHeight, 750 + idx)
+    })
+  }
+
+  const realStory = JSON.parse(await fs.readFile(new URL('../../public/wiki-reader/0028.json', import.meta.url), 'utf8'))[0]
+  const v4Check = assessStoryEnrichmentNeed(realStory)
+  assert.equal(v4Check.needsEnrichment, false, `Unexpected reasons: ${v4Check.reasons.join(', ')}`)
+  assert.deepEqual(v4Check.reasons, [])
+
+  const legacyStory = { ...realStory, editorialProfile: 'lore-v0', readerLayoutVersion: 2 }
+  const legacyCheck = assessStoryEnrichmentNeed(legacyStory)
+  assert.equal(legacyCheck.needsEnrichment, true)
+  assert.ok(legacyCheck.reasons.includes('outdated_profile'))
 })
