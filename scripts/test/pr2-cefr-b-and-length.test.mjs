@@ -60,15 +60,15 @@ test('PR 2 (2.1): CEFR_ABSOLUTE_THRESHOLDS B1-B2 enforces 8.0% C1+, maxC1PerPage
   assert.equal(CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].maxC2OrUnlistedPerPage, 10)
 })
 
-test('PR 2 (2.2 & 2.3): unified 170-255 char bounds (last >= 140), banned closers, <=44 curiosity headline, caption guard & quote clustering', () => {
+test('PR 2 (2.2 & 2.3): unified 190-255 char bounds (last >= 165), banned closers, <=44 curiosity headline, caption guard & quote clustering', () => {
   assert.equal(CONTRACT_MIN_PAGES, 4)
   assert.equal(CONTRACT_MAX_PAGES, 8)
   assert.equal(HEADLINE_MAX_CHARS, 44)
   assert.deepEqual(CONTRACT_PAGE_CHAR_BOUNDS, {
-    min: 170,
-    lastMin: 140,
+    min: 190,
+    lastMin: 165,
     max: 255,
-    targetMin: 195,
+    targetMin: 205,
     targetMax: 245,
   })
 
@@ -95,7 +95,7 @@ test('PR 2 (2.2 & 2.3): unified 170-255 char bounds (last >= 140), banned closer
       headline: 'Why the River Valley Grew Fast',
       pages: makeCardPages(4, (i) =>
         i === 3
-          ? 'People still walk across the old stone bridge every morning and share stories about its builders from long ago. Local guides point out the carved dates.' // ~148 chars
+          ? 'People still walk across the old stone bridge every morning and share stories about its builders from long ago. Local guides point out the carved dates along the wide river.' // ~170 chars
           : padChars('Workers built this stone bridge in 1884 to carry carts across the wide river safely every winter.', 210)
       ),
     },
@@ -103,7 +103,7 @@ test('PR 2 (2.2 & 2.3): unified 170-255 char bounds (last >= 140), banned closer
       headline: 'How One Bridge Linked Two Valleys',
       pages: makeCardPages(4, (i) =>
         i === 3
-          ? 'Today the old stone bridge carries daily bikes and walkers while museum records explain how the 1884 building project changed regional trade.' // ~142 chars
+          ? 'Today the old stone bridge carries daily bikes and walkers while museum records explain how the 1884 building project changed regional trade across the valley for decades.' // ~173 chars
           : padChars('In 1884, engineers built tall arches across the river so farmers could reach town markets in every season.', 210)
       ),
     },
@@ -111,7 +111,7 @@ test('PR 2 (2.2 & 2.3): unified 170-255 char bounds (last >= 140), banned closer
       headline: 'Engineering Across a Flooded Gorge',
       pages: makeCardPages(4, (i) =>
         i === 3
-          ? 'Municipal archives confirm that the 1884 span sustained regional commerce for over a century while demonstrating durable masonry construction.' // ~143 chars
+          ? 'Municipal archives confirm that the 1884 span sustained regional commerce for over a century while demonstrating durable masonry construction under heavy seasonal loads.' // ~171 chars
           : padChars('Nineteenth-century municipal engineers designed deeply anchored masonry arches to withstand seasonal flooding and sustain commercial transport.', 210)
       ),
     },
@@ -131,12 +131,12 @@ test('PR 2 (2.2 & 2.3): unified 170-255 char bounds (last >= 140), banned closer
   assert.equal(qColon.ok, false)
   assert.ok(qColon.errors.some((e) => e.includes('textbook "[Topic]: [A, B, C]" colon headline is forbidden')))
 
-  // Short non-last card (< 170) fails, while >=140-char last card passes char check
+  // Short non-last card (< 190) fails, while >=165-char last card passes char check
   const shortCard = structuredClone(variants)
   shortCard['A1-A2'].pages[1].text = 'Too short for a middle card.'
   const qShort = validateArticleQuality({ variants: shortCard }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.equal(qShort.ok, false)
-  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 170-255')))
+  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 190-255')))
 
   const validCharsOnly = validateArticleQuality({ variants }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.ok(!validCharsOnly.errors.some((e) => e.includes('body is')), `Unexpected char errors: ${validCharsOnly.errors.join('; ')}`)
