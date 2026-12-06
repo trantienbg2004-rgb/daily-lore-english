@@ -8,14 +8,14 @@ export const CONTRACT_LEVELS=Object.freeze(['A1-A2','B1-B2','C1-C2'])
 export const CONTRACT_MIN_PAGES=4
 export const CONTRACT_MAX_PAGES=8
 export const CONTRACT_PAGE_CHAR_BOUNDS=Object.freeze({
- min:215,
- lastMin:170,
- max:320,
- targetMin:250,
- targetMax:310,
+ min:170,
+ lastMin:140,
+ max:255,
+ targetMin:195,
+ targetMax:245,
 })
 export const CONTRACT_PAGE_WORD_BOUNDS=Object.freeze({min:25,max:75})
-export const CONTRACT_PAGE_CHAR_TARGET=310
+export const CONTRACT_PAGE_CHAR_TARGET=245
 export const TITLE_CAPTION_MAX_CHARS=44
 export const HEADLINE_MAX_CHARS=TITLE_CAPTION_MAX_CHARS
 export const CAPTION_MAX_CHARS=TITLE_CAPTION_MAX_CHARS

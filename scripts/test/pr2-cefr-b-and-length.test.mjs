@@ -26,6 +26,7 @@ import {
   readWikiCatalog,
   removeWikiStoryFromIndex,
 } from '../wiki/catalog.mjs'
+import { groupTokenClusters } from '../../src/lib/readerPagination.js'
 import { WIKI_TOPICS } from '../wiki/discovery.mjs'
 
 function padChars(base, targetLen) {
@@ -47,27 +48,42 @@ function makeCardPages(count, textFn) {
   }))
 }
 
-test('PR 2 (2.1): CEFR_ABSOLUTE_THRESHOLDS B1-B2 enforces 8.0% C1+, maxC1PerPage=3, avg<=16.0, max<=25', () => {
+test('PR 2 (2.1): CEFR_ABSOLUTE_THRESHOLDS B1-B2 enforces 8.0% C1+, maxC1PerPage=3, avg<=16.0, max<=25; C1-C2 fits 5-6 line cards', () => {
   const b = CEFR_ABSOLUTE_THRESHOLDS['B1-B2']
   assert.equal(b.maxC1PlusTypesPct, 8.0)
   assert.equal(b.maxC1PerPage, 3)
   assert.equal(b.maxAvgSentenceLength, 16.0)
   assert.equal(b.maxSingleSentenceLength, 25)
   assert.equal(CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxC1PlusTypesPct, 5.0)
-  assert.equal(CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minDifficulty, 4.9)
+  assert.equal(CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minDifficulty, 4.6)
+  assert.equal(CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minAvgSentenceLength, 11.5)
+  assert.equal(CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].maxC2OrUnlistedPerPage, 10)
 })
 
-test('PR 2 (2.2 & 2.3): unified 215-320 char bounds (last >= 170), banned closers, <=44 curiosity headline, caption guard', () => {
+test('PR 2 (2.2 & 2.3): unified 170-255 char bounds (last >= 140), banned closers, <=44 curiosity headline, caption guard & quote clustering', () => {
   assert.equal(CONTRACT_MIN_PAGES, 4)
   assert.equal(CONTRACT_MAX_PAGES, 8)
   assert.equal(HEADLINE_MAX_CHARS, 44)
   assert.deepEqual(CONTRACT_PAGE_CHAR_BOUNDS, {
-    min: 215,
-    lastMin: 170,
-    max: 320,
-    targetMin: 250,
-    targetMax: 310,
+    min: 170,
+    lastMin: 140,
+    max: 255,
+    targetMin: 195,
+    targetMax: 245,
   })
+
+  // Opening quotes (", “, ', ‘, (, [) must glue to the following word so they never orphan at line end
+  for (const q of ['"', '“', "'", '‘', '(', '[']) {
+    const clustered = groupTokenClusters([
+      { kind: 'text', text: `He said ${q}` },
+      { kind: 'word', text: 'hello' },
+      { kind: 'text', text: ' today.' },
+    ])
+    const hit = clustered.find((it) => it.kind === 'cluster')
+    assert.ok(hit, `Expected cluster for opening ${q}`)
+    assert.equal(hit.leading, q)
+    assert.equal(hit.token.text, 'hello')
+  }
 
   assert.equal(isTextbookColonHeadline('Vaccination: History, Impact, and Challenges'), true)
   assert.equal(isTextbookColonHeadline('Why the Amazon Creates Flying Rivers'), false)
@@ -79,24 +95,24 @@ test('PR 2 (2.2 & 2.3): unified 215-320 char bounds (last >= 170), banned closer
       headline: 'Why the River Valley Grew Fast',
       pages: makeCardPages(4, (i) =>
         i === 3
-          ? 'People still walk across the old stone bridge every morning and share stories about its builders from long ago. Local guides point out the carved dates on each tall arch.' // ~170 chars
-          : padChars('Workers built this stone bridge in 1884 to carry carts across the wide river safely every winter.', 260)
+          ? 'People still walk across the old stone bridge every morning and share stories about its builders from long ago. Local guides point out the carved dates.' // ~148 chars
+          : padChars('Workers built this stone bridge in 1884 to carry carts across the wide river safely every winter.', 210)
       ),
     },
     'B1-B2': {
       headline: 'How One Bridge Linked Two Valleys',
       pages: makeCardPages(4, (i) =>
         i === 3
-          ? 'Today the old stone bridge carries daily bikes and walkers while museum records explain how the 1884 building project changed regional trade across both sides of the valley.' // >= 170 chars
-          : padChars('In 1884, engineers built tall arches across the river so farmers could reach town markets in every season.', 260)
+          ? 'Today the old stone bridge carries daily bikes and walkers while museum records explain how the 1884 building project changed regional trade.' // ~142 chars
+          : padChars('In 1884, engineers built tall arches across the river so farmers could reach town markets in every season.', 210)
       ),
     },
     'C1-C2': {
       headline: 'Engineering Across a Flooded Gorge',
       pages: makeCardPages(4, (i) =>
         i === 3
-          ? 'Municipal archives confirm that the 1884 span sustained regional commerce for over a century while demonstrating durable masonry construction under seasonal flooding conditions.' // >= 170 chars
-          : padChars('Nineteenth-century municipal engineers designed deeply anchored masonry arches to withstand seasonal flooding and sustain commercial transport across the gorge.', 260)
+          ? 'Municipal archives confirm that the 1884 span sustained regional commerce for over a century while demonstrating durable masonry construction.' // ~143 chars
+          : padChars('Nineteenth-century municipal engineers designed deeply anchored masonry arches to withstand seasonal flooding and sustain commercial transport.', 210)
       ),
     },
   }
@@ -115,12 +131,12 @@ test('PR 2 (2.2 & 2.3): unified 215-320 char bounds (last >= 170), banned closer
   assert.equal(qColon.ok, false)
   assert.ok(qColon.errors.some((e) => e.includes('textbook "[Topic]: [A, B, C]" colon headline is forbidden')))
 
-  // Short non-last card (< 215) fails, while 172-char last card passes char check
+  // Short non-last card (< 170) fails, while >=140-char last card passes char check
   const shortCard = structuredClone(variants)
   shortCard['A1-A2'].pages[1].text = 'Too short for a middle card.'
   const qShort = validateArticleQuality({ variants: shortCard }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.equal(qShort.ok, false)
-  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 215-320')))
+  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 170-255')))
 
   const validCharsOnly = validateArticleQuality({ variants }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.ok(!validCharsOnly.errors.some((e) => e.includes('body is')), `Unexpected char errors: ${validCharsOnly.errors.join('; ')}`)
@@ -160,8 +176,14 @@ test('PR 2 (2.4 & 2.6): 3-step blueprint/per-level generation repairs only faili
   const { stories } = await readWikiCatalog(process.cwd())
   const genRel = structuredClone(stories.find((s) => s.sourceTitle === 'General relativity'))
   assert.ok(genRel)
-  // Trim C1-C2 page 2 to <= 320 chars at sentence boundary while keeping CEFR valid
-  genRel.levelVariants['C1-C2'].pages[1].text = genRel.levelVariants['C1-C2'].pages[1].text.slice(0, 315).replace(/\s+\S*$/, '') + '.'
+  // Trim cards to <= 255 chars at word boundary while keeping CEFR valid
+  for (const lvl of ['A1-A2', 'B1-B2', 'C1-C2']) {
+    for (const p of genRel.levelVariants[lvl].pages) {
+      if (p.text.length > 250) {
+        p.text = p.text.slice(0, 245).replace(/\s+\S*$/, '') + '.'
+      }
+    }
+  }
   const source = {
     sourceTitle: 'General relativity',
     pageId: genRel.sourcePageId,

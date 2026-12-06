@@ -556,9 +556,9 @@ export const CEFR_ABSOLUTE_THRESHOLDS={
   minGapAboveA:0.30
  },
  'C1-C2':{
-  minDifficulty:4.90,
+  minDifficulty:4.6,
   minB2PlusTypesPct:35.0,
-  minAvgSentenceLength:13.5,
+  minAvgSentenceLength:11.5,
   minGapAboveB:0.80,
   maxSingleSentenceLength:35,
   maxSemicolonSentencesPerPage:1,

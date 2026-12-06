@@ -543,7 +543,7 @@ function planUniformWikiPages(item, fits, {
  * opening punctuation at a line end or break between `</button>` and trailing
  * punctuation, while keeping whitespace outside the nowrap cluster.
  */
-const OPENING_PUNCT_RE = /^([\s\S]*?)([([“‘]+)$/u
+const OPENING_PUNCT_RE = /^([\s\S]*?)([([“‘"']+)$/u
 const CLINGING_PUNCT_RE = /^([.,!?;:…'"”’)\]]+)([\s\S]*)$/u
 
 export function groupTokenClusters(tokens) {
