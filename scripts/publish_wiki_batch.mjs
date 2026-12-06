@@ -180,11 +180,11 @@ export function selectOutdatedWikiStories(stories,{
  })
  return assessed.map(entry=>entry.story)
 }
-const ADAPTIVE_MAP_GUIDANCE='Each version (A1-A2, B1-B2, and C1-C2) uses 5–7 thin single-idea cards (reduce to 4 only if Wikipedia lacks real facts) with the same shared outline and verified photos, targeting 205–245 characters (2–3 crisp sentences) per card body across ALL three levels.'
+const ADAPTIVE_MAP_GUIDANCE='Each version (A1-A2, B1-B2, and C1-C2) uses 5–7 thin single-idea cards (reduce to 4 only if Wikipedia lacks real facts) with the same shared outline and verified photos, targeting 200–230 characters (2–3 crisp sentences; never exceed 245 characters) per card body across ALL three levels.'
 const measuredGuidance=budgets=>budgets?[
- 'UNIFIED CARD LENGTH (A1-A2, B1-B2, C1-C2): Target 205–245 characters (~35–42 words, 2–3 crisp sentences) per card body (hard floor 190 chars, last card >= 165 chars, hard ceiling 255 chars) so all three levels display 5–6 balanced lines on every screen. For A1-A2 and B1-B2, do NOT write too short (< 195 chars); if short, add real facts from factSheet, never filler. NEVER use generic closing filler sentences.',
+ 'UNIFIED CARD LENGTH (A1-A2, B1-B2, C1-C2): Target 200–230 characters (~34–40 words, 2–3 crisp sentences; NEVER exceed 245 characters) per card body (hard floor 190 chars, last card >= 165 chars, hard ceiling 255 chars) so all three levels display 5–6 balanced lines on every screen. For A1-A2 and B1-B2, do NOT write too short (< 195 chars); if short, add real facts from factSheet, never filler. NEVER use generic closing filler sentences.',
 ].join('\n'):' '
-const EDITORIAL_CARD_GUIDANCE='Target 205–245 characters (~35–42 words, 2–3 crisp sentences) per card body (hard floor 190 chars, last card >= 165 chars, hard ceiling 255 chars) across A1-A2, B1-B2, and C1-C2. Expand only with real facts from the Wikipedia passages (or reduce card count to a minimum of 4). Never use generic closing filler sentences.'
+const EDITORIAL_CARD_GUIDANCE='Target 200–230 characters (~34–40 words, 2–3 crisp sentences; NEVER exceed 245 characters) per card body (hard floor 190 chars, last card >= 165 chars, hard ceiling 255 chars) across A1-A2, B1-B2, and C1-C2. Expand only with real facts from the Wikipedia passages (or reduce card count to a minimum of 4). Never use generic closing filler sentences.'
 export const HEADLINE_WORD_BOUNDS=Object.freeze({min:5,max:11})
 // Unified 44-char limit imported from ./lib/storyContract.mjs (HEADLINE_MAX_CHARS = CAPTION_MAX_CHARS = 44)
 const TITLE_CASE_MINOR_WORDS=new Set(['a','an','the','and','but','or','nor','for','yet','so','as','at','by','in','of','on','to','per','via'])
@@ -1479,7 +1479,7 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
      '- BANNED GENERIC CLOSERS (NEVER USE): '+BANNED_FILLER_CLOSERS.map(s=>`"${s}"`).join(', ')+'. Never write vague concluding platitudes.',
      '- Keep CEFR levels genuinely distinct in vocabulary and syntax while respecting the unified '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' character target on every card.']
    :[pageContract?'- Follow the COPYFIT rules below for paragraphs and length. Never add filler to reach a word count.':editorialRhythm?'- Use 1–2 coherent paragraphs on cover/photo pages and 2–3 coherent paragraphs on text-only pages, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.':'- Use 1–3 coherent paragraphs per page, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.',
-     ...(pageContract?[copyfitGenerationRules()]:editorialRhythm?[budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE,'Write complete, natural multi-sentence paragraphs with source-grounded detail; no filler.']: ['- Visual pacing and length requirements (5–7 thin-slice mobile pages, min 4 if scarce):','  * Target 205–245 characters (2–3 crisp sentences, ~35–42 words) per card body (hard floor 190 chars, last card >= 165 chars, hard ceiling 255 chars) across all three levels.'])]),
+     ...(pageContract?[copyfitGenerationRules()]:editorialRhythm?[budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE,'Write complete, natural multi-sentence paragraphs with source-grounded detail; no filler.']: ['- Visual pacing and length requirements (5–7 thin-slice mobile pages, min 4 if scarce):','  * Target 200–230 characters (2–3 crisp sentences, ~34–40 words; never exceed 245 characters) per card body (hard floor 190 chars, last card >= 165 chars, hard ceiling 255 chars) across all three levels.'])]),
   '- Sentence-length figures, FKGL and lexical-list percentages are screening clues only. They do NOT define CEFR and must never be gamed.',
   '',
   'STEP 5 — IMAGE AND CAPTION BINDING',
@@ -1552,7 +1552,7 @@ export function buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos=
   '- Extract 6–10 concise, verifiable facts from the supplied passages (IDs F1, F2...) with valid evidenceIds and hasUncertainty=true wherever disputed, estimated, or qualified.',
   '',
   `STEP 2 — SHARED THIN-SLICE OUTLINE (outline: ${cardCountMin}–${cardCountMax} cards, reduce to 4 ONLY if real facts are scarce)`,
-  '- Slice the topic into 5–7 thin, single-idea moments/slices so each card fits 5–6 phone lines (~195–245 chars, 2–3 crisp sentences). NEVER cram 2–3 big ideas onto one card.',
+  '- Slice the topic into 5–7 thin, single-idea moments/slices so each card fits 5–6 phone lines (~200–230 chars, 2–3 crisp sentences; never > 245 chars). NEVER cram 2–3 big ideas onto one card.',
   '- Each slot has pageIndex (0..N-1), focus (ONE small concrete idea or moment), factIds (1–2 facts from factSheet), imageId (UNIQUE verified imageId from AVAILABLE EMBEDDED IMAGES matching both that slice AND historical era; NEVER null, NEVER duplicate, NEVER diagrams/charts/graphic medical injury), and imageReason.',
   '',
   'STEP 3 — THREE LEVEL PLANS (sharedCoreFactIds + levelPlans)',

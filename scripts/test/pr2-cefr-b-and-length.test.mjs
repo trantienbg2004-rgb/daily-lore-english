@@ -68,8 +68,8 @@ test('PR 2 (2.2 & 2.3): unified 190-255 char bounds (last >= 165), banned closer
     min: 190,
     lastMin: 165,
     max: 255,
-    targetMin: 205,
-    targetMax: 245,
+    targetMin: 200,
+    targetMax: 230,
   })
 
   // Opening quotes (", “, ', ‘, (, [) must glue to the following word so they never orphan at line end

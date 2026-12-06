@@ -144,7 +144,7 @@ test('adaptive prompt removes shared visual map conflict and uses mixed photo/te
  )
  assert.ok(!prompt.includes('Use the shared visual page map only for page order and image alignment'))
  assert.match(prompt,/UNIFIED CARD LENGTH/)
- assert.match(prompt,/205–245 characters/)
+ assert.match(prompt,/200–230 characters/)
  assert.match(prompt,/5–7 thin single-idea/)
 })
 

@@ -125,7 +125,7 @@ test('App.css UI Fix 01 enforces Lore proportions, unified left-axis layout, mic
   assert.match(fixBlock, /--saga-body-base:\s*clamp\(var\(--saga-body-floor,\s*15px\),\s*calc\(var\(--app-h,\s*100vh\)\s*\*\s*0\.0295\),\s*var\(--saga-body-max,\s*17\.5px\)\);/)
   assert.match(fixBlock, /--saga-body-size:\s*max\(var\(--saga-body-floor,\s*15px\),\s*calc\(var\(--saga-body-base\)\s*\*\s*var\(--saga-article-scale,\s*1\)\)\);/)
   assert.match(fixBlock, /--saga-body-lh:\s*1\.50;/)
-  assert.match(fixBlock, /--saga-photo-h:\s*clamp\(150px,\s*calc\(var\(--app-h,\s*100vh\)\s*\*\s*0\.315\),\s*340px\);/)
+  assert.match(fixBlock, /--saga-photo-h:\s*clamp\(150px,\s*calc\(var\(--app-h,\s*100vh\)\s*\*\s*0\.30\),\s*340px\);/)
   assert.match(fixBlock, /--saga-photo-max-h:\s*clamp\(175px,\s*31(?:cqh|dvh),\s*280px\);/)
   assert.match(fixBlock, /@media\s*\(max-height:\s*700px\)[\s\S]*--saga-photo-max-h:\s*clamp\(140px,\s*26dvh,\s*210px\);/)
   assert.match(fixBlock, /@media\s*\(min-width:\s*380px\)[\s\S]*:not\(\[style\*="--saga-fit-"\]\)[\s\S]*max-width:\s*92%;/)
