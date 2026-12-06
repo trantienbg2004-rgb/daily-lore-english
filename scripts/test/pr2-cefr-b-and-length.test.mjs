@@ -1,0 +1,289 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import {
+  CEFR_ABSOLUTE_THRESHOLDS,
+  evaluateAbsoluteCEFRGate,
+  validateStoryGlossaryTier1,
+} from '../wiki/cefrProfiler.mjs'
+import {
+  BANNED_FILLER_CLOSERS,
+  CONTRACT_MAX_PAGES,
+  CONTRACT_MIN_PAGES,
+  CONTRACT_PAGE_CHAR_BOUNDS,
+  HEADLINE_MAX_CHARS,
+  isTextbookColonHeadline,
+  isTruncatedCaptionPhrase,
+} from '../lib/storyContract.mjs'
+import {
+  generateLoreCardsV2ThreeStep,
+  validateArticleQuality,
+} from '../publish_wiki_batch.mjs'
+import {
+  canRemoveStorySafely,
+  readWikiCatalog,
+  removeWikiStoryFromIndex,
+} from '../wiki/catalog.mjs'
+import { WIKI_TOPICS } from '../wiki/discovery.mjs'
+
+function padChars(base, targetLen) {
+  let out = base.trim()
+  const extra = ' More details from records show clear dates and facts.'
+  while (out.length < targetLen) out += extra
+  if (out.length > CONTRACT_PAGE_CHAR_BOUNDS.max) {
+    out = out.slice(0, CONTRACT_PAGE_CHAR_BOUNDS.max - 1).replace(/\s+\S*$/, '') + '.'
+  }
+  return out
+}
+
+function makeCardPages(count, textFn) {
+  return Array.from({ length: count }, (_, i) => ({
+    text: textFn(i),
+    imageId: `IMG_${i}`,
+    caption: `Historic scene ${i + 1} on site`,
+    evidenceIds: ['P1'],
+  }))
+}
+
+test('PR 2 (2.1): CEFR_ABSOLUTE_THRESHOLDS B1-B2 enforces 8.0% C1+, maxC1PerPage=3, avg<=16.0, max<=25', () => {
+  const b = CEFR_ABSOLUTE_THRESHOLDS['B1-B2']
+  assert.equal(b.maxC1PlusTypesPct, 8.0)
+  assert.equal(b.maxC1PerPage, 3)
+  assert.equal(b.maxAvgSentenceLength, 16.0)
+  assert.equal(b.maxSingleSentenceLength, 25)
+  assert.equal(CEFR_ABSOLUTE_THRESHOLDS['A1-A2'].maxC1PlusTypesPct, 5.0)
+  assert.equal(CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].minDifficulty, 4.9)
+})
+
+test('PR 2 (2.2 & 2.3): unified 215-320 char bounds (last >= 170), banned closers, <=44 curiosity headline, caption guard', () => {
+  assert.equal(CONTRACT_MIN_PAGES, 4)
+  assert.equal(CONTRACT_MAX_PAGES, 8)
+  assert.equal(HEADLINE_MAX_CHARS, 44)
+  assert.deepEqual(CONTRACT_PAGE_CHAR_BOUNDS, {
+    min: 215,
+    lastMin: 170,
+    max: 320,
+    targetMin: 250,
+    targetMax: 310,
+  })
+
+  assert.equal(isTextbookColonHeadline('Vaccination: History, Impact, and Challenges'), true)
+  assert.equal(isTextbookColonHeadline('Why the Amazon Creates Flying Rivers'), false)
+  assert.equal(isTruncatedCaptionPhrase('A crowded market street in the'), true)
+  assert.equal(isTruncatedCaptionPhrase('Stone bridge over the river'), false)
+
+  const variants = {
+    'A1-A2': {
+      headline: 'Why the River Valley Grew Fast',
+      pages: makeCardPages(4, (i) =>
+        i === 3
+          ? 'People still walk across the old stone bridge every morning and share stories about its builders from long ago. Local guides point out the carved dates on each tall arch.' // ~170 chars
+          : padChars('Workers built this stone bridge in 1884 to carry carts across the wide river safely every winter.', 260)
+      ),
+    },
+    'B1-B2': {
+      headline: 'How One Bridge Linked Two Valleys',
+      pages: makeCardPages(4, (i) =>
+        i === 3
+          ? 'Today the old stone bridge carries daily bikes and walkers while museum records explain how the 1884 building project changed regional trade across both sides of the valley.' // >= 170 chars
+          : padChars('In 1884, engineers built tall arches across the river so farmers could reach town markets in every season.', 260)
+      ),
+    },
+    'C1-C2': {
+      headline: 'Engineering Across a Flooded Gorge',
+      pages: makeCardPages(4, (i) =>
+        i === 3
+          ? 'Municipal archives confirm that the 1884 span sustained regional commerce for over a century while demonstrating durable masonry construction under seasonal flooding conditions.' // >= 170 chars
+          : padChars('Nineteenth-century municipal engineers designed deeply anchored masonry arches to withstand seasonal flooding and sustain commercial transport across the gorge.', 260)
+      ),
+    },
+  }
+
+  // Banned closer fails
+  const withFiller = structuredClone(variants)
+  withFiller['A1-A2'].pages[3].text = padChars(`The old bridge stands strong today. ${BANNED_FILLER_CLOSERS[0]}`, 220)
+  const qFiller = validateArticleQuality({ variants: withFiller }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
+  assert.equal(qFiller.ok, false)
+  assert.ok(qFiller.errors.some((e) => e.includes('banned generic closing filler')))
+
+  // Textbook colon headline fails
+  const withColon = structuredClone(variants)
+  withColon['B1-B2'].headline = 'River Bridge: History, Design, and Trade'
+  const qColon = validateArticleQuality({ variants: withColon }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
+  assert.equal(qColon.ok, false)
+  assert.ok(qColon.errors.some((e) => e.includes('textbook "[Topic]: [A, B, C]" colon headline is forbidden')))
+
+  // Short non-last card (< 215) fails, while 172-char last card passes char check
+  const shortCard = structuredClone(variants)
+  shortCard['A1-A2'].pages[1].text = 'Too short for a middle card.'
+  const qShort = validateArticleQuality({ variants: shortCard }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
+  assert.equal(qShort.ok, false)
+  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 215-320')))
+
+  const validCharsOnly = validateArticleQuality({ variants }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
+  assert.ok(!validCharsOnly.errors.some((e) => e.includes('body is')), `Unexpected char errors: ${validCharsOnly.errors.join('; ')}`)
+})
+
+test('PR 2 (2.5): validateStoryGlossaryTier1 requires 100% C1+/OOV coverage and A1-B1-only English definitions', () => {
+  const variants = {
+    'A1-A2': {
+      headline: 'How Smallpox Was Stopped Forever',
+      pages: [{ text: 'Doctors stopped smallpox across the world.' }],
+    },
+  }
+  // Missing smallpox -> fail
+  const missing = validateStoryGlossaryTier1(variants, { glossary: {}, inflections: {} }, { sourceTitle: 'Smallpox', levels: ['A1-A2'] })
+  assert.equal(missing.ok, false)
+  assert.ok(missing.missingLemmas.includes('smallpox'))
+
+  // Definition uses C1/B2 word -> fail
+  const hardDef = validateStoryGlossaryTier1(
+    variants,
+    { glossary: { smallpox: { en: 'A contagious viral disease causing severe blisters.' } }, inflections: {} },
+    { sourceTitle: 'Smallpox', levels: ['A1-A2'] }
+  )
+  assert.equal(hardDef.ok, false)
+  assert.equal(hardDef.nonA1B1Definitions.length, 1)
+
+  // Clean A1-B1 definition -> pass
+  const cleanDef = validateStoryGlossaryTier1(
+    variants,
+    { glossary: { smallpox: { en: 'A very dangerous sickness that gave people spots on their skin.' } }, inflections: {} },
+    { sourceTitle: 'Smallpox', levels: ['A1-A2'] }
+  )
+  assert.equal(cleanDef.ok, true, `Expected clean A1-B1 def to pass, got: ${cleanDef.errors.join('; ')}`)
+})
+
+test('PR 2 (2.4 & 2.6): 3-step blueprint/per-level generation repairs only failing level, and removal guard protects >=30 & non-zero categories', async () => {
+  const { stories } = await readWikiCatalog(process.cwd())
+  const genRel = structuredClone(stories.find((s) => s.sourceTitle === 'General relativity'))
+  assert.ok(genRel)
+  // Trim C1-C2 page 2 to <= 320 chars at sentence boundary while keeping CEFR valid
+  genRel.levelVariants['C1-C2'].pages[1].text = genRel.levelVariants['C1-C2'].pages[1].text.slice(0, 315).replace(/\s+\S*$/, '') + '.'
+  const source = {
+    sourceTitle: 'General relativity',
+    pageId: genRel.sourcePageId,
+    sourceUrl: genRel.sourceUrl,
+    sourceRevisionId: genRel.sourceRevisionId,
+    sourceRevisionUrl: genRel.sourceRevisionUrl,
+  }
+  const evidence = [
+    { id: 'P1', sectionIndex: 0, heading: 'Lead', text: 'General relativity is a geometric theory of gravitation published by Albert Einstein in 1915 and 1916, building on special relativity from 1905, ideas from 1907, eclipse tests in 1919, binary pulsars in 1974 and 1993, and gravitational wave detections in 2015 and 2016.' },
+  ]
+  const pageCount = genRel.levelVariants['A1-A2'].pages.length
+  const verifiedPhotos = Array.from({ length: pageCount }, (_, i) => ({
+    imageId: `IMG_${i}`,
+    sectionIndex: i,
+    sectionHeading: i === 0 ? 'Lead' : `Sec ${i}`,
+    fileTitle: `File:Rel_${i}.jpg`,
+    url: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/a${i}/Rel_${i}.jpg/800px-Rel_${i}.jpg`,
+    width: 1000,
+    height: 700,
+    wikiCaption: `Relativity view ${i + 1}`,
+    provenance: {
+      originType: 'wikipedia-embedded',
+      credit: 'Archivist',
+      license: 'CC BY-SA 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      imagePageUrl: `https://commons.wikimedia.org/wiki/File:Rel_${i}.jpg`,
+    },
+  }))
+
+  // Build A1-B1 glossary entries for any C1+/OOV lemmas in genRel
+  const makeLevelPayload = (lvl, headlineOverride = null) => {
+    const v = genRel.levelVariants[lvl]
+    const fullText = [headlineOverride || v.headline, ...v.pages.map((p) => p.text)].join(' ')
+    const c1Words = [...new Set(
+      fullText.toLowerCase().match(/[a-z]+/g) || []
+    )].filter((w) => w.length >= 3)
+    // Use existing validateStoryGlossaryTier1 only to seed missing C1+/OOV words with A1-B1 defs
+    const pre = validateStoryGlossaryTier1({ [lvl]: { headline: headlineOverride || v.headline, pages: v.pages } }, { glossary: {}, inflections: {} }, { sourceTitle: source.sourceTitle, levels: [lvl] })
+    const glossary = pre.missingLemmas.map((lemma) => ({
+      lemma,
+      surface: lemma,
+      type: 'word',
+      pos: 'noun',
+      ipa: '/wɜːrd/',
+      cefr: 'C1',
+      en_def: 'A special science word used in this story.',
+      vi_context: 'thuật ngữ',
+    }))
+    // Also map any surface form if lemmatized
+    for (const w of c1Words) {
+      if (pre.missingLemmas.includes(w)) continue
+    }
+    return {
+      headline: headlineOverride || v.headline,
+      pages: v.pages.map((p, idx) => ({
+        text: p.text,
+        imageId: `IMG_${idx}`,
+        caption: `Space and gravity view ${idx + 1}`,
+        evidenceIds: ['P1'],
+      })),
+      glossary,
+    }
+  }
+
+  let calls = 0
+  const promptsSeen = []
+  const res = await generateLoreCardsV2ThreeStep({
+    source,
+    topic: 'Science & Technology',
+    evidence,
+    verifiedPhotos,
+    invokeGemini: async (prompt) => {
+      calls++
+      promptsSeen.push(prompt)
+      if (calls === 1) {
+        return {
+          model: 'gemini-3.5-flash-lite',
+          draft: {
+            factSheet: { mainSubject: 'General relativity', coreFacts: [{ id: 'F1', fact: 'Einstein published it in 1915.', evidenceIds: ['P1'], hasUncertainty: false }, { id: 'F2', fact: 'Gravity curves spacetime.', evidenceIds: ['P1'], hasUncertainty: false }] },
+            outline: verifiedPhotos.map((p, idx) => ({ pageIndex: idx, focus: `Part ${idx + 1}`, factIds: ['F1'], imageId: p.imageId, imageReason: 'Matches topic' })),
+            sharedCoreFactIds: ['F1', 'F2'],
+            levelPlans: {
+              'A1-A2': { readerObjective: 'Simple', selectedFactIds: ['F1', 'F2'], depthNotes: 'Basic' },
+              'B1-B2': { readerObjective: 'Clear', selectedFactIds: ['F1', 'F2'], depthNotes: 'Mid' },
+              'C1-C2': { readerObjective: 'Deep', selectedFactIds: ['F1', 'F2'], depthNotes: 'High' },
+            },
+          },
+        }
+      }
+      if (calls === 2) return { model: 'gemini-3.5-flash-lite', draft: makeLevelPayload('A1-A2', 'How Heavy Objects Bend Space Around Us') }
+      if (calls === 3) {
+        // Deliberately return textbook colon headline on B1-B2 to trigger single-level repair
+        return { model: 'gemini-3.5-flash-lite', draft: makeLevelPayload('B1-B2', 'General Relativity: Space, Time, and Mass') }
+      }
+      if (calls === 4) return { model: 'gemini-3.5-flash-lite', draft: makeLevelPayload('C1-C2', 'Why Mass Curves the Fabric of Space') }
+      if (!prompt.includes('Repair ONLY the B1-B2 version')) {
+        throw Error('Unexpected repair prompt: ' + prompt.slice(0, 400))
+      }
+      // Call 5: targeted repair for ONLY B1-B2
+      return { model: 'gemini-3.5-flash-lite', draft: makeLevelPayload('B1-B2', 'Why Massive Stars Curve Space Around Us') }
+    },
+  })
+
+  assert.equal(calls, 5, `Expected 5 calls (1 blueprint + 3 levels + 1 B1-B2 repair), got ${calls}; errors=${res.quality?.errors?.join(' | ')}`) // 1 blueprint + 3 levels + 1 targeted B1-B2 repair
+  assert.ok(promptsSeen[4].includes('Repair ONLY the B1-B2 version'))
+  assert.equal(res.normalizedDraft.variants['B1-B2'].headline, 'Why Massive Stars Curve Space Around Us')
+
+  // Removal safety guard: >= 30 remaining AND no category hits 0
+  const stories30 = Array.from({ length: 30 }, (_, i) => ({
+    id: `s-${i}`,
+    sourcePageId: 1000 + i,
+    category: WIKI_TOPICS[i % WIKI_TOPICS.length],
+  }))
+  assert.equal(canRemoveStorySafely(stories30, 's-0', { minRemaining: 30 }).ok, false)
+
+  const stories35 = Array.from({ length: 35 }, (_, i) => ({
+    id: `s-${i}`,
+    sourcePageId: 1000 + i,
+    category: i === 0 ? 'Sports' : WIKI_TOPICS[i % (WIKI_TOPICS.length - 1)],
+  }))
+  // Removing the only Sports story must be blocked even when 34 stories remain
+  const zeroCat = canRemoveStorySafely(stories35, 's-0', { minRemaining: 30 })
+  assert.equal(zeroCat.ok, false)
+  assert.match(zeroCat.reason, /category_would_hit_zero\(Sports\)/)
+})

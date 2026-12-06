@@ -5,13 +5,44 @@
  * and photo recovery (scripts/repair_wiki_photos.mjs).
  */
 export const CONTRACT_LEVELS=Object.freeze(['A1-A2','B1-B2','C1-C2'])
-export const CONTRACT_MIN_PAGES=5
+export const CONTRACT_MIN_PAGES=4
 export const CONTRACT_MAX_PAGES=8
-export const CONTRACT_PAGE_WORD_BOUNDS=Object.freeze({min:35,max:75})
-export const CONTRACT_PAGE_CHAR_TARGET=360
+export const CONTRACT_PAGE_CHAR_BOUNDS=Object.freeze({
+ min:215,
+ lastMin:170,
+ max:320,
+ targetMin:250,
+ targetMax:310,
+})
+export const CONTRACT_PAGE_WORD_BOUNDS=Object.freeze({min:25,max:75})
+export const CONTRACT_PAGE_CHAR_TARGET=310
 export const TITLE_CAPTION_MAX_CHARS=44
 export const HEADLINE_MAX_CHARS=TITLE_CAPTION_MAX_CHARS
 export const CAPTION_MAX_CHARS=TITLE_CAPTION_MAX_CHARS
+export const BANNED_FILLER_CLOSERS=Object.freeze([
+ 'Conservation efforts remain urgently needed.',
+ 'Hand copying remained slow and costly.',
+ 'Weather moisture supports regional farms.',
+ 'Scientists continue to study this topic today.',
+ 'This remains important in the modern world.',
+])
+export function isTextbookColonHeadline(headline){
+ const h=String(headline||'').replace(/\s+/g,' ').trim()
+ if(!h)return false
+ // Reject "[Topic]: [A, B, and C]" or colon-joined list formulas
+ const colonIdx=h.indexOf(':')
+ if(colonIdx===-1)return false
+ const after=h.slice(colonIdx+1).trim()
+ if(!after)return true
+ return /,|(?:\band\b|\bor\b)/i.test(after)||colonIdx>=2
+}
+export function isTruncatedCaptionPhrase(caption){
+ const c=String(caption||'').replace(/\s+/g,' ').trim()
+ if(!c)return false
+ if(/\.\.\.$|…$/.test(c))return true
+ // Ends with a dangling preposition, article, conjunction, or possessive/linking word
+ return /\b(?:a|an|the|of|in|on|at|to|for|by|with|from|into|during|between|through|under|over|near|and|or|but|as|is|was|were|are)$/i.test(c)
+}
 export const CONTRACT_PHOTO_BOUNDS=Object.freeze({
  minWidth:640,
  minHeight:350,

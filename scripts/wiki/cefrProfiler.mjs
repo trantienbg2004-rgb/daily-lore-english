@@ -548,10 +548,11 @@ export const CEFR_ABSOLUTE_THRESHOLDS={
  'B1-B2':{
   minDifficulty:3.48,
   maxDifficulty:4.85,
-  maxAvgSentenceLength:18.0,
-  maxSingleSentenceLength:28,
+  maxAvgSentenceLength:16.0,
+  maxSingleSentenceLength:25,
   minA1ToB2TypesPct:84,
-  maxC1PlusTypesPct:16.0,
+  maxC1PlusTypesPct:8.0,
+  maxC1PerPage:3,
   minGapAboveA:0.30
  },
  'C1-C2':{
@@ -870,6 +871,7 @@ export function evaluateAbsoluteCEFRGate(storyOrVariants,{
  if(mB.maxSentenceLength>tB.maxSingleSentenceLength)addErr('B1-B2',`B1-B2 maxSentenceLength ${mB.maxSentenceLength} > max ${tB.maxSingleSentenceLength}`)
  if(mB.a1ToB2TypesPct<tB.minA1ToB2TypesPct)addErr('B1-B2',`B1-B2 a1ToB2TypesPct ${mB.a1ToB2TypesPct}% < min ${tB.minA1ToB2TypesPct}%`)
  if(mB.c1PlusTypesPct>tB.maxC1PlusTypesPct)addErr('B1-B2',`B1-B2 c1PlusTypesPct ${mB.c1PlusTypesPct}% > max ${tB.maxC1PlusTypesPct}%`)
+ if(tB.maxC1PerPage!=null&&mB.maxC1PerPage>tB.maxC1PerPage)addErr('B1-B2',`B1-B2 maxC1PerPage ${mB.maxC1PerPage} > max ${tB.maxC1PerPage}`)
  const gapBA=Number((mB.difficulty-mA.difficulty).toFixed(2))
  if(gapBA<tB.minGapAboveA)addErr('B1-B2',`Difficulty gap B-A = ${gapBA} < min ${tB.minGapAboveA}`)
 
@@ -894,5 +896,83 @@ export function evaluateAbsoluteCEFRGate(storyOrVariants,{
   metrics,
   gaps:{bMinusA:gapBA,cMinusB:gapCB},
   topicTerms:resolvedTopics
+ }
+}
+
+/**
+ * Tier 1 Glossary gate for new/rewritten stories:
+ * 1) Covers 100% of remaining C1+/OOV lemmas appearing in the text (including topic terms, excluding proper nouns).
+ * 2) Every glossary entry's English definition (`en`) uses only A1-B1 words (excluding headword & proper nouns).
+ */
+export function validateStoryGlossaryTier1(storyOrVariants,glossaryInput=null,{
+ sourceTitle='',
+ levels=LEVELS,
+ wordlist=null,
+ lemmaMap=null
+}={}){
+ const dict=wordlist||getEffectiveCEFRWordlist()
+ const lemmas=lemmaMap||loadLemmaMap()
+ const variants=storyOrVariants?.levelVariants||storyOrVariants||{}
+ const title=sourceTitle||storyOrVariants?.sourceTitle||''
+ const rawGlossary=glossaryInput?.glossary||storyOrVariants?.glossary||glossaryInput||{}
+ const rawInflections=glossaryInput?.inflections||storyOrVariants?.glossaryInflections||{}
+ const glossaryMap=rawGlossary&&typeof rawGlossary==='object'&&!Array.isArray(rawGlossary)?rawGlossary:{}
+ const inflectionMap=rawInflections&&typeof rawInflections==='object'&&!Array.isArray(rawInflections)?rawInflections:{}
+
+ const resolveGlossaryEntry=lemma=>{
+  if(hasOwn(glossaryMap,lemma))return glossaryMap[lemma]
+  const mapped=inflectionMap[lemma]
+  if(mapped&&hasOwn(glossaryMap,mapped))return glossaryMap[mapped]
+  return null
+ }
+
+ const errors=[]
+ const missingLemmas=[]
+ const nonA1B1Definitions=[]
+ const seenRequired=new Set()
+
+ for(const lvl of levels){
+  const v=variants?.[lvl]
+  if(!v)continue
+  const text=joinVariantPages(v)
+  const {contentLemmas}=extractAbsTokens(text,title,dict,lemmas)
+  for(const {lemma,band} of contentLemmas){
+   if(ABS_BAND_SCORE[band]<5)continue
+   if(seenRequired.has(lemma))continue
+   seenRequired.add(lemma)
+   if(!resolveGlossaryEntry(lemma)){
+    missingLemmas.push(lemma)
+    errors.push(`Missing Tier 1 glossary entry for C1+/OOV word "${lemma}"`)
+   }
+  }
+ }
+
+ for(const [rawKey,entry] of Object.entries(glossaryMap)){
+  const headLemma=resolveAbsLemmaAndBand(String(rawKey||'').toLowerCase(),dict,lemmas).lemma
+  const def=String(entry?.en||entry?.en_def||'').trim()
+  if(!def){
+   errors.push(`Glossary "${rawKey}" missing English definition`)
+   nonA1B1Definitions.push({lemma:rawKey,badWords:['<empty>']})
+   continue
+  }
+  const {contentLemmas}=extractAbsTokens(def,title,dict,lemmas)
+  const badWords=[]
+  for(const {lemma,band} of contentLemmas){
+   if(lemma===headLemma||lemma===String(rawKey||'').toLowerCase())continue
+   if(ABS_BAND_SCORE[band]>3){
+    badWords.push(`${lemma}(${band})`)
+   }
+  }
+  if(badWords.length){
+   nonA1B1Definitions.push({lemma:rawKey,badWords})
+   errors.push(`Glossary "${rawKey}" definition uses non-A1-B1 word(s): ${badWords.join(', ')}`)
+  }
+ }
+
+ return {
+  ok:errors.length===0,
+  errors,
+  missingLemmas,
+  nonA1B1Definitions
  }
 }

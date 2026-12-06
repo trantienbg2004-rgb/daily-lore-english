@@ -16,11 +16,11 @@ import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {fetchWikipediaParsePage,WikiApiPause} from './wiki/source.mjs'
-import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,makeWikiStory,readWikiCatalog,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
+import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,makeWikiStory,readWikiCatalog,removeWikiStoryFromIndex,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
 import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption} from './wiki/batch-media.mjs'
-import {CEFR_ABSOLUTE_THRESHOLDS,CEFR_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR} from './wiki/cefrProfiler.mjs'
+import {CEFR_ABSOLUTE_THRESHOLDS,CEFR_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
 import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-prompts.mjs'
-import {CAPTION_MAX_CHARS,CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_WORD_BOUNDS,HEADLINE_MAX_CHARS} from './lib/storyContract.mjs'
+import {BANNED_FILLER_CLOSERS,CAPTION_MAX_CHARS,CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_CHAR_BOUNDS,CONTRACT_PAGE_WORD_BOUNDS,HEADLINE_MAX_CHARS,isTextbookColonHeadline,isTruncatedCaptionPhrase} from './lib/storyContract.mjs'
 export {CAPTION_MAX_CHARS,HEADLINE_MAX_CHARS}
 import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagramDetector.mjs'
 
@@ -65,17 +65,15 @@ export const MAX_COOLDOWN_MS=15_000
 // Stop a single request's fallback chain after three distinct models return 503 twice.
 export const MAX_UNAVAILABLE_MODELS_PER_CALL=3
 const LEVELS=['A1-A2','B1-B2','C1-C2']
-export const PAGE_COUNT_BOUNDS=Object.freeze({min:4,max:6})
+export const PAGE_COUNT_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
 export const LORE_CARDS_PAGE_BOUNDS=Object.freeze({min:CONTRACT_MIN_PAGES,max:CONTRACT_MAX_PAGES})
-export const LORE_CARDS_CHAR_BOUNDS=Object.freeze({min:255,max:345,targetMin:270,targetMax:325})
+export const LORE_CARDS_CHAR_BOUNDS=CONTRACT_PAGE_CHAR_BOUNDS
 export const CURRENT_EDITORIAL_PROFILE=EDITORIAL_PROFILE_LORE_V1
-// Layout budget, not a CEFR definition. Character length predicts rendered
-// line count more reliably than identical word counts across proficiency bands.
-export const EDITORIAL_CARD_CHAR_BOUNDS=Object.freeze({photo:[260,420],text:[440,660]})
-export const EDITORIAL_PARAGRAPH_BOUNDS=Object.freeze({photo:[1,2],text:[1,3]})
-const STRICT_FILL=process.env.SAGA_STRICT_FILL==='1'
-export const ARTICLE_MIN_WORDS=Object.freeze(STRICT_FILL?{'A1-A2':270,'B1-B2':270,'C1-C2':250}:{'A1-A2':195,'B1-B2':195,'C1-C2':190})
-export const PAGE_MIN_WORDS=Object.freeze(STRICT_FILL?{photo:45,text:75}:{photo:28,text:40})
+// Unified length bounds derived from CONTRACT_PAGE_CHAR_BOUNDS (storyContract.mjs).
+export const EDITORIAL_CARD_CHAR_BOUNDS=Object.freeze({photo:[CONTRACT_PAGE_CHAR_BOUNDS.min,CONTRACT_PAGE_CHAR_BOUNDS.max],text:[CONTRACT_PAGE_CHAR_BOUNDS.min,CONTRACT_PAGE_CHAR_BOUNDS.max]})
+export const EDITORIAL_PARAGRAPH_BOUNDS=Object.freeze({photo:[1,2],text:[1,2]})
+export const ARTICLE_MIN_WORDS=Object.freeze({'A1-A2':140,'B1-B2':140,'C1-C2':140})
+export const PAGE_MIN_WORDS=Object.freeze({photo:28,text:28})
 export const MAX_ARTICLE_IMAGES=3
 export const REWRITE_MAX_REPAIR_ROUNDS=2
 
@@ -122,9 +120,27 @@ export function assessStoryEnrichmentNeed(story,{
   }
   if(includeCefrFailures){
    const cefr=evaluateArticleCEFR(story.levelVariants,{sourceTitle:story.sourceTitle||story.title||''})
-   if(!cefr.ok){
+   const abs=evaluateAbsoluteCEFRGate(story.levelVariants,{sourceTitle:story.sourceTitle||story.title||''})
+   if(!cefr.ok||!abs.ok){
     cefrOk=false
     reasons.push('cefr_fail')
+   }
+  }
+  if(targetProfile===EDITORIAL_PROFILE_LORE_CARDS_V2){
+   for(const level of LEVELS){
+    const v=story.levelVariants[level]
+    const h=String(v?.headline||'').trim()
+    if(h.length>HEADLINE_MAX_CHARS&&!reasons.includes('headline_over_44'))reasons.push('headline_over_44')
+    const pages=v?.pages||[]
+    pages.forEach((p,idx)=>{
+     const cap=String(p?.caption||'').trim()
+     if(cap.length>CAPTION_MAX_CHARS&&!reasons.includes('caption_over_44'))reasons.push('caption_over_44')
+     const bodyLen=String(p?.text||'').replace(/\s+/g,' ').trim().length
+     const minLen=idx===pages.length-1?LORE_CARDS_CHAR_BOUNDS.lastMin:LORE_CARDS_CHAR_BOUNDS.min
+     if((bodyLen<minLen||bodyLen>LORE_CARDS_CHAR_BOUNDS.max)&&!reasons.includes('card_chars_out_of_bounds')){
+      reasons.push('card_chars_out_of_bounds')
+     }
+    })
    }
   }
  }
@@ -164,13 +180,11 @@ export function selectOutdatedWikiStories(stories,{
  })
  return assessed.map(entry=>entry.story)
 }
-const ADAPTIVE_MAP_GUIDANCE='Each version (A1-A2, B1-B2, and C1-C2) independently chooses 4–8 pages (typically 4–6, using 7–8 when genuinely useful for clear pacing or depth). Never fewer than 4 or more than 8. Use the same verified cover imageId in all three versions. Body images may appear at different page indexes, only if relevant to that page. Outline is a broad common topic sequence, not a page-index contract. Plan each actual page as photo or text-only before composing. Do not pad or force equal page counts.'
+const ADAPTIVE_MAP_GUIDANCE='Each version (A1-A2, B1-B2, and C1-C2) uses 4–8 cards (reduce to 4 if Wikipedia lacks real facts) with the same shared outline and verified photos, targeting 250–310 characters per card body across ALL three levels.'
 const measuredGuidance=budgets=>budgets?[
- 'MANDATORY COPYFITTING. These are measured BODY lengths (not headline or caption). Write the full requested length on EACH page, not the entire article. For cover and photo pages write 1–2 natural paragraphs (at least '+PAGE_MIN_WORDS.photo+' words, aim 42–56 words); for text-only pages write 1–3 natural paragraphs (at least '+PAGE_MIN_WORDS.text+' words, aim 62–86 words). Keep every level (A1-A2, B1-B2, AND C1-C2) around 220–320 total words (never cut C1-C2 into a 130–150 word stub; minimum '+ARTICLE_MIN_WORDS['A1-A2']+' words for A1-A2/B1-B2 and '+ARTICLE_MIN_WORDS['C1-C2']+' words for C1-C2). Do not confuse the photo and text-only budgets. Use the following targets for natural prose:',
- ...LEVELS.map(l=>l+': '+['cover','photo','text'].map(t=>{const b=budgets[l][t];return t+' '+b.target+' characters (about '+(b.targetWords||Math.round(b.target/(l==='A1-A2'?5.1:l==='B1-B2'?6.4:7.3)))+' words), range '+b.min+'–'+b.max}).join('; ')),
- 'Select the page count (4–8) and photo IDs (at most '+MAX_ARTICLE_IMAGES+' images total: cover + up to 2 interior photos) before composing. For example, a 5-page version with a cover photo on Page 1 and one body photo on Page 3 uses ONE cover target, ONE photo target, and THREE text-only targets. Add source-supported context and explanation, not repetitive filler. Use 1–2 natural paragraphs on cover/photo pages and 1–3 natural paragraphs on text-only pages, separated by a blank line. The final page must be as developed as other pages of its type. Treat visual measurements as mandatory constraints; they do not define CEFR.',
+ 'UNIFIED CARD LENGTH (A1-A2, B1-B2, C1-C2): Target 250–310 characters per card body (hard floor 215 chars, last card >= 170 chars, hard ceiling 320 chars) so all three levels fill mobile cards evenly. If short, add real facts from the cited Wikipedia passages; if facts are scarce, reduce card count (minimum 4). NEVER use generic closing filler sentences.',
 ].join('\n'):' '
-const EDITORIAL_CARD_GUIDANCE='Use 260–420 characters (at least '+PAGE_MIN_WORDS.photo+' words, aim 42–56w) of natural body prose on EACH cover/photo page (target ~340 chars), and 440–660 characters (at least '+PAGE_MIN_WORDS.text+' words, aim 62–86w) on EACH text-only page (target ~540 chars; spaces included, caption excluded), including the final page. Aim for ~220–320 total words in EACH level including C1-C2 (never cut C1-C2 into a 130–150w stub). Count the actual characters and words of each completed body before returning JSON; do not count the caption, headline or evidence IDs. Revise any page outside the stated range before submitting. Use 1–2 coherent paragraphs on cover/photo pages and 1–3 coherent paragraphs on text-only pages, separated by a blank line. Expand with source-supported explanation and concrete detail, not repetition or filler. These are visual budgets, NOT CEFR criteria.'
+const EDITORIAL_CARD_GUIDANCE='Target 250–310 characters per card body (hard floor 215 chars, last card >= 170 chars, hard ceiling 320 chars) across A1-A2, B1-B2, and C1-C2. Expand only with real facts from the Wikipedia passages (or reduce card count to a minimum of 4). Never use generic closing filler sentences.'
 export const HEADLINE_WORD_BOUNDS=Object.freeze({min:5,max:11})
 // Unified 44-char limit imported from ./lib/storyContract.mjs (HEADLINE_MAX_CHARS = CAPTION_MAX_CHARS = 44)
 const TITLE_CASE_MINOR_WORDS=new Set(['a','an','the','and','but','or','nor','for','yet','so','as','at','by','in','of','on','to','per','via'])
@@ -427,6 +441,38 @@ export function simplifyEditorialSchema(schema){
  return Object.fromEntries(Object.entries(schema).filter(([k])=>!['minItems','maxItems','minLength','maxLength','minimum','maximum'].includes(k)).map(([k,v])=>[k,simplifyEditorialSchema(v)]))
 }
 const ADAPTIVE_STORY_SCHEMA=simplifyEditorialSchema(BATCH_STORY_SCHEMA)
+const SHARED_BLUEPRINT_SCHEMA=simplifyEditorialSchema({
+ type:'object',
+ properties:{
+  factSheet:FACT_SHEET_SCHEMA,
+  outline:{
+   type:'array',
+   items:{
+    type:'object',
+    properties:{
+     pageIndex:{type:'integer'},
+     focus:{type:'string'},
+     factIds:{type:'array',items:{type:'string'}},
+     imageId:{anyOf:[{type:'string'},{type:'null'}]},
+     imageReason:{type:'string'}
+    },
+    required:['pageIndex','focus','factIds','imageId']
+   }
+  },
+  levelPlans:LEVEL_PLANS_SCHEMA,
+  sharedCoreFactIds:{type:'array',items:{type:'string'}}
+ },
+ required:['factSheet','outline','levelPlans','sharedCoreFactIds']
+})
+const SINGLE_LEVEL_ARTICLE_SCHEMA=simplifyEditorialSchema({
+ type:'object',
+ properties:{
+  headline:{type:'string'},
+  pages:{type:'array',items:PAGE_SCHEMA},
+  glossary:{type:'array',items:GLOSSARY_ITEM_SCHEMA}
+ },
+ required:['headline','pages','glossary']
+})
 // Page Contract v1: same story shape plus `focus` words on every page.
 export const CONTRACT_STORY_SCHEMA=simplifyEditorialSchema({...BATCH_STORY_SCHEMA,properties:{...BATCH_STORY_SCHEMA.properties,
  variants:{type:'object',properties:Object.fromEntries(LEVELS.map(level=>[level,{...LEVEL_SCHEMA,properties:{...LEVEL_SCHEMA.properties,
@@ -1122,7 +1168,8 @@ export function validateArticleQuality(draft,sourceTitle,{
  measuredLayout=false,
  loreCardsV2=false,
  enforceC1C2Ceiling=false,
- enforceAbsoluteCEFR=loreCardsV2
+ enforceAbsoluteCEFR=loreCardsV2,
+ enforceGlossaryTier1=false
 }={}){
  const effectiveMinPages=loreCardsV2?LORE_CARDS_PAGE_BOUNDS.min:minPages
  const effectiveMaxPages=loreCardsV2?LORE_CARDS_PAGE_BOUNDS.max:maxPages
@@ -1173,8 +1220,11 @@ export function validateArticleQuality(draft,sourceTitle,{
    if(hlWords<HEADLINE_WORD_BOUNDS.min||hlWords>HEADLINE_WORD_BOUNDS.max){
     errors.push(`${level}: headline must be ${HEADLINE_WORD_BOUNDS.min}-${HEADLINE_WORD_BOUNDS.max} words (got ${hlWords}: "${headline}")`)
    }
-   if((STRICT_FILL||loreCardsV2)&&headline.length>HEADLINE_MAX_CHARS){
+   if(loreCardsV2&&headline.length>HEADLINE_MAX_CHARS){
     errors.push(`${level}: headline too long (${headline.length} chars; must be <= ${HEADLINE_MAX_CHARS} chars so it never truncates on mobile: "${headline}")`)
+   }
+   if(loreCardsV2&&isTextbookColonHeadline(headline)){
+    errors.push(`${level}: textbook "[Topic]: [A, B, C]" colon headline is forbidden; use a curiosity-driven hook ("${headline}")`)
    }
    if(rawNorm&&(hlNorm===rawNorm||hlNorm===`${rawNorm} overview`||hlNorm===`${rawNorm} full story`||hlNorm===`${rawNorm} analysis`)){
     errors.push(`${level}: headline must not match raw Wikipedia title "${sourceTitle}"`)
@@ -1215,11 +1265,14 @@ export function validateArticleQuality(draft,sourceTitle,{
      seenLevelImageIds.add(token)
     }
     const chars=flatText.length
-    if(chars<LORE_CARDS_CHAR_BOUNDS.min||chars>LORE_CARDS_CHAR_BOUNDS.max){
-     errors.push(`${level} page ${idx+1}: body is ${chars} characters; must be ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words)`)
+    const minCardChars=idx===pages.length-1?LORE_CARDS_CHAR_BOUNDS.lastMin:LORE_CARDS_CHAR_BOUNDS.min
+    if(chars<minCardChars||chars>LORE_CARDS_CHAR_BOUNDS.max){
+     errors.push(`${level} page ${idx+1}: body is ${chars} characters; must be ${minCardChars}-${LORE_CARDS_CHAR_BOUNDS.max} characters (target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars)`)
     }
-    if(wc<CONTRACT_PAGE_WORD_BOUNDS.min||wc>CONTRACT_PAGE_WORD_BOUNDS.max){
-     errors.push(`${level} page ${idx+1}: body has ${wc} words; must be ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words so every card fills the reading area cleanly`)
+    const lowerFlat=flatText.toLowerCase()
+    const bannedHit=BANNED_FILLER_CLOSERS.find(phrase=>lowerFlat.includes(phrase.toLowerCase()))
+    if(bannedHit){
+     errors.push(`${level} page ${idx+1}: banned generic closing filler ("${bannedHit}")`)
     }
    }else{
     if(editorialRhythm){
@@ -1245,6 +1298,9 @@ export function validateArticleQuality(draft,sourceTitle,{
     const capWords=wordCount(cap)
     if(capWords>CAPTION_LIMITS.maxWords||cap.length>CAPTION_LIMITS.maxChars){
      errors.push(`${level} page ${idx+1}: caption too long (${capWords} words, ${cap.length} chars; aim ${CAPTION_LIMITS.targetMinWords}-${CAPTION_LIMITS.targetMaxWords} words, max ${CAPTION_LIMITS.maxChars} chars)`)
+    }
+    if(loreCardsV2&&isTruncatedCaptionPhrase(cap)){
+     errors.push(`${level} page ${idx+1}: caption is truncated mid-phrase ("${cap}")`)
     }
    }
    if(!paragraphs.length||paragraphs.some(part=>!/[.!?]["”']?$/.test(part))){
@@ -1312,6 +1368,14 @@ export function validateArticleQuality(draft,sourceTitle,{
   errors.push(...absGate.errors)
  }
 
+ let glossaryGate=null
+ if(enforceGlossaryTier1){
+  glossaryGate=validateStoryGlossaryTier1(draft.variants,{glossary:draft.glossary,inflections:draft.glossaryInflections},{sourceTitle})
+  if(!glossaryGate.ok){
+   errors.push(...glossaryGate.errors)
+  }
+ }
+
  // Source-grounding, cross-level factual consistency, and uncertainty preservation checks
  if((Array.isArray(evidence)&&evidence.length)||draft.factSheet||draft.outline){
   const factual=validateFactualConsistency(draft,{source,evidence:evidence||[],independentPages:editorialRhythm})
@@ -1320,7 +1384,7 @@ export function validateArticleQuality(draft,sourceTitle,{
   }
  }
 
- return {ok:errors.length===0,errors,metrics,cefr,absGate}
+ return {ok:errors.length===0,errors,metrics,cefr,absGate,glossaryGate}
 }
 
 function formatEmbeddedImageCatalog(verifiedPhotos=[]){
@@ -1390,11 +1454,10 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '- Do not make the article childish, inaccurate or a list of disconnected tiny sentences.',
   '',
   'B1-B2 READER PROFILE',
-  '- B1 readers understand straightforward factual texts on topics related to their interests and can follow main points and clear explanations.',
-  '- B2 readers read independently across different texts and purposes, with a broad active reading vocabulary; low-frequency idioms may still cause difficulty.',
-  '- Include more context, explanations, cause-and-effect links, relevant chronology and selected viewpoints. Develop main points rather than merely adding longer words.',
-  '- Use natural collocations, varied but controlled sentence structures and topic vocabulary that a general educated reader can follow. Explain specialist terms when first needed (>= '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].minA1ToB2TypesPct+'% A1-B2, <= '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxC1PlusTypesPct+'% C1+/OOV, avg <= '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxAvgSentenceLength+'w/sent, max '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxSingleSentenceLength+'w/sent, Difficulty '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].minDifficulty+'-'+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxDifficulty+'). Example ("Vaccination"): "Vaccination: Training the Immune System for Global Health"',
-  '- Include more facts and relationships than A1-A2, but do not turn the article into academic prose.',
+  '- B1–B2 intermediate learners: clear, natural expression with straightforward factual flow, cause-and-effect links, and relevant chronology.',
+  '- Minimize rare academic or literary vocabulary (<= '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxC1PlusTypesPct+'% C1+/OOV, <= '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxC1PerPage+' C1+ per page, avg <= '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxAvgSentenceLength+'w/sent, max '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxSingleSentenceLength+'w/sent, >= '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].minA1ToB2TypesPct+'% A1-B2, Difficulty '+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].minDifficulty+'-'+CEFR_ABSOLUTE_THRESHOLDS['B1-B2'].maxDifficulty+').',
+  '- Any unavoidable topic-specific term MUST be explained naturally right inside the sentence where it first appears. Example ("Vaccination"): "How Vaccines Train the Body to Fight Disease"',
+  '- Include more facts and relationships than A1-A2, but keep sentences crisp and accessible.',
   '',
   'C1-C2 READER PROFILE',
   '- C1 readers can understand lengthy, complex factual texts, including specialised articles, when they can reread difficult sections.',
@@ -1407,13 +1470,16 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '- A1-A2 must follow levelPlans[A1-A2]; B1-B2 must follow levelPlans[B1-B2]; C1-C2 must follow levelPlans[C1-C2].',
   adaptive?ADAPTIVE_MAP_GUIDANCE:'- Each version has '+cardCountMin+'–'+cardCountMax+' pages and the same imageId at each corresponding pageIndex, but its own facts, emphasis, explanation depth and natural wording.',
   '- Do not simply paraphrase one master article three times. Do not make B/C harder only by increasing sentence length or replacing words with rarer synonyms.',
-  '- Every headline must be in clean English Title Case (capitalize major words plus first and last word; keep short minor words like "of", "in", "to", "the", "and" lowercase in the middle), 5 to 11 words (aim 5–8 words AND at most '+HEADLINE_MAX_CHARS+' characters so the full headline always displays on 2 mobile lines with zero "..." truncation), distinct across levels, and must not repeat the raw Wikipedia title.',
+  '- Every headline must be in clean English Title Case (capitalize major words plus first and last word; keep short minor words like "of", "in", "to", "the", "and" lowercase in the middle), 5 to 11 words AND at most '+HEADLINE_MAX_CHARS+' characters so it fits on 2 mobile lines with zero "..." truncation, distinct across levels, and must not repeat the raw Wikipedia title.',
+  '- CURIOSITY-DRIVEN HEADLINE RULE (MANDATORY): Hook the reader on the single most intriguing detail, mechanism, or paradox (e.g. "Why the Amazon Creates Flying Rivers", "The Only Human Disease Ever Wiped Out", "How One Press Put Books in Every Hand"). FORBIDDEN: textbook "[Topic]: [A, B, and C]" formulas or colon-joined lists.',
   '- Page 1 should open with an engaging, factual hook, not a dry X-is-a definition or an invented scene. The final page should give a source-grounded takeaway.',
   ...(loreCardsV2
-   ?['- WORD & CHARACTER LOCK (MANDATORY FOR EVERY CARD IN A1-A2, B1-B2, AND C1-C2): Write ONE cohesive, crisp archival paragraph of 3–4 complete sentences ending cleanly with ".", "!", or "?" per card. Every single card body MUST be '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' characters (target sweet spot: '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' characters, spaces included, headline & caption excluded; ~44–56 words in A1-A2, ~40–50 words in B1-B2, ~38–46 words in C1-C2) AND '+CONTRACT_PAGE_WORD_BOUNDS.min+'–'+CONTRACT_PAGE_WORD_BOUNDS.max+' words so every mobile card fills 7–8 balanced lines at fixed 20.5px typography with zero empty void and zero overflow.',
-     '- Keep CEFR levels genuinely distinct in vocabulary and syntax (A1-A2 simple concrete everyday words & short sentences; B1-B2 connected explanations; C1-C2 precise nuanced analysis) while hitting '+CONTRACT_PAGE_WORD_BOUNDS.min+'–'+CONTRACT_PAGE_WORD_BOUNDS.max+' words and '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' characters on every card.']
+   ?['- UNIFIED CARD LENGTH (MANDATORY FOR ALL 3 LEVELS A1-A2, B1-B2, C1-C2): Write ONE cohesive paragraph of 2–4 complete sentences ending cleanly with ".", "!", or "?" per card. Target '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' characters per card body across ALL 3 levels (hard floor '+LORE_CARDS_CHAR_BOUNDS.min+' chars, last card >= '+LORE_CARDS_CHAR_BOUNDS.lastMin+' chars, hard ceiling '+LORE_CARDS_CHAR_BOUNDS.max+' chars; spaces included, headline & caption excluded) so A, B, and C fill mobile cards evenly.',
+     '- If a card is short, add concrete real facts from the Wikipedia passages; if the source lacks enough real facts, reduce total card count (minimum 4 cards).',
+     '- BANNED GENERIC CLOSERS (NEVER USE): '+BANNED_FILLER_CLOSERS.map(s=>`"${s}"`).join(', ')+'. Never write vague concluding platitudes.',
+     '- Keep CEFR levels genuinely distinct in vocabulary and syntax while respecting the unified '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' character target on every card.']
    :[pageContract?'- Follow the COPYFIT rules below for paragraphs and length. Never add filler to reach a word count.':editorialRhythm?'- Use 1–2 coherent paragraphs on cover/photo pages and 2–3 coherent paragraphs on text-only pages, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.':'- Use 1–3 coherent paragraphs per page, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.',
-     ...(pageContract?[copyfitGenerationRules()]:editorialRhythm?[budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE,'Write complete, natural multi-sentence paragraphs with source-grounded detail; no filler.']: ['- Visual pacing and length requirements (for 4–5 FULL mobile pages across all three levels A/B/C):','  * Photo sections: '+photoLine+' (minimum '+PAGE_MIN_WORDS.photo+' words; aim 52–62 words in 1–2 natural multi-sentence paragraphs so every photo page fills 7–8 full lines).','  * Text-only sections: '+textLine+' (minimum '+PAGE_MIN_WORDS.text+' words; aim 90–115 words across 2 coherent paragraphs so text-only pages fill 13–15 full lines with no empty bottom half).','  * Article-level length: write each level independently around 290–380 total words (hard floor '+ARTICLE_MIN_WORDS['A1-A2']+'w for A1-A2/B1-B2 and '+ARTICLE_MIN_WORDS['C1-C2']+'w for C1-C2). Every page must feel full and balanced.'])]),
+     ...(pageContract?[copyfitGenerationRules()]:editorialRhythm?[budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE,'Write complete, natural multi-sentence paragraphs with source-grounded detail; no filler.']: ['- Visual pacing and length requirements (4–8 mobile pages):','  * Target 250–310 characters per card body (hard floor 215 chars, last card >= 170 chars, hard ceiling 320 chars) across all three levels.'])]),
   '- Sentence-length figures, FKGL and lexical-list percentages are screening clues only. They do NOT define CEFR and must never be gamed.',
   '',
   'STEP 5 — IMAGE AND CAPTION BINDING',
@@ -1432,14 +1498,132 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '- The level plans may select different facts, but every claim in every version must remain grounded in the same source revision.',
   '- Preserve caveats and uncertainty in each level wherever the selected fact requires it.',
   '',
-  'STEP 7 — GLOSSARY',
-  '- Add 12–18 useful entries per level where possible. Give the meaning in this article context, not just a generic dictionary meaning.',
-  '- CEFR labels on individual words are approximate and sense-dependent; do not assign a level solely from spelling or syllable count.',
+  'STEP 7 — GLOSSARY (TIER 1 MANDATORY)',
+  '- Cover 100% of remaining C1+/OOV words appearing anywhere in the article text (including topic terms such as "smallpox", excluding obvious proper nouns).',
+  '- Write original English definitions ("en_def") using ONLY A1–B1 vocabulary (never copy dictionary entries and never use B2/C1/C2 words inside definitions). Include natural Vietnamese context ("vi_context"), IPA, POS, and CEFR tag.',
   '',
   'AVAILABLE EMBEDDED IMAGES (verified)',
   imageCatalog,
   '',
   'SOURCE PASSAGES (evidence IDs are authoritative)',
+  passages
+ ].join('\n')
+}
+
+function levelProfileGuidance(level){
+ if(level==='A1-A2'){
+  const t=CEFR_ABSOLUTE_THRESHOLDS['A1-A2']
+  return [
+   'A1-A2 READER PROFILE (MANDATORY)',
+   `- Simple, concrete everyday English (<= ${t.maxC1PlusTypesPct}% C1+/OOV, <= ${t.maxC1PerPage} non-topic C1+ per page, avg <= ${t.maxAvgSentenceLength}w/sent, max ${t.maxSingleSentenceLength}w/sent, >= ${t.minA1A2TypesPct}% A1-A2, Difficulty <= ${t.maxDifficulty}).`,
+   '- Short clear clauses; explain any essential topic word immediately in simple words. Not childish or choppy.'
+  ].join('\n')
+ }
+ if(level==='B1-B2'){
+  const t=CEFR_ABSOLUTE_THRESHOLDS['B1-B2']
+  return [
+   'B1-B2 READER PROFILE (MANDATORY)',
+   `- Intermediate B1-B2 learners: clear, natural expression with straightforward factual flow, cause-and-effect links, and relevant chronology.`,
+   `- Minimize rare academic or literary vocabulary (<= ${t.maxC1PlusTypesPct}% C1+/OOV, <= ${t.maxC1PerPage} C1+ per page, avg <= ${t.maxAvgSentenceLength}w/sent, max ${t.maxSingleSentenceLength}w/sent, >= ${t.minA1ToB2TypesPct}% A1-B2, Difficulty ${t.minDifficulty}-${t.maxDifficulty}).`,
+   '- Any unavoidable topic-specific term MUST be explained naturally right inside the sentence where it first appears.'
+  ].join('\n')
+ }
+ const t=CEFR_ABSOLUTE_THRESHOLDS['C1-C2']
+ return [
+  'C1-C2 READER PROFILE (MANDATORY)',
+  `- Natural quality journalism in the style of The Economist: precise vocabulary only where it adds meaning, layered reasoning, qualifications, and contrasting interpretations.`,
+  `- Must achieve >= ${t.minB2PlusTypesPct}% B2+, avg >= ${t.minAvgSentenceLength}w/sent, max ${t.maxSingleSentenceLength}w/sent, <= ${t.maxC2OrUnlistedPerPage} C2/OOV per page, <= ${t.maxSemicolonSentencesPerPage} semicolon sentence/page, Difficulty >= ${t.minDifficulty}. No thesaurus-stuffed jargon.`
+ ].join('\n')
+}
+
+export function buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos=[]){
+ const passages=evidence.map(row=>`${row.id} [Section ${row.sectionIndex??0}: ${row.heading}] ${row.text}`).join('\n\n')
+ const imageCatalog=formatEmbeddedImageCatalog(verifiedPhotos)
+ const cardCountMin=LORE_CARDS_PAGE_BOUNDS.min
+ const cardCountMax=Math.min(LORE_CARDS_PAGE_BOUNDS.max,Math.max(LORE_CARDS_PAGE_BOUNDS.min,verifiedPhotos.length||LORE_CARDS_PAGE_BOUNDS.max))
+ return [
+  'Create ONE shared factual blueprint and locked visual outline for a 3-level SAGA English learner article. Return pure JSON only.',
+  `Title: ${source.sourceTitle}`,
+  `Topic: ${topic}`,
+  `Wikipedia page ID: ${source.pageId}`,
+  `Source revision ID: ${source.sourceRevisionId}`,
+  '',
+  'STEP 1 — FACT SHEET (factSheet)',
+  '- Extract 6–10 concise, verifiable facts from the supplied passages (IDs F1, F2...) with valid evidenceIds and hasUncertainty=true wherever disputed, estimated, or qualified.',
+  '',
+  `STEP 2 — SHARED VISUAL OUTLINE (outline: ${cardCountMin}–${cardCountMax} cards)`,
+  `- Choose ${cardCountMin}–${cardCountMax} cards (reduce toward ${cardCountMin} if the source lacks rich real facts; never exceed available verified photos).`,
+  '- Each slot has pageIndex (0..N-1), focus (what that card explains), factIds (from factSheet), imageId (UNIQUE verified imageId from AVAILABLE EMBEDDED IMAGES matching both the card focus AND historical era; NEVER null, NEVER duplicate, NEVER diagrams/charts/graphic medical injury), and imageReason.',
+  '',
+  'STEP 3 — THREE LEVEL PLANS (sharedCoreFactIds + levelPlans)',
+  '- Choose 2–4 sharedCoreFactIds from factSheet, then create readerObjective, selectedFactIds (including all sharedCoreFactIds), and depthNotes for A1-A2, B1-B2, and C1-C2.',
+  '',
+  'AVAILABLE EMBEDDED IMAGES (verified)',
+  imageCatalog,
+  '',
+  'SOURCE PASSAGES (evidence IDs are authoritative)',
+  passages
+ ].join('\n')
+}
+
+export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOutline,level){
+ const passages=evidence.map(row=>`${row.id} [Section ${row.sectionIndex??0}: ${row.heading}] ${row.text}`).join('\n\n')
+ const slotGuide=(lockedOutline||[]).map((op,idx)=>`- Card ${idx+1} (pageIndex=${idx}): locked imageId=${op.imageId} | photo subject="${op.wikiCaption||op.fileTitle||op.imageReason||op.focus}" | focus="${op.focus}" | factIds=[${(op.factIds||[]).join(', ')}]`).join('\n')
+ const plan=blueprint?.levelPlans?.[level]||{}
+ return [
+  `Write ONLY the ${level} version of the SAGA article "${source.sourceTitle}" (${topic}) using the locked shared outline and photos below. Return pure JSON only.`,
+  '',
+  levelProfileGuidance(level),
+  '',
+  'LOCKED SHARED OUTLINE & PHOTOS (DO NOT CHANGE CARD COUNT OR imageId)',
+  slotGuide,
+  '',
+  `LEVEL PLAN (${level})`,
+  JSON.stringify(plan),
+  '',
+  'FACT SHEET',
+  JSON.stringify(blueprint?.factSheet||{}),
+  '',
+  'MANDATORY WRITING RULES',
+  `- HEADLINE (<= ${HEADLINE_MAX_CHARS} chars, 5–11 words, Title Case): Hook the reader with a curiosity-driven detail, mechanism, or paradox (e.g. "Why the Amazon Creates Flying Rivers", "The Only Human Disease Ever Wiped Out"). FORBIDDEN: "[Topic]: [A, B, and C]" textbook colons. Never repeat "${source.sourceTitle}".`,
+  `- UNIFIED CARD LENGTH: Write ONE cohesive paragraph of 2–4 complete sentences per card. Target ${LORE_CARDS_CHAR_BOUNDS.targetMin}–${LORE_CARDS_CHAR_BOUNDS.targetMax} characters per card body (hard floor ${LORE_CARDS_CHAR_BOUNDS.min} chars, last card >= ${LORE_CARDS_CHAR_BOUNDS.lastMin} chars, hard ceiling ${LORE_CARDS_CHAR_BOUNDS.max} chars; spaces included, headline & caption excluded).`,
+  `- If short, add real facts from SOURCE PASSAGES. BANNED GENERIC CLOSERS (NEVER USE): ${BANNED_FILLER_CLOSERS.map(s=>`"${s}"`).join(', ')}.`,
+  `- Page 1 must open with a vivid, source-grounded hook (no "X is a..." encyclopedia opener).`,
+  `- CAPTIONS (<= ${CAPTION_MAX_CHARS} chars): Write a complete noun phrase or short clause matching that card's locked photo (never truncated mid-phrase, no "...").`,
+  `- GLOSSARY (TIER 1 MANDATORY): Cover 100% of remaining C1+/OOV words in your ${level} text (including topic terms like "smallpox", excluding proper nouns). Write original English definitions ("en_def") using ONLY A1–B1 words.`,
+  '',
+  'SOURCE PASSAGES (evidence IDs are authoritative)',
+  passages
+ ].join('\n')
+}
+
+export function buildSingleLevelRepairPrompt(source,evidence,blueprint,lockedOutline,level,failedVariant,levelErrors=[]){
+ const passages=evidence.map(row=>`${row.id} [Section ${row.sectionIndex??0}: ${row.heading}] ${row.text}`).join('\n\n')
+ const slotGuide=(lockedOutline||[]).map((op,idx)=>`- Card ${idx+1} (pageIndex=${idx}): locked imageId=${op.imageId} | photo subject="${op.wikiCaption||op.fileTitle||op.imageReason||op.focus}"`).join('\n')
+ return [
+  `Repair ONLY the ${level} version of "${source.sourceTitle}" to fix EVERY error listed below while preserving all locked imageIds and grounded Wikipedia facts. Return pure JSON matching {headline, pages, glossary}.`,
+  '',
+  'ERRORS TO FIX:',
+  levelErrors.map((e,i)=>`${i+1}. ${e}`).join('\n'),
+  '',
+  levelProfileGuidance(level),
+  '',
+  'LOCKED PHOTOS:',
+  slotGuide,
+  '',
+  'MANDATORY CONSTRAINTS:',
+  `- Headline: curiosity-driven Title Case <= ${HEADLINE_MAX_CHARS} chars (NO "[Topic]: [A, B, C]" colon lists).`,
+  `- Card bodies: ${LORE_CARDS_CHAR_BOUNDS.min}–${LORE_CARDS_CHAR_BOUNDS.max} chars (last card >= ${LORE_CARDS_CHAR_BOUNDS.lastMin} chars; target ${LORE_CARDS_CHAR_BOUNDS.targetMin}–${LORE_CARDS_CHAR_BOUNDS.targetMax} chars). Never use banned closers (${BANNED_FILLER_CLOSERS.join(' | ')}).`,
+  `- Captions: complete phrase <= ${CAPTION_MAX_CHARS} chars matching each locked photo.`,
+  '- Glossary: cover 100% of remaining C1+/OOV words in this level with original A1–B1-only English definitions ("en_def").',
+  '',
+  'CURRENT VERSION TO REPAIR:',
+  JSON.stringify(failedVariant),
+  '',
+  'FACT SHEET:',
+  JSON.stringify(blueprint?.factSheet||{}),
+  '',
+  'SOURCE PASSAGES:',
   passages
  ].join('\n')
 }
@@ -1500,8 +1684,8 @@ export function normalizeStoryGlossary(raw){
  const rawEntries=Array.isArray(raw?.entries)?raw.entries:(raw?.glossary&&typeof raw.glossary==='object'&&!Array.isArray(raw.glossary)?Object.values(raw.glossary):[])
  for(const item of rawEntries){
   const lemma=String(item?.lemma||'').trim().toLowerCase().replace(/^[^a-z]+|[^a-z'-]+$/g,'')
-  const en=String(item?.en||item?.definition||'').trim()
-  const vi=String(item?.vi||'').trim()
+  const en=String(item?.en||item?.en_def||item?.definition||'').trim()
+  const vi=String(item?.vi||item?.vi_context||'').trim()
   if(!lemma||!en||glossary[lemma])continue
   glossary[lemma]={
    lemma,
@@ -1653,8 +1837,8 @@ export function buildCEFRReviewRepairPrompt(source,topic,evidence,previousDraft,
   '- MANDATORY PAGE-1 OPENING REPAIR: If a supplied deterministic issue says “dry encyclopedia opening” or quotes an “X is a...” opening, you MUST change pageIndex 0 for that level. Do not keep the same opening, merely swap one adjective, or claim that a generic definition is a vivid hook. Start with a source-grounded reader-facing question, concrete moment, vivid action, or specific consequence that naturally draws the reader into the topic. For American football, a simple opening could place two teams trying to move the ball; for philosophy, it could ask a clear everyday question about knowledge or right and wrong. Do not invent a scene or fact. Keep the hook natural and appropriate to the assigned CEFR band. The final page must no longer trigger the deterministic opening check before you mark that level pass.',
   '- Do not make A1/A2 childish or factually incomplete. Select fewer, more essential facts and explain them simply. B1/B2 should develop the main points. C1/C2 should deepen interpretation and precision.',
   loreCardsV2
-   ?'- WORD & CHARACTER LOCK (MANDATORY): Every single card body in A1-A2, B1-B2, AND C1-C2 MUST be '+CONTRACT_PAGE_WORD_BOUNDS.min+'–'+CONTRACT_PAGE_WORD_BOUNDS.max+' words AND '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' characters (target '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' chars, 3–5 complete sentences ending in ".", "!", or "?"). When repairing CEFR or length, count words and characters carefully so NO card falls below '+CONTRACT_PAGE_WORD_BOUNDS.min+' words or '+LORE_CARDS_CHAR_BOUNDS.min+' chars. Keep every headline <= '+HEADLINE_MAX_CHARS+' chars and preserve all imageIds.'
-   :'- ARTICLE LENGTH FLOOR (MANDATORY): When repairing CEFR, NEVER shrink a level below '+ARTICLE_MIN_WORDS['A1-A2']+' words (A1-A2/B1-B2) or '+ARTICLE_MIN_WORDS['C1-C2']+' words (C1-C2), and NEVER shrink any photo page below '+PAGE_MIN_WORDS.photo+' words or any text-only page below '+PAGE_MIN_WORDS.text+' words. Aim for ~290–380 total words per level with genuine, source-grounded Wikipedia context in natural multi-sentence paragraphs so every mobile page is full. Keep every headline <= '+HEADLINE_MAX_CHARS+' chars so it never truncates.',
+   ?'- UNIFIED CARD LENGTH (MANDATORY): Every card body in A1-A2, B1-B2, AND C1-C2 MUST be '+LORE_CARDS_CHAR_BOUNDS.min+'–'+LORE_CARDS_CHAR_BOUNDS.max+' characters (last card >= '+LORE_CARDS_CHAR_BOUNDS.lastMin+' chars; target '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' chars, 2–4 complete sentences ending in ".", "!", or "?"). Expand short cards with real Wikipedia facts or reduce card count (min 4); never use generic closing filler. Keep headlines <= '+HEADLINE_MAX_CHARS+' chars (curiosity-driven, no "[Topic]: [A, B, C]" colons) and preserve all imageIds.'
+   :'- ARTICLE LENGTH TARGET: Keep every level crisp and evenly paced (target '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' chars/card, floor '+LORE_CARDS_CHAR_BOUNDS.min+' chars, last card >= '+LORE_CARDS_CHAR_BOUNDS.lastMin+' chars, ceiling '+LORE_CARDS_CHAR_BOUNDS.max+' chars). Keep every headline <= '+HEADLINE_MAX_CHARS+' chars so it never truncates.',
   editorialRhythm?'- Keep each level’s own page count and image placement, at least two shared core facts, and independent depth. Do not shorten a text-only page to a photo-page length.':'- Use the supplied levelPlans: each level is allowed to select different facts and depth. Do not force identical facts, page focus or page-by-page order across levels. Keep at least two shared core facts and preserve the common imageId/page order.',
   '- Preserve every date, quantity, causal limit, source uncertainty and safety qualification that appears in the selected facts. Never invent information.' ,
   '- Every selectedFactId must be explained in the version, and at least one page that actually explains it must cite one of that fact’s own evidenceIds. If a blocking issue lists missing fact IDs and required evidence IDs, add a concise, accurate explanation of each missing fact to a relevant existing page and cite its own required evidenceIds in that same page patch. Do not merely append an evidence ID without explaining the fact, and do not attach unrelated source IDs just to silence the validator.',
@@ -1909,7 +2093,7 @@ ${issues}${cefrBlock}
 
 REMINDERS:
 ${loreCardsV2?`- LORE-CARDS-V2: Keep ${LORE_CARDS_PAGE_BOUNDS.min}-${LORE_CARDS_PAGE_BOUNDS.max} fixed cards with 100% UNIQUE relevant imageId on every card (identical across A1-A2, B1-B2, C1-C2; never null, never duplicated).
-- CHARACTER LOCK: Every single card body across all 3 levels MUST be ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, 2-4 complete sentences ending with ".", "!", or "?"). Headline <= ${HEADLINE_MAX_CHARS} chars.`:`${editorialRhythm?ADAPTIVE_MAP_GUIDANCE:`- Keep ${PAGE_COUNT_BOUNDS.min}-${PAGE_COUNT_BOUNDS.max} pages and the same imageId at each matching pageIndex across levels, but retain separate levelPlans with different fact selection and explanation depth.`}
+- UNIFIED CHARACTER LOCK: Every single card body across all 3 levels MUST be ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (last card >= ${LORE_CARDS_CHAR_BOUNDS.lastMin} chars; target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, 2-4 complete sentences ending with ".", "!", or "?"). Headline <= ${HEADLINE_MAX_CHARS} chars (curiosity-driven, no "[Topic]: [A, B, C]" colons).`:`${editorialRhythm?ADAPTIVE_MAP_GUIDANCE:`- Keep ${PAGE_COUNT_BOUNDS.min}-${PAGE_COUNT_BOUNDS.max} pages and the same imageId at each matching pageIndex across levels, but retain separate levelPlans with different fact selection and explanation depth.`}
 - Use coherent, reasonably short paragraphs separated by "\\n\\n" (never pad with filler; flexible length around advisory pacing targets).
 ${editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Advisory photo section targets: ${photoLine}\n- Advisory text-only section targets: ${textLine}`}`}
 - Keep C1-C2 nuanced and natural (no artificial academic jargon), and preserve all dates, quantities, exceptions, and uncertainty.
@@ -1967,7 +2151,7 @@ TARGETED RULES:
 - Include ONLY the levels, headlines, levelPlans, and pageIndexes listed in ITEMS TO REPAIR below.
 - For a levelPlan target, return 2-10 selectedFactIds chosen ONLY from that item's validFactIds. Preserve all sharedCoreFactIds, readerObjective and depthNotes. Never invent, rename, or guess a fact ID.
 - ${editorialRhythm?'Preserve each level\'s page count, image placement, planned focus, dates, numbers, uncertainty/safety conditions, and evidence IDs. Do not add or remove images. Format paragraphs with "\\n\\n" to satisfy every page\'s requiredParagraphs (1–2 paragraphs on cover/photo pages; 1–3 paragraphs on text-only pages — merge excess paragraphs whenever a failed check flags paragraph count).':'Preserve the shared page/image map, each level\'s own planned focus, paragraph boundaries ("\\n\\n"), dates, numbers, uncertainty/safety conditions, and evidence IDs. Do not add or remove images.'}
-${loreCardsV2?`- WORD & CHARACTER LOCK (MANDATORY): Rewrite each failing card body to ${CONTRACT_PAGE_WORD_BOUNDS.min}-${CONTRACT_PAGE_WORD_BOUNDS.max} words AND ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, 3-5 complete sentences ending with ".", "!", or "?"). Keep headlines <= ${HEADLINE_MAX_CHARS} chars and preserve every card's unique imageId.`:editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Photo section pacing: ${photoLine} (minimum ${PAGE_MIN_WORDS.photo} words per photo page)\n- Text-only section pacing: ${textLine} (minimum ${PAGE_MIN_WORDS.text} words per text-only page)\n- Total article length: aim 220-320 words per level (hard floor ${ARTICLE_MIN_WORDS['A1-A2']}w for A1-A2/B1-B2 and ${ARTICLE_MIN_WORDS['C1-C2']}w for C1-C2); expand with source-grounded Wikipedia detail rather than filler.`}
+${loreCardsV2?`- UNIFIED CHARACTER LOCK (MANDATORY): Rewrite each failing card body to ${LORE_CARDS_CHAR_BOUNDS.min}-${LORE_CARDS_CHAR_BOUNDS.max} characters (last card >= ${LORE_CARDS_CHAR_BOUNDS.lastMin} chars; target ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, 2-4 complete sentences ending with ".", "!", or "?"). Add real Wikipedia facts if short; never use banned generic closing filler (${BANNED_FILLER_CLOSERS.join(' | ')}). Keep headlines <= ${HEADLINE_MAX_CHARS} chars (curiosity-driven, no "[Topic]: [A, B, C]" colons) and preserve every card's unique imageId.`:editorialRhythm?(budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE):`- Unified card target: ${LORE_CARDS_CHAR_BOUNDS.targetMin}-${LORE_CARDS_CHAR_BOUNDS.targetMax} chars/card (floor ${LORE_CARDS_CHAR_BOUNDS.min}, last >= ${LORE_CARDS_CHAR_BOUNDS.lastMin}, cap ${LORE_CARDS_CHAR_BOUNDS.max}); expand with source-grounded Wikipedia detail rather than filler.`}
 ${editorialRhythm?'- Layout / line / overflow / imbalance fixes: for any failed check flagging overflow, utilization too low/high, too few rendered lines (<3 on cover/photo or <5 on text-only), or same-type visual imbalance, rewrite that page to match the approximate character/word target stated in the failed check while keeping 0px overflow on compact 375x667 screens and natural source-grounded prose.':''}
 - Headlines: clean English Title Case, ${HEADLINE_WORD_BOUNDS.min}-${HEADLINE_WORD_BOUNDS.max} words (<= ${HEADLINE_MAX_CHARS} chars), distinct across all 3 levels, never matching "${source.sourceTitle}".
 - Captions on photo pages: complete natural phrase (${CAPTION_LIMITS.targetMinWords}-${CAPTION_LIMITS.targetMaxWords} words, max ${CAPTION_LIMITS.maxChars} chars, never truncated mid-word).
@@ -2888,6 +3072,178 @@ async function saveQueueAtomic(queueFile,queue){
  return updated
 }
 
+function mergeLevelGlossaries(perLevelGlossaries={}){
+ const entries=[]
+ const seen=new Set()
+ for(const lvl of LEVELS){
+  const list=Array.isArray(perLevelGlossaries[lvl])?perLevelGlossaries[lvl]:[]
+  for(const item of list){
+   if(!item||typeof item!=='object')continue
+   const lemma=String(item.lemma||item.surface||'').toLowerCase().trim()
+   if(!lemma||seen.has(lemma))continue
+   seen.add(lemma)
+   entries.push(item)
+  }
+ }
+ return normalizeStoryGlossary({entries})
+}
+
+export async function generateLoreCardsV2ThreeStep({
+ source,
+ topic,
+ evidence,
+ verifiedPhotos=[],
+ usedImages=new Set(),
+ invokeGemini,
+ minRetryBudgetMs=20_000,
+ maxRepairsPerLevel=2
+}={}){
+ let geminiCalls=0
+ const modelsUsed=new Set()
+
+ // Step 1: 1 Gemini call -> shared factSheet + outline + levelPlans, then lock photos
+ const bpPrompt=buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos)
+ const bpRes=await invokeGemini(bpPrompt,{reserveMs:minRetryBudgetMs,schema:SHARED_BLUEPRINT_SCHEMA})
+ geminiCalls++
+ if(bpRes?.model)modelsUsed.add(bpRes.model)
+ const blueprint=bpRes?.draft||{}
+ const rawOutline=Array.isArray(blueprint.outline)?blueprint.outline:[]
+ if(rawOutline.length<LORE_CARDS_PAGE_BOUNDS.min||rawOutline.length>LORE_CARDS_PAGE_BOUNDS.max){
+  return {
+   ok:false,
+   geminiCalls,
+   modelsUsed:[...modelsUsed],
+   normalizedDraft:null,
+   quality:{ok:false,errors:[`Shared outline length ${rawOutline.length} outside ${LORE_CARDS_PAGE_BOUNDS.min}-${LORE_CARDS_PAGE_BOUNDS.max}`]}
+  }
+ }
+
+ const stubPages=rawOutline.map(op=>({imageId:op?.imageId||null,caption:'Photo',text:'Placeholder text.',evidenceIds:['P1']}))
+ const stubVariants=Object.fromEntries(LEVELS.map(l=>[l,{headline:'Placeholder Headline For Card',pages:structuredClone(stubPages)}]))
+ const photoLock=assignFixedCardPhotos(stubVariants,{source,articlePhotos:verifiedPhotos,usedImages,outline:rawOutline})
+ if(!photoLock.ok){
+  return {
+   ok:false,
+   geminiCalls,
+   modelsUsed:[...modelsUsed],
+   photoFailure:photoLock.reason,
+   normalizedDraft:null,
+   quality:{ok:false,errors:[photoLock.reason]}
+  }
+ }
+
+ const lockedOutline=rawOutline.map((op,idx)=>{
+  const lockedPage=photoLock.levelVariants?.['A1-A2']?.pages?.[idx]||{}
+  const matchedPhoto=verifiedPhotos.find(p=>p.imageId===lockedPage.imageId)
+  return {
+   ...op,
+   pageIndex:idx,
+   imageId:lockedPage.imageId||op?.imageId,
+   wikiCaption:matchedPhoto?.wikiCaption||matchedPhoto?.caption||'',
+   fileTitle:matchedPhoto?.fileTitle||''
+  }
+ })
+
+ // Step 2: 3 independent Gemini calls (A1-A2, B1-B2, C1-C2)
+ const variants={}
+ const perLevelGlossaries={}
+ for(const level of LEVELS){
+  const lvlPrompt=buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOutline,level)
+  const lvlRes=await invokeGemini(lvlPrompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_LEVEL_ARTICLE_SCHEMA})
+  geminiCalls++
+  if(lvlRes?.model)modelsUsed.add(lvlRes.model)
+  const rawLvl=lvlRes?.draft||{}
+  const pages=(Array.isArray(rawLvl.pages)?rawLvl.pages:[]).map((p,idx)=>({
+   ...p,
+   imageId:lockedOutline[idx]?.imageId||p?.imageId||null
+  }))
+  variants[level]={
+   headline:rawLvl.headline||'',
+   pages
+  }
+  perLevelGlossaries[level]=Array.isArray(rawLvl.glossary)?rawLvl.glossary:[]
+ }
+
+ const assembleDraft=()=>{
+  const mergedGlossary=mergeLevelGlossaries(perLevelGlossaries)
+  const rawDraft={
+   factSheet:blueprint.factSheet,
+   outline:lockedOutline.map(({pageIndex,focus,imageId,imageReason})=>({pageIndex,focus,imageId,imageReason:imageReason||focus||''})),
+   levelPlans:blueprint.levelPlans,
+   sharedCoreFactIds:blueprint.sharedCoreFactIds,
+   variants,
+   glossary:mergedGlossary.glossary,
+   glossaryInflections:mergedGlossary.inflections,
+   glossaryPhrases:mergedGlossary.phrases
+  }
+  const normalized=normalizeDraftForCatalog(rawDraft,{source,evidence,verifiedPhotos})
+  normalized.glossary=mergedGlossary.glossary
+  normalized.glossaryInflections=mergedGlossary.inflections
+  normalized.glossaryPhrases=mergedGlossary.phrases
+  return normalized
+ }
+
+ let normalizedDraft=assembleDraft()
+ let quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{
+  source,
+  evidence,
+  loreCardsV2:true,
+  enforceC1C2Ceiling:true,
+  enforceAbsoluteCEFR:true,
+  enforceGlossaryTier1:true
+ })
+
+ // Step 3: Independent per-level deterministic repair (max 2 repairs per failing level)
+ if(!quality.ok){
+  for(const level of LEVELS){
+   const collectLevelErrors=q=>{
+    const errs=(q?.errors||[]).filter(e=>String(e).startsWith(level))
+    const g=validateStoryGlossaryTier1(normalizedDraft.variants,{glossary:normalizedDraft.glossary,inflections:normalizedDraft.glossaryInflections},{sourceTitle:source.sourceTitle,levels:[level]})
+    return [...new Set([...errs,...(g.errors||[])])]
+   }
+   let lvlErrs=collectLevelErrors(quality)
+   let attempts=0
+   while(lvlErrs.length>0&&attempts<maxRepairsPerLevel){
+    attempts++
+    const repPrompt=buildSingleLevelRepairPrompt(source,evidence,blueprint,lockedOutline,level,{
+     headline:normalizedDraft.variants[level]?.headline||'',
+     pages:normalizedDraft.variants[level]?.pages||[],
+     glossary:perLevelGlossaries[level]||[]
+    },lvlErrs)
+    const repRes=await invokeGemini(repPrompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_LEVEL_ARTICLE_SCHEMA})
+    geminiCalls++
+    if(repRes?.model)modelsUsed.add(repRes.model)
+    const repaired=repRes?.draft||{}
+    if(Array.isArray(repaired.pages)&&repaired.pages.length===lockedOutline.length){
+     variants[level]={
+      headline:repaired.headline||variants[level].headline,
+      pages:repaired.pages.map((p,idx)=>({...p,imageId:lockedOutline[idx]?.imageId||p?.imageId||null}))
+     }
+     if(Array.isArray(repaired.glossary))perLevelGlossaries[level]=repaired.glossary
+    }
+    normalizedDraft=assembleDraft()
+    quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{
+     source,
+     evidence,
+     loreCardsV2:true,
+     enforceC1C2Ceiling:true,
+     enforceAbsoluteCEFR:true,
+     enforceGlossaryTier1:true
+    })
+    lvlErrs=collectLevelErrors(quality)
+   }
+  }
+ }
+
+ return {
+  ok:quality.ok,
+  normalizedDraft,
+  quality,
+  geminiCalls,
+  modelsUsed:[...modelsUsed]
+ }
+}
+
 export function classifyQualityErrorBucket(errMsg){
  const msg=String(errMsg||'')
  if(/requires\s+\d+-\d+\s+paragraphs/i.test(msg))return 'paragraph_count'
@@ -3235,6 +3591,8 @@ export async function runPublishWikiBatch({
  const skippedNoImage=[]
  const skippedNoLeadImage=[]
  const skippedQuality=[]
+ let totalGeminiCalls=0
+ const reportStories=[]
  const transientErrors=[]
  const qualityErrorHistogram={}
  let addedToCatalog=0
@@ -3487,9 +3845,42 @@ export async function runPublishWikiBatch({
    const canRunRepairRound=()=>effectiveMaxRepairRounds===null||repairRounds<effectiveMaxRepairRounds
    const generationModelsUsed=new Set()
    let usedModel=dryRun?'dry-run':(keyState.preferredModel||modelChain[0])
+   let articleGeminiCalls=0
    if(dryRun){
     normalizedDraft=normalizeDraftForCatalog(makeDryRunDraft(source,trimmed.evidence,verifiedPhotos),{source,evidence:trimmed.evidence,verifiedPhotos})
     quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter),requireLevelPlans:!dryRun&&callGeminiImpl===callGeminiFlashLite,loreCardsV2:effectiveLoreCardsV2})
+   }else if(effectiveLoreCardsV2&&callGeminiImpl===callGeminiFlashLite){
+    const threeStep=await generateLoreCardsV2ThreeStep({
+     source,
+     topic:item.topic,
+     evidence:trimmed.evidence,
+     verifiedPhotos,
+     usedImages:candidateUsedImages,
+     invokeGemini:invokeGeminiWithDelay,
+     minRetryBudgetMs,
+     maxRepairsPerLevel:2
+    })
+    consecutiveInfraFailures=0
+    articleGeminiCalls=threeStep.geminiCalls||0
+    for(const m of threeStep.modelsUsed||[])generationModelsUsed.add(m)
+    usedModel=(threeStep.modelsUsed||[])[0]||usedModel
+    if(threeStep.photoFailure){
+     console.log(`[batch]   -> SKIPPED_NO_LEAD_IMAGE (${threeStep.photoFailure}).`)
+     if(!item._regenerate){
+      item.status='skipped_no_lead_image'
+      item.pageId=source.pageId
+      item.checkedAt=new Date().toISOString()
+      queueDirty=true
+      await checkpointQueue()
+     }
+     skippedNoLeadImage.push(item.title)
+     skippedNoImage.push(item.title)
+     continue
+    }
+    normalizedDraft=threeStep.normalizedDraft
+    quality=threeStep.quality
+    totalGeminiCalls+=articleGeminiCalls
+    console.log(`[batch]   -> 3-step LoreCardsV2: calls=${articleGeminiCalls}, ok=${quality.ok}${quality.ok?'':', errors='+quality.errors.slice(0,3).join(' | ')}`)
    }else{
     const prompt=buildBatchPrompt(source,item.topic,trimmed.evidence,verifiedPhotos,{editorialRhythm:effectiveEditorialRhythm,budgets:editorialMeter?.budgets,pageContract:effectivePageContract,loreCardsV2:effectiveLoreCardsV2})
     const firstRes=await invokeGeminiWithDelay(prompt,{reserveMs:minRetryBudgetMs,schema:effectivePageContract?CONTRACT_STORY_SCHEMA:effectiveEditorialRhythm?ADAPTIVE_STORY_SCHEMA:BATCH_STORY_SCHEMA})
@@ -3560,7 +3951,7 @@ export async function runPublishWikiBatch({
 
    // One bounded targeted retry for deterministic issues the descriptor reviewer missed.
    // The complete article is then reviewed again so no post-review text change bypasses CEFR assessment.
-   if(!dryRun&&callGeminiImpl===callGeminiFlashLite&&!quality.ok&&(!editorialMeter||!repairUsed)&&canRunRepairRound()&&!identifyRepairTargets(normalizedDraft,quality).structuralParityFailed){
+   if(!effectiveLoreCardsV2&&!dryRun&&callGeminiImpl===callGeminiFlashLite&&!quality.ok&&(!editorialMeter||!repairUsed)&&canRunRepairRound()&&!identifyRepairTargets(normalizedDraft,quality).structuralParityFailed){
     const residualRepair=await runOneTargetedRepair({source,item,trimmed,verifiedPhotos,normalizedDraft,quality})
     if(residualRepair.budgetHit){
      console.warn(`[batch]   -> Runtime budget reached before residual quality repair (${Math.max(0,Math.round(remainingBudget()/1000))}s left). Leaving "${item.title}" ${prevQueueStatus||'pending'} and stopping gracefully.`)
@@ -3611,6 +4002,14 @@ export async function runPublishWikiBatch({
    if(!quality.ok){
     recordQualityHistogram(quality.errors)
     console.warn(`[batch]   -> SKIPPED_QUALITY after repair: ${quality.errors.slice(0,3).join(' | ')}`)
+    reportStories.push({
+     title:item.title,
+     category:item.topic,
+     sourcePageId:source.pageId,
+     ok:false,
+     geminiCalls:articleGeminiCalls,
+     errors:quality.errors.slice(0,10)
+    })
     if(!item._regenerate){
      item.status='skipped_quality'
      item.pageId=source.pageId
@@ -3618,6 +4017,24 @@ export async function runPublishWikiBatch({
      item.checkedAt=new Date().toISOString()
      queueDirty=true
      await checkpointQueue()
+    }else if(rewriteOutdated&&item._existingStory){
+     const qMatch=(queue.items||[]).find(q=>q.pageId===source.pageId||q.title===item.title)
+     const prevAttempts=Number(qMatch?.rewriteAttempts||item._existingStory?.rewriteAttempts||0)
+     const nextAttempts=prevAttempts+1
+     if(qMatch){
+      qMatch.rewriteAttempts=nextAttempts
+      qMatch.lastRewriteErrors=quality.errors.slice(0,5)
+      queueDirty=true
+      await checkpointQueue()
+     }
+     if(nextAttempts>=2&&!dryRun&&!process.env.SAGA_REPORT_PATH&&!isIsolatedPilot){
+      const removed=await removeWikiStoryFromIndex(writeRoot,item._existingStory.id,{minRemaining:30})
+      if(removed.removed){
+       console.warn(`[batch]   -> Removed "${item.title}" from Reader index after ${nextAttempts} failed rewrites (remaining=${removed.total}).`)
+      }else{
+       console.warn(`[batch]   -> Removal guard kept "${item.title}" in Reader index (${removed.reason}).`)
+      }
+     }
     }
     skippedQuality.push(item.title)
     continue
@@ -3732,8 +4149,12 @@ export async function runPublishWikiBatch({
     const errors=await editorialMeter.audit(assigned.levelVariants)
     if(errors.length){recordQualityHistogram(errors);console.warn('[batch] Final actual-image layout rejected: '+errors.slice(0,3).join(' | '));skippedQuality.push(item.title);continue}
    }
-   let enrichedGlossary={glossary:{},inflections:{}}
-   if(effectiveLoreCardsV2&&!dryRun){
+   let enrichedGlossary={
+    glossary:normalizedDraft?.glossary||{},
+    inflections:normalizedDraft?.glossaryInflections||{},
+    phrases:normalizedDraft?.glossaryPhrases||[]
+   }
+   if(effectiveLoreCardsV2&&!dryRun&&!Object.keys(enrichedGlossary.glossary).length){
     enrichedGlossary=await enrichStoryGlossary({
      sourceTitle:source.sourceTitle,
      variants:assigned.levelVariants,
@@ -3801,6 +4222,17 @@ export async function runPublishWikiBatch({
 
    generatedStories.push(story)
    publishedItems.push(item)
+   reportStories.push({
+    title:story.title,
+    category:story.category,
+    sourcePageId:story.sourcePageId,
+    ok:true,
+    geminiCalls:articleGeminiCalls,
+    cefrOk:Boolean(quality?.absGate?.ok),
+    glossaryOk:Boolean(quality?.glossaryGate?.ok),
+    levelVariants:story.levelVariants,
+    glossary:story.glossary||{}
+   })
    if(!item._regenerate){
     item.pageId=source.pageId
     item.sourceUrl=source.sourceUrl
@@ -3904,6 +4336,24 @@ export async function runPublishWikiBatch({
  }
 
  const hasValidChanges=!dryRun&&(addedToCatalog>0||replacedInCatalog>0||queuePersisted)
+ const avgGeminiCallsPerArticle=reportStories.length?Number((totalGeminiCalls/reportStories.length).toFixed(2)):0
+ const reportPath=String(process.env.SAGA_REPORT_PATH||'').trim()
+ if(reportPath){
+  const payload={
+   generatedAt:new Date().toISOString(),
+   mode:rewriteOutdated?'rewrite':'new',
+   stopReason,
+   elapsedSeconds:elapsedSeconds(),
+   totalGeminiCalls,
+   avgGeminiCallsPerArticle,
+   generatedCount:generatedStories.length,
+   rewrittenCount:replacedInCatalog,
+   failedCount,
+   stories:reportStories
+  }
+  await fs.mkdir(path.dirname(reportPath),{recursive:true})
+  await fs.writeFile(reportPath,JSON.stringify(payload,null,2)+'\n','utf8')
+ }
 
  return finalizeAndReport({
   dryRun,
@@ -3920,6 +4370,8 @@ export async function runPublishWikiBatch({
   infrastructureFailed,
   budgetStopped,
   quotaStopped,
+  totalGeminiCalls,
+  avgGeminiCallsPerArticle,
   generatedCount:generatedStories.length,
   addedToCatalog,
   regeneratedCount:replacedInCatalog,

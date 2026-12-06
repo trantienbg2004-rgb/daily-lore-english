@@ -80,7 +80,7 @@ test('copyfitInstruction asks for a concrete word delta', () => {
   const add = copyfitInstruction({level: 'A1-A2', kind: 'photo', lu: 6.5, words: 37})
   assert.equal(add.status, 'short')
   assert.ok(add.deltaWords > 0)
-  assert.match(add.message, /ADD about \d+ words/)
+  assert.match(add.message, /Add concrete source facts/)
   assert.ok(add.targetWords > 37)
 })
 

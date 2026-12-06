@@ -206,7 +206,8 @@ test('pixelDiagramDetector rejects white/dark diagrams and multi-panel collages,
 test('validateStoryContract enforces 5-8 pages, 1:1 photo per page, and 60-120w density across A/B/C',()=>{
  const valid=makeTestStory(401,5,5)
  assert.equal(validateStoryContract(valid,{requirePhotoPerPage:true}).ok,true)
- const tooFewPages=makeTestStory(402,4,4)
+ const tooFewPages=structuredClone(valid)
+ for(const l of ['A1-A2','B1-B2','C1-C2'])tooFewPages.levelVariants[l].pages=tooFewPages.levelVariants[l].pages.slice(0,3)
  assert.equal(validateStoryContract(tooFewPages,{requirePhotoPerPage:true}).ok,false)
  const missingPhoto=makeTestStory(403,4,5)
  const res1=validateStoryContract(missingPhoto,{requirePhotoPerPage:true})

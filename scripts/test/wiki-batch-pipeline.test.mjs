@@ -310,12 +310,14 @@ test('validateArticleQuality enforces 4-6 pages, 3-level page/imageId parity, le
   assert.ok(good.metrics['B1-B2'].avgSentenceWords<good.metrics['C1-C2'].avgSentenceWords)
  }
 
- // Rejects 7-page drafts (hard max is 6)
- const sevenPages=structuredClone(makeHighQualityDraft('Stone Citadel',{pageCount:6,pageImageIds:['IMG_0',null,null,null,null,null]}))
- for(const lvl of ['A1-A2','B1-B2','C1-C2'])sevenPages.variants[lvl].pages.push({...sevenPages.variants[lvl].pages[5]})
- const sevenCheck=validateArticleQuality(sevenPages,'Stone Citadel')
- assert.equal(sevenCheck.ok,false)
- assert.ok(sevenCheck.errors.some(e=>/page count must be between 4 and 6/i.test(e)))
+ // Rejects 9-page drafts (hard max is 8)
+ const ninePages=structuredClone(makeHighQualityDraft('Stone Citadel',{pageCount:6,pageImageIds:['IMG_0',null,null,null,null,null]}))
+ for(const lvl of ['A1-A2','B1-B2','C1-C2']){
+  while(ninePages.variants[lvl].pages.length<9)ninePages.variants[lvl].pages.push({...ninePages.variants[lvl].pages[5]})
+ }
+ const nineCheck=validateArticleQuality(ninePages,'Stone Citadel')
+ assert.equal(nineCheck.ok,false)
+ assert.ok(nineCheck.errors.some(e=>/page count must be between 4 and 8/i.test(e)))
 
  // Rejects cross-level page-count mismatch (e.g. A1-A2 5 pages vs C1-C2 4 pages)
  const mismatchCount=structuredClone(makeHighQualityDraft('Stone Citadel',{pageCount:5,pageImageIds:['IMG_0',null,null,null,null]}))
@@ -384,7 +386,7 @@ test('validateArticleQuality enforces 4-6 pages, 3-level page/imageId parity, le
  const badCheck=validateArticleQuality(bad,'Stone Citadel')
  assert.equal(badCheck.ok,false)
  assert.ok(badCheck.errors.some(e=>/headline must not match raw Wikipedia title|5-11 words/i.test(e)))
- assert.ok(badCheck.errors.some(e=>/page count must be between 4 and 6/i.test(e)))
+ assert.ok(badCheck.errors.some(e=>/page count must be between 4 and 8/i.test(e)))
  assert.ok(badCheck.errors.some(e=>/dry encyclopedia opening/i.test(e)))
 })
 

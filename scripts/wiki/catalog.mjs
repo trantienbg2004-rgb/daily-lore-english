@@ -320,6 +320,53 @@ async function writeFileAtomic(filePath,content){
   return {replaced:true,id:normalized.id,sourcePageId:normalized.sourcePageId,shard,catalogIndex:indexName,previousCatalogIndex:before.manifest?.catalogIndex||null,total:entries.length}
  }
 
+ export function canRemoveStorySafely(stories,storyIdOrPageId,{minRemaining=30}={}){
+  const list=Array.isArray(stories)?stories:[]
+  const target=list.find(s=>s?.id===storyIdOrPageId||s?.sourcePageId===storyIdOrPageId)
+  if(!target)return {ok:false,reason:'story_not_found',remainingCount:list.length,categoryCounts:{}}
+  const remaining=list.filter(s=>s!==target)
+  const categoryCounts=Object.fromEntries(WIKI_TOPICS.map(topic=>[topic,0]))
+  for(const s of remaining){
+   if(s?.category)categoryCounts[s.category]=(categoryCounts[s.category]||0)+1
+  }
+  if(remaining.length<minRemaining){
+   return {ok:false,reason:`below_min_remaining(${remaining.length}<${minRemaining})`,remainingCount:remaining.length,categoryCounts}
+  }
+  const zeroCategories=Object.entries(categoryCounts).filter(([,cnt])=>cnt===0).map(([cat])=>cat)
+  if(zeroCategories.length){
+   return {ok:false,reason:`category_would_hit_zero(${zeroCategories.join(',')})`,remainingCount:remaining.length,categoryCounts}
+  }
+  return {ok:true,reason:'safe',remainingCount:remaining.length,categoryCounts}
+ }
+
+ export async function removeWikiStoryFromIndex(base,storyIdOrPageId,{minRemaining=30,now=new Date()}={}){
+  const before=await readWikiCatalog(base)
+  const guard=canRemoveStorySafely(before.stories,storyIdOrPageId,{minRemaining})
+  if(!guard.ok)return {removed:false,reason:guard.reason,total:before.entries.length}
+  const target=before.stories.find(s=>s?.id===storyIdOrPageId||s?.sourcePageId===storyIdOrPageId)
+  const entries=before.entries.filter(e=>e.id!==target.id)
+  const stories=before.stories.filter(s=>s.id!==target.id)
+  const counts=Object.fromEntries(WIKI_TOPICS.map(topic=>[topic,0]))
+  for(const entry of entries)counts[entry.category]=(counts[entry.category]||0)+1
+  const verifiedImageCount=stories.reduce((total,story)=>total+story.pages.filter(page=>page.image).length,0)
+  const contentHash=catalogHash(entries,stories)
+  const indexName=`catalog-index-${contentHash.slice(0,12)}.json`
+  await writeFileAtomic(path.join(before.dir,indexName),JSON.stringify({version:3,contentHash,total:entries.length,entries})+'\n')
+  const manifest={
+   ...before.manifest,
+   total:entries.length,
+   withVerifiedPhoto:entries.length,
+   verifiedImageCount,
+   byTopic:counts,
+   contentHash,
+   catalogIndex:indexName,
+   catalogIndexVersion:3,
+   updatedAt:now.toISOString()
+  }
+  await writeFileAtomic(path.join(before.dir,'manifest.json'),JSON.stringify(manifest,null,2)+'\n')
+  return {removed:true,id:target.id,sourcePageId:target.sourcePageId,catalogIndex:indexName,total:entries.length}
+ }
+
  /** List all preserved versioned catalog indexes available for safe rollback/recovery. */
  export async function listWikiCatalogSnapshots(base){
   const dir=path.join(base,'public','wiki-reader')

@@ -46,17 +46,16 @@ test('permit independent authored maps but reject divergent covers',()=>{
  assert.equal(planEditorialWikiPages({pages,levelVariants:mismatch},()=>true),null)
 })
 
-test('layout budget uses 260-420 / 440-660 fallback bounds and 1-2 / 1-3 paragraph counts when editorialRhythm is enabled',()=>{
+test('layout budget uses unified 215-320 fallback bounds and 1-2 paragraph counts when editorialRhythm is enabled',()=>{
  const q=validateArticleQuality({variants},'Magna Carta',{editorialRhythm:true})
- assert.ok(q.errors.some(e=>e.includes('editorial card body')&&e.includes('260-420')))
- assert.ok(q.errors.some(e=>e.includes('editorial card body')&&e.includes('440-660')))
+ assert.ok(q.errors.some(e=>e.includes('editorial card body')&&e.includes('215-320')))
  assert.ok(!validateArticleQuality({variants},'Magna Carta').errors.some(e=>e.includes('editorial card body')))
- assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.photo,[260,420])
- assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.text,[440,660])
+ assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.photo,[215,320])
+ assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.text,[215,320])
  assert.deepEqual(EDITORIAL_PARAGRAPH_BOUNDS.photo,[1,2])
- assert.deepEqual(EDITORIAL_PARAGRAPH_BOUNDS.text,[1,3])
+ assert.deepEqual(EDITORIAL_PARAGRAPH_BOUNDS.text,[1,2])
 
- // Single-paragraph text-only page is now accepted (1-3 paragraphs)
+ // Single-paragraph text-only page is accepted (1-2 paragraphs)
  const singleParaText=structuredClone(variants)
  singleParaText['B1-B2'].pages[1].text='Single concise paragraph on a text-only page.'
  const qSingle=validateArticleQuality({variants:singleParaText},'Magna Carta',{editorialRhythm:true,measuredLayout:true})
@@ -64,10 +63,10 @@ test('layout budget uses 260-420 / 440-660 fallback bounds and 1-2 / 1-3 paragra
 
  const badParas=structuredClone(variants)
  badParas['A1-A2'].pages[0].text='One.\n\nTwo.\n\nThree.'
- badParas['B1-B2'].pages[1].text='One.\n\nTwo.\n\nThree.\n\nFour.'
+ badParas['B1-B2'].pages[1].text='One.\n\nTwo.\n\nThree.'
  const qp=validateArticleQuality({variants:badParas},'Magna Carta',{editorialRhythm:true,measuredLayout:true})
  assert.ok(qp.errors.some(e=>e.includes('A1-A2 page 1 (cover): requires 1-2 paragraphs (got 3)')))
- assert.ok(qp.errors.some(e=>e.includes('B1-B2 page 2 (text-only): requires 1-3 paragraphs (got 4)')))
+ assert.ok(qp.errors.some(e=>e.includes('B1-B2 page 2 (text-only): requires 1-2 paragraphs (got 3)')))
 })
 
 test('adaptive editions allow 4-8 pages across A1-A2, B1-B2, and C1-C2 in validator, reader, and v3 catalog',()=>{
@@ -144,9 +143,9 @@ test('adaptive prompt removes shared visual map conflict and uses mixed photo/te
   {editorialRhythm:true,budgets:fakeBudgets}
  )
  assert.ok(!prompt.includes('Use the shared visual page map only for page order and image alignment'))
- assert.match(prompt,/ONE cover target, ONE photo target, and THREE text-only targets/)
- assert.match(prompt,/1–2 natural paragraphs on cover\/photo pages and 1–3 natural paragraphs on text-only pages/)
- assert.match(prompt,/A1-A2, B1-B2, and C1-C2\) independently chooses 4–8 pages/)
+ assert.match(prompt,/UNIFIED CARD LENGTH/)
+ assert.match(prompt,/250–310 characters per card body/)
+ assert.match(prompt,/4–8 cards/)
 })
 
 test('editorial-meter enforces compact micro-fit floor, 35%-94% breathable range, 3/5 min lines, and relaxed 32% same-type imbalance',()=>{
