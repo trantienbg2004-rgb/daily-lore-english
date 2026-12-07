@@ -1,20 +1,20 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T12:49:04.804Z",
+  "updatedAt": "2026-12-07T15:17:04.358Z",
   "total": 1795,
   "counts": {
-    "pending": 1495,
+    "pending": 1491,
     "published": 60,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 111,
-    "skipped_quality": 129
+    "skipped_no_lead_image": 114,
+    "skipped_quality": 130
   },
   "byTopic": {
     "Politics": {
-      "pending": 149,
+      "pending": 148,
       "published": 6,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 11,
+      "skipped_no_lead_image": 12,
       "skipped_quality": 15,
       "total": 181
     },
@@ -27,18 +27,18 @@
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 147,
+      "pending": 146,
       "published": 9,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 8,
+      "skipped_no_lead_image": 9,
       "skipped_quality": 16,
       "total": 180
     },
     "Society": {
-      "pending": 148,
+      "pending": 147,
       "published": 5,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 17,
+      "skipped_no_lead_image": 18,
       "skipped_quality": 9,
       "total": 179
     },
@@ -83,11 +83,11 @@
       "total": 181
     },
     "Sports": {
-      "pending": 151,
+      "pending": 150,
       "published": 7,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 3,
-      "skipped_quality": 14,
+      "skipped_quality": 15,
       "total": 175
     }
   },
@@ -2851,8 +2851,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Code_of_Hammurabi",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-07T15:13:51.500Z"
     },
     {
       "title": "Women's suffrage",
@@ -6358,8 +6359,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Insurgency",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-07T15:17:04.358Z"
     },
     {
       "title": "Rifle",
@@ -8016,8 +8018,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Jews",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-07T15:14:50.752Z"
     },
     {
       "title": "Homelessness",
@@ -18342,8 +18345,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Monopoly_(game)",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 4: body is 270 characters; must be 225-260 characters (target 230-255 chars)",
+        "C1-C2 page 5: body is 261 characters; must be 215-260 characters (target 230-255 chars)",
+        "C1-C2 avgSentenceLength 10.6 < min 11.5",
+        "Missing Tier 1 glossary entry for C1+/OOV word \"obscure\"",
+        "Glossary \"dice\" definition uses non-A1-B1 word(s): cube(B2)"
+      ],
+      "checkedAt": "2026-12-07T15:03:09.321Z"
     },
     {
       "title": "Chess",
