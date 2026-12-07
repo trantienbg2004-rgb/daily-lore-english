@@ -1370,16 +1370,13 @@
 
 .lore-editorial-v5 .saga-level-slider {
   position: absolute;
-  bottom: 4px;
-  left: 0;
-  width: 1px;
+  bottom: 6px;
+  left: 3px;
+  right: 3px;
   height: 1.5px;
   border-radius: 1px;
   background: #7C1D24;
   box-shadow: none;
-  transform-origin: 0 50%;
-  transform: translate3d(calc(var(--level-index, 0) * var(--seg-w) + (var(--seg-w) - 12px) / 2), 0, 0) scaleX(12);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
   will-change: transform;
 }
@@ -1931,7 +1928,7 @@
   border-radius: 999px;
   background: rgba(40, 37, 34, 0.22);
   transform: scaleX(1) scaleY(1);
-  transition: transform var(--motion-snappy), background-color var(--motion-snappy), opacity var(--motion-snappy);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lore-editorial-v5 .reader-gesture .dots span.active {
@@ -1972,20 +1969,20 @@
 }
 
 .reading-mode.lore-editorial-v5 .reader-gesture .page-surface.page-enter-left {
-  animation: saga-page-enter-left var(--motion-silk) both;
+  animation: saga-page-enter-left 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .reading-mode.lore-editorial-v5 .reader-gesture .page-surface.page-enter-right {
-  animation: saga-page-enter-right var(--motion-silk) both;
+  animation: saga-page-enter-right 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes saga-page-enter-left {
-  from { transform: translate3d(18px, 0, 0); opacity: 0.45; }
+  from { transform: translate3d(16px, 0, 0); opacity: 0; }
   to { transform: translate3d(0, 0, 0); opacity: 1; }
 }
 
 @keyframes saga-page-enter-right {
-  from { transform: translate3d(-18px, 0, 0); opacity: 0.45; }
+  from { transform: translate3d(-16px, 0, 0); opacity: 0; }
   to { transform: translate3d(0, 0, 0); opacity: 1; }
 }
 
@@ -2695,26 +2692,26 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
 
 /* Zone B: Level switch text-only settle (Page 1 photo frame stays strictly locked) */
 @keyframes saga-level-text-settle {
-  from { opacity: 0.25; transform: translate3d(0, 4px, 0); }
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 .lore-editorial-v5 .reader-gesture:not(.layout-measure-fixture) .article-text.saga-level-settle {
-  animation: saga-level-text-settle var(--motion-snappy) both;
+  animation: saga-level-text-settle 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Zone B: Fast tab switch fade-in (Read / Words / Review, 0px shell width shift) */
 @keyframes saga-tab-enter {
-  from { opacity: 0; transform: translate3d(0, 6px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .saga-tab-panel {
-  animation: saga-tab-enter var(--motion-snappy) both;
+  animation: saga-tab-enter 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .reading-mode .story-viewport.saga-tab-enter {
-  animation: saga-tab-enter var(--motion-snappy) backwards;
+  animation: saga-tab-enter 150ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* Zone C: Mobile spatial depth scale while dictionary bottom sheet is open */
@@ -5152,7 +5149,19 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
 }
 
 .bottom-nav button {
+  position: relative;
   color: var(--ink-muted);
+}
+
+.bottom-nav-indicator {
+  position: absolute;
+  top: 0;
+  left: 26%;
+  right: 26%;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--accent-brand);
+  pointer-events: none;
 }
 
 .bottom-nav button.current {
@@ -6838,6 +6847,7 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
   height: 100%;
   border-radius: 999px;
   background: var(--accent-brand);
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .review-complete-empty {
@@ -6953,26 +6963,9 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
   width: 100%;
   -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
-  touch-action: none;
   user-select: none;
   cursor: pointer;
   will-change: transform;
-}
-
-.cloze-card-scene.is-returning {
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.cloze-card-scene.is-leaving-left {
-  transition: transform 240ms ease-in, opacity 220ms ease-in;
-  transform: translate3d(-115%, 0, 0) rotate(-10deg);
-  opacity: 0;
-}
-
-.cloze-card-scene.is-leaving-right {
-  transition: transform 240ms ease-in, opacity 220ms ease-in;
-  transform: translate3d(115%, 0, 0) rotate(10deg);
-  opacity: 0;
 }
 
 .cloze-card-scene .cloze-card {
@@ -6983,7 +6976,7 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
   min-height: 0;
   -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
-  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
   background: transparent;
   border: 0;
@@ -7035,6 +7028,7 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
   height: 100%;
   max-height: none;
   object-fit: cover;
+  object-position: center 20%;
   border-radius: 0;
   display: block;
 }
@@ -7079,6 +7073,10 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
   text-align: left;
 }
 
+.editorial-flashcard .cloze-answer-head {
+  flex-shrink: 0;
+}
+
 .editorial-flashcard .cloze-answer-head .review-word {
   font-family: var(--font-head, 'Playfair Display', Georgia, serif);
   font-size: clamp(24px, 4.2vw, 29px);
@@ -7090,6 +7088,9 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
 .editorial-flashcard .editorial-card-meta {
   margin: 0;
   font-size: 13.5px;
+  line-height: 1.4;
+  min-height: 1.4em;
+  flex-shrink: 0;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -7109,6 +7110,7 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
   line-height: 1.5;
   color: #595751;
   overflow-wrap: anywhere;
+  flex-shrink: 0;
 }
 
 .editorial-flashcard .review-meaning.cloze-answer-def {
@@ -7118,6 +7120,7 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
   font-weight: 400;
   line-height: 1.5;
   color: #141414;
+  flex-shrink: 0;
 }
 
 .cloze-meaning-label {
@@ -7133,6 +7136,7 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
   font-size: 14.5px;
   line-height: 1.45;
   color: #595751;
+  flex-shrink: 0;
 }
 
 .editorial-flashcard .cloze-swipe-cue {
@@ -7489,8 +7493,15 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cloze-card-scene .cloze-card {
-    transition: none;
+  .cloze-card-scene .cloze-card,
+  .review-progress-fill,
+  .bottom-nav-indicator,
+  html[data-theme],
+  html[data-theme] body,
+  html[data-theme] .app-shell,
+  html[data-theme] .bottom-nav,
+  html[data-theme] .cloze-face {
+    transition: none !important;
   }
 }
 
@@ -8267,6 +8278,23 @@ html[data-theme] .flashcard {
   background: var(--bg-paper);
   color: var(--ink-primary);
   border-color: var(--border-hairline);
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tactile 100ms scale feedback on primary interactive controls */
+.app-shell .saga-toolbar-audio:active:not(:disabled),
+.app-shell .saved-item-icon-btn:active:not(:disabled),
+.app-shell .dict-sense-bookmark-btn:active:not(:disabled),
+.app-shell .profile-google-pill:active:not(:disabled),
+.app-shell .profile-signout-pill:active:not(:disabled),
+.app-shell .profile-range-btn:active:not(:disabled),
+.app-shell .profile-speed-stop-btn:active:not(:disabled),
+.app-shell .profile-theme-btn:active:not(:disabled) {
+  transform: scale(0.97);
+  transition: transform 100ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html[data-theme] .app-shell h1,
