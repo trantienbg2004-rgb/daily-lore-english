@@ -25,7 +25,7 @@
   --soft-item-gap: 30px;
   --soft-btn-height: 54px;
   --soft-touch: 44px;
-  --soft-review-media-h: 190px;
+  --soft-review-media-h: clamp(132px, 24dvh, 184px);
   --soft-review-word-size: 54px;
   --soft-review-sentence-size: 19px;
   --soft-profile-name-size: 30px;
@@ -277,13 +277,13 @@ html[data-theme="night"] .saga-tab-panel--profile {
 .app-shell .saga-tab-panel--review {
   display: flex;
   flex-direction: column;
-  height: calc(var(--app-h, 100vh) - 76px - env(safe-area-inset-bottom, 0px));
+  height: calc(var(--app-h, 100dvh) - 76px - env(safe-area-inset-bottom, 0px));
   min-height: 0;
   overflow: hidden;
 }
 
 .app-shell .saga-tab-panel--review .section-header {
-  padding: 18px 0 12px;
+  padding: 12px 0 8px;
   margin: 0;
   border-bottom: 0;
   flex-shrink: 0;
@@ -303,8 +303,8 @@ html[data-theme="night"] .saga-tab-panel--profile {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 4px 0 10px;
+  gap: 10px;
+  padding: 2px 0 8px;
   overflow: hidden;
 }
 
@@ -320,19 +320,20 @@ html[data-theme="night"] .saga-tab-panel--profile {
 .app-shell .saga-tab-panel--review .review-progress-fill {
   background: var(--accent-brand);
   border-radius: 999px;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .app-shell .saga-tab-panel--review .cloze-stage {
   flex: 1 1 0;
   min-height: 0;
-  padding: 4px 2px 10px;
+  padding: 2px 2px 6px;
   overflow: visible;
 }
 
 .app-shell .saga-tab-panel--review .cloze-card-scene {
   border: 1px solid var(--border-hairline);
   border-radius: var(--soft-radius-card);
-  padding: 14px;
+  padding: 12px;
   background: var(--bg-surface);
   box-shadow: var(--soft-shadow-card);
   overflow: hidden;
@@ -347,6 +348,11 @@ html[data-theme="night"] .saga-tab-panel--profile {
   background: var(--bg-surface);
 }
 
+.app-shell .saga-tab-panel--review .editorial-card-eyebrow {
+  padding-bottom: 2px;
+  margin-bottom: 4px;
+}
+
 .app-shell .saga-tab-panel--review .editorial-card-media {
   height: var(--soft-review-media-h);
   max-height: var(--soft-review-media-h);
@@ -356,13 +362,15 @@ html[data-theme="night"] .saga-tab-panel--profile {
 }
 
 .app-shell .saga-tab-panel--review .cloze-face--back .editorial-card-media {
-  height: 112px;
-  max-height: 112px;
+  height: clamp(76px, 14dvh, 112px);
+  max-height: clamp(76px, 14dvh, 112px);
 }
 
 .app-shell .saga-tab-panel--review .cloze-face--back .cloze-card-answer {
   flex: 1 1 0;
   min-height: 0;
+  padding-top: 10px;
+  gap: 7px;
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -376,6 +384,7 @@ html[data-theme="night"] .saga-tab-panel--profile {
   height: 100%;
   max-height: var(--soft-review-media-h);
   object-fit: cover;
+  object-position: center 20%;
   border-radius: var(--soft-radius-media);
 }
 
@@ -450,8 +459,9 @@ html[data-theme="night"] .saga-tab-panel--profile {
   background: transparent;
   color: var(--ink-primary);
   text-decoration: underline dotted var(--accent-brand);
-  text-underline-offset: 4px;
-  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1.5px;
+  text-decoration-skip-ink: auto;
 }
 
 .app-shell .saga-tab-panel--review .soft-review-actions {
@@ -462,7 +472,7 @@ html[data-theme="night"] .saga-tab-panel--profile {
 }
 
 .app-shell .saga-tab-panel--review .soft-review-btn {
-  height: var(--soft-btn-height);
+  height: clamp(46px, 6.8dvh, 52px);
   min-height: var(--soft-touch);
   border: 0;
   border-radius: var(--soft-radius-btn);

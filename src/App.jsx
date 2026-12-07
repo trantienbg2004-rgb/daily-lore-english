@@ -108,10 +108,8 @@ import {
   SNAPPY_MS,
   LIGHTBOX_CLOSE_MS,
   WORDS_REMOVE_MS,
-  REVIEW_GLIDE_MS,
   applyRubberBand,
   applySheetUpwardRubberBand,
-  measureUnderlineTransform,
   lockGestureAxis,
   shouldCompleteSwipe,
   shouldDismissSheet,
@@ -127,27 +125,7 @@ const LEVEL_SEGMENTS = NEWS_LEVELS.map(level => {
 })
 
 function LevelSegmentedControl({ readingLevel, onChange }) {
-  const trackRef = useRef(null)
-  const btnRefs = useRef([])
   const activeLevelIndex = Math.max(0, LEVEL_SEGMENTS.findIndex(seg => seg.level === readingLevel))
-  const [underline, setUnderline] = useState(null)
-
-  useLayoutEffect(() => {
-    const measure = () => {
-      const track = trackRef.current
-      const btn = btnRefs.current[activeLevelIndex]
-      if (!track || !btn) return
-      const next = measureUnderlineTransform(btn.getBoundingClientRect(), track.getBoundingClientRect())
-      if (next) {
-        setUnderline(prev => (prev && prev.x === next.x && prev.scaleX === next.scaleX ? prev : next))
-      }
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined' || !trackRef.current) return undefined
-    const observer = new ResizeObserver(measure)
-    observer.observe(trackRef.current)
-    return () => observer.disconnect()
-  }, [activeLevelIndex])
 
   const onLevelKeyDown = event => {
     event.stopPropagation()
@@ -160,28 +138,21 @@ function LevelSegmentedControl({ readingLevel, onChange }) {
     }
   }
 
-  const sliderStyle = underline
-    ? { transform: `translate3d(${underline.x}px, 0, 0) scaleX(${underline.scaleX})` }
-    : undefined
-
   return (
     <div className="saga-news-level saga-level-group">
       <span className="level-label" aria-hidden="true">LEVEL</span>
       <div
-        ref={trackRef}
         className="saga-level-segmented"
         role="radiogroup"
         aria-label="Reading level"
         style={{ '--level-index': activeLevelIndex }}
         onKeyDown={onLevelKeyDown}
       >
-        <span className={'saga-level-slider' + (underline ? ' is-measured' : '')} style={sliderStyle} aria-hidden="true" />
-        {LEVEL_SEGMENTS.map((seg, segIdx) => {
+        {LEVEL_SEGMENTS.map((seg) => {
           const active = readingLevel === seg.level
           return (
             <button
               key={seg.level}
-              ref={el => { btnRefs.current[segIdx] = el }}
               type="button"
               role="radio"
               aria-checked={active}
@@ -192,6 +163,14 @@ function LevelSegmentedControl({ readingLevel, onChange }) {
               onClick={() => onChange(seg.level)}
             >
               {seg.code}
+              {active && (
+                <m.span
+                  layoutId="saga-level-underline"
+                  className="saga-level-slider is-measured"
+                  transition={{ duration: MOTION_DURATIONS.levelUnderline, ease: EASE_OUT_EXPO }}
+                  aria-hidden="true"
+                />
+              )}
             </button>
           )
         })}
@@ -1039,14 +1018,7 @@ function App() {
   const [reviewImgFailed, setReviewImgFailed] = useState(false)
   const [reviewedCount, setReviewedCount] = useState(0)
   const [finished, setFinished] = useState(false)
-  const [reviewMotion, setReviewMotion] = useState('idle')
   const [reviewExitDir, setReviewExitDir] = useState('left')
-  const reviewTimerRef = useRef(null)
-  const reviewReturnTimerRef = useRef(null)
-  const reviewDragRef = useRef(null)
-  const reviewSceneRef = useRef(null)
-  const suppressReviewClickRef = useRef(false)
-  const suppressReviewTimerRef = useRef(null)
   const gesture = useRef(null)
   const suppressWordClick = useRef(false)
   const wheelLock = useRef(0)
@@ -1094,9 +1066,6 @@ function App() {
   useEffect(() => () => {
     articleReaderRef.current?.stop()
     clearTimeout(justSavedTimerRef.current)
-    clearTimeout(reviewTimerRef.current)
-    clearTimeout(reviewReturnTimerRef.current)
-    clearTimeout(suppressReviewTimerRef.current)
     clearTimeout(slideTimer.current)
     clearTimeout(levelTimerRef.current)
     cancelAnimationFrame(levelRafRef.current)
@@ -2808,20 +2777,7 @@ function App() {
     [activeReviewWord]
   )
 
-  const resetReviewSwipe = () => {
-    clearTimeout(reviewReturnTimerRef.current)
-    reviewDragRef.current = null
-    const el = reviewSceneRef.current
-    if (el) {
-      el.style.transition = ''
-      el.style.transform = ''
-      el.style.opacity = ''
-    }
-  }
-
   const startReviewSession = (mode = 'due', { shuffle = false, sourceWords = words } = {}) => {
-    clearTimeout(reviewTimerRef.current)
-    resetReviewSwipe()
     const keys = buildDueReviewQueue(sourceWords, { practiceAhead: mode === 'practice' || mode === 'mastered' })
     const nextDeck = shuffle ? shuffleDeckKeys(keys) : keys
     setReviewMode(mode)
@@ -2830,10 +2786,6 @@ function App() {
     setRevealed(false)
     setReviewedCount(0)
     setFinished(false)
-    setReviewMotion(nextDeck.length ? 'entering' : 'idle')
-    if (nextDeck.length && !prefersReducedMotion()) {
-      reviewTimerRef.current = setTimeout(() => setReviewMotion('idle'), SWIPE_SETTLE_MS)
-    }
   }
 
   const handleSrsRating = gradeKey => {
@@ -2912,163 +2864,33 @@ function App() {
 
   const shuffleCurrentReview = () => {
     if (effectiveReviewDeck.length < 2) return
-    clearTimeout(reviewTimerRef.current)
-    resetReviewSwipe()
     setReviewDeck(shuffleDeckKeys(effectiveReviewDeck))
     setReviewIndex(0)
     setRevealed(false)
     setFinished(false)
-    setReviewMotion('entering')
-    if (!prefersReducedMotion()) {
-      reviewTimerRef.current = setTimeout(() => setReviewMotion('idle'), SWIPE_SETTLE_MS)
-    }
   }
 
-  const handleReviewOutcome = (markGood, { direction, fromDrag = false } = {}) => {
-    if (reviewMotion === 'leaving' || !activeReviewWord) return
+  const handleReviewOutcome = (markGood, { direction } = {}) => {
+    if (!activeReviewWord) return
     const targetWord = activeReviewWord
     const gradeKey = markGood ? 'good' : 'again'
     const exitDirection = direction || (markGood ? 'right' : 'left')
-    clearTimeout(reviewReturnTimerRef.current)
-    reviewDragRef.current = null
     setReviewExitDir(exitDirection)
     const updated = rateSense(targetWord, gradeKey)
     setWords(current => current.map(item => (item.id === targetWord.id ? updated : item)))
     recordTodayStreak()
     setReviewedCount(c => c + 1)
-    const deckLen = effectiveReviewDeck.length
-    const advanceNow = () => {
-      resetReviewSwipe()
-      if (reviewIndex + 1 >= deckLen) {
-        setFinished(true)
-        setRevealed(false)
-        setReviewMotion('idle')
-      } else {
-        setReviewIndex(i => i + 1)
-        setRevealed(false)
-        setReviewMotion('entering')
-        clearTimeout(reviewTimerRef.current)
-        reviewTimerRef.current = setTimeout(() => setReviewMotion('idle'), SWIPE_SETTLE_MS)
-      }
+    if (reviewIndex + 1 >= effectiveReviewDeck.length) {
+      setFinished(true)
+      setRevealed(false)
+    } else {
+      setReviewIndex(i => i + 1)
+      setRevealed(false)
     }
-    if (fromDrag && reviewSceneRef.current && !prefersReducedMotion()) {
-      const el = reviewSceneRef.current
-      const sign = exitDirection === 'right' ? 1 : -1
-      el.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out'
-      el.style.transform = `translate3d(${sign * 120}%, 0, 0) rotate(${sign * 12}deg)`
-      el.style.opacity = '0'
-      setReviewMotion('leaving')
-      clearTimeout(reviewTimerRef.current)
-      reviewTimerRef.current = setTimeout(advanceNow, 225)
-      return
-    }
-    resetReviewSwipe()
-    if (prefersReducedMotion()) {
-      setReviewMotion('leaving')
-      clearTimeout(reviewTimerRef.current)
-      reviewTimerRef.current = setTimeout(advanceNow, 110)
-      return
-    }
-    setReviewMotion('leaving')
-    clearTimeout(reviewTimerRef.current)
-    reviewTimerRef.current = setTimeout(advanceNow, REVIEW_GLIDE_MS)
-  }
-
-  const onReviewPointerDown = event => {
-    if (reviewMotion === 'leaving' || !activeReviewWord) return
-    if (event.pointerType === 'mouse' && event.button !== 0) return
-    if (event.target?.closest?.('.review-card-speak, .editorial-reveal-btn, .cloze-rate-btn')) return
-    clearTimeout(reviewReturnTimerRef.current)
-    clearTimeout(suppressReviewTimerRef.current)
-    suppressReviewClickRef.current = false
-    const now = performance.now()
-    reviewDragRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      lastX: event.clientX,
-      lastTime: now,
-      vx: 0,
-      axis: null,
-      moved: false,
-    }
-  }
-
-  const onReviewPointerMove = event => {
-    const state = reviewDragRef.current
-    if (!state || state.pointerId !== event.pointerId) return
-    const dx = event.clientX - state.startX
-    const dy = event.clientY - state.startY
-    const now = performance.now()
-    const dt = Math.max(1, now - state.lastTime)
-    state.vx = state.vx * 0.35 + ((event.clientX - state.lastX) / dt) * 0.65
-    state.lastX = event.clientX
-    state.lastTime = now
-    if (!state.axis) {
-      if (Math.abs(dx) >= 6 && Math.abs(dx) >= Math.abs(dy) * 0.85) {
-        state.axis = 'x'
-        state.moved = true
-        try { event.currentTarget.setPointerCapture?.(event.pointerId) } catch { /* synthetic event */ }
-      } else if (Math.abs(dy) >= 14 && Math.abs(dy) > Math.abs(dx) * 1.4) {
-        state.axis = 'y'
-        return
-      }
-    }
-    if (state.axis === 'x') {
-      const el = reviewSceneRef.current
-      if (el) {
-        el.style.transition = 'none'
-        el.style.transform = `translate3d(${dx}px, 0, 0) rotate(${(dx * 0.035).toFixed(2)}deg)`
-      }
-    }
-  }
-
-  const finishReviewPointer = (event, cancelled = false) => {
-    const state = reviewDragRef.current
-    if (!state || state.pointerId !== event.pointerId) return
-    reviewDragRef.current = null
-    try {
-      if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId)
-      }
-    } catch { /* synthetic event */ }
-    if (state.axis !== 'x') return
-    suppressReviewClickRef.current = true
-    clearTimeout(suppressReviewTimerRef.current)
-    suppressReviewTimerRef.current = setTimeout(() => {
-      suppressReviewClickRef.current = false
-    }, 90)
-    const dx = event.clientX - state.startX
-    const vx = state.vx
-    if (!cancelled && (dx >= 72 || (dx > 24 && vx >= 0.35))) {
-      handleReviewOutcome(true, { direction: 'right', fromDrag: true })
-      return
-    }
-    if (!cancelled && (dx <= -72 || (dx < -24 && vx <= -0.35))) {
-      handleReviewOutcome(false, { direction: 'left', fromDrag: true })
-      return
-    }
-    const el = reviewSceneRef.current
-    if (el) {
-      el.style.transition = prefersReducedMotion() ? 'none' : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)'
-      el.style.transform = 'translate3d(0, 0, 0) rotate(0deg)'
-    }
-    clearTimeout(reviewReturnTimerRef.current)
-    reviewReturnTimerRef.current = setTimeout(() => {
-      if (reviewSceneRef.current) {
-        reviewSceneRef.current.style.transition = ''
-        reviewSceneRef.current.style.transform = ''
-      }
-    }, prefersReducedMotion() ? 20 : 290)
   }
 
   const onReviewCardClick = event => {
     if (event.target?.closest?.('.review-card-speak, .editorial-reveal-btn, .cloze-rate-btn')) return
-    if (suppressReviewClickRef.current) {
-      suppressReviewClickRef.current = false
-      return
-    }
-    if (reviewMotion === 'leaving') return
     setRevealed(r => !r)
   }
   // Treat word buttons as part of the reading surface, not as navigation controls.
@@ -3233,7 +3055,7 @@ function App() {
     }
     window.addEventListener('keydown', onReviewKey)
     return () => window.removeEventListener('keydown', onReviewKey)
-  }, [tab, selected, showCredits, finished, activeReviewWord, reviewIndex, effectiveReviewDeck.length, reviewMotion])
+  }, [tab, selected, showCredits, finished, activeReviewWord, reviewIndex, effectiveReviewDeck.length])
 
   // Desktop: wheel navigates stories instead of scrolling the reading screen.
   const onReaderWheel = event => {
@@ -3529,11 +3351,11 @@ function App() {
                     const isExpanded = expandedWords.has(group.key)
                     return (
                       <m.article
-                        layout={false}
-                        initial={{ opacity: 0, transform: 'scale(0.96)' }}
-                        animate={{ opacity: 1, transform: 'scale(1)' }}
-                        exit={{ opacity: 0, transform: 'scale(0.96)' }}
-                        transition={{ duration: MOTION_DURATIONS.toast, ease: EASE_OUT_EXPO }}
+                        layout="position"
+                        initial={{ opacity: 0, scale: 0.97 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.96 }}
+                        transition={{ duration: MOTION_DURATIONS.wordsList, delay: Math.min(idx, 6) * 0.015, ease: EASE_OUT_EXPO }}
                         className={'saved-item' + (isExpanded ? ' is-expanded' : ' is-collapsed') + (allMastered ? ' is-mastered' : '') + (!multi && removingWords.has(item.id) ? ' is-removing' : '')}
                         style={{ '--stagger-idx': Math.min(idx, 7) }}
                         key={`${wordsSort}:${group.key}`}
@@ -3748,20 +3570,31 @@ function App() {
                   />
                 </div>
                 <div className="cloze-stage">
-                  <div
-                    ref={reviewSceneRef}
-                    className={
-                      'cloze-card-scene'
-                      + (reviewMotion === 'leaving' ? ` is-leaving is-leaving-${reviewExitDir}` : '')
-                      + (reviewMotion === 'entering' ? ' is-entering' : '')
-                    }
-                    onPointerDown={onReviewPointerDown}
-                    onPointerMove={onReviewPointerMove}
-                    onPointerUp={e => finishReviewPointer(e, false)}
-                    onPointerCancel={e => finishReviewPointer(e, true)}
-                    onClick={onReviewCardClick}
-                  >
-                    <article className="cloze-card editorial-flashcard" data-revealed={revealed ? 'true' : undefined}>
+                  <AnimatePresence mode="wait" custom={reviewExitDir}>
+                    <m.div
+                      key={`${activeReviewWord.id}:${reviewIndex}`}
+                      custom={reviewExitDir}
+                      variants={{
+                        initial: { opacity: 0, scale: 0.98 },
+                        animate: {
+                          opacity: 1,
+                          scale: 1,
+                          x: 0,
+                          transition: { duration: MOTION_DURATIONS.reviewEnter, ease: EASE_OUT_EXPO },
+                        },
+                        exit: (dir) => ({
+                          opacity: 0,
+                          x: dir === 'left' ? -28 : 28,
+                          transition: { duration: MOTION_DURATIONS.reviewExit, ease: EASE_OUT_EXPO },
+                        }),
+                      }}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      className="cloze-card-scene"
+                      onClick={onReviewCardClick}
+                    >
+                      <article className="cloze-card editorial-flashcard" data-revealed={revealed ? 'true' : undefined}>
                       {(() => {
                         const counterLabel = `${Math.min(reviewIndex + 1, effectiveReviewDeck.length)} / ${effectiveReviewDeck.length}`
                         const displayPos = activeReviewWord.pos
@@ -3845,36 +3678,45 @@ function App() {
                                 {activeReviewWord.vietnamese && (
                                   <p className="cloze-answer-vi">{activeReviewWord.vietnamese}</p>
                                 )}
-                                <div className="cloze-swipe-cue" aria-hidden="true">
-                                  <span>← Don&apos;t remember</span>
-                                  <span>Remember →</span>
-                                </div>
                               </div>
                             </div>
                           </>
                         )
                       })()}
-                    </article>
-                  </div>
+                      </article>
+                    </m.div>
+                  </AnimatePresence>
                 </div>
-                {revealed && (
-                  <div className="soft-review-actions">
-                    <button
-                      type="button"
-                      className="soft-review-btn soft-review-btn--again"
-                      onClick={() => handleReviewOutcome(false, { direction: 'left' })}
+                <AnimatePresence>
+                  {revealed && (
+                    <m.div
+                      key="soft-review-actions"
+                      className="soft-review-actions"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0, transition: { duration: MOTION_DURATIONS.dots, ease: EASE_OUT_EXPO } }}
+                      exit={{ opacity: 0, y: 4, transition: { duration: 0.14, ease: EASE_OUT_EXPO } }}
                     >
-                      Again
-                    </button>
-                    <button
-                      type="button"
-                      className="soft-review-btn soft-review-btn--good"
-                      onClick={() => handleReviewOutcome(true, { direction: 'right' })}
-                    >
-                      Got it
-                    </button>
-                  </div>
-                )}
+                      <m.button
+                        type="button"
+                        className="soft-review-btn soft-review-btn--again"
+                        whileTap={{ scale: 0.97 }}
+                        transition={{ duration: MOTION_DURATIONS.tap, ease: EASE_OUT_EXPO }}
+                        onClick={() => handleReviewOutcome(false, { direction: 'left' })}
+                      >
+                        Again
+                      </m.button>
+                      <m.button
+                        type="button"
+                        className="soft-review-btn soft-review-btn--good"
+                        whileTap={{ scale: 0.97 }}
+                        transition={{ duration: MOTION_DURATIONS.tap, ease: EASE_OUT_EXPO }}
+                        onClick={() => handleReviewOutcome(true, { direction: 'right' })}
+                      >
+                        Got it
+                      </m.button>
+                    </m.div>
+                  )}
+                </AnimatePresence>
               </div>
             )}
           </div>
@@ -4044,7 +3886,19 @@ function App() {
           </div>
         )}
       </main>
-      <nav className="bottom-nav" aria-label="Main navigation">{[['read', 'book', 'Read'], ['words', 'bookmark', 'Words'], ['review', 'layers', 'Review'], ['profile', 'user', 'Profile']].map(([key, icon, label]) => <button key={key} className={tab === key ? 'current' : ''} onClick={() => openTab(key)}><Icon name={icon} size={23}/><span>{label}</span></button>)}</nav>
+      <nav className="bottom-nav" aria-label="Main navigation">{[['read', 'book', 'Read'], ['words', 'bookmark', 'Words'], ['review', 'layers', 'Review'], ['profile', 'user', 'Profile']].map(([key, icon, label]) => (
+        <button key={key} className={tab === key ? 'current' : ''} onClick={() => openTab(key)}>
+          <Icon name={icon} size={23}/><span>{label}</span>
+          {tab === key && (
+            <m.div
+              layoutId="bottom-nav-indicator"
+              className="bottom-nav-indicator"
+              transition={{ duration: MOTION_DURATIONS.dots, ease: EASE_OUT_EXPO }}
+              aria-hidden="true"
+            />
+          )}
+        </button>
+      ))}</nav>
       <AnimatePresence>
         {showCredits && story && (
           <m.div
@@ -4255,9 +4109,17 @@ function App() {
                                 toggleSaveMeaning(opt)
                               }}
                             >
-                              <svg width="18" height="18" viewBox="0 0 24 24" fill={rowSaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <path d="M6 3.5h12v17l-6-4-6 4v-17Z"/>
-                              </svg>
+                              <m.span
+                                key={rowSaved ? 'saved' : 'unsaved'}
+                                initial={{ scale: 0.84 }}
+                                animate={{ scale: 1 }}
+                                transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+                                style={{ display: 'inline-flex' }}
+                              >
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill={rowSaved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M6 3.5h12v17l-6-4-6 4v-17Z"/>
+                                </svg>
+                              </m.span>
                             </button>
                           </div>
                         )
