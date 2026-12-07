@@ -41,6 +41,7 @@ const TEMP_429_COOLDOWN_MS = 60_000
 const MIN_429_COOLDOWN_MS = 5_000
 const MAX_429_COOLDOWN_MS = 65_000
 const UNAVAILABLE_503_COOLDOWN_MS = 120_000
+const GEMINI_503_STREAK_COOLDOWN_MS = 180_000
 const DEFAULT_TIMEOUT_MS = 60_000
 const DEFAULT_MAX_TOKENS = 4096
 const OPENAI_COMPAT_MAX_TOKENS_CAP = 6144
@@ -194,34 +195,42 @@ export function estimateInputTokens(systemInstruction = '', prompt = '') {
   return Math.ceil((String(systemInstruction || '').length + String(prompt || '').length) / 3.5)
 }
 
-function compactSchemaNode(node, depth = 0) {
-  if (!node || typeof node !== 'object' || depth > 5) return { type: 'object' }
-  if (Array.isArray(node)) return node.slice(0, 6).map(item => compactSchemaNode(item, depth + 1))
+function compactSchemaNode(node, depth = 0, maxDepth = 5) {
+  if (!node || typeof node !== 'object' || depth > maxDepth) return { type: node?.type || 'object' }
+  if (Array.isArray(node)) return node.slice(0, 6).map(item => compactSchemaNode(item, depth + 1, maxDepth))
   const out = {}
   if (node.type) out.type = node.type
   if (Array.isArray(node.enum) && node.enum.length) out.enum = node.enum.slice(0, 12)
   if (node.type === 'object' && node.properties && typeof node.properties === 'object') {
     const props = {}
     for (const [k, v] of Object.entries(node.properties)) {
-      props[k] = compactSchemaNode(v, depth + 1)
+      props[k] = compactSchemaNode(v, depth + 1, maxDepth)
     }
     out.properties = props
     if (Array.isArray(node.required) && node.required.length) out.required = node.required
   } else if (node.type === 'array' && node.items) {
-    out.items = compactSchemaNode(node.items, depth + 1)
+    out.items = compactSchemaNode(node.items, depth + 1, maxDepth)
   }
   return Object.keys(out).length ? out : { type: 'string' }
 }
 
-export function buildCompactSchemaHint(schema, maxChars = 1500) {
+export function buildCompactSchemaHint(schema, maxChars = 3500) {
   if (!schema || typeof schema !== 'object') return ''
-  const compact = JSON.stringify(compactSchemaNode(schema))
-  if (compact.length <= maxChars) return compact
-  return `${compact.slice(0, Math.max(0, maxChars - 3))}...`
+  for (const maxDepth of [5, 4, 3, 2]) {
+    const compact = JSON.stringify(compactSchemaNode(schema, 0, maxDepth))
+    if (compact.length <= maxChars || maxDepth === 2) return compact
+  }
+  return JSON.stringify(compactSchemaNode(schema, 0, 2))
 }
 
 function classifyHttpError({ status, message, retryAfterMs }) {
   const msg = String(message || '')
+  if (status === 402 || /billing_no_api_budget_configured|subscription to access this api/i.test(msg)) {
+    const err = new Error(`HTTP ${status || 402}: ${msg.slice(0, 220)}`)
+    err.kind = 'billing_unavailable'
+    err.status = status || 402
+    return err
+  }
   if (status === 401 || status === 403 || /invalid_api_key|authentication|unauthorized|permission_denied/i.test(msg)) {
     const err = new Error(`HTTP ${status}: ${msg.slice(0, 220)}`)
     err.kind = 'auth'
@@ -247,6 +256,12 @@ function classifyHttpError({ status, message, retryAfterMs }) {
     const err = new Error(`HTTP ${status || 404}: ${msg.slice(0, 220)}`)
     err.kind = 'not_found'
     err.status = status || 404
+    return err
+  }
+  if (status === 400 && /failed to validate json|json_validate_failed/i.test(msg)) {
+    const err = new Error(`HTTP 400: ${msg.slice(0, 220)}`)
+    err.kind = 'invalid_response'
+    err.status = 400
     return err
   }
   if (status === 400 || /invalid_request_error|invalid_argument/i.test(msg)) {
@@ -354,6 +369,15 @@ export async function callOpenAICompatibleJson({
     if (!res.ok || json?.error) {
       const status = Number(res.status || json?.error?.code || 0)
       const msg = String(json?.error?.message || bodyText || '')
+      const failedGen = json?.error?.failed_generation
+      if (status === 400 && typeof failedGen === 'string' && failedGen.trim() && /failed to validate json|json_validate_failed/i.test(msg)) {
+        try {
+          const { parsed, cleaned } = parseJsonSafe(failedGen)
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            return { parsed, rawText: cleaned, provider, model, keyLabel, usage: json?.usage || null }
+          }
+        } catch {}
+      }
       const isSchemaDowngrade = i < attempts.length - 1
         && attempt.response_format?.type === 'json_schema'
         && (status === 400 || status === 422)
@@ -422,6 +446,7 @@ export function createLLMRouter({
   const permanentlyDeadKeys = new Set() // `${provider}::${keyLabel}`
   const permanentlyDeadModels = new Set() // `${provider}::${model}`
   const routeCooldownUntil = new Map() // `${provider}::${model}::${keyLabel}` -> ts
+  const model503Streaks = new Map() // `${provider}::${model}` -> consecutive 503 count
   const jsonObjectPreferredModels = new Set() // `${provider}:${model}`
   const groqTokenLedger = new Map() // keyLabel -> Array<{ ts, tokens }>
   const keyCursorByProvider = { groq: 0, mistral: 0, gemini: 0 }
@@ -615,9 +640,11 @@ export function createLLMRouter({
     let lastErr = null
     const tempCooldownKeysInCall = new Set()
     for (const route of routes) {
-      if (tempCooldownKeysInCall.has(keyId(route.provider, route.keyObj.label))) {
-        continue
-      }
+      if (permanentlyDeadKeys.has(keyId(route.provider, route.keyObj.label))) continue
+      if (permanentlyDeadModels.has(modelId(route.provider, route.model))) continue
+      if (tempCooldownKeysInCall.has(keyId(route.provider, route.keyObj.label))) continue
+      const liveCdUntil = routeCooldownUntil.get(routeId(route.provider, route.model, route.keyObj.label)) || 0
+      if (liveCdUntil > nowFn() && (liveCdUntil - nowFn()) > MAX_WAIT_WHEN_ALL_COOLING_MS) continue
       const remBudget = deadlineMs - nowFn()
       if (Number.isFinite(deadlineMs) && remBudget < 10_000) {
         const bErr = new Error(`Runtime budget exhausted (${Math.max(0, Math.round(remBudget / 1000))}s remaining)`)
@@ -644,19 +671,21 @@ export function createLLMRouter({
       let attemptTokens = maxOutputTokens
       let isLengthRetry = false
       let malformedRetried = false
+      let attemptSystemInstruction = systemInstruction
 
       while (true) {
         try {
           const out = await invokeSingleRoute(route, prompt, {
             schema,
             schemaName,
-            systemInstruction,
+            systemInstruction: attemptSystemInstruction,
             maxOutputTokens: attemptTokens,
             isLengthRetry,
             timeoutMs: clampedTimeout,
             extraParts,
           })
           stats[route.provider].success++
+          model503Streaks.delete(modelId(route.provider, route.model))
           if (route.provider === 'groq') {
             const usedTokens = Number(out?.usage?.total_tokens || 0) || estInputTokens
             recordGroqUsage(route.keyObj.label, usedTokens, nowFn())
@@ -676,16 +705,22 @@ export function createLLMRouter({
             stats[route.provider].errors429++
           } else if (err.status >= 500 || err.kind === 'unavailable') {
             stats[route.provider].errors5xx++
-          } else if ((err.status >= 400 && err.status < 500) || err.kind === 'auth' || err.kind === 'not_found' || err.kind === 'invalid_request') {
+          } else if ((err.status >= 400 && err.status < 500) || err.kind === 'auth' || err.kind === 'billing_unavailable' || err.kind === 'not_found' || err.kind === 'invalid_request') {
             stats[route.provider].errors4xx++
           } else {
             stats[route.provider].errorsOther++
           }
 
+          const rId = routeId(route.provider, route.model, route.keyObj.label)
+
+          if (err.kind === 'billing_unavailable') {
+            permanentlyDeadKeys.add(keyId(route.provider, route.keyObj.label))
+            console.warn(`[llmRouter] Key disabled (HTTP ${err.status || 402} billing/subscription required): ${route.provider}/${route.keyObj.label}`)
+            break
+          }
+
           const shortMsg = safeMsg.replace(/\s+/g, ' ').trim().slice(0, 180)
           console.warn(`[llmRouter] Route failed: ${route.provider}/${route.keyObj.label}/${route.model} (${err.kind}, HTTP ${err.status || 'n/a'}): ${shortMsg}`)
-
-          const rId = routeId(route.provider, route.model, route.keyObj.label)
 
           if (err.kind === 'rate_limit') {
             stats[route.provider].rateLimit429++
@@ -712,23 +747,44 @@ export function createLLMRouter({
             break
           }
           if (err.kind === 'unavailable') {
-            routeCooldownUntil.set(rId, nowFn() + UNAVAILABLE_503_COOLDOWN_MS)
+            const mKey = modelId(route.provider, route.model)
+            const streak = (model503Streaks.get(mKey) || 0) + 1
+            model503Streaks.set(mKey, streak)
+            const cd = (route.provider === 'gemini' && streak > 2)
+              ? GEMINI_503_STREAK_COOLDOWN_MS
+              : UNAVAILABLE_503_COOLDOWN_MS
+            const until = nowFn() + cd
+            if (route.provider === 'gemini' && streak > 2) {
+              for (const kObj of keysByProvider.gemini) {
+                routeCooldownUntil.set(routeId('gemini', route.model, kObj.label), until)
+              }
+            } else {
+              routeCooldownUntil.set(rId, until)
+            }
             break
           }
           if (err.kind === 'timeout') {
             routeCooldownUntil.set(rId, nowFn() + TEMP_429_COOLDOWN_MS)
             break
           }
-          if (err.kind === 'invalid_response' && !malformedRetried) {
-            malformedRetried = true
-            const fr = String(err.finishReason || '').toUpperCase()
-            if (fr === 'LENGTH' || fr === 'MAX_TOKENS') {
-              isLengthRetry = true
-              attemptTokens = route.provider === 'gemini'
-                ? Math.max(attemptTokens * 2, 24_576)
-                : OPENAI_COMPAT_LENGTH_RETRY_CAP
+          if (err.kind === 'invalid_response') {
+            if (!malformedRetried) {
+              malformedRetried = true
+              if (err.status === 400 && route.provider !== 'gemini') {
+                jsonObjectPreferredModels.add(`${route.provider}:${route.model}`)
+                attemptSystemInstruction = `${attemptSystemInstruction ? `${attemptSystemInstruction}\n` : ''}Return ONLY a single valid JSON object matching the schema. No markdown fences or extra text.`
+              }
+              const fr = String(err.finishReason || '').toUpperCase()
+              if (fr === 'LENGTH' || fr === 'MAX_TOKENS') {
+                isLengthRetry = true
+                attemptTokens = route.provider === 'gemini'
+                  ? Math.max(attemptTokens * 2, 24_576)
+                  : OPENAI_COMPAT_LENGTH_RETRY_CAP
+              }
+              continue
             }
-            continue
+            // Do not permanently ban the route for a transient malformed JSON response
+            break
           }
           unavailableRoutes.add(rId)
           break

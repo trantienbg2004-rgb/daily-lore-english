@@ -2812,6 +2812,26 @@ function normalizeOptionalImageId(value,validImageIds=null){
  return str
 }
 
+const DANGLING_CAPTION_END_RE=/\b(?:a|an|the|of|in|on|at|to|for|by|with|from|into|during|between|through|under|over|near|and|or|but|as|is|was|were|are)$/i
+
+export function clampCaptionToLimit(rawCaption,maxChars=CAPTION_MAX_CHARS){
+ let text=String(rawCaption||'').replace(/\s+/g,' ').replace(/(?:\.\.\.|…)+$/,'').trim()
+ if(!text||text.length<=maxChars)return text
+ const window=text.slice(0,maxChars+1)
+ const lastSpace=window.lastIndexOf(' ')
+ text=(lastSpace>0?window.slice(0,lastSpace):text.slice(0,maxChars)).trim()
+ while(text){
+  const stripped=text.replace(/[,;:\-–—.]+$/,'').trim()
+  if(stripped!==text){text=stripped;continue}
+  if(DANGLING_CAPTION_END_RE.test(text)){
+   const prevSpace=text.lastIndexOf(' ')
+   if(prevSpace>0){text=text.slice(0,prevSpace).trim();continue}
+  }
+  break
+ }
+ return text
+}
+
 /** Deterministic normalization so minor formatting quirks never waste a Gemini call. */
 export function normalizeDraftForCatalog(rawDraft,{source,evidence,verifiedPhotos=[]}){
  const validIds=new Set(evidence.map(e=>e.id))
@@ -2837,7 +2857,7 @@ export function normalizeDraftForCatalog(rawDraft,{source,evidence,verifiedPhoto
 
   const pages=srcVar.pages.map(page=>{
    const text=normalizeParagraphText(page?.text,page?.paragraphs,{ensureTerminalPunctuation:true})
-   const caption=String(page?.caption||'').replace(/\s+/g,' ').trim()
+   const caption=clampCaptionToLimit(page?.caption,CAPTION_MAX_CHARS)
    const cleanedIds=(Array.isArray(page?.evidenceIds)?page.evidenceIds:[]).filter(id=>validIds.has(id))
    const hasImageIdProp=Object.prototype.hasOwnProperty.call(page||{},'imageId')
    const normalizedImageId=hasImageIdProp?normalizeOptionalImageId(page.imageId,validImageIds):undefined

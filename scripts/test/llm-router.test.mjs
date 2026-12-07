@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  buildCompactSchemaHint,
   createLLMRouter,
   resolveProviderKeys,
   stripThinkAndFence,
@@ -345,4 +346,173 @@ test('router logs [llmRouter] Route failed warning with [REDACTED] API key on ro
   }
 
   assert.equal(warnings.some(w => w.includes('[llmRouter] Route failed:') && w.includes('[REDACTED]') && !w.includes(secret)), true)
+})
+
+test('Groq HTTP 400 Failed to validate JSON rescues valid object from error.failed_generation', async () => {
+  const router = createLLMRouter({
+    env: { GROQ_API_KEY: 'gsk-1' },
+    waitImpl: async () => {},
+    nowFn: () => 12_000_000,
+    fetchImpl: async () => makeOkJsonResponse({
+      error: {
+        message: 'Failed to validate JSON. Please adjust your prompt. See \'failed_generation\' for more details.',
+        code: 'json_validate_failed',
+        failed_generation: '```json\n{"headline":"Rescued Title","ok":true}\n```',
+      },
+    }, 400),
+  })
+
+  const res = await router.invoke('rescue me', { schema: { type: 'object', properties: { ok: { type: 'boolean' } } } })
+  assert.equal(res.provider, 'groq')
+  assert.deepEqual(res.parsed, { headline: 'Rescued Title', ok: true })
+  assert.equal(router.getStats().providers.groq.success, 1)
+})
+
+test('Groq HTTP 400 Failed to validate JSON without valid failed_generation falls back without permanently banning route', async () => {
+  let groqCalls = 0
+  let forceGroqBad = true
+  let now = 13_000_000
+  const router = createLLMRouter({
+    env: {
+      GROQ_API_KEY: 'gsk-1',
+      MISTRAL_API_KEY: 'mis-1',
+    },
+    groqModels: ['openai/gpt-oss-120b'],
+    mistralModels: ['mistral-medium-latest'],
+    waitImpl: async () => {},
+    nowFn: () => now,
+    fetchImpl: async (url) => {
+      if (String(url).includes('groq.com')) {
+        groqCalls++
+        if (forceGroqBad) {
+          return makeOkJsonResponse({
+            error: {
+              message: 'Failed to validate JSON. Please adjust your prompt.',
+              failed_generation: '{broken json',
+            },
+          }, 400)
+        }
+        return makeOkJsonResponse({
+          choices: [{ finish_reason: 'stop', message: { content: '{"ok":true,"src":"groq-recovered"}' } }],
+        })
+      }
+      return makeOkJsonResponse({
+        choices: [{ finish_reason: 'stop', message: { content: '{"ok":true,"src":"mistral"}' } }],
+      })
+    },
+  })
+
+  const first = await router.invoke('p1')
+  assert.equal(first.provider, 'mistral')
+  assert.equal(groqCalls, 2) // initial + 1 retry before falling back
+
+  forceGroqBad = false
+  now += 5_000
+  // Next call should still be able to use groq (route was NOT permanently added to unavailableRoutes)
+  const second = await router.invoke('p2')
+  now += 5_000
+  const third = await router.invoke('p3')
+  assert.equal([second.provider, third.provider].includes('groq'), true)
+})
+
+test('Mistral HTTP 402 billing_no_api_budget_configured disables all models on that key after 1 call', async () => {
+  const mistralHits = []
+  const warnings = []
+  const origWarn = console.warn
+  console.warn = (...args) => warnings.push(args.join(' '))
+  try {
+    let now = 14_000_000
+    const router = createLLMRouter({
+      env: {
+        MISTRAL_API_KEY: 'mis-unbilled-1',
+        GROQ_API_KEY: 'gsk-good-1',
+      },
+      mistralModels: ['mistral-medium-latest', 'mistral-small-latest', 'ministral-14b-latest'],
+      groqModels: ['openai/gpt-oss-120b'],
+      waitImpl: async () => {},
+      nowFn: () => now,
+      fetchImpl: async (url, init) => {
+        if (String(url).includes('mistral.ai')) {
+          mistralHits.push(JSON.parse(init.body).model)
+          return makeOkJsonResponse({
+            object: 'error',
+            message: 'You need a subscription to access this API.',
+            type: 'billing_no_api_budget_configured',
+            code: '2314',
+          }, 402)
+        }
+        return makeOkJsonResponse({
+          choices: [{ finish_reason: 'stop', message: { content: '{"ok":true}' } }],
+        })
+      },
+    })
+
+    // First call hits mistral-medium-latest -> 402 -> immediately disables MISTRAL_API_KEY across all 3 models
+    const r1 = await router.invoke('repair prompt 1', { role: 'repair' })
+    now += 5_000
+    const r2 = await router.invoke('repair prompt 2', { role: 'repair' })
+    assert.equal(r1.provider, 'groq')
+    assert.equal(r2.provider, 'groq')
+  } finally {
+    console.warn = origWarn
+  }
+
+  assert.equal(mistralHits.length, 1)
+  assert.equal(warnings.some(w => w.includes('[llmRouter] Key disabled (HTTP 402 billing/subscription required): mistral/MISTRAL_API_KEY')), true)
+})
+
+test('buildCompactSchemaHint preserves all top-level & level keys (including B1-B2) without mid-JSON truncation', () => {
+  const levelNode = {
+    type: 'object',
+    description: 'Long description '.repeat(25),
+    properties: {
+      headline: { type: 'string', description: 'Headline desc '.repeat(15) },
+      pages: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            text: { type: 'string', description: 'Text desc '.repeat(15) },
+            caption: { type: 'string', description: 'Caption desc '.repeat(15) },
+            evidenceIds: { type: 'array', items: { type: 'string' } },
+          },
+          required: ['text', 'evidenceIds'],
+        },
+      },
+      glossary: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            surface: { type: 'string' },
+            en_def: { type: 'string' },
+          },
+          required: ['surface', 'en_def'],
+        },
+      },
+    },
+    required: ['headline', 'pages'],
+  }
+  const multiLevelSchema = {
+    type: 'object',
+    properties: {
+      variants: {
+        type: 'object',
+        properties: {
+          'A1-A2': levelNode,
+          'B1-B2': levelNode,
+          'C1-C2': levelNode,
+        },
+        required: ['A1-A2', 'B1-B2', 'C1-C2'],
+      },
+    },
+    required: ['variants'],
+  }
+
+  const hint = buildCompactSchemaHint(multiLevelSchema)
+  const parsed = JSON.parse(hint)
+  assert.ok(parsed.properties.variants.properties['A1-A2'])
+  assert.ok(parsed.properties.variants.properties['B1-B2'])
+  assert.ok(parsed.properties.variants.properties['C1-C2'])
+  assert.equal(hint.endsWith('...'), false)
 })
