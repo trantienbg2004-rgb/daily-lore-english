@@ -331,12 +331,21 @@ html[data-theme="night"] .saga-tab-panel--profile {
   overflow: visible;
 }
 
+.app-shell .saga-tab-panel--review .cloze-card-motion-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+}
+
 .app-shell .saga-tab-panel--review .cloze-card-scene {
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--soft-radius-card);
-  padding: 12px;
-  background: var(--bg-surface);
-  box-shadow: var(--soft-shadow-card);
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
   overflow: visible;
   box-sizing: border-box;
 }
@@ -344,10 +353,18 @@ html[data-theme="night"] .saga-tab-panel--profile {
 .app-shell .saga-tab-panel--review .cloze-face,
 .app-shell .saga-tab-panel--review .cloze-card:hover .cloze-face,
 .app-shell .saga-tab-panel--review .cloze-card[data-revealed="true"] .cloze-face {
-  border: 0;
-  box-shadow: none;
-  background: var(--bg-surface);
+  padding: 14px;
+  border: 1px solid var(--border-hairline);
   border-radius: var(--soft-radius-card);
+  background: var(--bg-surface);
+  box-shadow: var(--soft-shadow-card);
+  overflow: hidden;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.app-shell .saga-tab-panel--review .cloze-face--front,
+.app-shell .saga-tab-panel--review .cloze-face--back {
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
 }
@@ -361,6 +378,8 @@ html[data-theme="night"] .saga-tab-panel--profile {
   position: relative;
   overflow: visible;
   flex-shrink: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 .app-shell .saga-tab-panel--review .editorial-card-media {
@@ -371,6 +390,8 @@ html[data-theme="night"] .saga-tab-panel--profile {
   border-radius: var(--soft-radius-media);
   overflow: hidden;
   flex-shrink: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
   box-shadow:
     0 1px 2px rgba(28, 22, 16, 0.08),
     0 4px 10px -2px rgba(28, 22, 16, 0.11),
@@ -395,10 +416,19 @@ html[data-theme="night"] .app-shell .saga-tab-panel--review .editorial-card-medi
   flex: 1 1 0;
   min-height: 0;
   padding: 12px 0 4px;
-  gap: 10px;
-  justify-content: space-evenly;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 14px;
   overflow-y: auto;
   scrollbar-width: none;
+}
+
+.app-shell .saga-tab-panel--review .cloze-answer-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .app-shell .saga-tab-panel--review .cloze-face--back .cloze-card-answer::-webkit-scrollbar {
@@ -412,6 +442,8 @@ html[data-theme="night"] .app-shell .saga-tab-panel--review .editorial-card-medi
   object-fit: cover;
   object-position: center 20%;
   border-radius: var(--soft-radius-media);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 .app-shell .saga-tab-panel--review .editorial-card-monogram {
@@ -472,6 +504,20 @@ html[data-theme="night"] .app-shell .saga-tab-panel--review .editorial-card-medi
   font-size: var(--soft-meta-size);
 }
 
+.app-shell .saga-tab-panel--review .cloze-cefr-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  background: var(--accent-soft);
+  color: var(--accent-brand);
+  border: 1px solid var(--border-hairline);
+}
+
 .app-shell .saga-tab-panel--review .cloze-completed-sentence {
   font-family: var(--font-editorial);
   font-style: italic;
@@ -496,6 +542,16 @@ html[data-theme="night"] .app-shell .saga-tab-panel--review .editorial-card-medi
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px);
+  transition: opacity 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-shell .saga-tab-panel--review .soft-review-actions.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
 }
 
 .app-shell .saga-tab-panel--review .soft-review-btn {

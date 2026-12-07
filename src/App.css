@@ -6977,11 +6977,11 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
   min-height: 0;
   display: flex;
   width: 100%;
-  -webkit-transform-style: preserve-3d;
-  transform-style: preserve-3d;
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
+  overflow: visible;
   user-select: none;
   cursor: pointer;
-  will-change: transform;
 }
 
 .cloze-card-scene .cloze-card {
@@ -6992,7 +6992,7 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
   min-height: 0;
   -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
-  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
   background: transparent;
   border: 0;
@@ -7396,8 +7396,7 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  scrollbar-width: none;
+  overflow: hidden;
 }
 
 .cloze-face::-webkit-scrollbar {

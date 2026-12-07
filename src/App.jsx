@@ -3650,10 +3650,10 @@ function App() {
                       initial="initial"
                       animate="animate"
                       exit="exit"
-                      className="cloze-card-scene"
-                      onClick={onReviewCardClick}
+                      className="cloze-card-motion-wrap"
                     >
-                      <article className="cloze-card editorial-flashcard" data-revealed={revealed ? 'true' : undefined}>
+                      <div className="cloze-card-scene" onClick={onReviewCardClick}>
+                        <article className="cloze-card editorial-flashcard" data-revealed={revealed ? 'true' : undefined}>
                       {(() => {
                         const counterLabel = `${Math.min(reviewIndex + 1, effectiveReviewDeck.length)} / ${effectiveReviewDeck.length}`
                         const displayPos = activeReviewWord.pos
@@ -3706,28 +3706,30 @@ function App() {
                               </div>
                               {mediaBlock}
                               <div className="cloze-card-body cloze-card-answer">
-                                <div className="cloze-answer-head">
-                                  <strong className="review-word">{activeReviewWord.displayWord || activeReviewWord.word}</strong>
-                                  <button
-                                    type="button"
-                                    className="review-card-speak"
-                                    aria-label={`Listen to ${activeReviewWord.word}`}
-                                    title="Listen"
-                                    onPointerDown={e => e.stopPropagation()}
-                                    onClick={e => { e.stopPropagation(); speak(activeReviewWord.word) }}
-                                  >
-                                    <Icon name="volume" size={18}/>
-                                  </button>
+                                <div className="cloze-answer-header">
+                                  <div className="cloze-answer-head">
+                                    <strong className="review-word">{activeReviewWord.displayWord || activeReviewWord.word}</strong>
+                                    <button
+                                      type="button"
+                                      className="review-card-speak"
+                                      aria-label={`Listen to ${activeReviewWord.word}`}
+                                      title="Listen"
+                                      onPointerDown={e => e.stopPropagation()}
+                                      onClick={e => { e.stopPropagation(); speak(activeReviewWord.word) }}
+                                    >
+                                      <Icon name="volume" size={18}/>
+                                    </button>
+                                  </div>
+                                  {(displayPos || activeReviewWord.ipa || activeReviewWord.cefr) && (
+                                    <p className="editorial-card-meta cloze-answer-meta">
+                                      {displayPos && <span className="editorial-meta-primary">{displayPos}</span>}
+                                      {displayPos && activeReviewWord.ipa && <span className="editorial-meta-sep" aria-hidden="true">|</span>}
+                                      {activeReviewWord.ipa && <span className="review-card-ipa">{activeReviewWord.ipa}</span>}
+                                      {activeReviewWord.cefr && (displayPos || activeReviewWord.ipa) && <span className="editorial-meta-sep" aria-hidden="true">|</span>}
+                                      {activeReviewWord.cefr && <span className="saved-item-cefr cloze-cefr-pill">{activeReviewWord.cefr}</span>}
+                                    </p>
+                                  )}
                                 </div>
-                                {(displayPos || activeReviewWord.ipa || activeReviewWord.cefr) && (
-                                  <p className="editorial-card-meta cloze-answer-meta">
-                                    {displayPos && <span className="editorial-meta-primary">{displayPos}</span>}
-                                    {displayPos && activeReviewWord.ipa && <span className="editorial-meta-sep" aria-hidden="true">|</span>}
-                                    {activeReviewWord.ipa && <span className="review-card-ipa">{activeReviewWord.ipa}</span>}
-                                    {activeReviewWord.cefr && (displayPos || activeReviewWord.ipa) && <span className="editorial-meta-sep" aria-hidden="true">|</span>}
-                                    {activeReviewWord.cefr && <span className="saved-item-cefr">{activeReviewWord.cefr}</span>}
-                                  </p>
-                                )}
                                 {activeCloze?.sentence && (
                                   <p className="cloze-completed-sentence">
                                     <HighlightedContext sentence={activeCloze.sentence} word={activeReviewWord.word} />
@@ -3744,40 +3746,36 @@ function App() {
                           </>
                         )
                       })()}
-                      </article>
+                        </article>
+                      </div>
                     </m.div>
                   </AnimatePresence>
                 </div>
-                <AnimatePresence>
-                  {revealed && (
-                    <m.div
-                      key="soft-review-actions"
-                      className="soft-review-actions"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0, transition: { duration: MOTION_DURATIONS.dots, ease: EASE_OUT_EXPO } }}
-                      exit={{ opacity: 0, y: 4, transition: { duration: 0.14, ease: EASE_OUT_EXPO } }}
-                    >
-                      <m.button
-                        type="button"
-                        className="soft-review-btn soft-review-btn--again"
-                        whileTap={{ scale: 0.97 }}
-                        transition={{ duration: MOTION_DURATIONS.tap, ease: EASE_OUT_EXPO }}
-                        onClick={() => handleReviewOutcome(false, { direction: 'left' })}
-                      >
-                        Again
-                      </m.button>
-                      <m.button
-                        type="button"
-                        className="soft-review-btn soft-review-btn--good"
-                        whileTap={{ scale: 0.97 }}
-                        transition={{ duration: MOTION_DURATIONS.tap, ease: EASE_OUT_EXPO }}
-                        onClick={() => handleReviewOutcome(true, { direction: 'right' })}
-                      >
-                        Got it
-                      </m.button>
-                    </m.div>
-                  )}
-                </AnimatePresence>
+                <div
+                  className={'soft-review-actions' + (revealed ? ' is-visible' : '')}
+                  aria-hidden={!revealed || undefined}
+                >
+                  <m.button
+                    type="button"
+                    className="soft-review-btn soft-review-btn--again"
+                    tabIndex={revealed ? 0 : -1}
+                    whileTap={{ scale: 0.97 }}
+                    transition={{ duration: MOTION_DURATIONS.tap, ease: EASE_OUT_EXPO }}
+                    onClick={() => handleReviewOutcome(false, { direction: 'left' })}
+                  >
+                    Again
+                  </m.button>
+                  <m.button
+                    type="button"
+                    className="soft-review-btn soft-review-btn--good"
+                    tabIndex={revealed ? 0 : -1}
+                    whileTap={{ scale: 0.97 }}
+                    transition={{ duration: MOTION_DURATIONS.tap, ease: EASE_OUT_EXPO }}
+                    onClick={() => handleReviewOutcome(true, { direction: 'right' })}
+                  >
+                    Got it
+                  </m.button>
+                </div>
               </div>
             )}
           </div>
