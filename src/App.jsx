@@ -1310,26 +1310,13 @@ function App() {
       const surface = reader?.querySelector('.page-surface')
       if (!reader || !surface || reader.clientWidth < 120) return
 
-      // Pick at most 2 longest pages of the active level: longest Page 1 (with H1) and longest Page 2+ (running head).
+      // Measure ALL pages (0..N-1) of the active level so no shorter-char page with wider words slips through.
       const activeVariant = story.levelVariants?.[readingLevel] || { headline: displayHeadline(story), pages: story.pages || [] }
-      const variants = [activeVariant]
-      let longestFirst = null
-      let longestRest = null
-      for (const v of variants) {
-        const pages = Array.isArray(v?.pages) ? v.pages : []
-        const hl = String(v?.headline || displayHeadline(story)).trim()
-        pages.forEach((p, idx) => {
-          const text = String(p?.text || '').trim()
-          if (!text) return
-          const cand = { idx, text, headline: hl, hasPhoto: Boolean(p?.image) }
-          if (idx === 0) {
-            if (!longestFirst || cand.text.length > longestFirst.text.length) longestFirst = cand
-          } else {
-            if (!longestRest || cand.text.length > longestRest.text.length) longestRest = cand
-          }
-        })
-      }
-      const candidates = [longestFirst, longestRest].filter(Boolean)
+      const pages = Array.isArray(activeVariant?.pages) ? activeVariant.pages : []
+      const hl = String(activeVariant?.headline || displayHeadline(story)).trim()
+      const candidates = pages
+        .map((p, idx) => ({ idx, text: String(p?.text || '').trim(), headline: hl, hasPhoto: Boolean(p?.image) }))
+        .filter(c => c.text)
       if (!candidates.length) {
         if (!cancelled) setArticleScale(1)
         return
@@ -1433,7 +1420,21 @@ function App() {
       if (!cancelled) setArticleScale(chosen)
     }
     measureArticleScale()
-    return () => { cancelled = true }
+    const onFontsOrResize = () => {
+      if (!cancelled) measureArticleScale()
+    }
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(onFontsOrResize).catch(() => {})
+      document.fonts.addEventListener?.('loadingdone', onFontsOrResize)
+    }
+    window.addEventListener('resize', onFontsOrResize)
+    return () => {
+      cancelled = true
+      if (typeof document !== 'undefined') {
+        document.fonts?.removeEventListener?.('loadingdone', onFontsOrResize)
+      }
+      window.removeEventListener('resize', onFontsOrResize)
+    }
   }, [tab, story?.id, readingLevel, appHeight, fontVersion])
 
   useLayoutEffect(() => {
