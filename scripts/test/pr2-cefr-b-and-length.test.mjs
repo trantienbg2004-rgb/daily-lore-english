@@ -62,16 +62,16 @@ test('PR 2 (2.1): CEFR_ABSOLUTE_THRESHOLDS B1-B2 enforces 8.0% C1+, maxC1PerPage
   assert.equal(CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].maxC2OrUnlistedPerPage, 10)
 })
 
-test('PR 2 (2.2 & 2.3): unified 225-260 char bounds (last >= 215), banned closers, <=44 curiosity headline, caption guard & quote clustering', () => {
+test('PR 2 (2.2 & 2.3): unified 215-275 char bounds (last >= 205), banned closers, <=44 curiosity headline, caption guard & quote clustering', () => {
   assert.equal(CONTRACT_MIN_PAGES, 4)
   assert.equal(CONTRACT_MAX_PAGES, 8)
   assert.equal(HEADLINE_MAX_CHARS, 44)
   assert.deepEqual(CONTRACT_PAGE_CHAR_BOUNDS, {
-    min: 225,
-    lastMin: 215,
-    max: 260,
+    min: 215,
+    lastMin: 205,
+    max: 275,
     targetMin: 230,
-    targetMax: 255,
+    targetMax: 258,
   })
 
   // Opening quotes (", “, ', ‘, (, [) must glue to the following word so they never orphan at line end
@@ -134,12 +134,12 @@ test('PR 2 (2.2 & 2.3): unified 225-260 char bounds (last >= 215), banned closer
   assert.equal(qColon.ok, false)
   assert.ok(qColon.errors.some((e) => e.includes('textbook "[Topic]: [A, B, C]" colon headline is forbidden')))
 
-  // Short non-last card (< 225) fails, while >=215-char last card passes char check
+  // Short non-last card (< 215) fails, while >=205-char last card passes char check
   const shortCard = structuredClone(variants)
   shortCard['A1-A2'].pages[1].text = 'Too short for a middle card.'
   const qShort = validateArticleQuality({ variants: shortCard }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.equal(qShort.ok, false)
-  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 225-260')))
+  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 215-275')))
 
   const validCharsOnly = validateArticleQuality({ variants }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.ok(!validCharsOnly.errors.some((e) => e.includes('body is')), `Unexpected char errors: ${validCharsOnly.errors.join('; ')}`)

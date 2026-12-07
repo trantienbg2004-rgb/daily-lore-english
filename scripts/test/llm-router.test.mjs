@@ -215,3 +215,134 @@ test('vision calls stay on Gemini path in publishWikiBatch and never route to Gr
   assert.equal(router.getProviderSummary().gemini, 0)
   assert.equal(router.getProviderSummary().total, 2)
 })
+
+test('Mistral HTTP 422 on json_schema retries immediately with json_object compact hint and caches json_object preference', async () => {
+  const seenFormats = []
+  const seenSystemPrompts = []
+  const router = createLLMRouter({
+    env: { MISTRAL_API_KEY: 'mistral-key-1' },
+    waitImpl: async () => {},
+    nowFn: () => 8_000_000,
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(init.body)
+      seenFormats.push(body.response_format.type)
+      seenSystemPrompts.push(body.messages[0].content)
+      if (body.response_format.type === 'json_schema') {
+        return makeOkJsonResponse({ message: 'Unprocessable Entity: invalid json_schema' }, 422)
+      }
+      return makeOkJsonResponse({
+        choices: [{ finish_reason: 'stop', message: { content: '{"ok":true}' } }],
+      })
+    },
+  })
+
+  const schema = {
+    type: 'object',
+    description: 'Very long description that should be stripped from compact hint',
+    properties: { ok: { type: 'boolean', description: 'Flag' } },
+    required: ['ok'],
+  }
+
+  const r1 = await router.invoke('p1', { schema })
+  const r2 = await router.invoke('p2', { schema })
+  assert.equal(r1.provider, 'mistral')
+  assert.equal(r1.parsed.ok, true)
+  assert.equal(r2.parsed.ok, true)
+  assert.deepEqual(seenFormats, ['json_schema', 'json_object', 'json_object'])
+  assert.equal(seenSystemPrompts[1].includes('Very long description'), false)
+  assert.equal(seenSystemPrompts[1].includes('"ok"'), true)
+})
+
+test('Groq 6000 TPM sliding window skips saturated key and routes to another key or Mistral without hitting 429', async () => {
+  const usedAuths = []
+  const now = 9_000_000
+  const router = createLLMRouter({
+    env: {
+      GROQ_API_KEY: 'gsk-key-1',
+      MISTRAL_API_KEY: 'mis-key-1',
+    },
+    waitImpl: async () => {},
+    nowFn: () => now,
+    fetchImpl: async (url, init) => {
+      usedAuths.push(`${String(url).includes('groq.com') ? 'groq' : 'mistral'}:${init.headers.authorization}`)
+      return makeOkJsonResponse({
+        choices: [{ finish_reason: 'stop', message: { content: '{"ok":true}' } }],
+        usage: { total_tokens: 5500 },
+      })
+    },
+  })
+
+  const first = await router.invoke('short prompt 1')
+  assert.equal(first.provider, 'groq')
+
+  // Second call needs ~1000 tokens, which would exceed 6000 TPM on gsk-key-1 (5500 + 1000 > 6000)
+  const mediumPrompt = 'word '.repeat(700)
+  const second = await router.invoke(mediumPrompt)
+  assert.equal(second.provider, 'mistral')
+
+  // Third call (~1000 tokens) should also skip gsk-key-1 within 60s and stay on Mistral instead of firing a 429 on Groq
+  const third = await router.invoke(mediumPrompt)
+  assert.equal(third.provider, 'mistral')
+  assert.equal(usedAuths.filter(a => a.startsWith('groq:')).length, 1)
+})
+
+test('heavy prompt (> 3000 estimated tokens) prefers mistral/gemini before groq', async () => {
+  const seenProviders = []
+  const router = createLLMRouter({
+    env: {
+      GROQ_API_KEY: 'gsk-1',
+      MISTRAL_API_KEY: 'mis-1',
+      GEMINI_API_KEY: 'gem-1',
+    },
+    waitImpl: async () => {},
+    nowFn: () => 10_000_000,
+    callGeminiImpl: async () => {
+      seenProviders.push('gemini')
+      return { draft: { ok: true } }
+    },
+    fetchImpl: async (url) => {
+      const p = String(url).includes('groq.com') ? 'groq' : 'mistral'
+      seenProviders.push(p)
+      return makeOkJsonResponse({
+        choices: [{ finish_reason: 'stop', message: { content: '{"ok":true}' } }],
+      })
+    },
+  })
+
+  const heavyPrompt = 'A'.repeat(11_000) // ~3143 tokens (> 3000)
+  const res = await router.invoke(heavyPrompt)
+  assert.equal(res.provider, 'mistral')
+  assert.deepEqual(seenProviders, ['mistral'])
+})
+
+test('router logs [llmRouter] Route failed warning with [REDACTED] API key on route failure', async () => {
+  const secret = 'gsk_secret_token_987654'
+  const warnings = []
+  const origWarn = console.warn
+  console.warn = (...args) => warnings.push(args.join(' '))
+  try {
+    const router = createLLMRouter({
+      env: {
+        GROQ_API_KEY: secret,
+        MISTRAL_API_KEY: 'mis-backup',
+      },
+      waitImpl: async () => {},
+      nowFn: () => 11_000_000,
+      fetchImpl: async (url) => {
+        if (String(url).includes('groq.com')) {
+          return makeOkJsonResponse({ error: { message: `bad auth ${secret}` } }, 401)
+        }
+        return makeOkJsonResponse({
+          choices: [{ finish_reason: 'stop', message: { content: '{"ok":true}' } }],
+        })
+      },
+    })
+
+    const res = await router.invoke('hello')
+    assert.equal(res.provider, 'mistral')
+  } finally {
+    console.warn = origWarn
+  }
+
+  assert.equal(warnings.some(w => w.includes('[llmRouter] Route failed:') && w.includes('[REDACTED]') && !w.includes(secret)), true)
+})
