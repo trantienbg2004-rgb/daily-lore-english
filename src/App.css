@@ -8542,13 +8542,19 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   --saga-body-font: "Source Serif 4", Georgia, "Times New Roman", serif;
   --saga-body-floor: 15px;
   --saga-body-max: 17.5px;
-  --saga-photo-h: clamp(145px, calc(var(--app-h, 100vh) * 0.285), 220px);
+  --saga-photo-h: clamp(145px, calc(var(--app-h, 100vh) * 0.275), 220px);
 }
 
 @media (min-width: 390px) {
   .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] {
     --saga-body-floor: 16.5px;
     --saga-body-max: 21px;
+    --saga-photo-h: clamp(150px, calc(var(--app-h, 100vh) * 0.275), 340px);
+  }
+}
+
+@media (min-width: 431px) {
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] {
     --saga-photo-h: clamp(150px, calc(var(--app-h, 100vh) * 0.30), 340px);
   }
 }
