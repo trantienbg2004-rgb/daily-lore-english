@@ -363,26 +363,6 @@ html[data-theme="night"] .saga-tab-panel--profile {
   flex-shrink: 0;
 }
 
-.app-shell .saga-tab-panel--review .review-photo-glow {
-  position: absolute;
-  top: 37.5%;
-  left: 37.5%;
-  width: 25%;
-  height: 25%;
-  object-fit: cover;
-  border-radius: var(--soft-radius-media);
-  transform: translate3d(0, 1.5px, 0) scale(4.06);
-  filter: blur(5px) saturate(1.22);
-  opacity: 0.24;
-  pointer-events: none;
-  user-select: none;
-  z-index: 0;
-}
-
-html[data-theme="night"] .app-shell .saga-tab-panel--review .review-photo-glow {
-  opacity: 0.34;
-}
-
 .app-shell .saga-tab-panel--review .editorial-card-media {
   position: relative;
   z-index: 1;
@@ -391,7 +371,19 @@ html[data-theme="night"] .app-shell .saga-tab-panel--review .review-photo-glow {
   border-radius: var(--soft-radius-media);
   overflow: hidden;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(20, 20, 20, 0.08);
+  box-shadow:
+    0 1px 2px rgba(28, 22, 16, 0.08),
+    0 4px 10px -2px rgba(28, 22, 16, 0.11),
+    0 12px 24px -4px rgba(28, 22, 16, 0.15),
+    0 22px 42px -8px rgba(28, 22, 16, 0.17);
+}
+
+html[data-theme="night"] .app-shell .saga-tab-panel--review .editorial-card-media {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 4px 10px -2px rgba(0, 0, 0, 0.45),
+    0 14px 28px -4px rgba(0, 0, 0, 0.58),
+    0 24px 46px -8px rgba(0, 0, 0, 0.68);
 }
 
 .app-shell .saga-tab-panel--review .cloze-face--back .editorial-card-media {
