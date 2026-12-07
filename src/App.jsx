@@ -1322,19 +1322,23 @@ function App() {
         return
       }
 
+      const readerRect = reader.getBoundingClientRect()
+      const surfaceRect = surface.getBoundingClientRect()
       const liveMedia = reader.querySelector('.article-media')
       const liveMediaH = liveMedia ? liveMedia.getBoundingClientRect().height : 0
       const probe = document.createElement('div')
       probe.className = 'reader-gesture'
       probe.setAttribute('data-editorial-layout', 'lore-cards-v2')
       probe.setAttribute('aria-hidden', 'true')
-      probe.style.cssText = `position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none;width:${reader.clientWidth}px;`
+      probe.style.cssText = `position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none;width:${readerRect.width}px;box-sizing:border-box;`
 
       const probeSurface = document.createElement('div')
       probeSurface.className = 'page-surface'
-      probeSurface.style.setProperty('width', `${surface.clientWidth}px`, 'important')
-      probeSurface.style.setProperty('height', `${surface.clientHeight}px`, 'important')
-      probeSurface.style.setProperty('max-height', `${surface.clientHeight}px`, 'important')
+      probeSurface.style.setProperty('box-sizing', 'border-box', 'important')
+      // Subtract 0.5px safety margin on width to absorb Windows vs Linux sub-pixel glyph rounding.
+      probeSurface.style.setProperty('width', `${Math.max(0, surfaceRect.width - 0.5)}px`, 'important')
+      probeSurface.style.setProperty('height', `${surfaceRect.height}px`, 'important')
+      probeSurface.style.setProperty('max-height', `${surfaceRect.height}px`, 'important')
       probeSurface.style.setProperty('display', 'flex', 'important')
       probeSurface.style.setProperty('flex-direction', 'column', 'important')
       const probeHead = document.createElement('div')
@@ -1354,9 +1358,12 @@ function App() {
       probeCard.style.setProperty('flex', '1 1 0px', 'important')
       probeCard.style.setProperty('min-height', '0', 'important')
       probeCard.style.setProperty('overflow-y', 'auto', 'important')
+      const probeTopline = document.createElement('div')
+      probeTopline.className = 'reading-topline'
+      probeTopline.setAttribute('aria-hidden', 'true')
       const probeText = document.createElement('div')
       probeText.className = 'article-text'
-      probeCard.appendChild(probeText)
+      probeCard.append(probeTopline, probeText)
       probeSurface.append(probeHead, probeMedia, probeCard)
       probe.append(probeSurface)
 
@@ -1371,39 +1378,54 @@ function App() {
           let allFit = true
           for (const cand of candidates) {
             probeHead.style.display = ''
+            probeHead.className = `post-head article-heading lore-article-heading${cand.idx > 0 ? ' post-head--continued article-heading-continued' : ''}`
+            probeH1.className = cand.headline.length > 45 ? 'lore-headline-long' : ''
             probeH1.textContent = preventHeadlineWidow(cand.headline)
             probeMedia.style.setProperty('display', cand.hasPhoto ? 'block' : 'none', 'important')
             probeCard.className = `reading-card ${cand.hasPhoto ? 'reading-card-with-photo' : 'reading-card-no-photo'}`
-            const paras = splitParagraphs(cand.text)
-            probeText.replaceChildren(...(paras.length ? paras : [cand.text]).map(t => {
+            const cleanText = stripCitationMarkers(cand.text || '')
+            const paras = splitParagraphs(cleanText)
+            const makeTokenBtn = token => {
+              const btn = document.createElement('button')
+              btn.type = 'button'
+              btn.className = `word-token${token.kind === 'glossary' ? ' glossary-token' : token.kind === 'phrase' ? ' phrase-token' : ''}`
+              btn.textContent = token.text
+              return btn
+            }
+            probeText.replaceChildren(...(paras.length ? paras : [cleanText]).map(t => {
               const p = document.createElement('p')
               p.className = 'article-paragraph'
-              const clustered = groupTokenClusters(tokenizeWithGlossary(t, story.glossary, [], null))
-              for (const piece of clustered) {
-                if (piece.kind === 'text') {
-                  p.appendChild(document.createTextNode(piece.text))
-                } else if (piece.kind === 'cluster') {
-                  const cluster = document.createElement('span')
-                  cluster.className = 'saga-word-cluster'
-                  if (piece.leading) cluster.appendChild(document.createTextNode(piece.leading))
-                  const btn = document.createElement('button')
-                  btn.type = 'button'
-                  btn.className = 'word-token'
-                  btn.textContent = piece.token.text
-                  cluster.appendChild(btn)
-                  if (piece.clinging) cluster.appendChild(document.createTextNode(piece.clinging))
-                  p.appendChild(cluster)
-                } else {
-                  const btn = document.createElement('button')
-                  btn.type = 'button'
-                  btn.className = 'word-token'
-                  btn.textContent = piece.token.text
-                  p.appendChild(btn)
+              for (const seg of splitPageIntoSentences(t)) {
+                const [, leading, core, trailing] = seg.match(/^(\s*)([\s\S]*?)(\s*)$/) || ['', '', seg, '']
+                if (leading) p.appendChild(document.createTextNode(leading))
+                if (core) {
+                  const sent = document.createElement('span')
+                  sent.className = 'saga-sentence'
+                  const clustered = groupTokenClusters(tokenizeWithGlossary(core, story.glossary, staticPhrases, lemmaMap))
+                  for (const piece of clustered) {
+                    if (piece.kind === 'text') {
+                      sent.appendChild(document.createTextNode(piece.text))
+                    } else if (piece.kind === 'cluster') {
+                      const cluster = document.createElement('span')
+                      cluster.className = 'saga-word-cluster'
+                      if (piece.leading) cluster.appendChild(document.createTextNode(piece.leading))
+                      cluster.appendChild(makeTokenBtn(piece.token))
+                      if (piece.clinging) cluster.appendChild(document.createTextNode(piece.clinging))
+                      sent.appendChild(cluster)
+                    } else {
+                      sent.appendChild(makeTokenBtn(piece.token))
+                    }
+                  }
+                  p.appendChild(sent)
                 }
+                if (trailing) p.appendChild(document.createTextNode(trailing))
               }
               return p
             }))
-            if (probeCard.scrollHeight > probeCard.clientHeight) {
+            const cardCs = getComputedStyle(probeCard)
+            const cardPadY = (parseFloat(cardCs.paddingTop) || 0) + (parseFloat(cardCs.paddingBottom) || 0)
+            const textH = probeText.getBoundingClientRect().height
+            if (probeCard.scrollHeight > probeCard.clientHeight || (textH + cardPadY) > probeCard.clientHeight - 2) {
               allFit = false
               break
             }
@@ -1435,7 +1457,7 @@ function App() {
       }
       window.removeEventListener('resize', onFontsOrResize)
     }
-  }, [tab, story?.id, readingLevel, appHeight, fontVersion])
+  }, [tab, story?.id, readingLevel, appHeight, fontVersion, staticPhrases, lemmaMap])
 
   useLayoutEffect(() => {
     if (tab !== 'read' || !story) return undefined
