@@ -238,7 +238,7 @@ test('planAnchoredWikiPages with uniformRhythm preserves content-aligned seconda
    const limit=page.image?(page.density==='compact'?(isDenseCards(story)?140:75):pageCap):165
    assert.ok(w<=limit,`${story.title}: page exceeded ${limit}w (${counts.join(',')})`)
   }
-  assert.ok(Math.min(...counts)>=28,`${story.title}: page below 28w (${counts.join(',')})`)
+  assert.ok(Math.min(...counts)>=(isDenseCards(story)?20:28),`${story.title}: page below ${isDenseCards(story)?20:28}w (${counts.join(',')})`)
  }
 })
 

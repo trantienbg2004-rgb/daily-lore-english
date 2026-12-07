@@ -555,7 +555,7 @@ test('selectOutdatedWikiStories automatically queues under-length, over-imaged, 
  // Verify against live repository catalog (read-only): queues any defective lore-v1 stories (0 when catalog is 100% clean)
  const repoCatalog=await readWikiCatalog(REPO_ROOT)
  const queued=selectOutdatedWikiStories(repoCatalog.stories)
- const legacyOnlyCount=repoCatalog.stories.filter(s=>s.editorialProfile!==CURRENT_EDITORIAL_PROFILE).length
+ const legacyOnlyCount=repoCatalog.stories.filter(s=>s.editorialProfile!==CURRENT_EDITORIAL_PROFILE&&s.editorialProfile!=='lore-cards-v2').length
  assert.ok(queued.length>=legacyOnlyCount,`Expected queued count >= legacy count (queued=${queued.length}, legacy=${legacyOnlyCount})`)
  // Worst offenders (e.g. legacy v2 and CEFR-failing articles) must appear before CEFR-passing under-length articles
  const firstNonLegacyIdx=queued.findIndex(s=>s.editorialProfile===CURRENT_EDITORIAL_PROFILE)

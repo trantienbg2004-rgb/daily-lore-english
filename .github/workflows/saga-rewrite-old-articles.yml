@@ -145,6 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/build-reader-index.mjs
+          node scripts/lore-verify.mjs
           npm run build
           CHANGES=$(git status --porcelain -- public/wiki-reader)
           if [ -n "$CHANGES" ]; then
