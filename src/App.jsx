@@ -229,27 +229,6 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
     const known = photoResult(image)
     return known?.url ? known : null
   })
-  const [loaded, setLoaded] = useState(false)
-  const [inView, setInView] = useState(true)
-  useEffect(() => {
-    setLoaded(Boolean(imgRef.current?.complete && imgRef.current?.naturalWidth > 0))
-  }, [asset?.url])
-  useEffect(() => {
-    const el = figureRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setInView(true)
-      return undefined
-    }
-    const observer = new IntersectionObserver(
-      entries => {
-        const entry = entries[0]
-        if (entry) setInView(entry.isIntersecting)
-      },
-      { rootMargin: '80px 0px', threshold: 0.01 },
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [asset?.url])
   const [zoomed, setZoomed] = useState(false)
   const [lightboxClosing, setLightboxClosing] = useState(false)
   const lightboxTimerRef = useRef(null)
@@ -414,15 +393,13 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
   const heroHeight = asset.height || 900
   return <><figure ref={figureRef} className="photo-figure lore-photo-figure hero-media">
     <div className="lore-photo-tight-wrap">
-      {loaded && inView && <img className="hero-photo-glow" src={asset.url} alt="" aria-hidden="true" draggable="false" decoding="async" onError={e => { e.currentTarget.style.display = 'none' }} />}
       <img ref={imgRef} className="hero-photo" src={asset.url} alt={label} decoding="async" loading="eager" fetchPriority={priority}
         width={heroWidth} height={heroHeight} role="button" tabIndex={0}
         aria-label={`Enlarge image: ${label || 'article photo'}`}
         onClick={openLightbox}
         onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLightbox() } }}
         onLoad={event => { fitPhoto(event.currentTarget); onReady() }}
-        onLoadCapture={() => setLoaded(true)}
-        onError={() => { setLoaded(false); handleImgError() }} />
+        onError={handleImgError} />
       <button type="button" className="lore-photo-zoom-trigger" aria-label="Enlarge photo" title="Read full image caption" onClick={openLightbox}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
@@ -3684,17 +3661,6 @@ function App() {
                           : ''
                         const mediaBlock = (
                           <div className="editorial-card-media-wrap">
-                            {activeReviewPhotoUrl && !reviewImgFailed && (
-                              <img
-                                className="review-photo-glow"
-                                src={activeReviewPhotoUrl}
-                                alt=""
-                                aria-hidden="true"
-                                draggable="false"
-                                decoding="async"
-                                onError={e => { e.currentTarget.style.display = 'none' }}
-                              />
-                            )}
                             <div className="editorial-card-media">
                               {activeReviewPhotoUrl && !reviewImgFailed ? (
                                 <img

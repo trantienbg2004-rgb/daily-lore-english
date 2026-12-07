@@ -5160,6 +5160,15 @@ html[data-theme="night"] .dictionary-sheet .dict-cefr-badge {
   color: var(--ink-muted);
 }
 
+.bottom-nav button:focus {
+  outline: none;
+}
+
+.bottom-nav button:focus-visible {
+  outline: none;
+  background: var(--accent-soft);
+}
+
 .bottom-nav-indicator {
   position: absolute;
   top: 0;
@@ -8627,8 +8636,22 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   outline-offset: -1px;
   background: transparent !important;
   border-radius: 0 !important;
-  box-shadow: none !important;
+  box-shadow:
+    0 1px 2px rgba(28, 22, 16, 0.08),
+    0 4px 10px -2px rgba(28, 22, 16, 0.11),
+    0 12px 24px -4px rgba(28, 22, 16, 0.15),
+    0 22px 42px -8px rgba(28, 22, 16, 0.17);
   overflow: visible;
+}
+
+html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure .lore-photo-tight-wrap,
+html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap {
+  outline: none;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 4px 10px -2px rgba(0, 0, 0, 0.45),
+    0 14px 28px -4px rgba(0, 0, 0, 0.58),
+    0 24px 46px -8px rgba(0, 0, 0, 0.68);
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap::after {
@@ -8651,30 +8674,6 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   object-fit: contain;
   object-position: center center;
   background: transparent;
-}
-
-.app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure img.hero-photo-glow,
-.app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo-glow {
-  position: absolute;
-  top: 37.5%;
-  left: 37.5%;
-  z-index: 0;
-  width: 25%;
-  height: 25%;
-  max-width: none;
-  max-height: none;
-  object-fit: cover;
-  border-radius: inherit;
-  transform: translate3d(0, 1.5px, 0) scale(4.06);
-  filter: blur(5px) saturate(1.22);
-  opacity: 0.24;
-  pointer-events: none;
-  user-select: none;
-}
-
-html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure img.hero-photo-glow,
-html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo-glow {
-  opacity: 0.34;
 }
 
 .app-shell.lore-editorial-v5 .reader-gesture .article-media .lore-photo-figure .lore-photo-zoom-trigger {
