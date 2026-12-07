@@ -1025,6 +1025,12 @@ function App() {
   const wheelAccum = useRef(0)
   const pointerGesture = useRef(null)
   const lastNavigationGesture = useRef(0)
+  const swipeRafRef = useRef(0)
+  const swipePendingRef = useRef(null)
+  const swipeTargetsRef = useRef({ surface: null, layer: null, nextLayer: null, prevLayer: null })
+  const swipeSettleTimerRef = useRef(null)
+  const themeMountedRef = useRef(false)
+  const themeSwitchTimerRef = useRef(null)
   const [slide, setSlide] = useState(null)
   const slideTimer = useRef(null)
   const toggleWordMastered = senseId => {
@@ -1067,6 +1073,9 @@ function App() {
     articleReaderRef.current?.stop()
     clearTimeout(justSavedTimerRef.current)
     clearTimeout(slideTimer.current)
+    clearTimeout(swipeSettleTimerRef.current)
+    clearTimeout(themeSwitchTimerRef.current)
+    cancelAnimationFrame(swipeRafRef.current)
     clearTimeout(levelTimerRef.current)
     cancelAnimationFrame(levelRafRef.current)
     cancelAnimationFrame(levelRaf2Ref.current)
@@ -2498,7 +2507,7 @@ function App() {
     setPageMotion(direction)
     setPage(next)
   }
-  const navigateStory = direction => {
+  const navigateStory = (direction, { immediate = false } = {}) => {
     const from = storyIndexRef.current
     const fromStory = storiesRef.current[from]
     if (direction > 0 && fromStory && page >= (fromStory.pages?.length || 1) - 1) {
@@ -2509,10 +2518,19 @@ function App() {
     stopSpeech()
     clearTimeout(slideTimer.current)
     if (typeof document !== 'undefined') {
-      document.querySelectorAll('.story-layer-adjacent').forEach(node => {
+      document.querySelectorAll('.story-layer, .story-layer-adjacent').forEach(node => {
         node.style.transition = ''
         node.style.transform = ''
+        node.classList.remove('is-dragging')
       })
+    }
+    if (immediate) {
+      setSlide(null)
+      storyIndexRef.current = next
+      setStoryIndex(next)
+      setPage(0)
+      setPageMotion(null)
+      return
     }
     setSlide({ from, fromPage: page, direction, stamp: Date.now() })
     storyIndexRef.current = next
@@ -2525,70 +2543,88 @@ function App() {
     advance: navigateStory,
     requestMore: () => loadFeed({urgent: true, forceCheck: doneRef.current}),
   }
-  const changeStory = direction => {
-    if (direction > 0) edgeControllerRef.current.forward(storyIndexRef.current, storiesRef.current.length)
-    else if (direction < 0) edgeControllerRef.current.backward(storyIndexRef.current)
+  const changeStory = (direction, options) => {
+    if (direction > 0) edgeControllerRef.current.forward(storyIndexRef.current, storiesRef.current.length, options)
+    else if (direction < 0) edgeControllerRef.current.backward(storyIndexRef.current, options)
   }
-  // Interruptible 60fps iOS-grade touch tracking: GPU translate3d only, 0.25x boundary rubber-banding.
+  const cacheSwipeTargets = () => {
+    if (typeof document === 'undefined') return swipeTargetsRef.current
+    const targets = {
+      surface: document.querySelector('.story-layer:not(.outgoing) .page-surface'),
+      layer: document.querySelector('.story-layer:not(.outgoing)'),
+      nextLayer: document.querySelector('.story-layer-adjacent.story-layer-next'),
+      prevLayer: document.querySelector('.story-layer-adjacent.story-layer-prev'),
+    }
+    swipeTargetsRef.current = targets
+    return targets
+  }
+  // Interruptible 60fps iOS-grade touch tracking: GPU translate3d only, 0.25x boundary rubber-banding, zero setState during drag.
   const interruptActiveMotion = () => {
     if (typeof document === 'undefined') return
-    setPageMotion(null)
-    const surface = document.querySelector('.story-layer:not(.outgoing) .page-surface')
+    clearTimeout(swipeSettleTimerRef.current)
+    cancelAnimationFrame(swipeRafRef.current)
+    swipePendingRef.current = null
+    const { surface, layer, nextLayer, prevLayer } = cacheSwipeTargets()
     if (surface) {
       surface.style.transition = 'none'
       surface.classList.remove('is-dragging')
     }
-    const layer = document.querySelector('.story-layer:not(.outgoing)')
     if (layer) {
       layer.style.transition = 'none'
       layer.classList.remove('is-dragging')
     }
-    document.querySelectorAll('.story-layer-adjacent').forEach(node => {
-      node.style.transition = 'none'
-    })
+    if (nextLayer) nextLayer.style.transition = 'none'
+    if (prevLayer) prevLayer.style.transition = 'none'
   }
   const applySwipeTransform = (axis, dx, dy) => {
     if (typeof document === 'undefined' || !axis) return
-    if (axis === 'x') {
-      const surface = document.querySelector('.story-layer:not(.outgoing) .page-surface')
-      if (!surface) return
-      const atBoundary = (dx > 0 && page === 0) || (dx < 0 && page >= (story?.pages?.length ?? 0))
-      const tx = applyRubberBand(dx, atBoundary)
-      surface.classList.add('is-dragging')
-      surface.style.transition = 'none'
-      surface.style.transform = `translate3d(${tx}px, 0, 0)`
-    } else if (axis === 'y') {
-      const layer = document.querySelector('.story-layer:not(.outgoing)')
-      if (!layer) return
-      const atBoundary = (dy > 0 && storyIndex === 0) || (dy < 0 && storyIndex >= stories.length - 1 && feedDone)
-      const ty = applyRubberBand(dy, atBoundary)
-      layer.classList.add('is-dragging')
-      layer.style.transition = 'none'
-      layer.style.transform = `translate3d(0, ${ty}px, 0)`
-      const nextLayer = document.querySelector('.story-layer-adjacent.story-layer-next')
-      const prevLayer = document.querySelector('.story-layer-adjacent.story-layer-prev')
-      if (ty < 0 && nextLayer) {
-        nextLayer.style.transition = 'none'
-        nextLayer.style.transform = `translate3d(0, calc(100% + ${ty}px), 0)`
-        if (prevLayer) {
-          prevLayer.style.transition = 'none'
-          prevLayer.style.transform = 'translate3d(0, -100%, 0)'
-        }
-      } else if (ty > 0 && prevLayer) {
-        prevLayer.style.transition = 'none'
-        prevLayer.style.transform = `translate3d(0, calc(-100% + ${ty}px), 0)`
-        if (nextLayer) {
+    swipePendingRef.current = { axis, dx, dy }
+    if (swipeRafRef.current) return
+    swipeRafRef.current = requestAnimationFrame(() => {
+      swipeRafRef.current = 0
+      const pending = swipePendingRef.current
+      if (!pending) return
+      const { surface, layer, nextLayer, prevLayer } = swipeTargetsRef.current
+      if (pending.axis === 'x') {
+        if (!surface) return
+        const atBoundary = (pending.dx > 0 && page === 0) || (pending.dx < 0 && page >= (story?.pages?.length ?? 0))
+        const tx = applyRubberBand(pending.dx, atBoundary)
+        surface.classList.add('is-dragging')
+        surface.style.transition = 'none'
+        surface.style.transform = `translate3d(${tx}px, 0, 0)`
+      } else if (pending.axis === 'y') {
+        if (!layer) return
+        const atBoundary = (pending.dy > 0 && storyIndex === 0) || (pending.dy < 0 && storyIndex >= stories.length - 1 && feedDone)
+        const ty = applyRubberBand(pending.dy, atBoundary)
+        layer.classList.add('is-dragging')
+        layer.style.transition = 'none'
+        layer.style.transform = `translate3d(0, ${ty}px, 0)`
+        if (ty < 0 && nextLayer) {
           nextLayer.style.transition = 'none'
-          nextLayer.style.transform = 'translate3d(0, 100%, 0)'
+          nextLayer.style.transform = `translate3d(0, calc(100% + ${ty}px), 0)`
+          if (prevLayer) {
+            prevLayer.style.transition = 'none'
+            prevLayer.style.transform = 'translate3d(0, -100%, 0)'
+          }
+        } else if (ty > 0 && prevLayer) {
+          prevLayer.style.transition = 'none'
+          prevLayer.style.transform = `translate3d(0, calc(-100% + ${ty}px), 0)`
+          if (nextLayer) {
+            nextLayer.style.transition = 'none'
+            nextLayer.style.transform = 'translate3d(0, 100%, 0)'
+          }
         }
       }
-    }
+    })
   }
   const releaseSwipeTransform = ({ spring = true } = {}) => {
     if (typeof document === 'undefined') return
+    cancelAnimationFrame(swipeRafRef.current)
+    swipeRafRef.current = 0
+    swipePendingRef.current = null
     const reduced = prefersReducedMotion()
-    const transitionVal = spring && !reduced ? `transform ${SWIPE_SETTLE_MS}ms ${SILK_EASING}` : 'none'
-    const surface = document.querySelector('.story-layer:not(.outgoing) .page-surface')
+    const transitionVal = spring && !reduced ? 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none'
+    const { surface, layer, nextLayer, prevLayer } = swipeTargetsRef.current
     if (surface) {
       surface.classList.remove('is-dragging')
       if (surface.style.transform) {
@@ -2597,7 +2633,6 @@ function App() {
         if (!spring) surface.style.transition = ''
       }
     }
-    const layer = document.querySelector('.story-layer:not(.outgoing)')
     if (layer) {
       layer.classList.remove('is-dragging')
       if (layer.style.transform) {
@@ -2606,13 +2641,11 @@ function App() {
         if (!spring) layer.style.transition = ''
       }
     }
-    const nextLayer = document.querySelector('.story-layer-adjacent.story-layer-next')
     if (nextLayer && nextLayer.style.transform) {
       nextLayer.style.transition = transitionVal
       nextLayer.style.transform = spring ? 'translate3d(0, 100%, 0)' : ''
       if (!spring) nextLayer.style.transition = ''
     }
-    const prevLayer = document.querySelector('.story-layer-adjacent.story-layer-prev')
     if (prevLayer && prevLayer.style.transform) {
       prevLayer.style.transition = transitionVal
       prevLayer.style.transform = spring ? 'translate3d(0, -100%, 0)' : ''
@@ -2634,18 +2667,58 @@ function App() {
       const dir = dx < 0 ? 1 : -1
       const canMove = (dir > 0 && page < (story?.pages?.length ?? 0)) || (dir < 0 && page > 0)
       if (canMove) {
-        releaseSwipeTransform({ spring: false })
+        cancelAnimationFrame(swipeRafRef.current)
+        swipeRafRef.current = 0
+        swipePendingRef.current = null
         lastNavigationGesture.current = now
-        changePage(dir)
+        const { surface } = swipeTargetsRef.current
+        const reduced = prefersReducedMotion()
+        if (surface && !reduced) {
+          surface.classList.remove('is-dragging')
+          surface.style.transition = 'transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms cubic-bezier(0.22, 1, 0.36, 1)'
+          surface.style.transform = `translate3d(${dir > 0 ? -36 : 36}px, 0, 0)`
+          surface.style.opacity = '0'
+          clearTimeout(swipeSettleTimerRef.current)
+          swipeSettleTimerRef.current = setTimeout(() => {
+            if (surface) {
+              surface.style.transition = ''
+              surface.style.transform = ''
+              surface.style.opacity = ''
+            }
+            changePage(dir)
+          }, 145)
+        } else {
+          releaseSwipeTransform({ spring: false })
+          changePage(dir)
+        }
         return
       }
     } else if (axis === 'y' && shouldCompleteSwipe(dy, viewportH, state.vy)) {
       const dir = dy < 0 ? 1 : -1
       const canMove = dir > 0 || storyIndex > 0
       if (canMove) {
-        releaseSwipeTransform({ spring: false })
+        cancelAnimationFrame(swipeRafRef.current)
+        swipeRafRef.current = 0
+        swipePendingRef.current = null
         lastNavigationGesture.current = now
-        changeStory(dir)
+        const { layer, nextLayer, prevLayer } = swipeTargetsRef.current
+        const incoming = dir > 0 ? nextLayer : prevLayer
+        const reduced = prefersReducedMotion()
+        if (layer && incoming && !reduced) {
+          const ease240 = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)'
+          layer.classList.remove('is-dragging')
+          layer.style.transition = ease240
+          layer.style.transform = `translate3d(0, ${dir > 0 ? '-100%' : '100%'}, 0)`
+          incoming.style.transition = ease240
+          incoming.style.transform = 'translate3d(0, 0, 0)'
+          clearTimeout(swipeSettleTimerRef.current)
+          swipeSettleTimerRef.current = setTimeout(() => {
+            navigateStory(dir, { immediate: true })
+          }, 245)
+        } else {
+          releaseSwipeTransform({ spring: false })
+          changeStory(dir)
+        }
         return
       }
     }
@@ -2723,7 +2796,17 @@ function App() {
 
   useEffect(() => {
     const themeId = prefs.readingTheme || 'paper'
-    document.documentElement.dataset.theme = themeId
+    const root = document.documentElement
+    if (themeMountedRef.current) {
+      root.classList.add('is-theme-switching')
+      clearTimeout(themeSwitchTimerRef.current)
+      themeSwitchTimerRef.current = setTimeout(() => {
+        root.classList.remove('is-theme-switching')
+      }, 250)
+    } else {
+      themeMountedRef.current = true
+    }
+    root.dataset.theme = themeId
     const metaColor = READING_THEMES.find(t => t.id === themeId)?.swatch || '#F7F6F2'
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', metaColor)
   }, [prefs.readingTheme])
@@ -3192,7 +3275,7 @@ function App() {
     closeDictionary({ immediate: true })
   }
   return (
-    <div className={"app-shell " + (tab === "read" ? "reading-mode lore-editorial-v5" : "")}>
+    <div className={"app-shell " + (tab === "read" ? "reading-mode lore-editorial-v5" : tab === "review" ? "is-review-tab" : "")}>
       <main className="app-content">
         {tab === 'read' && <div className={'story-viewport' + (sheetDepthActive ? ' is-depth-scaled' : '') + (tabSwitchedToRead ? ' saga-tab-enter' : '')} onWheel={onReaderWheel}>
           {(() => {
@@ -3351,7 +3434,6 @@ function App() {
                     const isExpanded = expandedWords.has(group.key)
                     return (
                       <m.article
-                        layout="position"
                         initial={{ opacity: 0, scale: 0.97 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.96 }}
@@ -3601,23 +3683,36 @@ function App() {
                           ? activeReviewWord.pos.trim().toLowerCase().replace(/^proper\s+noun$/i, 'noun')
                           : ''
                         const mediaBlock = (
-                          <div className="editorial-card-media">
-                            {activeReviewPhotoUrl && !reviewImgFailed ? (
+                          <div className="editorial-card-media-wrap">
+                            {activeReviewPhotoUrl && !reviewImgFailed && (
                               <img
-                                className="cloze-card-photo"
+                                className="review-photo-glow"
                                 src={activeReviewPhotoUrl}
-                                alt={activeReviewWord.word}
+                                alt=""
+                                aria-hidden="true"
+                                draggable="false"
                                 decoding="async"
-                                draggable={false}
-                                onError={() => setReviewImgFailed(true)}
+                                onError={e => { e.currentTarget.style.display = 'none' }}
                               />
-                            ) : (
-                              <div className="editorial-card-monogram" aria-hidden="true">
-                                <div className="editorial-card-monogram-inner">
-                                  <span>{(activeReviewWord.displayWord || activeReviewWord.word || '?').trim().charAt(0).toUpperCase()}</span>
-                                </div>
-                              </div>
                             )}
+                            <div className="editorial-card-media">
+                              {activeReviewPhotoUrl && !reviewImgFailed ? (
+                                <img
+                                  className="cloze-card-photo"
+                                  src={activeReviewPhotoUrl}
+                                  alt={activeReviewWord.word}
+                                  decoding="async"
+                                  draggable={false}
+                                  onError={() => setReviewImgFailed(true)}
+                                />
+                              ) : (
+                                <div className="editorial-card-monogram" aria-hidden="true">
+                                  <div className="editorial-card-monogram-inner">
+                                    <span>{(activeReviewWord.displayWord || activeReviewWord.word || '?').trim().charAt(0).toUpperCase()}</span>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         )
                         return (
