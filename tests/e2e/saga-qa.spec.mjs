@@ -676,6 +676,7 @@ test.describe('Permanent DOM-Geometry CI Gate (Uncropped Uniform Archival Photo,
                 listenRight: listenRect?.right || 0,
                 listenWidth: listenRect?.width || 0,
                 wordCount: bodyText.split(/\s+/).filter(Boolean).length,
+                charCount: bodyText.length,
                 cardBottom: cardRect?.bottom || 0,
                 cardScrollable: Boolean(cardEl && (cardEl.classList.contains('is-scrollable') || cardEl.scrollHeight > cardEl.clientHeight + 2)),
                 textBottom: textRect?.bottom || 0,
@@ -700,7 +701,9 @@ test.describe('Permanent DOM-Geometry CI Gate (Uncropped Uniform Archival Photo,
             expect(dom.scrollWidth, `${tag} horizontal overflow`).toBeLessThanOrEqual(dom.innerWidth)
             expect(dom.listenWidth, `${tag} LISTEN button clipped`).toBeGreaterThan(20)
             expect(dom.listenRight, `${tag} LISTEN button overflows right edge`).toBeLessThanOrEqual(dom.innerWidth)
-            expect(dom.wordCount, `${tag} sparse page < 34 words`).toBeGreaterThanOrEqual(34)
+            expect(dom.wordCount, `${tag} sparse page < 20 words`).toBeGreaterThanOrEqual(20)
+            const minChars = p === total ? 160 : 185
+            expect(dom.charCount, `${tag} sparse page < ${minChars} chars`).toBeGreaterThanOrEqual(minChars)
             if (dom.cardBottom > 0) {
               expect(dom.cardBottom, `${tag} prose card overlaps pagination`).toBeLessThanOrEqual(dom.pagerTop + 1)
             }
