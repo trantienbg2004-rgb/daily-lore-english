@@ -16,7 +16,7 @@ import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {WIKI_TOPICS} from './wiki/discovery.mjs'
 import {fetchWikipediaParsePage,WikiApiPause} from './wiki/source.mjs'
-import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,makeWikiStory,readWikiCatalog,removeWikiStoryFromIndex,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
+import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_CARDS_V3,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,makeWikiStory,readWikiCatalog,removeWikiStoryFromIndex,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
 import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption} from './wiki/batch-media.mjs'
 import {CEFR_ABSOLUTE_THRESHOLDS,CEFR_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
 import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-prompts.mjs'
@@ -90,8 +90,10 @@ export function assessStoryEnrichmentNeed(story,{
 }={}){
  if(!story||typeof story!=='object')return {needsEnrichment:false,reasons:[],minLevelWords:Infinity,cefrOk:true,photoCount:0}
  const reasons=[]
+ const isLoreCardsV3=story.editorialProfile===EDITORIAL_PROFILE_LORE_CARDS_V3&&Number(story.readerLayoutVersion||0)>=4
  const isLoreCardsV2=story.editorialProfile===EDITORIAL_PROFILE_LORE_CARDS_V2&&Number(story.readerLayoutVersion||0)>=4
- const isLegacyProfile=!isLoreCardsV2&&story.editorialProfile!==targetProfile
+ const isLoreCards=isLoreCardsV3||isLoreCardsV2
+ const isLegacyProfile=!isLoreCardsV3&&story.editorialProfile!==targetProfile
  if(isLegacyProfile){
   if(includeOldV3||story.readerLayoutVersion!==3)reasons.push('outdated_profile')
  }
@@ -110,13 +112,13 @@ export function assessStoryEnrichmentNeed(story,{
      levelTotalWords+=wc
      const isPhoto=idx===0||Boolean(pageImageToken(page))
      if(isPhoto)levelPhotos++
-     if(!isLoreCardsV2){
+     if(!isLoreCards){
       const minPageW=isPhoto?PAGE_MIN_WORDS.photo:PAGE_MIN_WORDS.text
       if(wc<minPageW&&!reasons.includes(`sparse_page:${level}`))reasons.push(`sparse_page:${level}`)
      }
     }
     if(levelTotalWords<minLevelWords)minLevelWords=levelTotalWords
-    if(!isLoreCardsV2){
+    if(!isLoreCards){
      if(levelTotalWords<(ARTICLE_MIN_WORDS[level]||190))reasons.push(`underlength:${level}:${levelTotalWords}w`)
      if(levelPhotos>MAX_ARTICLE_IMAGES&&!reasons.includes('too_many_images'))reasons.push('too_many_images')
     }
@@ -125,13 +127,13 @@ export function assessStoryEnrichmentNeed(story,{
   }
   if(includeCefrFailures){
    const abs=evaluateAbsoluteCEFRGate(story.levelVariants,{sourceTitle:story.sourceTitle||story.title||''})
-   const cefr=isLoreCardsV2?{ok:true}:evaluateArticleCEFR(story.levelVariants,{sourceTitle:story.sourceTitle||story.title||''})
+   const cefr=isLoreCards?{ok:true}:evaluateArticleCEFR(story.levelVariants,{sourceTitle:story.sourceTitle||story.title||''})
    if(!cefr.ok||!abs.ok){
     cefrOk=false
     reasons.push('cefr_fail')
    }
   }
-  if(targetProfile===EDITORIAL_PROFILE_LORE_CARDS_V2||isLoreCardsV2){
+  if(targetProfile===EDITORIAL_PROFILE_LORE_CARDS_V3||targetProfile===EDITORIAL_PROFILE_LORE_CARDS_V2||isLoreCards){
    for(const level of LEVELS){
     const v=story.levelVariants[level]
     const h=String(v?.headline||'').trim()
@@ -185,11 +187,11 @@ export function selectOutdatedWikiStories(stories,{
  })
  return assessed.map(entry=>entry.story)
 }
-const ADAPTIVE_MAP_GUIDANCE='Each version (A1-A2, B1-B2, and C1-C2) uses 5–7 thin single-idea cards (reduce to 4 only if Wikipedia lacks real facts) with the same shared outline and verified photos, targeting 200–230 characters (2–3 crisp sentences; never exceed 245 characters) per card body across ALL three levels.'
+const ADAPTIVE_MAP_GUIDANCE='Each version (A1-A2, B1-B2, and C1-C2) uses 5–7 thin single-idea cards (reduce to 4 only if Wikipedia lacks real facts) with the same shared outline and verified photos, targeting 230–255 characters (~38–46 words, ~3 natural sentences; never exceed 260 characters) per card body across ALL three levels.'
 const measuredGuidance=budgets=>budgets?[
- 'UNIFIED CARD LENGTH (A1-A2, B1-B2, C1-C2): Target 200–230 characters (~34–40 words, 2–3 crisp sentences; NEVER exceed 245 characters) per card body (hard floor 190 chars, last card >= 165 chars, hard ceiling 255 chars) so all three levels display 5–6 balanced lines on every screen. For A1-A2 and B1-B2, do NOT write too short (< 195 chars); if short, add real facts from factSheet, never filler. NEVER use generic closing filler sentences.',
+ 'UNIFIED CARD LENGTH (A1-A2, B1-B2, C1-C2): Target 230–255 characters (~38–46 words, ~3 natural sentences; NEVER exceed 260 characters) per card body (hard floor 225 chars, last card >= 215 chars, hard ceiling 260 chars) so all three levels display 6–7 balanced lines on every screen. For A1-A2 and B1-B2, do NOT write too short (< 225 chars or 2 short sentences); if short, add real facts from factSheet, never filler. NEVER use generic closing filler sentences.',
 ].join('\n'):' '
-const EDITORIAL_CARD_GUIDANCE='Target 200–230 characters (~34–40 words, 2–3 crisp sentences; NEVER exceed 245 characters) per card body (hard floor 190 chars, last card >= 165 chars, hard ceiling 255 chars) across A1-A2, B1-B2, and C1-C2. Expand only with real facts from the Wikipedia passages (or reduce card count to a minimum of 4). Never use generic closing filler sentences.'
+const EDITORIAL_CARD_GUIDANCE='Target 230–255 characters (~38–46 words, ~3 natural sentences; NEVER exceed 260 characters) per card body (hard floor 225 chars, last card >= 215 chars, hard ceiling 260 chars) across A1-A2, B1-B2, and C1-C2. Expand only with real facts from the Wikipedia passages (or reduce card count to a minimum of 4). Never use generic closing filler sentences.'
 export const HEADLINE_WORD_BOUNDS=Object.freeze({min:5,max:11})
 // Unified 44-char limit imported from ./lib/storyContract.mjs (HEADLINE_MAX_CHARS = CAPTION_MAX_CHARS = 44)
 const TITLE_CASE_MINOR_WORDS=new Set(['a','an','the','and','but','or','nor','for','yet','so','as','at','by','in','of','on','to','per','via'])
@@ -1479,12 +1481,12 @@ export function buildBatchPrompt(source,topic,evidence,verifiedPhotos=[],{editor
   '- CURIOSITY-DRIVEN HEADLINE RULE (MANDATORY): Hook the reader on the single most intriguing detail, mechanism, or paradox (e.g. "Why the Amazon Creates Flying Rivers", "The Only Human Disease Ever Wiped Out", "How One Press Put Books in Every Hand"). FORBIDDEN: textbook "[Topic]: [A, B, and C]" formulas or colon-joined lists.',
   '- Page 1 should open with an engaging, factual hook, not a dry X-is-a definition or an invented scene. The final page should give a source-grounded takeaway.',
   ...(loreCardsV2
-   ?['- UNIFIED CARD LENGTH (MANDATORY FOR ALL 3 LEVELS A1-A2, B1-B2, C1-C2): Write ONE cohesive paragraph of 2–4 complete sentences ending cleanly with ".", "!", or "?" per card. Target '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' characters per card body across ALL 3 levels (hard floor '+LORE_CARDS_CHAR_BOUNDS.min+' chars, last card >= '+LORE_CARDS_CHAR_BOUNDS.lastMin+' chars, hard ceiling '+LORE_CARDS_CHAR_BOUNDS.max+' chars; spaces included, headline & caption excluded) so A, B, and C fill mobile cards evenly.',
+   ?['- UNIFIED CARD LENGTH (MANDATORY FOR ALL 3 LEVELS A1-A2, B1-B2, C1-C2): Write ONE cohesive paragraph of ~3 natural sentences (~38–46 words; avoid stubby 2-sentence cards) ending cleanly with ".", "!", or "?" per card. Target '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' characters per card body across ALL 3 levels (hard floor '+LORE_CARDS_CHAR_BOUNDS.min+' chars, last card >= '+LORE_CARDS_CHAR_BOUNDS.lastMin+' chars, hard ceiling '+LORE_CARDS_CHAR_BOUNDS.max+' chars; spaces included, headline & caption excluded) so A, B, and C display 6–7 balanced mobile lines.',
      '- If a card is short, add concrete real facts from the Wikipedia passages; if the source lacks enough real facts, reduce total card count (minimum 4 cards).',
      '- BANNED GENERIC CLOSERS (NEVER USE): '+BANNED_FILLER_CLOSERS.map(s=>`"${s}"`).join(', ')+'. Never write vague concluding platitudes.',
      '- Keep CEFR levels genuinely distinct in vocabulary and syntax while respecting the unified '+LORE_CARDS_CHAR_BOUNDS.targetMin+'–'+LORE_CARDS_CHAR_BOUNDS.targetMax+' character target on every card.']
    :[pageContract?'- Follow the COPYFIT rules below for paragraphs and length. Never add filler to reach a word count.':editorialRhythm?'- Use 1–2 coherent paragraphs on cover/photo pages and 2–3 coherent paragraphs on text-only pages, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.':'- Use 1–3 coherent paragraphs per page, separated by a blank line. Every paragraph ends with a complete sentence. Never add filler to reach a word count.',
-     ...(pageContract?[copyfitGenerationRules()]:editorialRhythm?[budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE,'Write complete, natural multi-sentence paragraphs with source-grounded detail; no filler.']: ['- Visual pacing and length requirements (5–7 thin-slice mobile pages, min 4 if scarce):','  * Target 200–230 characters (2–3 crisp sentences, ~34–40 words; never exceed 245 characters) per card body (hard floor 190 chars, last card >= 165 chars, hard ceiling 255 chars) across all three levels.'])]),
+     ...(pageContract?[copyfitGenerationRules()]:editorialRhythm?[budgets?measuredGuidance(budgets):EDITORIAL_CARD_GUIDANCE,'Write complete, natural multi-sentence paragraphs with source-grounded detail; no filler.']: ['- Visual pacing and length requirements (5–7 thin-slice mobile pages, min 4 if scarce):',`  * Target ${LORE_CARDS_CHAR_BOUNDS.targetMin}–${LORE_CARDS_CHAR_BOUNDS.targetMax} characters (~3 natural sentences, ~38–46 words; never exceed ${LORE_CARDS_CHAR_BOUNDS.max} characters) per card body (hard floor ${LORE_CARDS_CHAR_BOUNDS.min} chars, last card >= ${LORE_CARDS_CHAR_BOUNDS.lastMin} chars, hard ceiling ${LORE_CARDS_CHAR_BOUNDS.max} chars) across all three levels.`])]),
   '- Sentence-length figures, FKGL and lexical-list percentages are screening clues only. They do NOT define CEFR and must never be gamed.',
   '',
   'STEP 5 — IMAGE AND CAPTION BINDING',
@@ -1557,7 +1559,7 @@ export function buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos=
   '- Extract 6–10 concise, verifiable facts from the supplied passages (IDs F1, F2...) with valid evidenceIds and hasUncertainty=true wherever disputed, estimated, or qualified.',
   '',
   `STEP 2 — SHARED THIN-SLICE OUTLINE (outline: ${cardCountMin}–${cardCountMax} cards, reduce to 4 ONLY if real facts are scarce)`,
-  '- Slice the topic into 5–7 thin, single-idea moments/slices so each card fits 5–6 phone lines (~200–230 chars, 2–3 crisp sentences; never > 245 chars). NEVER cram 2–3 big ideas onto one card.',
+  `- Slice the topic into 5–7 thin, single-idea moments/slices so each card fits 6–7 phone lines (~${LORE_CARDS_CHAR_BOUNDS.targetMin}–${LORE_CARDS_CHAR_BOUNDS.targetMax} chars, ~38–46 words, ~3 natural sentences; never > ${LORE_CARDS_CHAR_BOUNDS.max} chars). NEVER cram 2–3 big ideas onto one card.`,
   '- Each slot has pageIndex (0..N-1), focus (ONE small concrete idea or moment), factIds (1–2 facts from factSheet), imageId (UNIQUE verified imageId from AVAILABLE EMBEDDED IMAGES matching both that slice AND historical era; NEVER null, NEVER duplicate, NEVER diagrams/charts/graphic medical injury), and imageReason.',
   '',
   'STEP 3 — THREE LEVEL PLANS (sharedCoreFactIds + levelPlans)',
@@ -1591,7 +1593,7 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
   '',
   'MANDATORY WRITING RULES',
   `- HEADLINE (<= ${HEADLINE_MAX_CHARS} chars, 5–11 words, Title Case): Hook the reader with a curiosity-driven detail, mechanism, or paradox (e.g. "Why the Amazon Creates Flying Rivers", "The Only Human Disease Ever Wiped Out"). FORBIDDEN: "[Topic]: [A, B, and C]" textbook colons. Never repeat "${source.sourceTitle}".`,
-  `- UNIFIED 5–6 LINE CARD LENGTH: Write 2–3 crisp, informative sentences (~35–42 words) per card. Target ${LORE_CARDS_CHAR_BOUNDS.targetMin}–${LORE_CARDS_CHAR_BOUNDS.targetMax} characters per card body (hard floor ${LORE_CARDS_CHAR_BOUNDS.min} chars, last card >= ${LORE_CARDS_CHAR_BOUNDS.lastMin} chars, hard ceiling ${LORE_CARDS_CHAR_BOUNDS.max} chars; spaces included, headline & caption excluded). Especially for A1-A2 and B1-B2, do NOT write under 195 chars; if short, add real facts from FACT SHEET, never filler.`,
+  `- UNIFIED 6–7 LINE CARD LENGTH: Write ~3 natural, informative sentences (~38–46 words) per card; avoid stubby 2-sentence cards. Target ${LORE_CARDS_CHAR_BOUNDS.targetMin}–${LORE_CARDS_CHAR_BOUNDS.targetMax} characters per card body (hard floor ${LORE_CARDS_CHAR_BOUNDS.min} chars, last card >= ${LORE_CARDS_CHAR_BOUNDS.lastMin} chars, hard ceiling ${LORE_CARDS_CHAR_BOUNDS.max} chars; spaces included, headline & caption excluded). Especially for A1-A2 and B1-B2, do NOT write under ${LORE_CARDS_CHAR_BOUNDS.min} chars; if short, add real facts from FACT SHEET, never filler.`,
   `- If short, add real facts from SOURCE PASSAGES. BANNED GENERIC CLOSERS (NEVER USE): ${BANNED_FILLER_CLOSERS.map(s=>`"${s}"`).join(', ')}.`,
   `- Page 1 must open with a vivid, source-grounded hook (no "X is a..." encyclopedia opener).`,
   `- CAPTIONS (<= ${CAPTION_MAX_CHARS} chars): Write a complete noun phrase or short clause matching that card's locked photo (never truncated mid-phrase, no "...").`,
@@ -4216,7 +4218,7 @@ export async function runPublishWikiBatch({
      ...(effectiveLoreCardsV2?{
       readerLayoutVersion:4,
       cardFloorVersion:2,
-      editorialProfile:EDITORIAL_PROFILE_LORE_CARDS_V2,
+      editorialProfile:EDITORIAL_PROFILE_LORE_CARDS_V3,
       glossary:enrichedGlossary.glossary,
       inflections:enrichedGlossary.inflections,
       phrases:enrichedGlossary.phrases

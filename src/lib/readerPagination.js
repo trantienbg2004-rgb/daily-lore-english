@@ -1421,7 +1421,7 @@ export function planEditorialWikiPages(item, fits, {fitPage = null} = {}) {
 }
 
 export function planAnchoredWikiPages(item, fits, {maxPages = 250, uniformRhythm = false, balanced = false, paragraphAware = false, measure = null, adaptiveComfort = false} = {}) {
-  if (item?.readerLayoutVersion === 4 || item?.editorialProfile === 'lore-cards-v2') {
+  if (item?.readerLayoutVersion === 4 || item?.editorialProfile === 'lore-cards-v2' || item?.editorialProfile === 'lore-cards-v3') {
     return (item._sourcePages || item.pages || []).map(p => ({...p}))
   }
   if (paragraphAware || measure || (balanced && extractSemanticParagraphs(item).hasMultiParagraphs)) {

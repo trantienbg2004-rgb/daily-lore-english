@@ -185,12 +185,8 @@ function assertSpreadInvariants(m, label, levelKey, { vpName, targetId } = {}) {
   expect(Math.abs(m.figure.width - m.img.width), `${label}: figure width padding`).toBeLessThanOrEqual(2)
   expect(Math.abs(m.figure.height - m.img.height), `${label}: figure height padding`).toBeLessThanOrEqual(2)
 
-  // 4. Page 1 Cover H1 vs Page 2+ Pure Reading Spread
-  if (m.pageNum === 1) {
-    expect(m.hasH1, `${label}: H1 must appear on Page 1`).toBe(true)
-  } else {
-    expect(m.hasH1, `${label}: Big H1 must NOT appear on Page ${m.pageNum}`).toBe(false)
-  }
+  // 4. Unified main H1 appears on all pages (1..N)
+  expect(m.hasH1, `${label}: H1 must appear on Page ${m.pageNum}`).toBe(true)
 
   // 5. Caption & prose simultaneously visible above pagination bar
   if (m.caption) {

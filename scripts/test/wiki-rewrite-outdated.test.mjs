@@ -552,11 +552,12 @@ test('selectOutdatedWikiStories automatically queues under-length, over-imaged, 
  assert.equal(classifyQualityErrorBucket('C1-C2: total article word count too short (142 words; requires at least 190 words)'), 'article_word_floor')
  assert.equal(classifyQualityErrorBucket('A1-A2: too many images (4; maximum is 3 images per article)'), 'image_cap')
 
- // Verify against live repository catalog (read-only): queues any defective lore-v1 stories (0 when catalog is 100% clean)
+ // Verify against live repository catalog (read-only): queues ALL non-lore-cards-v3 stories (including 5-line lore-cards-v2 in 0028..0031)
  const repoCatalog=await readWikiCatalog(REPO_ROOT)
  const queued=selectOutdatedWikiStories(repoCatalog.stories)
- const legacyOnlyCount=repoCatalog.stories.filter(s=>s.editorialProfile!==CURRENT_EDITORIAL_PROFILE&&s.editorialProfile!=='lore-cards-v2').length
- assert.ok(queued.length>=legacyOnlyCount,`Expected queued count >= legacy count (queued=${queued.length}, legacy=${legacyOnlyCount})`)
+ const outdatedCount=repoCatalog.stories.filter(s=>s.editorialProfile!==CURRENT_EDITORIAL_PROFILE&&s.editorialProfile!=='lore-cards-v3').length
+ assert.equal(queued.length,repoCatalog.stories.length,`Expected all ${repoCatalog.stories.length} catalog stories in outdated queue, got ${queued.length}`)
+ assert.ok(queued.length>=outdatedCount,`Expected queued count >= outdated count (queued=${queued.length}, outdated=${outdatedCount})`)
  // Worst offenders (e.g. legacy v2 and CEFR-failing articles) must appear before CEFR-passing under-length articles
  const firstNonLegacyIdx=queued.findIndex(s=>s.editorialProfile===CURRENT_EDITORIAL_PROFILE)
  const hasCefrFailingLegacy=repoCatalog.stories.some(s=>s.editorialProfile===CURRENT_EDITORIAL_PROFILE&&!assessStoryEnrichmentNeed(s).cefrOk)

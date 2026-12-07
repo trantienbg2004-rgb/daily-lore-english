@@ -9,7 +9,7 @@ export const readableStory = item => {
   // Publisher RSS previews are deliberately short. Never fabricate additional text.
   if (item.contentType === 'news-preview') return false // V22-C rejects RSS snippets
   if (item.contentType === 'wiki') {
-    const isV4 = item.readerLayoutVersion === 4 || item.editorialProfile === 'lore-cards-v2'
+    const isV4 = item.readerLayoutVersion === 4 || item.editorialProfile === 'lore-cards-v2' || item.editorialProfile === 'lore-cards-v3'
     if (isV4) {
       return item.editorialVersion === 2 && item.readingKind === 'full' &&
         item.pages.length >= 4 && item.pages.length <= 8 && words >= 100 &&

@@ -556,7 +556,7 @@ for (const article of visualCases) {
       expect(entry).toBeTruthy()
       const source=readPublic(entry.shard+'.json').find(x=>x.sourceUrl===article.id)
       expect(source).toBeTruthy()
-      const isV4 = source.readerLayoutVersion === 4 || source.editorialProfile === 'lore-cards-v2'
+      const isV4 = source.readerLayoutVersion === 4 || source.editorialProfile === 'lore-cards-v2' || source.editorialProfile === 'lore-cards-v3'
       await page.route('**/wiki-reader/manifest.json*',r=>r.fulfill({json:{...manifest,total:1,withVerifiedPhoto:1}}))
       await page.route('**/wiki-reader/'+manifest.catalogIndex+'*',r=>r.fulfill({json:{...index,total:1,entries:[entry]}}))
       await page.goto('/',{waitUntil:'domcontentloaded'})

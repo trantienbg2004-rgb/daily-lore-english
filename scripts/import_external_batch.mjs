@@ -21,7 +21,7 @@ import { WIKI_TOPICS } from './wiki/discovery.mjs'
 import { fetchWikipediaParsePage } from './wiki/source.mjs'
 import { collectTwoTierArticlePhotos, formatCompleteCaption } from './wiki/batch-media.mjs'
 import {
-  EDITORIAL_PROFILE_LORE_CARDS_V2,
+  EDITORIAL_PROFILE_LORE_CARDS_V3,
   appendWikiStories,
   makeWikiStory,
   readWikiCatalog,
@@ -233,7 +233,7 @@ async function hydrateExternalDraft(item, {
     },
     topic,
     draft: {
-      editorialProfile: EDITORIAL_PROFILE_LORE_CARDS_V2,
+      editorialProfile: EDITORIAL_PROFILE_LORE_CARDS_V3,
       readerLayoutVersion: 4,
       cardFloorVersion: 2,
       variants,

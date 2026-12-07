@@ -15,6 +15,7 @@ export const WIKI_TARGET_PER_TOPIC=15
 export const MAX_ACTIVE_MANIFEST_STORIES=60
 export const EDITORIAL_PROFILE_LORE_V1='lore-v1'
 export const EDITORIAL_PROFILE_LORE_CARDS_V2='lore-cards-v2'
+export const EDITORIAL_PROFILE_LORE_CARDS_V3='lore-cards-v3'
 
 export function partitionMonthlyArchives(stories,{maxActive=MAX_ACTIVE_MANIFEST_STORIES}={}){
  const list=Array.isArray(stories)?[...stories]:[]
@@ -102,7 +103,7 @@ export function validateWikiStory(story){
   if(!/^P[1-9]\d*$/.test(row?.id||'')||!/^[a-f0-9]{64}$/.test(row?.hash||'')||!nonempty(row?.excerpt)||evidenceIds.has(row.id))return true
   evidenceIds.add(row.id);return false
  }))errors.push('source-evidence')
- const isV4=story?.readerLayoutVersion===4||story?.editorialProfile===EDITORIAL_PROFILE_LORE_CARDS_V2
+ const isV4=story?.readerLayoutVersion===4||story?.editorialProfile===EDITORIAL_PROFILE_LORE_CARDS_V2||story?.editorialProfile===EDITORIAL_PROFILE_LORE_CARDS_V3
  const covers=[]
  const levelImageLists=[]
  for(const level of levels){

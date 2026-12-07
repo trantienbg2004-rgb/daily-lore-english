@@ -62,16 +62,16 @@ test('PR 2 (2.1): CEFR_ABSOLUTE_THRESHOLDS B1-B2 enforces 8.0% C1+, maxC1PerPage
   assert.equal(CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].maxC2OrUnlistedPerPage, 10)
 })
 
-test('PR 2 (2.2 & 2.3): unified 190-255 char bounds (last >= 165), banned closers, <=44 curiosity headline, caption guard & quote clustering', () => {
+test('PR 2 (2.2 & 2.3): unified 225-260 char bounds (last >= 215), banned closers, <=44 curiosity headline, caption guard & quote clustering', () => {
   assert.equal(CONTRACT_MIN_PAGES, 4)
   assert.equal(CONTRACT_MAX_PAGES, 8)
   assert.equal(HEADLINE_MAX_CHARS, 44)
   assert.deepEqual(CONTRACT_PAGE_CHAR_BOUNDS, {
-    min: 190,
-    lastMin: 165,
-    max: 255,
-    targetMin: 200,
-    targetMax: 230,
+    min: 225,
+    lastMin: 215,
+    max: 260,
+    targetMin: 230,
+    targetMax: 255,
   })
 
   // Opening quotes (", “, ', ‘, (, [) must glue to the following word so they never orphan at line end
@@ -97,31 +97,32 @@ test('PR 2 (2.2 & 2.3): unified 190-255 char bounds (last >= 165), banned closer
       headline: 'Why the River Valley Grew Fast',
       pages: makeCardPages(4, (i) =>
         i === 3
-          ? 'People still walk across the old stone bridge every morning and share stories about its builders from long ago. Local guides point out the carved dates along the wide river.' // ~170 chars
-          : padChars('Workers built this stone bridge in 1884 to carry carts across the wide river safely every winter.', 210)
+          ? 'People walk across the old stone bridge each morning. They tell warm stories about the men who built it long ago. Local guides point out carved dates along the bank and help young guests see how old carts crossed safely.' // 216 chars
+          : padChars('Workers built this stone bridge in 1884. It carried farm carts across the wide river safely every cold winter.', 235)
       ),
     },
     'B1-B2': {
       headline: 'How One Bridge Linked Two Valleys',
       pages: makeCardPages(4, (i) =>
         i === 3
-          ? 'Today the old stone bridge carries daily bikes and walkers while museum records explain how the 1884 building project changed regional trade across the valley for decades.' // ~173 chars
-          : padChars('In 1884, engineers built tall arches across the river so farmers could reach town markets in every season.', 210)
+          ? 'Today the old stone bridge carries daily bikes and walkers while museum records explain how the 1884 construction project reshaped regional commerce across the valley for decades and connected surrounding agricultural towns.' // ~217 chars
+          : padChars('In 1884, engineers constructed sturdy stone arches across the river valley so regional farmers could transport harvests toward town markets throughout every season.', 235)
       ),
     },
     'C1-C2': {
       headline: 'Engineering Across a Flooded Gorge',
       pages: makeCardPages(4, (i) =>
         i === 3
-          ? 'Municipal archives confirm that the 1884 span sustained regional commerce for over a century while demonstrating durable masonry construction under heavy seasonal loads.' // ~171 chars
-          : padChars('Nineteenth-century municipal engineers designed deeply anchored masonry arches to withstand seasonal flooding and sustain commercial transport.', 210)
+          ? 'Municipal archives corroborate that the 1884 span sustained regional commerce for over a century while demonstrating durable masonry construction under heavy seasonal hydraulic loads and volatile currents.' // ~203? -> pad to >=220
+          : padChars('Nineteenth-century municipal engineers designed deeply anchored masonry arches to withstand seasonal flooding and sustain commercial transport.', 235)
       ),
     },
   }
+  variants['C1-C2'].pages[3].text = 'Municipal archives corroborate that the 1884 masonry span sustained regional commerce for over a century while demonstrating durable engineering performance under heavy seasonal hydraulic loads and severe winter currents.' // 225 chars
 
   // Banned closer fails
   const withFiller = structuredClone(variants)
-  withFiller['A1-A2'].pages[3].text = padChars(`The old bridge stands strong today. ${BANNED_FILLER_CLOSERS[0]}`, 220)
+  withFiller['A1-A2'].pages[3].text = padChars(`The old bridge stands strong today. ${BANNED_FILLER_CLOSERS[0]}`, 235)
   const qFiller = validateArticleQuality({ variants: withFiller }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.equal(qFiller.ok, false)
   assert.ok(qFiller.errors.some((e) => e.includes('banned generic closing filler')))
@@ -133,12 +134,12 @@ test('PR 2 (2.2 & 2.3): unified 190-255 char bounds (last >= 165), banned closer
   assert.equal(qColon.ok, false)
   assert.ok(qColon.errors.some((e) => e.includes('textbook "[Topic]: [A, B, C]" colon headline is forbidden')))
 
-  // Short non-last card (< 190) fails, while >=165-char last card passes char check
+  // Short non-last card (< 225) fails, while >=215-char last card passes char check
   const shortCard = structuredClone(variants)
   shortCard['A1-A2'].pages[1].text = 'Too short for a middle card.'
   const qShort = validateArticleQuality({ variants: shortCard }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.equal(qShort.ok, false)
-  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 190-255')))
+  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 225-260')))
 
   const validCharsOnly = validateArticleQuality({ variants }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.ok(!validCharsOnly.errors.some((e) => e.includes('body is')), `Unexpected char errors: ${validCharsOnly.errors.join('; ')}`)
@@ -312,7 +313,7 @@ test('PR 2 (2.4 & 2.6): 3-step blueprint/per-level generation repairs only faili
   assert.match(zeroCat.reason, /category_would_hit_zero\(Sports\)/)
 })
 
-test('Hotfix: assignFixedCardPhotos writes imageWidth/imageHeight and assessStoryEnrichmentNeed accepts lore-cards-v2 while flagging lore-v1', async () => {
+test('Hotfix: assignFixedCardPhotos writes imageWidth/imageHeight and assessStoryEnrichmentNeed accepts lore-cards-v3 while flagging lore-cards-v2 & lore-v1', async () => {
   const source = {
     pageId: 99999,
     sourceRevisionId: 88888,
@@ -377,9 +378,44 @@ test('Hotfix: assignFixedCardPhotos writes imageWidth/imageHeight and assessStor
   }
 
   const realStory = JSON.parse(await fs.readFile(new URL('../../public/wiki-reader/0028.json', import.meta.url), 'utf8'))[0]
-  const v4Check = assessStoryEnrichmentNeed(realStory)
-  assert.equal(v4Check.needsEnrichment, false, `Unexpected reasons: ${v4Check.reasons.join(', ')}`)
-  assert.deepEqual(v4Check.reasons, [])
+  const v4LegacyCheck = assessStoryEnrichmentNeed(realStory)
+  assert.equal(v4LegacyCheck.needsEnrichment, true)
+  assert.ok(v4LegacyCheck.reasons.includes('outdated_profile'))
+
+  const validV3Story = {
+    ...realStory,
+    editorialProfile: 'lore-cards-v3',
+    readerLayoutVersion: 4,
+    levelVariants: {
+      'A1-A2': {
+        headline: 'Why Ancient Cities Built Stone Walls',
+        pages: Array.from({ length: 5 }, (_, i) => ({
+          ...realStory.levelVariants['A1-A2'].pages[i],
+          caption: `Stone wall scene ${i + 1}`,
+          text: padChars(`Long ago, workers built tall stone walls around ${i === 4 ? 'old towns so families could stay safe from storms.' : 'the busy river town so traders could store grain and keep markets safe each year.'}`, 235),
+        })),
+      },
+      'B1-B2': {
+        headline: 'How Masonry Walls Protected River Towns',
+        pages: Array.from({ length: 5 }, (_, i) => ({
+          ...realStory.levelVariants['B1-B2'].pages[i],
+          caption: `River town fortification ${i + 1}`,
+          text: padChars(`During the nineteenth century, engineers reinforced heavy masonry walls along ${i === 4 ? 'busy harbor roads to steady regional trade.' : 'central trade corridors so merchants could safeguard grain supplies and shelter travelers safely.'}`, 235),
+        })),
+      },
+      'C1-C2': {
+        headline: 'Urban Walls Along Historic Trade Routes',
+        pages: Array.from({ length: 5 }, (_, i) => ({
+          ...realStory.levelVariants['C1-C2'].pages[i],
+          caption: `Archival masonry elevation ${i + 1}`,
+          text: padChars(`Municipal archives confirm that defensive stone embankments stabilized ${i === 4 ? 'commercial corridors across volatile seasonal floods.' : 'maritime infrastructure while anchoring regional administration and sustaining overland commerce.'}`, 235),
+        })),
+      },
+    },
+  }
+  const v3Check = assessStoryEnrichmentNeed(validV3Story, { includeCefrFailures: false })
+  assert.equal(v3Check.needsEnrichment, false, `Unexpected reasons: ${v3Check.reasons.join(', ')}`)
+  assert.deepEqual(v3Check.reasons, [])
 
   const legacyStory = { ...realStory, editorialProfile: 'lore-v0', readerLayoutVersion: 2 }
   const legacyCheck = assessStoryEnrichmentNeed(legacyStory)

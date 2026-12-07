@@ -2,9 +2,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {verifyWikiRelease} from './build-reader-index.mjs'
-import {readWikiCatalog} from './wiki/catalog.mjs'
+import {EDITORIAL_PROFILE_LORE_CARDS_V3,readWikiCatalog} from './wiki/catalog.mjs'
 import {evaluateAbsoluteCEFRGate} from './wiki/cefrProfiler.mjs'
-import {CAPTION_MAX_CHARS,HEADLINE_MAX_CHARS} from './lib/storyContract.mjs'
+import {CAPTION_MAX_CHARS,CONTRACT_PAGE_CHAR_BOUNDS,HEADLINE_MAX_CHARS} from './lib/storyContract.mjs'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const KNOWN_FAILURES_PATH=path.join(ROOT,'data','cefr_known_failures.json')
@@ -50,6 +50,19 @@ try{
  }
  if(titleCaptionViolations.length){
   console.warn(`WARN: ${titleCaptionViolations.length} legacy article(s) exceed ${HEADLINE_MAX_CHARS}-char headline/caption limit (ratchet <= ${MAX_LEGACY_44CHAR_VIOLATIONS}, scheduled for PR 2).`)
+ }
+ for(const story of stories){
+  if(story.editorialProfile!==EDITORIAL_PROFILE_LORE_CARDS_V3)continue
+  for(const [lvl,v] of Object.entries(story.levelVariants||{})){
+   const pages=v?.pages||[]
+   pages.forEach((p,idx)=>{
+    const bodyLen=String(p?.text||'').replace(/\s+/g,' ').trim().length
+    const minLen=idx===pages.length-1?CONTRACT_PAGE_CHAR_BOUNDS.lastMin:CONTRACT_PAGE_CHAR_BOUNDS.min
+    if(bodyLen<minLen||bodyLen>CONTRACT_PAGE_CHAR_BOUNDS.max){
+     throw Error(`lore-cards-v3 char contract failed (${story.id} ${lvl} p${idx+1}): ${bodyLen} chars (expected ${minLen}-${CONTRACT_PAGE_CHAR_BOUNDS.max})`)
+    }
+   })
+  }
  }
  console.log(`SAGA WIKIPEDIA VERIFIED: ${result.total} stories, ready=${result.ready}, ${result.images||0} distinct images, cefr_known_failures=${baselinedKeys.size}`)
 }catch(error){console.error(error);process.exitCode=1}

@@ -4,7 +4,6 @@ import { AnimatePresence, m } from 'motion/react'
 import { EASE_OUT_EXPO, MOTION_DURATIONS } from './lib/motionTokens.js'
 import './App.css'
 import './styles/soft-tabs.css'
-import './styles/running-head.css'
 import { initializeSeenHistory, persistReadMarker, readLegacyHistory, replaceSeenHistory } from './lib/seenHistory.js'
 import { buildFeedQueue, fetchArchiveShard, storyId } from './lib/feedQueue.js'
 import { balancePhotoCoverPage, computeBoundedMicroFit, groupTokenClusters, mapSemanticPageIndex, planAnchoredWikiPages, planEditorialWikiPages, planReadingPages, rebalanceTextPages, splitParagraphs } from './lib/readerPagination.js'
@@ -180,7 +179,7 @@ function LevelSegmentedControl({ readingLevel, onChange }) {
 }
 
 // Keep the complete adaptation for attribution while Read shows short pages.
-const isFixedCardStory = item => item?.readerLayoutVersion === 4 || item?.editorialProfile === 'lore-cards-v2'
+const isFixedCardStory = item => item?.readerLayoutVersion === 4 || item?.editorialProfile === 'lore-cards-v2' || item?.editorialProfile === 'lore-cards-v3'
 
 const paginateStory = original => {
   const item = sanitizeReadingArticle(original)
@@ -1355,8 +1354,6 @@ function App() {
       probeHead.className = 'post-head article-heading lore-article-heading'
       const probeH1 = document.createElement('h1')
       probeHead.appendChild(probeH1)
-      const probeRunning = document.createElement('p')
-      probeRunning.className = 'saga-running-head'
       const probeMedia = document.createElement('div')
       probeMedia.className = 'article-media'
       probeMedia.appendChild(document.createElement('span'))
@@ -1373,7 +1370,7 @@ function App() {
       const probeText = document.createElement('div')
       probeText.className = 'article-text'
       probeCard.appendChild(probeText)
-      probeSurface.append(probeHead, probeRunning, probeMedia, probeCard)
+      probeSurface.append(probeHead, probeMedia, probeCard)
       probe.append(probeSurface)
 
       const appShell = reader.closest('.app-shell') || document.body
@@ -1386,10 +1383,8 @@ function App() {
           probe.style.setProperty('--saga-article-scale', scale.toFixed(2))
           let allFit = true
           for (const cand of candidates) {
-            probeHead.style.display = cand.idx === 0 ? '' : 'none'
-            probeRunning.style.display = cand.idx > 0 ? '' : 'none'
+            probeHead.style.display = ''
             probeH1.textContent = preventHeadlineWidow(cand.headline)
-            probeRunning.textContent = cand.headline
             probeMedia.style.setProperty('display', cand.hasPhoto ? 'block' : 'none', 'important')
             probeCard.className = `reading-card ${cand.hasPhoto ? 'reading-card-with-photo' : 'reading-card-no-photo'}`
             const paras = splitParagraphs(cand.text)
@@ -3203,13 +3198,10 @@ function App() {
           {safeStoryUrl(item.sourceUrl) && <a className="story-end-cta" href={safeStoryUrl(item.sourceUrl)} target="_blank" rel="noopener noreferrer" onClick={handleReadFullArticleClick}>Read the full article</a>}
         </div><div className="story-end-next">Swipe up for the next story</div>
       </section> : <>
-      {isFixedCardStory(item) && pageNumber >= 1 && (
-        <p className="saga-running-head" aria-hidden="true" title={displayHeadline(item)}>{displayHeadline(item)}</p>
-      )}
-      {(pageNumber === 0 || !isFixedCardStory(item)) && <div className={'post-head article-heading lore-article-heading ' + (pagePhotoMissing ? 'post-head--no-image ' : '') + (coverPhotoMissing ? 'post-head--cover-no-image ' : '') + (pageNumber > 0 ? 'post-head--continued ' : '') + (pageNumber > 0 && item.contentType !== 'news' ? 'article-heading-continued' : '')}>
+      <div className={'post-head article-heading lore-article-heading ' + (pagePhotoMissing ? 'post-head--no-image ' : '') + (coverPhotoMissing ? 'post-head--cover-no-image ' : '') + (pageNumber > 0 ? 'post-head--continued ' : '') + (pageNumber > 0 && item.contentType !== 'news' ? 'article-heading-continued' : '')}>
         <h1 className={displayHeadline(item).length > 45 ? 'lore-headline-long' : ''} title={displayHeadline(item)} aria-live={item.contentType === 'news' ? 'polite' : undefined}>{preventHeadlineWidow(displayHeadline(item))}</h1>
         {pageNumber === 0 && editorialDeck(item) && <p className="deck lore-deck">{editorialDeck(item)}</p>}
-      </div>}
+      </div>
       <div className={"article-media " + (pagePhotoMissing ? "article-media-empty" : "")}>
         <ArticlePhoto key={itemPage.image || 'no-photo'} image={pagePhotoMissing ? '' : itemPage.image}
           label={photoLabel(itemPage)} fullCaption={itemPage.caption} priority={imagePriority} background={!interactive} photoVersion={photoVersion}

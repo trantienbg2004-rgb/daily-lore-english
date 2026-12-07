@@ -8428,7 +8428,7 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   white-space: normal;
 }
 
-/* Page 1 headline takes only its natural 1-2 lines with tight editorial rhythm. */
+/* Headline on all pages (1..N) takes 1-2 lines with tight editorial rhythm. */
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head.article-heading {
   padding: 0 0 2px;
 }
@@ -8438,7 +8438,7 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head.article-heading.article-heading-continued h1,
 .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head.article-heading.article-heading-continued h1.lore-headline-long {
   min-height: 0;
-  font-size: clamp(20px, 5.2vw, 25px);
+  font-size: clamp(22.5px, 5.85vw, 28px);
   line-height: 1.14;
 }
 
@@ -8542,7 +8542,7 @@ html[data-theme="night"] .profile-speed-stop-btn.is-active {
   --saga-body-font: "Source Serif 4", Georgia, "Times New Roman", serif;
   --saga-body-floor: 15px;
   --saga-body-max: 17.5px;
-  --saga-photo-h: clamp(145px, calc(var(--app-h, 100vh) * 0.30), 220px);
+  --saga-photo-h: clamp(145px, calc(var(--app-h, 100vh) * 0.285), 220px);
 }
 
 @media (min-width: 390px) {
