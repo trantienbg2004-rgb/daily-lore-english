@@ -90,6 +90,12 @@ jobs:
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
           SAGA_IMAGE_TEST_API_KEY: ${{ secrets.SAGA_IMAGE_TEST_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          MISTRAL_API_KEY_2: ${{ secrets.MISTRAL_API_KEY_2 }}
+          MISTRAL_API_KEY_3: ${{ secrets.MISTRAL_API_KEY_3 }}
           GEMINI_MODEL: gemini-3.5-flash-lite
           SAGA_EDITORIAL_LAYOUT: '4'
           SAGA_VISION_FILTER: '1'
@@ -98,12 +104,12 @@ jobs:
           SAGA_EDITORIAL_BASE_URL: http://127.0.0.1:4173
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           MAX_ARTICLES: ${{ inputs.count || inputs.max_articles || github.event.inputs.count || github.event.inputs.max_articles || '' }}
-          GEMINI_DELAY_MS: '4500'
+          GEMINI_DELAY_MS: '2000'
           MAX_RUNTIME_MS: '2700000'
           DRY_RUN: ${{ (inputs.dry_run == true || github.event.inputs.dry_run == 'true') && 'true' || 'false' }}
         run: |
-          if [ "$DRY_RUN" != "true" ] && [ -z "$GEMINI_API_KEY" ] && [ -z "$GEMINI_API_KEYS" ] && [ -z "$GEMINI_API_KEY_2" ] && [ -z "$GEMINI_API_KEY_3" ] && [ -z "$SAGA_IMAGE_TEST_API_KEY" ]; then
-            echo "ERROR: No Gemini API key secret is configured."
+          if [ "$DRY_RUN" != "true" ] && [ -z "$GEMINI_API_KEY" ] && [ -z "$GEMINI_API_KEYS" ] && [ -z "$GEMINI_API_KEY_2" ] && [ -z "$GEMINI_API_KEY_3" ] && [ -z "$SAGA_IMAGE_TEST_API_KEY" ] && [ -z "$GROQ_API_KEY" ] && [ -z "$MISTRAL_API_KEY" ]; then
+            echo "ERROR: No LLM API key secret is configured."
             {
               echo "published_count=0"
               echo "stop_reason=infrastructure_failure"
@@ -121,19 +127,7 @@ jobs:
               for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
               curl -fsS http://127.0.0.1:4173/ > /dev/null
             fi
-            # Reserve the daily 06 UTC slot for gradual upgrades of outdated,
-            # CEFR-failing, under-length, or over-imaged articles; the other
-            # slots continue new measured articles. Rotate past rejected
-            # stories rather than repeatedly spending the quota on the same one.
-            IDS=""
-            if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$(date -u +%H)" = "06" ]; then
-              IDS=$(node --input-type=module -e "import {readWikiCatalog} from './scripts/wiki/catalog.mjs'; import {selectOutdatedWikiStories} from './scripts/publish_wiki_batch.mjs'; const c=await readWikiCatalog(process.cwd());const old=selectOutdatedWikiStories(c.stories);if(old.length){const offset=(Math.floor(Date.now()/86400000)*2)%old.length;console.log(Array.from({length:Math.min(2,old.length)},(_,i)=>old[(offset+i)%old.length].sourcePageId).join(','))}")
-            fi
-            if [ -n "$IDS" ]; then
-              node scripts/publish_wiki_batch.mjs --regenerate-existing --page-id="$IDS" --max-articles=2 --max-candidates=2
-            else
-              node scripts/publish_wiki_batch.mjs
-            fi
+            node scripts/publish_wiki_batch.mjs
           fi
 
       - name: Verify Wiki catalog and queue integrity

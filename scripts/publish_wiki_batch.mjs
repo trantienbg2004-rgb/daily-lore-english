@@ -23,6 +23,7 @@ import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-promp
 import {BANNED_FILLER_CLOSERS,CAPTION_MAX_CHARS,CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_CHAR_BOUNDS,CONTRACT_PAGE_WORD_BOUNDS,HEADLINE_MAX_CHARS,isTextbookColonHeadline,isTruncatedCaptionPhrase} from './lib/storyContract.mjs'
 export {CAPTION_MAX_CHARS,HEADLINE_MAX_CHARS}
 import {createBrowserPixelDecoder,inspectImageUrlPixels} from './lib/pixelDiagramDetector.mjs'
+import {createLLMRouter} from './lib/llmRouter.mjs'
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 const DEFAULT_QUEUE_FILE=path.join(ROOT,'data','wiki_queue.json')
@@ -3548,8 +3549,22 @@ export async function runPublishWikiBatch({
 
  const targetPublished=schedulePlan.maxArticles
  const resolvedKeys=resolveGeminiApiKeys({apiKey,apiKeys})
- if(!dryRun&&!resolvedKeys.length){
-  throw Error('No Gemini API key configured. Add GEMINI_API_KEY (and optional GEMINI_API_KEY_2, GEMINI_API_KEY_3) to GitHub Secrets or environment variables.')
+ const useMultiProviderRouter=!dryRun&&callGeminiImpl===callGeminiFlashLite&&!Array.isArray(apiKeys)
+ const llmRouter=createLLMRouter({
+  env:useMultiProviderRouter?process.env:{},
+  geminiApiKey:apiKey,
+  geminiApiKeys:resolvedKeys,
+  geminiModels:resolveGeminiModelChain({model,fallbackModels}),
+  callGeminiImpl,
+  fetchImpl,
+  nowFn,
+  waitImpl,
+  fallbackDelayMs:delayMs,
+  requestTimeoutMs
+ })
+ const routerSummary=llmRouter.getProviderSummary()
+ if(!dryRun&&!resolvedKeys.length&&!routerSummary.total){
+  throw Error('No LLM API key configured. Add GEMINI_API_KEY, GROQ_API_KEY, or MISTRAL_API_KEY to GitHub Secrets or environment variables.')
  }
 
  const keyState=ensureKeyState({keys:resolvedKeys,activeIndex:0,exhaustedKeys:new Set()})
@@ -3631,7 +3646,7 @@ export async function runPublishWikiBatch({
   ?schedule.length
   :Math.min(schedule.length,configuredScanCap)
 
- console.log(`[batch] Starting ${dryRun?'DRY-RUN ':''}${rewriteOutdated?'REWRITE-OUTDATED ':effectiveRegenerateExisting?'REGENERATE ':''}${isIsolatedPilot?'ISOLATED-PILOT ':''}publish [phase=${schedulePlan.phase}, stage=${schedulePlan.stage}]: targetPublished=${targetPublished}, maxCandidates=${maxCandidatesToScan}, budget=${Number.isFinite(maxRuntimeMs)?Math.round(maxRuntimeMs/1000)+'s':'unbounded'}, model=${modelChain[0]}, fallbacks=[${modelChain.slice(1).join(', ')}], keys=${resolvedKeys.length}, candidates=${schedule.length}${rewriteOutdated?`, initialOutdated=${initialOutdatedCount}, includeOldV3=${Boolean(includeOldV3)}`:''}, catalogTotal=${catalogTotal}`)
+ console.log(`[batch] Starting ${dryRun?'DRY-RUN ':''}${rewriteOutdated?'REWRITE-OUTDATED ':effectiveRegenerateExisting?'REGENERATE ':''}${isIsolatedPilot?'ISOLATED-PILOT ':''}publish [phase=${schedulePlan.phase}, stage=${schedulePlan.stage}]: targetPublished=${targetPublished}, maxCandidates=${maxCandidatesToScan}, budget=${Number.isFinite(maxRuntimeMs)?Math.round(maxRuntimeMs/1000)+'s':'unbounded'}, model=${modelChain[0]}, fallbacks=[${modelChain.slice(1).join(', ')}], keys=${resolvedKeys.length}, providers={gemini:${routerSummary.gemini}, groq:${routerSummary.groq}, mistral:${routerSummary.mistral}, total:${routerSummary.total}}, candidates=${schedule.length}${rewriteOutdated?`, initialOutdated=${initialOutdatedCount}, includeOldV3=${Boolean(includeOldV3)}`:''}, catalogTotal=${catalogTotal}`)
 
  const generatedStories=[]
  const publishedItems=[]
@@ -3678,14 +3693,37 @@ export async function runPublishWikiBatch({
   await checkpointQueue()
  }
 
- const invokeGeminiWithDelay=async(prompt,{reserveMs=minRetryBudgetMs,schema=BATCH_STORY_SCHEMA,modelChainOverride=null,keyStateOverride=keyState,extraParts=[]}={})=>{
-  if(geminiCalls>0&&delayMs>0){
+ const invokeGeminiWithDelay=async(prompt,{reserveMs=minRetryBudgetMs,schema=BATCH_STORY_SCHEMA,modelChainOverride=null,keyStateOverride=keyState,extraParts=[],role='generate',excludeProvider=null,excludeModel=null}={})=>{
+  const isVisionCall=Boolean((Array.isArray(extraParts)&&extraParts.length)||keyStateOverride===visionKeyState)
+  if(!isVisionCall&&useMultiProviderRouter&&routerSummary.total>0){
+   geminiCalls++
+   const res=await llmRouter.invoke(prompt,{
+    role,
+    schema,
+    deadlineMs,
+    excludeProvider,
+    excludeModel,
+    modelChainOverride,
+    timeoutMs:requestTimeoutMs
+   })
+   return {
+    draft:res.parsed,
+    model:`${res.provider}:${res.model}`,
+    provider:res.provider,
+    rawModel:res.model,
+    keyLabel:res.keyLabel,
+    usage:res.usage||null,
+    fallbackUsed:false
+   }
+  }
+  const effectiveDelayMs=(isVisionCall&&visionKeyState.keys.length>=2)?Math.min(delayMs,2000):delayMs
+  if(geminiCalls>0&&effectiveDelayMs>0){
    const rem=remainingBudget()
-   if(Number.isFinite(deadlineMs)&&rem<delayMs+reserveMs){
+   if(Number.isFinite(deadlineMs)&&rem<effectiveDelayMs+reserveMs){
     throw new PublishingBudgetExceeded(`Runtime budget exhausted before inter-call delay (${Math.max(0,Math.round(rem/1000))}s remaining)`)
    }
-   console.log(`[batch]   -> Waiting ${(delayMs/1000).toFixed(1)}s before next Gemini call...`)
-   await waitImpl(delayMs)
+   console.log(`[batch]   -> Waiting ${(effectiveDelayMs/1000).toFixed(1)}s before next Gemini call...`)
+   await waitImpl(effectiveDelayMs)
   }
   geminiCalls++
   const activeModelChain=Array.isArray(modelChainOverride)&&modelChainOverride.length?modelChainOverride:modelChain
@@ -3774,13 +3812,13 @@ export async function runPublishWikiBatch({
    break
   }
 
-  if(!dryRun&&!hasUsableGeminiRoute(keyState,modelChain)){
-   if(allRoutesFailedByQuotaOnly(keyState,modelChain)){
+  if(!dryRun&&(useMultiProviderRouter?!llmRouter.hasUsableRoute():!hasUsableGeminiRoute(keyState,modelChain))){
+   if(!useMultiProviderRouter&&allRoutesFailedByQuotaOnly(keyState,modelChain)){
     quotaStopped=true
    }else{
     infrastructureFailed=true
    }
-   console.warn(`[batch] No usable Gemini API routes remain. Stopping scan cleanly.`)
+   console.warn(`[batch] No usable LLM API routes remain. Stopping scan cleanly.`)
    break
   }
 
@@ -3979,7 +4017,8 @@ export async function runPublishWikiBatch({
      const independentReviewerChain=buildIndependentCEFRReviewerChain(reviewerModelChain,[...generationModelsUsed])
      if(!independentReviewerChain.length)throw Error('No independent CEFR reviewer model available: generator used '+usedModel+'; configured reviewer chain was ['+reviewerModelChain.join(', ')+']. Failing closed rather than allowing self-review.')
      console.log('[batch]   -> Independent CEFR reviewer route: generator='+usedModel+'; reviewer candidates=['+independentReviewerChain.join(', ')+'].')
-     const reviewRes=await invokeGeminiWithDelay(reviewPrompt,{reserveMs:minRetryBudgetMs,schema:effectiveEditorialRhythm?simplifyEditorialSchema(buildCEFRReviewRepairSchema(normalizedDraft)):buildCEFRReviewRepairSchema(normalizedDraft),modelChainOverride:independentReviewerChain,keyStateOverride:reviewerKeyState})
+     const [genProv,genMod]=String(usedModel||'').includes(':')?String(usedModel).split(/:(.*)/):[null,usedModel]
+     const reviewRes=await invokeGeminiWithDelay(reviewPrompt,{reserveMs:minRetryBudgetMs,schema:effectiveEditorialRhythm?simplifyEditorialSchema(buildCEFRReviewRepairSchema(normalizedDraft)):buildCEFRReviewRepairSchema(normalizedDraft),modelChainOverride:independentReviewerChain,keyStateOverride:reviewerKeyState,role:'cefr_review',excludeProvider:genProv,excludeModel:genMod})
      consecutiveInfraFailures=0
      if(qualityFailedBeforeReview||(reviewRes.draft?.repairs||[]).length)repairRounds++
      const reviewOutcome=applyCEFRReviewRepairs(normalizedDraft,reviewRes.draft,{requiredRepairLevels:[...requiredRepairLevels],validEvidenceIds:new Set(trimmed.evidence.map(e=>e.id))})
@@ -4029,7 +4068,8 @@ export async function runPublishWikiBatch({
      const independentReviewerChain=[...new Set([...strictFinalReviewerChain,...fallbackFinalReviewerChain])]
      if(!independentReviewerChain.length)throw Error('No independent CEFR reviewer model available after targeted repair: generator used '+usedModel+'; configured reviewer chain was ['+reviewerModelChain.join(', ')+']. Failing closed rather than allowing self-review.')
      console.log('[batch]   -> Final independent CEFR reviewer route: generator='+usedModel+'; reviewer candidates=['+independentReviewerChain.join(', ')+'].')
-     const retryReviewRes=await invokeGeminiWithDelay(retryReviewPrompt,{reserveMs:minRetryBudgetMs,schema:effectiveEditorialRhythm?simplifyEditorialSchema(buildCEFRReviewRepairSchema(normalizedDraft)):buildCEFRReviewRepairSchema(normalizedDraft),modelChainOverride:independentReviewerChain,keyStateOverride:reviewerKeyState})
+     const [genProv2,genMod2]=String(usedModel||'').includes(':')?String(usedModel).split(/:(.*)/):[null,usedModel]
+     const retryReviewRes=await invokeGeminiWithDelay(retryReviewPrompt,{reserveMs:minRetryBudgetMs,schema:effectiveEditorialRhythm?simplifyEditorialSchema(buildCEFRReviewRepairSchema(normalizedDraft)):buildCEFRReviewRepairSchema(normalizedDraft),modelChainOverride:independentReviewerChain,keyStateOverride:reviewerKeyState,role:'cefr_review',excludeProvider:genProv2,excludeModel:genMod2})
      consecutiveInfraFailures=0
      const retryReviewOutcome=applyCEFRReviewRepairs(normalizedDraft,retryReviewRes.draft,{requiredRepairLevels:[...retryRequiredRepairLevels],validEvidenceIds:new Set(trimmed.evidence.map(e=>e.id))})
      normalizedDraft=normalizeDraftForCatalog(retryReviewOutcome.draft,{source,evidence:trimmed.evidence,verifiedPhotos})
@@ -4187,7 +4227,7 @@ export async function runPublishWikiBatch({
    if(effectivePageContract){
     // Measure lines, fix paragraphs losslessly, then ask Gemini for +/- N words (max 2 rounds).
     const fit=await copyfitLoop({draft:{variants:assigned.levelVariants},meter:editorialMeter,source,evidence:trimmed.evidence,
-     callGemini:async(prompt,schema)=>(await invokeGeminiWithDelay(prompt,{schema})).draft,maxRounds:2})
+     callGemini:async(prompt,schema)=>(await invokeGeminiWithDelay(prompt,{schema,role:'glossary'})).draft,maxRounds:2})
     if(!fit.ok){recordQualityHistogram([...fit.audit]);console.warn('[batch] Page contract not met: '+[...fit.audit].slice(0,3).join(' | '));skippedQuality.push(item.title);continue}
     const facts=validateFactualConsistency(fit.draft,{source,evidence:trimmed.evidence})
     if(!facts.ok){recordQualityHistogram(facts.errors);console.warn('[batch] Copyfit edits failed fact check: '+facts.errors.slice(0,3).join(' | '));skippedQuality.push(item.title);continue}
@@ -4206,7 +4246,7 @@ export async function runPublishWikiBatch({
     enrichedGlossary=await enrichStoryGlossary({
      sourceTitle:source.sourceTitle,
      variants:assigned.levelVariants,
-     callGemini:async(prompt,schema)=>(await invokeGeminiWithDelay(prompt,{schema})).draft
+     callGemini:async(prompt,schema)=>(await invokeGeminiWithDelay(prompt,{schema,role:'glossary'})).draft
     })
     console.log(`[batch]   Contextual glossary enriched: ${Object.keys(enrichedGlossary.glossary).length} lemmas, ${Object.keys(enrichedGlossary.inflections).length} inflections.`)
    }
@@ -4316,13 +4356,13 @@ export async function runPublishWikiBatch({
    if(isInfraErr){
     consecutiveInfraFailures++
    }
-   if(!dryRun&&!hasUsableGeminiRoute(keyState,modelChain)){
-    if(allRoutesFailedByQuotaOnly(keyState,modelChain)){
+   if(!dryRun&&(useMultiProviderRouter?!llmRouter.hasUsableRoute():!hasUsableGeminiRoute(keyState,modelChain))){
+    if(!useMultiProviderRouter&&allRoutesFailedByQuotaOnly(keyState,modelChain)){
      quotaStopped=true
     }else{
      infrastructureFailed=true
     }
-    console.warn(`[batch] No usable Gemini API routes remain after error. Stopping scan cleanly.`)
+    console.warn(`[batch] No usable LLM API routes remain after error. Stopping scan cleanly.`)
     break
    }
    if(consecutiveInfraFailures>=2){
@@ -4349,7 +4389,9 @@ export async function runPublishWikiBatch({
   remainingOutdatedCount=Math.max(0,initialOutdatedCount-generatedStories.length)
  }
 
+ const routerStats=llmRouter.getStats()
  if(!dryRun){
+  console.log(`[batch] Provider stats: gemini=${routerStats.providers.gemini.success}/${routerStats.providers.gemini.calls} (429=${routerStats.providers.gemini.rateLimit429}), groq=${routerStats.providers.groq.success}/${routerStats.providers.groq.calls} (429=${routerStats.providers.groq.rateLimit429}), mistral=${routerStats.providers.mistral.success}/${routerStats.providers.mistral.calls} (429=${routerStats.providers.mistral.rateLimit429}).`)
   if(rewriteOutdated){
    console.log(`[batch] Rewrite summary (${isIsolatedPilot?`isolated -> ${writeRoot}`:'production'}): rewritten=${replacedInCatalog}, skipped_or_failed=${failedCount} (no_lead=${skippedNoLeadImage.length}, quality=${skippedQuality.length}, errors=${transientErrors.length}), remaining_outdated=${remainingOutdatedCount} (catalog total: ${catalogTotal}).`)
   }else{
@@ -4436,6 +4478,7 @@ export async function runPublishWikiBatch({
   rateLimit429ByKey:{...(keyState.rateLimit429ByKey||{})},
   exhaustedKeys:[...keyState.exhaustedKeys],
   apiErrorCounts:{...keyState.apiErrors},
+  providerStats:routerStats,
   qualityErrorHistogram,
   elapsedSeconds:elapsedSeconds(),
   errors:transientErrors,
