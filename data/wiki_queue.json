@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T15:17:04.358Z",
+  "updatedAt": "2026-12-07T17:51:50.512Z",
   "total": 1795,
   "counts": {
-    "pending": 1491,
+    "pending": 1488,
     "published": 60,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 114,
-    "skipped_quality": 130
+    "skipped_no_lead_image": 116,
+    "skipped_quality": 131
   },
   "byTopic": {
     "Politics": {
@@ -43,11 +43,11 @@
       "total": 179
     },
     "Culture": {
-      "pending": 151,
+      "pending": 150,
       "published": 5,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 14,
-      "skipped_quality": 9,
+      "skipped_quality": 10,
       "total": 179
     },
     "Science & Technology": {
@@ -67,10 +67,10 @@
       "total": 180
     },
     "Health": {
-      "pending": 142,
+      "pending": 141,
       "published": 7,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 24,
+      "skipped_no_lead_image": 25,
       "skipped_quality": 7,
       "total": 180
     },
@@ -83,10 +83,10 @@
       "total": 181
     },
     "Sports": {
-      "pending": 150,
+      "pending": 149,
       "published": 7,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 3,
+      "skipped_no_lead_image": 4,
       "skipped_quality": 15,
       "total": 175
     }
@@ -9679,8 +9679,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Nihilism",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 1: caption too long (6 words, 56 chars; aim 5-8 words, max 44 chars)",
+        "C1-C2 page 2: caption too long (6 words, 49 chars; aim 5-8 words, max 44 chars)",
+        "C1-C2 page 3: caption too long (5 words, 49 chars; aim 5-8 words, max 44 chars)",
+        "A1-A2 Difficulty 3.59 > max 3.45",
+        "A1-A2 avgSentenceLength 14 > max 13.5"
+      ],
+      "checkedAt": "2026-12-07T17:34:57.998Z"
     },
     {
       "title": "Hedonism",
@@ -14747,8 +14755,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Tuberculosis",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-07T17:42:45.979Z"
     },
     {
       "title": "Aspirin",
@@ -18375,8 +18384,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Grand_Theft_Auto",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-07T17:51:50.511Z"
     },
     {
       "title": "Figure skating",
