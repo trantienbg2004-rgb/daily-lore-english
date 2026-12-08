@@ -3473,6 +3473,7 @@ export async function runPublishWikiBatch({
  includeOldV3=true,
  retrySkippedQuality=false,
  maxRepairRounds=null,
+ concurrency=process.env.SAGA_PUBLISH_CONCURRENCY||1,
  editorialRhythm=process.env.SAGA_EDITORIAL_LAYOUT==='3',
  loreCardsV2=process.env.SAGA_EDITORIAL_LAYOUT==='4',
  editorialMeter=null,
@@ -3585,7 +3586,7 @@ export async function runPublishWikiBatch({
  })
  const routerSummary=llmRouter.getProviderSummary()
  if(!dryRun&&!resolvedKeys.length&&!routerSummary.total){
-  throw Error('No LLM API key configured. Add GEMINI_API_KEY, GROQ_API_KEY, or MISTRAL_API_KEY to GitHub Secrets or environment variables.')
+  throw Error('No LLM API key configured. Add GEMINI_API_KEY or GROQ_API_KEY to GitHub Secrets or environment variables.')
  }
 
  const keyState=ensureKeyState({keys:resolvedKeys,activeIndex:0,exhaustedKeys:new Set()})
@@ -3667,7 +3668,8 @@ export async function runPublishWikiBatch({
   ?schedule.length
   :Math.min(schedule.length,configuredScanCap)
 
- console.log(`[batch] Starting ${dryRun?'DRY-RUN ':''}${rewriteOutdated?'REWRITE-OUTDATED ':effectiveRegenerateExisting?'REGENERATE ':''}${isIsolatedPilot?'ISOLATED-PILOT ':''}publish [phase=${schedulePlan.phase}, stage=${schedulePlan.stage}]: targetPublished=${targetPublished}, maxCandidates=${maxCandidatesToScan}, budget=${Number.isFinite(maxRuntimeMs)?Math.round(maxRuntimeMs/1000)+'s':'unbounded'}, model=${modelChain[0]}, fallbacks=[${modelChain.slice(1).join(', ')}], keys=${resolvedKeys.length}, providers={gemini:${routerSummary.gemini}, groq:${routerSummary.groq}, mistral:${routerSummary.mistral}, total:${routerSummary.total}}, candidates=${schedule.length}${rewriteOutdated?`, initialOutdated=${initialOutdatedCount}, includeOldV3=${Boolean(includeOldV3)}`:''}, catalogTotal=${catalogTotal}`)
+ const effectiveConcurrency=Math.max(1,Math.min(8,Math.floor(Number(concurrency)||1)))
+ console.log(`[batch] Starting ${dryRun?'DRY-RUN ':''}${rewriteOutdated?'REWRITE-OUTDATED ':effectiveRegenerateExisting?'REGENERATE ':''}${isIsolatedPilot?'ISOLATED-PILOT ':''}publish [phase=${schedulePlan.phase}, stage=${schedulePlan.stage}]: targetPublished=${targetPublished}, maxCandidates=${maxCandidatesToScan}, concurrency=${effectiveConcurrency}, budget=${Number.isFinite(maxRuntimeMs)?Math.round(maxRuntimeMs/1000)+'s':'unbounded'}, model=${modelChain[0]}, fallbacks=[${modelChain.slice(1).join(', ')}], keys=${resolvedKeys.length}, providers={gemini:${routerSummary.gemini}, groq:${routerSummary.groq}, total:${routerSummary.total}}, candidates=${schedule.length}${rewriteOutdated?`, initialOutdated=${initialOutdatedCount}, includeOldV3=${Boolean(includeOldV3)}`:''}, catalogTotal=${catalogTotal}`)
 
  const generatedStories=[]
  const publishedItems=[]
@@ -3819,43 +3821,35 @@ export async function runPublishWikiBatch({
   }
  }
 
+ let commitChain=Promise.resolve()
+ const withCommitLock=fn=>{
+  const next=commitChain.then(fn,fn)
+  commitChain=next.catch(()=>{})
+  return next
+ }
+
  let pixelDecoder=null
  const getPixelDecoder=async()=>{
   if(!pixelDecoder)pixelDecoder=await createBrowserPixelDecoder().catch(()=>null)
   return pixelDecoder
  }
  try{
-  for(let idx=0;idx<maxCandidatesToScan&&generatedStories.length<targetPublished;idx++){
-  const remBeforeCandidate=remainingBudget()
-  if(Number.isFinite(deadlineMs)&&remBeforeCandidate<minCandidateBudgetMs){
-   console.log(`[batch] Runtime budget reached (${Math.max(0,Math.round(remBeforeCandidate/1000))}s left < ${Math.round(minCandidateBudgetMs/1000)}s reserve). Stopping gracefully with ${generatedStories.length} published article(s).`)
-   budgetStopped=true
-   break
-  }
-
-  if(!dryRun&&(useMultiProviderRouter?!llmRouter.hasUsableRoute():!hasUsableGeminiRoute(keyState,modelChain))){
-   if(!useMultiProviderRouter&&allRoutesFailedByQuotaOnly(keyState,modelChain)){
-    quotaStopped=true
-   }else{
-    infrastructureFailed=true
-   }
-   console.warn(`[batch] No usable LLM API routes remain. Stopping scan cleanly.`)
-   break
-  }
-
-  const item=schedule[idx]
-  scannedCount++
+  let nextIdx=0
+  let stopDispatch=false
+  const processOneCandidate=async(item)=>{
   const prevQueueStatus=item.status
   try{
    console.log(`[batch] (${generatedStories.length+1}/${targetPublished}) Checking [${item.topic}] "${item.title}"...`)
    const source=await fetchPageImpl(item.title,{fetchImpl,spacingMs:250})
 
    if(!item._explicit&&!item._regenerate&&usedPageIds.has(source.pageId)){
-    item.status='published'
-    item.pageId=source.pageId
-    queueDirty=true
-    await checkpointQueue()
-    continue
+    await withCommitLock(async()=>{
+     item.status='published'
+     item.pageId=source.pageId
+     queueDirty=true
+     await checkpointQueue()
+    })
+    return
    }
 
    // Exclude existing story's own images during opt-in regeneration so it can reuse its own verified Wikipedia images
@@ -3921,11 +3915,11 @@ export async function runPublishWikiBatch({
      item.pageId=source.pageId
      item.checkedAt=new Date().toISOString()
      queueDirty=true
-     await checkpointQueue()
+     await withCommitLock(checkpointQueue)
     }
     skippedNoLeadImage.push(item.title)
     skippedNoImage.push(item.title)
-    continue
+    return
    }
 
    if(!effectiveLoreCardsV2&&!hasCoverPhoto){
@@ -3935,11 +3929,11 @@ export async function runPublishWikiBatch({
      item.pageId=source.pageId
      item.checkedAt=new Date().toISOString()
      queueDirty=true
-     await checkpointQueue()
+     await withCommitLock(checkpointQueue)
     }
     skippedNoLeadImage.push(item.title)
     skippedNoImage.push(item.title)
-    continue
+    return
    }
 
    const trimmed=trimWikipediaEvidence(source,{targetMinWords:1200,targetMaxWords:1500})
@@ -3977,11 +3971,11 @@ export async function runPublishWikiBatch({
       item.pageId=source.pageId
       item.checkedAt=new Date().toISOString()
       queueDirty=true
-      await checkpointQueue()
+      await withCommitLock(checkpointQueue)
      }
      skippedNoLeadImage.push(item.title)
      skippedNoImage.push(item.title)
-     continue
+     return
     }
     normalizedDraft=threeStep.normalizedDraft
     quality=threeStep.quality
@@ -4016,7 +4010,7 @@ export async function runPublishWikiBatch({
      initialRepairTargets=identifyRepairTargets(normalizedDraft,quality)
      if(effectiveMaxRepairRounds===null||callGeminiImpl===callGeminiFlashLite)break
     }
-    if(budgetStopped)break
+    if(budgetStopped){stopDispatch=true;return}
    }
 
    // Skip LLM CEFR reviewer when deterministic gate passes with >10% margin on every threshold.
@@ -4063,7 +4057,8 @@ export async function runPublishWikiBatch({
     if(residualRepair.budgetHit){
      console.warn(`[batch]   -> Runtime budget reached before residual quality repair (${Math.max(0,Math.round(remainingBudget()/1000))}s left). Leaving "${item.title}" ${prevQueueStatus||'pending'} and stopping gracefully.`)
      budgetStopped=true
-     break
+     stopDispatch=true
+     return
     }
     repairUsed=true
     repairRounds++
@@ -4146,7 +4141,7 @@ export async function runPublishWikiBatch({
      }
     }
     skippedQuality.push(item.title)
-    continue
+    return
    }
 
    // Photo assignment: lore-cards-v2 requires 100% unique relevant photos on all 4-5 cards
@@ -4165,11 +4160,11 @@ export async function runPublishWikiBatch({
      item.pageId=source.pageId
      item.checkedAt=new Date().toISOString()
      queueDirty=true
-     await checkpointQueue()
+     await withCommitLock(checkpointQueue)
     }
     skippedNoLeadImage.push(item.title)
     skippedNoImage.push(item.title)
-    continue
+    return
    }
 
    // If misaligned body images were stripped across A/B/C, ALWAYS revalidate the post-strip draft!
@@ -4199,7 +4194,8 @@ export async function runPublishWikiBatch({
      if(repairOutcome.budgetHit){
       console.warn(`[batch]   -> Runtime budget reached before post-strip repair (${Math.max(0,Math.round(remainingBudget()/1000))}s left). Leaving "${item.title}" ${prevQueueStatus||'pending'} and stopping gracefully.`)
       budgetStopped=true
-      break
+      stopDispatch=true
+      return
      }
      repairUsed=true
      repairRounds++
@@ -4220,11 +4216,11 @@ export async function runPublishWikiBatch({
        item.pageId=source.pageId
        item.checkedAt=new Date().toISOString()
        queueDirty=true
-       await checkpointQueue()
+       await withCommitLock(checkpointQueue)
       }
       skippedNoLeadImage.push(item.title)
       skippedNoImage.push(item.title)
-      continue
+      return
      }
      quality=validateArticleQuality(normalizedDraft,source.sourceTitle,{source,evidence:trimmed.evidence,editorialRhythm:effectiveEditorialRhythm&&!dryRun,measuredLayout:Boolean(editorialMeter)})
     }
@@ -4238,10 +4234,10 @@ export async function runPublishWikiBatch({
       item.qualityErrors=quality.errors.slice(0,5)
       item.checkedAt=new Date().toISOString()
       queueDirty=true
-      await checkpointQueue()
+      await withCommitLock(checkpointQueue)
      }
      skippedQuality.push(item.title)
-     continue
+     return
     }
    }
 
@@ -4249,14 +4245,14 @@ export async function runPublishWikiBatch({
     // Measure lines, fix paragraphs losslessly, then ask Gemini for +/- N words (max 2 rounds).
     const fit=await copyfitLoop({draft:{variants:assigned.levelVariants},meter:editorialMeter,source,evidence:trimmed.evidence,
      callGemini:async(prompt,schema)=>(await invokeGeminiWithDelay(prompt,{schema,role:'glossary'})).draft,maxRounds:2})
-    if(!fit.ok){recordQualityHistogram([...fit.audit]);console.warn('[batch] Page contract not met: '+[...fit.audit].slice(0,3).join(' | '));skippedQuality.push(item.title);continue}
+    if(!fit.ok){recordQualityHistogram([...fit.audit]);console.warn('[batch] Page contract not met: '+[...fit.audit].slice(0,3).join(' | '));skippedQuality.push(item.title);return}
     const facts=validateFactualConsistency(fit.draft,{source,evidence:trimmed.evidence})
-    if(!facts.ok){recordQualityHistogram(facts.errors);console.warn('[batch] Copyfit edits failed fact check: '+facts.errors.slice(0,3).join(' | '));skippedQuality.push(item.title);continue}
+    if(!facts.ok){recordQualityHistogram(facts.errors);console.warn('[batch] Copyfit edits failed fact check: '+facts.errors.slice(0,3).join(' | '));skippedQuality.push(item.title);return}
     assigned.levelVariants=fit.draft.variants
    }
    if(editorialMeter&&!dryRun){
     const errors=await editorialMeter.audit(assigned.levelVariants)
-    if(errors.length){recordQualityHistogram(errors);console.warn('[batch] Final actual-image layout rejected: '+errors.slice(0,3).join(' | '));skippedQuality.push(item.title);continue}
+    if(errors.length){recordQualityHistogram(errors);console.warn('[batch] Final actual-image layout rejected: '+errors.slice(0,3).join(' | '));skippedQuality.push(item.title);return}
    }
    let enrichedGlossary={
     glossary:normalizedDraft?.glossary||{},
@@ -4305,70 +4301,91 @@ export async function runPublishWikiBatch({
    const gate=validateWikiStory(story)
    if(!gate.accepted)throw Error(`Story failed catalog gate: ${gate.errors.join(', ')}`)
 
-   // Atomic per-article checkpointing: write catalog first, then update queue atomically (production only)
-   if(!dryRun){
-    if(item._regenerate&&targetStoryIds.has(story.id)){
-     const stepCatalog=await replaceWikiStory(writeRoot,story)
-     replacedInCatalog+=stepCatalog.replaced?1:0
-     catalogTotal=stepCatalog.total
-    }else{
-     const stepCatalog=await appendWikiStories(writeRoot,[story])
-     addedToCatalog+=stepCatalog.added
-     catalogTotal=stepCatalog.total
-     targetStoryIds.add(story.id)
+   // Atomic per-article checkpointing: serialized via commit lock so parallel workers never race
+   let committed=false
+   await withCommitLock(async()=>{
+    if(generatedStories.length>=targetPublished){
+     stopDispatch=true
+     return
     }
-    syncProgress()
-   }
-
-   // Track used IDs/images across this batch
-   if(!item._explicit){
-    usedPageIds.add(source.pageId)
-    for(const p of assigned.photos){
-     usedImages.add(p.url)
-     usedImages.add(p.provenance.imagePageUrl)
+    if(!item._explicit&&!item._regenerate&&usedPageIds.has(source.pageId)){
+     item.status='published'
+     item.pageId=source.pageId
+     queueDirty=true
+     await checkpointQueue()
+     return
     }
-   }
+    if(!dryRun){
+     if(item._regenerate&&targetStoryIds.has(story.id)){
+      const stepCatalog=await replaceWikiStory(writeRoot,story)
+      replacedInCatalog+=stepCatalog.replaced?1:0
+      catalogTotal=stepCatalog.total
+     }else{
+      const stepCatalog=await appendWikiStories(writeRoot,[story])
+      addedToCatalog+=stepCatalog.added
+      catalogTotal=stepCatalog.total
+      targetStoryIds.add(story.id)
+     }
+     syncProgress()
+    }
 
-   generatedStories.push(story)
-   publishedItems.push(item)
-   reportStories.push({
-    title:story.title,
-    category:story.category,
-    sourcePageId:story.sourcePageId,
-    ok:true,
-    geminiCalls:articleGeminiCalls,
-    cefrOk:Boolean(quality?.absGate?.ok),
-    glossaryOk:Boolean(quality?.glossaryGate?.ok),
-    levelVariants:story.levelVariants,
-    glossary:story.glossary||{}
+    // Track used IDs/images across this batch
+    if(!item._explicit){
+     usedPageIds.add(source.pageId)
+     for(const p of assigned.photos){
+      usedImages.add(p.url)
+      usedImages.add(p.provenance.imagePageUrl)
+     }
+    }
+
+    generatedStories.push(story)
+    publishedItems.push(item)
+    reportStories.push({
+     title:story.title,
+     category:story.category,
+     sourcePageId:story.sourcePageId,
+     ok:true,
+     geminiCalls:articleGeminiCalls,
+     cefrOk:Boolean(quality?.absGate?.ok),
+     glossaryOk:Boolean(quality?.glossaryGate?.ok),
+     levelVariants:story.levelVariants,
+     glossary:story.glossary||{}
+    })
+    if(!item._regenerate){
+     item.pageId=source.pageId
+     item.sourceUrl=source.sourceUrl
+     item.status='published'
+     item.publishedAt=story.publishedAt
+     queueDirty=true
+     await checkpointQueue()
+    }
+    if(generatedStories.length>=targetPublished)stopDispatch=true
+    committed=true
    })
-   if(!item._regenerate){
-    item.pageId=source.pageId
-    item.sourceUrl=source.sourceUrl
-    item.status='published'
-    item.publishedAt=story.publishedAt
-    queueDirty=true
-    await checkpointQueue()
+   if(committed){
+    const imgBindingSummary=assigned.photos.map(p=>`P${p.pageIndex+1}:${p.imageId}(sec${p.sectionIndex}:${p.sectionHeading})`).join(', ')
+    console.log(`[batch]   -> OK (${item._regenerate?'regenerated':'checkpointed'}): "${story.title}" [model=${usedModel}] (${trimmed.wordCount}w src, ${assigned.photos.length} embedded photo(s) [${imgBindingSummary}], ${story.pages.length} pages, CEFR FKGL ${quality.metrics['A1-A2'].fkgl}/${quality.metrics['B1-B2'].fkgl}/${quality.metrics['C1-C2'].fkgl}, avg ${quality.metrics['A1-A2'].avgSentenceWords}/${quality.metrics['B1-B2'].avgSentenceWords}/${quality.metrics['C1-C2'].avgSentenceWords}w/sent).`)
    }
-   const imgBindingSummary=assigned.photos.map(p=>`P${p.pageIndex+1}:${p.imageId}(sec${p.sectionIndex}:${p.sectionHeading})`).join(', ')
-   console.log(`[batch]   -> OK (${item._regenerate?'regenerated':'checkpointed'}): "${story.title}" [model=${usedModel}] (${trimmed.wordCount}w src, ${assigned.photos.length} embedded photo(s) [${imgBindingSummary}], ${story.pages.length} pages, CEFR FKGL ${quality.metrics['A1-A2'].fkgl}/${quality.metrics['B1-B2'].fkgl}/${quality.metrics['C1-C2'].fkgl}, avg ${quality.metrics['A1-A2'].avgSentenceWords}/${quality.metrics['B1-B2'].avgSentenceWords}/${quality.metrics['C1-C2'].avgSentenceWords}w/sent).`)
   }catch(err){
    if(err instanceof PublishingBudgetExceeded||err?.isBudget){
     console.warn(`[batch] Runtime budget exhausted (${err.message}). Preserving ${generatedStories.length} checkpointed article(s) and stopping gracefully.`)
     budgetStopped=true
+    stopDispatch=true
     if(!item._regenerate)item.status=prevQueueStatus||'pending'
-    break
+    return
    }
    if(err instanceof GeminiQuotaExhausted){
     console.warn(`[batch] All Gemini API routes hit confirmed hard quota (${err.message}). Preserving ${generatedStories.length} checkpointed article(s) and stopping gracefully.`)
     quotaStopped=true
+    stopDispatch=true
     if(!item._regenerate)item.status=prevQueueStatus||'pending'
-    break
+    return
    }
    if(err instanceof WikiApiPause){
     console.warn(`[batch] Wikimedia temporary throttle (${err.message}). Stopping batch cleanly and preserving progress.`)
     wikimediaStopped=true
-    break
+    stopDispatch=true
+    return
    }
    console.warn(`[batch]   -> Candidate "${item.title}" failed: ${err.message}`)
    transientErrors.push({title:item.title,error:err.message,kind:err?.kind||'error'})
@@ -4384,15 +4401,51 @@ export async function runPublishWikiBatch({
      infrastructureFailed=true
     }
     console.warn(`[batch] No usable LLM API routes remain after error. Stopping scan cleanly.`)
-    break
+    stopDispatch=true
+    return
    }
    if(consecutiveInfraFailures>=2){
     infrastructureFailed=true
     console.warn(`[batch] ${consecutiveInfraFailures} consecutive full-chain Gemini infrastructure failures. Stopping scan cleanly.`)
-    break
+    stopDispatch=true
+    return
    }
   }
- }
+  }
+  const workerLoop=async()=>{
+   while(!stopDispatch){
+    if(nextIdx>=maxCandidatesToScan||generatedStories.length>=targetPublished){
+     stopDispatch=true
+     break
+    }
+    const remBeforeCandidate=remainingBudget()
+    if(Number.isFinite(deadlineMs)&&remBeforeCandidate<minCandidateBudgetMs){
+     if(!budgetStopped){
+      console.log(`[batch] Runtime budget reached (${Math.max(0,Math.round(remBeforeCandidate/1000))}s left < ${Math.round(minCandidateBudgetMs/1000)}s reserve). Stopping gracefully with ${generatedStories.length} published article(s).`)
+     }
+     budgetStopped=true
+     stopDispatch=true
+     break
+    }
+    if(!dryRun&&(useMultiProviderRouter?!llmRouter.hasUsableRoute():!hasUsableGeminiRoute(keyState,modelChain))){
+     if(!useMultiProviderRouter&&allRoutesFailedByQuotaOnly(keyState,modelChain)){
+      quotaStopped=true
+     }else{
+      infrastructureFailed=true
+     }
+     if(!stopDispatch)console.warn(`[batch] No usable LLM API routes remain. Stopping scan cleanly.`)
+     stopDispatch=true
+     break
+    }
+    const idx=nextIdx++
+    const item=schedule[idx]
+    if(!item){stopDispatch=true;break}
+    scannedCount++
+    await processOneCandidate(item)
+   }
+  }
+  const workerCount=Math.min(effectiveConcurrency,Math.max(1,maxCandidatesToScan))
+  await Promise.all(Array.from({length:workerCount},()=>workerLoop()))
  }finally{
   if(pixelDecoder)await pixelDecoder.close().catch(()=>{})
  }
@@ -4413,7 +4466,7 @@ export async function runPublishWikiBatch({
  const routerStats=llmRouter.getStats()
  if(!dryRun){
   const fmtStats=(p)=>{const s=routerStats.providers[p];return `${p}=${s.success}/${s.calls} (429=${s.errors429??s.rateLimit429}, 5xx=${s.errors5xx??0}, 4xx=${s.errors4xx??0}, other=${s.errorsOther??0})`}
-  console.log(`[batch] Provider stats: ${fmtStats('gemini')}, ${fmtStats('groq')}, ${fmtStats('mistral')}.`)
+  console.log(`[batch] Provider stats: ${fmtStats('gemini')}, ${fmtStats('groq')}.`)
   if(rewriteOutdated){
    console.log(`[batch] Rewrite summary (${isIsolatedPilot?`isolated -> ${writeRoot}`:'production'}): rewritten=${replacedInCatalog}, skipped_or_failed=${failedCount} (no_lead=${skippedNoLeadImage.length}, quality=${skippedQuality.length}, errors=${transientErrors.length}), remaining_outdated=${remainingOutdatedCount} (catalog total: ${catalogTotal}).`)
   }else{
@@ -4517,6 +4570,7 @@ export function parseArgs(argv){
   maxArticles:envMax,
   maxCandidates:null,
   maxRuntimeMs:envRuntime,
+  concurrency:process.env.SAGA_PUBLISH_CONCURRENCY||1,
   eventName:process.env.GITHUB_EVENT_NAME||'',
   delayMs:process.env.GEMINI_DELAY_MS!==undefined?Number(process.env.GEMINI_DELAY_MS):DEFAULT_DELAY_MS,
   model:process.env.GEMINI_MODEL||DEFAULT_GEMINI_MODEL,
@@ -4559,6 +4613,10 @@ export function parseArgs(argv){
   else if(arg.startsWith('--max-candidates=')){
    const val=Number(arg.split('=')[1])
    if(Number.isFinite(val)&&val>0)opts.maxCandidates=Math.floor(val)
+  }
+  else if(arg.startsWith('--concurrency=')){
+   const val=Number(arg.split('=')[1])
+   if(Number.isFinite(val)&&val>0)opts.concurrency=Math.floor(val)
   }
   else if(arg.startsWith('--max-runtime-ms=')){
    const val=Number(arg.split('=')[1])

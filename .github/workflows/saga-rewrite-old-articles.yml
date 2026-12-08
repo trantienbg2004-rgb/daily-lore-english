@@ -73,9 +73,6 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
           GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
-          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
-          MISTRAL_API_KEY_2: ${{ secrets.MISTRAL_API_KEY_2 }}
-          MISTRAL_API_KEY_3: ${{ secrets.MISTRAL_API_KEY_3 }}
           GEMINI_MODEL: gemini-3.5-flash-lite
           SAGA_EDITORIAL_LAYOUT: '4'
           SAGA_PAGE_CONTRACT: ${{ vars.SAGA_PAGE_CONTRACT || '0' }}
@@ -98,7 +95,7 @@ jobs:
             } >> "$GITHUB_OUTPUT"
             exit 1
           fi
-          if [ -z "$GEMINI_API_KEY" ] && [ -z "$GEMINI_API_KEYS" ] && [ -z "$GEMINI_API_KEY_2" ] && [ -z "$GEMINI_API_KEY_3" ] && [ -z "$SAGA_IMAGE_TEST_API_KEY" ] && [ -z "$GROQ_API_KEY" ] && [ -z "$MISTRAL_API_KEY" ]; then
+          if [ -z "$GEMINI_API_KEY" ] && [ -z "$GEMINI_API_KEYS" ] && [ -z "$GEMINI_API_KEY_2" ] && [ -z "$GEMINI_API_KEY_3" ] && [ -z "$SAGA_IMAGE_TEST_API_KEY" ] && [ -z "$GROQ_API_KEY" ]; then
             echo "ERROR: No LLM API key secret is configured."
             {
               echo "rewritten_count=0"

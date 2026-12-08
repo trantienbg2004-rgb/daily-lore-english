@@ -1,7 +1,8 @@
 /**
  * Multi-provider LLM Router for SAGA Wiki pipeline.
- * Supports Gemini, Groq, and Mistral (up to 9+ API keys) with:
+ * Supports Gemini and Groq (up to 6+ API keys) with:
  * - Per-key pacing (no global 8s stall when multiple keys are available)
+ * - Per-(key, model) 60s TPM ledger for Groq
  * - Round-robin load balancing across healthy providers & keys
  * - Cross-provider CEFR review routing
  * - Safe OpenAI-compatible JSON schema fallback + <think>/fence stripping
@@ -9,18 +10,11 @@
  */
 
 export const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions'
-export const MISTRAL_ENDPOINT = 'https://api.mistral.ai/v1/chat/completions'
 
 export const DEFAULT_GROQ_MODELS = Object.freeze([
+  'llama-3.3-70b-versatile',
   'openai/gpt-oss-120b',
-  'qwen/qwen3.8-27b',
   'openai/gpt-oss-20b',
-])
-
-export const DEFAULT_MISTRAL_MODELS = Object.freeze([
-  'mistral-medium-latest',
-  'mistral-small-latest',
-  'ministral-14b-latest',
 ])
 
 export const DEFAULT_GEMINI_MODELS = Object.freeze([
@@ -32,7 +26,6 @@ export const DEFAULT_GEMINI_MODELS = Object.freeze([
 
 export const PROVIDER_PACING_MS = Object.freeze({
   groq: 2000,
-  mistral: 1500,
   gemini: 2000,
 })
 
@@ -42,7 +35,7 @@ const MIN_429_COOLDOWN_MS = 5_000
 const MAX_429_COOLDOWN_MS = 65_000
 const UNAVAILABLE_503_COOLDOWN_MS = 120_000
 const GEMINI_503_STREAK_COOLDOWN_MS = 180_000
-const DEFAULT_TIMEOUT_MS = 60_000
+const DEFAULT_TIMEOUT_MS = 35_000
 const DEFAULT_MAX_TOKENS = 4096
 const OPENAI_COMPAT_MAX_TOKENS_CAP = 6144
 const OPENAI_COMPAT_LENGTH_RETRY_CAP = 8192
@@ -111,12 +104,7 @@ export function resolveProviderKeys(env = process.env, { geminiApiKey = '', gemi
     ['GROQ_API_KEY', 'GROQ_API_KEY_2', 'GROQ_API_KEY_3'],
     'GROQ_API_KEYS'
   )
-  const mistral = collectProviderKeyList(
-    env,
-    ['MISTRAL_API_KEY', 'MISTRAL_API_KEY_2', 'MISTRAL_API_KEY_3'],
-    'MISTRAL_API_KEYS'
-  )
-  return { gemini, groq, mistral }
+  return { gemini, groq }
 }
 
 function resolveModelList(primaryEnv, fallbackEnv, defaults) {
@@ -238,7 +226,8 @@ function classifyHttpError({ status, message, retryAfterMs }) {
     return err
   }
   if (status === 429 || /rate.?limit|quota|too many requests|resource_exhausted/i.test(msg)) {
-    const looksHardQuota = /quota exceeded|per.?day|daily|limit:\s*0|free.?tier.*limit|billing|insufficient_quota/i.test(msg)
+    const isPerMinuteRateLimit = /tokens per minute|\(TPM\)|\(OTPM\)|\(RPM\)|requests per minute|try again in/i.test(msg)
+    const looksHardQuota = !isPerMinuteRateLimit && /quota exceeded|per.?day|daily|limit:\s*0|free.?tier.*limit|billing|insufficient_quota/i.test(msg)
     const err = new Error(`HTTP ${status || 429}: ${msg.slice(0, 220)}`)
     err.kind = looksHardQuota ? 'quota_exhausted' : 'rate_limit'
     err.status = status || 429
@@ -412,7 +401,6 @@ export function createLLMRouter({
   geminiApiKeys = null,
   geminiModels = null,
   groqModels = null,
-  mistralModels = null,
   callGeminiImpl = null,
   fetchImpl = fetch,
   nowFn = () => Date.now(),
@@ -424,21 +412,17 @@ export function createLLMRouter({
   const allKeyObjects = [
     ...keysByProvider.gemini,
     ...keysByProvider.groq,
-    ...keysByProvider.mistral,
   ]
   const modelsByProvider = {
     groq: Array.isArray(groqModels) && groqModels.length
       ? groqModels
       : resolveModelList(env?.GROQ_MODEL, env?.GROQ_FALLBACK_MODELS, DEFAULT_GROQ_MODELS),
-    mistral: Array.isArray(mistralModels) && mistralModels.length
-      ? mistralModels
-      : resolveModelList(env?.MISTRAL_MODEL, env?.MISTRAL_FALLBACK_MODELS, DEFAULT_MISTRAL_MODELS),
     gemini: Array.isArray(geminiModels) && geminiModels.length
       ? geminiModels
       : resolveModelList(env?.GEMINI_MODEL, env?.GEMINI_FALLBACK_MODELS, DEFAULT_GEMINI_MODELS),
   }
 
-  const activeProviders = ['groq', 'mistral', 'gemini'].filter(p => keysByProvider[p].length > 0 && modelsByProvider[p].length > 0)
+  const activeProviders = ['groq', 'gemini'].filter(p => keysByProvider[p].length > 0 && modelsByProvider[p].length > 0)
   const totalKeys = activeProviders.reduce((sum, p) => sum + keysByProvider[p].length, 0)
 
   const keyLastUsedAt = new Map()
@@ -448,8 +432,8 @@ export function createLLMRouter({
   const routeCooldownUntil = new Map() // `${provider}::${model}::${keyLabel}` -> ts
   const model503Streaks = new Map() // `${provider}::${model}` -> consecutive 503 count
   const jsonObjectPreferredModels = new Set() // `${provider}:${model}`
-  const groqTokenLedger = new Map() // keyLabel -> Array<{ ts, tokens }>
-  const keyCursorByProvider = { groq: 0, mistral: 0, gemini: 0 }
+  const groqTokenLedger = new Map() // `${keyLabel}::${model}` -> Array<{ ts, tokens }>
+  const keyCursorByProvider = { groq: 0, gemini: 0 }
   let providerCursor = 0
 
   const makeStat = () => ({
@@ -465,24 +449,26 @@ export function createLLMRouter({
   const stats = {
     gemini: makeStat(),
     groq: makeStat(),
-    mistral: makeStat(),
   }
 
   const routeId = (p, m, k) => `${p}::${m}::${k}`
   const keyId = (p, k) => `${p}::${k}`
   const modelId = (p, m) => `${p}::${m}`
+  const groqBucketId = (k, m) => `${k}::${m}`
 
-  function pruneGroqLedger(keyLabel, nowMs) {
-    const entries = (groqTokenLedger.get(keyLabel) || []).filter(e => (nowMs - e.ts) < GROQ_TPM_WINDOW_MS)
-    if (entries.length) groqTokenLedger.set(keyLabel, entries)
-    else groqTokenLedger.delete(keyLabel)
+  function pruneGroqLedger(keyLabel, model, nowMs) {
+    const bucket = groqBucketId(keyLabel, model)
+    const entries = (groqTokenLedger.get(bucket) || []).filter(e => (nowMs - e.ts) < GROQ_TPM_WINDOW_MS)
+    if (entries.length) groqTokenLedger.set(bucket, entries)
+    else groqTokenLedger.delete(bucket)
     return entries.reduce((sum, e) => sum + e.tokens, 0)
   }
 
-  function recordGroqUsage(keyLabel, tokens, nowMs) {
-    const entries = (groqTokenLedger.get(keyLabel) || []).filter(e => (nowMs - e.ts) < GROQ_TPM_WINDOW_MS)
+  function recordGroqUsage(keyLabel, model, tokens, nowMs) {
+    const bucket = groqBucketId(keyLabel, model)
+    const entries = (groqTokenLedger.get(bucket) || []).filter(e => (nowMs - e.ts) < GROQ_TPM_WINDOW_MS)
     entries.push({ ts: nowMs, tokens: Math.max(0, Math.round(Number(tokens) || 0)) })
-    groqTokenLedger.set(keyLabel, entries)
+    groqTokenLedger.set(bucket, entries)
   }
 
   function getKeyWaitMs(provider, keyLabel, nowMs) {
@@ -500,7 +486,7 @@ export function createLLMRouter({
     if (!providerOrder.length) return []
 
     const isHeavyPrompt = estInputTokens > HEAVY_PROMPT_TOKEN_THRESHOLD || role === 'repair' || role === 'cefr_review'
-    const heavyPreference = ['mistral', 'gemini', 'groq']
+    const heavyPreference = ['gemini', 'groq']
 
     if (role === 'cefr_review' && excludeProvider) {
       const others = providerOrder.filter(p => p !== excludeProvider)
@@ -537,7 +523,7 @@ export function createLLMRouter({
         for (const kObj of rotatedKeys) {
           if (permanentlyDeadKeys.has(keyId(provider, kObj.label))) continue
           if (provider === 'groq' && estInputTokens > 0) {
-            const used60s = pruneGroqLedger(kObj.label, nowMs)
+            const used60s = pruneGroqLedger(kObj.label, model, nowMs)
             if (used60s + estInputTokens > GROQ_SAFE_TPM_LIMIT) continue
           }
           const rId = routeId(provider, model, kObj.label)
@@ -593,10 +579,9 @@ export function createLLMRouter({
       }
     }
 
-    const endpoint = provider === 'groq' ? GROQ_ENDPOINT : MISTRAL_ENDPOINT
     return callOpenAICompatibleJson({
       provider,
-      endpoint,
+      endpoint: GROQ_ENDPOINT,
       apiKey: keyObj.key,
       keyLabel: keyObj.label,
       model,
@@ -626,7 +611,7 @@ export function createLLMRouter({
     extraParts = [],
   } = {}) {
     if (!activeProviders.length) {
-      throw new Error('No LLM API keys configured for any provider (Gemini, Groq, or Mistral).')
+      throw new Error('No LLM API keys configured for any provider (Gemini or Groq).')
     }
 
     const estInputTokens = estimateInputTokens(systemInstruction, prompt)
@@ -688,7 +673,7 @@ export function createLLMRouter({
           model503Streaks.delete(modelId(route.provider, route.model))
           if (route.provider === 'groq') {
             const usedTokens = Number(out?.usage?.total_tokens || 0) || estInputTokens
-            recordGroqUsage(route.keyObj.label, usedTokens, nowFn())
+            recordGroqUsage(route.keyObj.label, route.model, usedTokens, nowFn())
           }
           return out
         } catch (rawErr) {
@@ -725,11 +710,13 @@ export function createLLMRouter({
           if (err.kind === 'rate_limit') {
             stats[route.provider].rateLimit429++
             if (route.provider === 'groq') {
-              recordGroqUsage(route.keyObj.label, GROQ_SAFE_TPM_LIMIT, nowFn())
+              recordGroqUsage(route.keyObj.label, route.model, GROQ_SAFE_TPM_LIMIT, nowFn())
             }
             const cd = Math.min(MAX_429_COOLDOWN_MS, Math.max(MIN_429_COOLDOWN_MS, Number(err.retryAfterMs) || TEMP_429_COOLDOWN_MS))
             routeCooldownUntil.set(rId, nowFn() + cd)
-            tempCooldownKeysInCall.add(keyId(route.provider, route.keyObj.label))
+            if (route.provider !== 'groq') {
+              tempCooldownKeysInCall.add(keyId(route.provider, route.keyObj.label))
+            }
             break
           }
           if (err.kind === 'quota_exhausted') {
@@ -803,7 +790,6 @@ export function createLLMRouter({
     return {
       gemini: keysByProvider.gemini.length,
       groq: keysByProvider.groq.length,
-      mistral: keysByProvider.mistral.length,
       total: totalKeys,
     }
   }
@@ -812,10 +798,9 @@ export function createLLMRouter({
     const providerStats = {
       gemini: { ...stats.gemini },
       groq: { ...stats.groq },
-      mistral: { ...stats.mistral },
     }
-    const totalCalls = providerStats.gemini.calls + providerStats.groq.calls + providerStats.mistral.calls
-    const totalSuccess = providerStats.gemini.success + providerStats.groq.success + providerStats.mistral.success
+    const totalCalls = providerStats.gemini.calls + providerStats.groq.calls
+    const totalSuccess = providerStats.gemini.success + providerStats.groq.success
     return {
       providers: providerStats,
       totalCalls,
@@ -832,7 +817,6 @@ export function createLLMRouter({
     keysByProvider: {
       gemini: keysByProvider.gemini.map(k => ({ label: k.label })),
       groq: keysByProvider.groq.map(k => ({ label: k.label })),
-      mistral: keysByProvider.mistral.map(k => ({ label: k.label })),
     },
     modelsByProvider,
   }
