@@ -132,7 +132,7 @@ test('SAGA-004 Real Chromium IndexedDB: Durable Outbox across offline logout, UI
       const cA = makeCoord()
       await cA.handleAuthResolved({ uid: 'uidA' })
       isOnline = false
-      const reviewed = active.senses.slice(0, 5).map(s => ({ ...s, updatedAt: 5000, fsrs: { ...s.fsrs, reps: 1, state: 2, last_review: 5000 } }))
+      const reviewed = active.senses.filter(s => !['s5::1', 's6::1'].includes(s.id)).slice(0, 5).map(s => ({ ...s, updatedAt: 5000, fsrs: { ...s.fsrs, reps: 1, state: 2, last_review: 5000 } }))
       await cA.enqueueSenseChanges({ upsert: reviewed, removeIds: ['s5::1', 's6::1'] })
       const pendingBeforeLogout = countPendingOps(cA.getOutbox())
       await cA.safeSignOut()
@@ -216,7 +216,7 @@ test('SAGA-004 Real Chromium IndexedDB: Durable Outbox across offline logout, UI
         flushStats,
         remainingOutbox,
         cloudCount: Object.keys(cloudAfter).length,
-        s0Reps: cloudAfter['s0::1']?.fsrs?.reps || 0,
+        s9Reps: cloudAfter['s9::1']?.fsrs?.reps || 0,
       }
     })
 
@@ -225,7 +225,109 @@ test('SAGA-004 Real Chromium IndexedDB: Durable Outbox across offline logout, UI
     expect(step2.flushStats.syncWrites).toBe(0)
     expect(step2.remainingOutbox).toBe(0)
     expect(step2.cloudCount).toBe(8)
-    expect(step2.s0Reps).toBe(1)
+    expect(step2.s9Reps).toBe(1)
+  } finally {
+    await context.close()
+    await srv.close()
+  }
+})
+
+test('SAGA-004 Real Chromium IndexedDB: v1->v2 migration preserves snapshots/legacyUnclaimed/FSRS/tombstones/pendingOps and handles onversionchange', async ({ browser }) => {
+  const srv = await startLibTestServer()
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await blockExternal(page)
+
+  try {
+    await page.goto(`${srv.origin}/harness.html`)
+
+    // Seed real IndexedDB v1 database (only account_snapshots store, no pending_outbox)
+    await page.evaluate(async () => {
+      await new Promise((resolve, reject) => {
+        const req = indexedDB.open('saga_account_snapshots_db', 1)
+        req.onupgradeneeded = () => {
+          const db = req.result
+          if (!db.objectStoreNames.contains('account_snapshots')) {
+            db.createObjectStore('account_snapshots', { keyPath: 'uid' })
+          }
+        }
+        req.onsuccess = () => {
+          const db = req.result
+          const tx = db.transaction('account_snapshots', 'readwrite')
+          const store = tx.objectStore('account_snapshots')
+          store.put({
+            uid: 'uidA',
+            senses: [{
+              id: 'apple::1',
+              word: 'apple',
+              savedAt: 1000,
+              updatedAt: 2000,
+              fsrs: { state: 2, due: 9000, stability: 4.2, difficulty: 5.1, reps: 3, lapses: 1, last_review: 2000 },
+            }],
+            deletedMap: { 'old::1': 1500 },
+            pendingOps: {
+              'sense:apple::1': { opId: 'op_1', localRev: 1, kind: 'upsert_sense', targetId: 'apple::1', payload: { id: 'apple::1', word: 'apple' } },
+            },
+            dirty: true,
+            updatedAt: 2000,
+          })
+          store.put({
+            uid: 'legacyUnclaimed',
+            senses: [{ id: 'legacy::1', word: 'legacy', savedAt: 500 }],
+            updatedAt: 500,
+          })
+          tx.oncomplete = () => { db.close(); resolve() }
+          tx.onerror = () => reject(tx.error)
+        }
+        req.onerror = () => reject(req.error)
+      })
+    })
+
+    // Reload and open with v2 createVocabStore
+    await page.reload()
+    const migrated = await page.evaluate(async () => {
+      const { createVocabStore } = await import('/src/lib/vocabDb.js')
+      const store = createVocabStore()
+      await store.init()
+      const uidA = await store.loadAccountSnapshot('uidA')
+      const legacy = await store.loadAccountSnapshot('legacyUnclaimed')
+      const outboxCheck = await store.saveOutbox('uidA', { localRev: 1, ops: uidA.pendingOps })
+      const loadedOutbox = await store.loadOutbox('uidA')
+
+      // Verify store list has both stores at v2
+      const stores = await new Promise((resolve, reject) => {
+        const req = indexedDB.open('saga_account_snapshots_db', 2)
+        req.onsuccess = () => {
+          const names = [...req.result.objectStoreNames]
+          req.result.close()
+          resolve(names)
+        }
+        req.onerror = () => reject(req.error)
+      })
+
+      return {
+        stores,
+        uidASenseCount: uidA?.senses?.length || 0,
+        uidAFsrsReps: uidA?.senses?.[0]?.fsrs?.reps || 0,
+        uidAFsrsLapses: uidA?.senses?.[0]?.fsrs?.lapses || 0,
+        uidADeleted: uidA?.deletedMap?.['old::1'] || 0,
+        uidAPendingCount: Object.keys(uidA?.pendingOps || {}).length,
+        legacyCount: legacy?.senses?.length || 0,
+        outboxOk: outboxCheck?.ok,
+        loadedOutboxCount: Object.keys(loadedOutbox?.ops || {}).length,
+      }
+    })
+
+    expect(migrated.stores).toContain('account_snapshots')
+    expect(migrated.stores).toContain('pending_outbox')
+    expect(migrated.uidASenseCount).toBe(1)
+    expect(migrated.uidAFsrsReps).toBe(3)
+    expect(migrated.uidAFsrsLapses).toBe(1)
+    expect(migrated.uidADeleted).toBe(1500)
+    expect(migrated.uidAPendingCount).toBe(1)
+    expect(migrated.legacyCount).toBe(1)
+    expect(migrated.outboxOk).toBe(true)
+    expect(migrated.loadedOutboxCount).toBe(1)
   } finally {
     await context.close()
     await srv.close()

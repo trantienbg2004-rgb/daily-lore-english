@@ -2,18 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   acknowledgeSentOps,
-  applyOutboxOverlayToSenses,
   countPendingOps,
   createOutboxState,
-  enqueueMetaUpsert,
-  enqueueSenseDelete,
   enqueueSenseUpsert,
   markOpsFailed,
+  resetOutboxBackoff,
 } from '../../src/lib/cloudOutbox.js'
 import {
   computeSenseDiff,
   mergeSenses,
-  senseSyncSignature,
   serializeSenseForFirestore,
 } from '../../src/lib/cloudSyncMerge.js'
 import { createCloudSessionCoordinator } from '../../src/lib/cloudSessionCoordinator.js'
@@ -367,6 +364,164 @@ test('Snapshot fromCache missing docs and pending outbox overlay do not clobber 
     const l = h.listeners.get('uidA')
     l.onSenses([], { fromCache: true, hasPendingWrites: false })
     assert.deepEqual(h.getState().senses.map(s => s.id), ['pending::1'])
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('A1: Stale account_snapshots.pendingOps cannot resurrect already-acked ops in pending_outbox', async () => {
+  const h = createMeteredHarness()
+  try {
+    await h.vocabStore.init()
+    const op = enqueueSenseUpsert(createOutboxState(), { id: 'w1::1', word: 'one', savedAt: 1000 })
+    // Stale snapshot still holds op at localRev 1
+    await h.vocabStore.saveAccountSnapshot('uidA', {
+      senses: [{ id: 'w1::1', word: 'one', savedAt: 1000 }],
+      pendingOps: op.ops,
+      syncMeta: { localRev: 1, lastReconciledAt: 1000 },
+      dirty: true,
+    })
+    // Authoritative outbox already acked op at localRev 1 (ops is now empty, hasRecord = true)
+    await h.vocabStore.saveOutbox('uidA', { localRev: 1, ops: {} })
+
+    await h.coordinator.handleAuthResolved({ uid: 'uidA' })
+    assert.equal(countPendingOps(h.coordinator.getOutbox()), 0)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('A2: Crash window journal recovers uncommitted sense mutation into pending_outbox', async () => {
+  const h = createMeteredHarness()
+  try {
+    await h.vocabStore.init()
+    // Simulate crash right after writing journal before persistUidOutbox completed
+    globalThis.localStorage.setItem('sagaOutboxJournalV1:uidA', JSON.stringify({
+      kind: 'senses',
+      upsert: [{ id: 'crash::1', word: 'crash', savedAt: 2000 }],
+      removeIds: [],
+      ts: 2000,
+    }))
+    await h.vocabStore.saveAccountSnapshot('uidA', {
+      senses: [{ id: 'crash::1', word: 'crash', savedAt: 2000 }],
+      pendingOps: {},
+      syncMeta: { localRev: 0, lastReconciledAt: 1000 },
+    })
+
+    await h.coordinator.handleAuthResolved({ uid: 'uidA' })
+    assert.equal(h.cloudDb.get('uidA')?.senses?.has('crash::1'), true)
+    assert.equal(globalThis.localStorage.getItem('sagaOutboxJournalV1:uidA'), null)
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('C1 & C2: >500 ops partial batch ack keeps only failed batch & backoff resets on reconnect without permanent drop', async () => {
+  let outbox = createOutboxState()
+  for (let i = 0; i < 520; i++) {
+    outbox = enqueueSenseUpsert(outbox, { id: `w${i}::1`, word: `word${i}`, savedAt: 1000 + i })
+  }
+  const entries = Object.entries(outbox.ops)
+  assert.equal(entries.length, 520)
+
+  // Batch 1 (400) succeeds, Batch 2 (120) fails 4 times (> maxRetries=3)
+  const batch1Acked = entries.slice(0, 400).map(([key, op]) => ({ key, sentOpId: op.opId }))
+  const batch2Failed = entries.slice(400).map(([key, op]) => ({ key, sentOpId: op.opId }))
+
+  outbox = acknowledgeSentOps(outbox, batch1Acked)
+  assert.equal(countPendingOps(outbox), 120)
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    outbox = markOpsFailed(outbox, batch2Failed, 'unavailable', 10_000 + attempt * 1000)
+  }
+  const sampleOp = Object.values(outbox.ops)[0]
+  assert.equal(sampleOp.attempts, 4)
+  assert.ok(sampleOp.nextRetryAt > 13_000)
+
+  // Resetting backoff on reconnect keeps all 120 ops eligible (never permanently dropped)
+  const ready = resetOutboxBackoff(outbox)
+  assert.equal(countPendingOps(ready), 120)
+  assert.equal(Object.values(ready.ops)[0].nextRetryAt, 0)
+})
+
+test('C3: computeSenseDiff scales linearly for 5000 senses (< 500ms)', () => {
+  const cloud = []
+  const local = []
+  for (let i = 0; i < 5000; i++) {
+    const s = { id: `s${i}::1`, word: `word${i}`, savedAt: 1000 + i, updatedAt: 1000 + i, fsrs: { reps: 1, state: 2, due: 5000, stability: 1, difficulty: 5, lapses: 0 } }
+    cloud.push(s)
+    local.push(i < 10 ? { ...s, updatedAt: 9999 } : s)
+  }
+  const t0 = performance.now()
+  const diff = computeSenseDiff(local, cloud, {})
+  const elapsed = performance.now() - t0
+  assert.equal(diff.toUpsert.length, 10)
+  assert.equal(diff.toDelete.length, 0)
+  assert.ok(elapsed < 500, `Expected < 500ms, got ${elapsed.toFixed(1)}ms`)
+})
+
+test('D1: FSRS Rating.Again from mastered beats stale mastered record & ignores cross-device syncRev', () => {
+  const masteredLocal = {
+    id: 'test::1',
+    word: 'test',
+    savedAt: 1000,
+    updatedAt: 3000,
+    syncRev: 99,
+    mastered: true,
+    fsrs: { state: 2, due: 9000, stability: 5, difficulty: 4, reps: 3, lapses: 0, last_review: 3000 },
+  }
+  const lapsedCloud = rateSense(masteredLocal, 'again', 4000)
+  lapsedCloud.updatedAt = 4000
+  lapsedCloud.syncRev = 1
+
+  assert.equal(lapsedCloud.mastered, false)
+  assert.equal(lapsedCloud.fsrs.reps, 4)
+  assert.equal(lapsedCloud.fsrs.lapses, 1)
+
+  const merged = mergeSenses([masteredLocal], [lapsedCloud], {})
+  assert.equal(merged.length, 1)
+  assert.equal(merged[0].mastered, false)
+  assert.equal(merged[0].fsrs.reps, 4)
+  assert.equal(merged[0].fsrs.lapses, 1)
+
+  // Equal reps: fresher last_review wins even if stale device has higher syncRev
+  const staleHighRev = { ...masteredLocal, syncRev: 500, fsrs: { ...masteredLocal.fsrs, reps: 3, last_review: 2000 } }
+  const freshLowRev = { ...masteredLocal, syncRev: 2, mastered: false, fsrs: { ...masteredLocal.fsrs, reps: 3, last_review: 5000 } }
+  const mergedTie = mergeSenses([staleHighRev], [freshLowRev], {})
+  assert.equal(mergedTie[0].fsrs.last_review, 5000)
+})
+
+test('E1 & E2: SAGA-003 legacy upgrade, server-confirmed remote deletion, and listener error recovery', async () => {
+  const h = createMeteredHarness()
+  try {
+    await h.vocabStore.init()
+    // Seed SAGA-003 legacy dirty + deleted markers without pending_outbox
+    h.cloudDb.set('uidA', {
+      senses: new Map([
+        ['keep::1', serializeSenseForFirestore({ id: 'keep::1', word: 'keep', savedAt: 1000, updatedAt: 1000 })],
+        ['del::1', serializeSenseForFirestore({ id: 'del::1', word: 'del', savedAt: 1000, updatedAt: 1000 })],
+        ['remoteDel::1', serializeSenseForFirestore({ id: 'remoteDel::1', word: 'remoteDel', savedAt: 1000, updatedAt: 1000 })],
+      ]),
+      meta: new Map(),
+    })
+    markCloudDirty(true, 'uidA')
+    recordDeletedSense('del::1', 'uidA')
+
+    await h.coordinator.handleAuthResolved({ uid: 'uidA' })
+    // Legacy dirty forced full reconcile -> del::1 removed from cloud
+    assert.equal(h.cloudDb.get('uidA').senses.has('del::1'), false)
+    assert.equal(h.cloudDb.get('uidA').senses.has('remoteDel::1'), true)
+
+    // Server-confirmed (!fromCache) onSenses removes remoteDel::1 deleted by another device
+    const l1 = h.listeners.get('uidA')
+    l1.onSenses([serializeSenseForFirestore({ id: 'keep::1', word: 'keep', savedAt: 1000, updatedAt: 1000 })], { fromCache: false })
+    assert.deepEqual(h.getState().senses.map(s => s.id), ['keep::1'])
+
+    // Listener error sets healthy=false; triggerSync re-attaches listener
+    l1.onError(new Error('network-lost'))
+    assert.equal(h.coordinator.isListenerHealthy(), false)
+    await h.coordinator.triggerSync()
+    assert.equal(h.coordinator.isListenerHealthy(), true)
   } finally {
     h.cleanup()
   }

@@ -95,9 +95,15 @@ service cloud.firestore {
 - **Phase 1 (Deploy Rules allowing `/tombstones/{senseId}` + Deploy Client v2):**
   - Deploy Rules **without** `clientSchema >= 2` requirement on `/senses` first so existing cached clients don't break immediately.
   - Deploy Client v2 which writes `clientSchema: 2` + `generation` on senses and reads/writes `/tombstones/{senseId}`.
-- **Phase 2 (Enforce `clientSchema >= 2` in Rules after cache TTL / adoption window):**
+- **Phase 2 (Enforce `clientSchema >= 2` & Generation Invariants in Rules after cache TTL / adoption window):**
   - Update `/senses/{senseId}` Rules to require `request.resource.data.clientSchema >= 2`.
-  - Any stale offline/cached old client attempting to re-upload a deleted sense receives `permission-denied`, preventing resurrection.
+  - **Limitations of `clientSchema >= 2`:** Old cached/offline clients still running v1 will receive `permission-denied` when reconnecting and attempting to flush v1 payloads.
+  - **Offline Old-Client `permission-denied` & Data Preservation:** Old clients MUST NOT delete or clear local `pending_outbox` / `account_snapshots` on `permission-denied`; instead they preserve local data in IndexedDB, transition sync status to an upgrade-required / error state, and prompt the user to reload/update. Upon reload into Client v2, the preserved local outbox/senses are upgraded with `clientSchema: 2` and `generation` and flushed safely (after tombstone reconciliation).
+  - **Billed Reads & `exists()`/`get()` Limits in Rules & Batch Writes:**
+    - If Rules enforce generation monotonicity via `exists(/databases/$(database)/documents/users/$(uid)/tombstones/$(senseId))` or `get(...)` on `/senses/{senseId}` / `/tombstones/{senseId}`, each `exists()`/`get()` incurs **1 billed Firestore read** per document in a `writeBatch` (even if the write fails!) and Firestore Rules allow at most **10** `get()`/`exists()` calls per single-document request (or **20** per batch/transaction across all rules). Therefore, `writeBatch` operations that trigger cross-document `get()`/`exists()` checks must be kept small (or rely on `generation` comparison + `clientSchema >= 2` without exceeding Rules' 20-read transaction/batch budget).
+    - **Server-side Generation Enforcement:** In Phase 2 Rules, `/senses/{senseId}` creation/update can check that if a tombstone exists at `/tombstones/$(senseId)`, `request.resource.data.generation > get(/databases/$(database)/documents/users/$(uid)/tombstones/$(senseId)).data.generation` (or disallow lower-generation overwrites on existing docs).
+- **IndexedDB `VersionError` & No-Downgrade Rule:**
+  - `saga_account_snapshots_db` upgraded to `v2` (`pending_outbox` store) cannot be rolled back to `v1` code in the same browser profile without triggering IndexedDB `VersionError`. Any rollback must be a forward-fix (keep `SNAPSHOTS_DB_VERSION >= 2` or bump version) rather than reverting to `v1`.
 
 ---
 

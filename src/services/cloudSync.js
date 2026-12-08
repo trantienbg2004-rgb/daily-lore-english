@@ -406,7 +406,7 @@ export async function syncLocalAndCloud(uid, localState, { replaceLocal = false,
   }
 }
 
-export async function flushOutboxToCloud(uid, { getOutbox, saveOutbox, isCurrent = null, maxRetries = 3 } = {}) {
+export async function flushOutboxToCloud(uid, { getOutbox, saveOutbox, isCurrent = null, ignoreBackoff = false, now = Date.now() } = {}) {
   const client = getFirebaseClient()
   if (!client || !uid) return { ok: false, reason: 'local-only' }
   const owner = getActiveOwner()
@@ -414,7 +414,7 @@ export async function flushOutboxToCloud(uid, { getOutbox, saveOutbox, isCurrent
 
   const outbox = typeof getOutbox === 'function' ? await getOutbox() : { localRev: 0, ops: {} }
   const entries = Object.entries(outbox?.ops || {})
-    .filter(([, op]) => op && (Number(op.attempts) || 0) < maxRetries)
+    .filter(([, op]) => op && (ignoreBackoff || !op.nextRetryAt || now >= Number(op.nextRetryAt)))
     .map(([key, op]) => ({ key, sentOpId: op.opId, op }))
 
   if (entries.length === 0) {

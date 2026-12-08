@@ -60,6 +60,7 @@ export function createCloudSessionCoordinator({
   isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine),
   onStatus = () => {},
   flushTimeoutMs = 4000,
+  storage = typeof localStorage === 'undefined' ? null : localStorage,
 } = {}) {
   let epoch = 0
   let activeUid = null
@@ -90,14 +91,68 @@ export function createCloudSessionCoordinator({
   }
 
   const loadUidOutbox = async uid => {
-    if (!uid || !vocabStore?.loadOutbox) return createOutboxState()
+    if (!uid || !vocabStore?.loadOutbox) return { ...createOutboxState(), hasRecord: false }
     const raw = await vocabStore.loadOutbox(uid)
-    return createOutboxState(raw)
+    return { ...createOutboxState(raw), hasRecord: Boolean(raw?.hasRecord) }
+  }
+
+  const journalKey = uid => `sagaOutboxJournalV1:${uid}`
+  const writeOutboxJournal = (uid, entry) => {
+    if (!storage || !uid) return
+    try { storage.setItem(journalKey(uid), JSON.stringify(entry)) } catch { /* ignore */ }
+  }
+  const readOutboxJournal = uid => {
+    if (!storage || !uid) return null
+    try {
+      const raw = storage.getItem(journalKey(uid))
+      return raw ? JSON.parse(raw) : null
+    } catch { return null }
+  }
+  const clearOutboxJournal = uid => {
+    if (!storage || !uid) return
+    try { storage.removeItem(journalKey(uid)) } catch { /* ignore */ }
   }
 
   const persistUidOutbox = async (uid, outbox) => {
     if (!uid || !vocabStore?.saveOutbox) return { ok: true }
     return vocabStore.saveOutbox(uid, outbox)
+  }
+
+  const resolveAuthoritativeOutbox = async (ownerKey, snap) => {
+    const storedOutbox = await loadUidOutbox(ownerKey)
+    let mergedOps = {}
+    if (storedOutbox.hasRecord) {
+      // pending_outbox is SSOT: never let stale account_snapshots resurrect already-acked ops
+      mergedOps = { ...(storedOutbox.ops || {}) }
+      for (const [k, op] of Object.entries(snap?.pendingOps || {})) {
+        if (!mergedOps[k] && Number(op?.localRev) > (storedOutbox.localRev || 0)) {
+          mergedOps[k] = op
+        }
+      }
+    } else {
+      mergedOps = { ...(snap?.pendingOps || {}) }
+    }
+    const mergedRev = Math.max(Number(snap?.syncMeta?.localRev) || 0, storedOutbox.localRev || 0)
+    let resolved = createOutboxState({ localRev: mergedRev, ops: mergedOps })
+
+    const journal = readOutboxJournal(ownerKey)
+    let recoveredFromJournal = false
+    if (journal && typeof journal === 'object') {
+      if (journal.kind === 'senses') {
+        for (const s of journal.upsert || []) resolved = enqueueSenseUpsert(resolved, s)
+        for (const id of journal.removeIds || []) resolved = enqueueSenseDelete(resolved, id)
+        recoveredFromJournal = true
+      } else if (journal.kind === 'meta' && journal.docId) {
+        resolved = enqueueMetaUpsert(resolved, journal.docId, journal.payload)
+        recoveredFromJournal = true
+      }
+    }
+
+    if (recoveredFromJournal || (Object.keys(mergedOps).length > 0 && !storedOutbox.hasRecord)) {
+      await persistUidOutbox(ownerKey, resolved)
+    }
+    if (recoveredFromJournal) clearOutboxJournal(ownerKey)
+    return resolved
   }
 
   const snapshotOwner = async ownerUid => {
@@ -131,13 +186,7 @@ export function createCloudSessionCoordinator({
       replaceDeletedSenseMap(ownerKey, snap?.deletedMap || {})
     }
     if (ownerKey !== 'guest' && ownerKey !== 'legacyUnclaimed') {
-      const storedOutbox = await loadUidOutbox(ownerKey)
-      const mergedOps = { ...(snap?.pendingOps || {}), ...(storedOutbox.ops || {}) }
-      const mergedRev = Math.max(Number(snap?.syncMeta?.localRev) || 0, storedOutbox.localRev || 0)
-      currentOutbox = createOutboxState({ localRev: mergedRev, ops: mergedOps })
-      if (Object.keys(mergedOps).length > 0 && Object.keys(storedOutbox.ops || {}).length === 0) {
-        await persistUidOutbox(ownerKey, currentOutbox)
-      }
+      currentOutbox = await resolveAuthoritativeOutbox(ownerKey, snap)
       if (markCloudDirty) {
         markCloudDirty(Boolean(snap?.dirty) || countPendingOps(currentOutbox) > 0, ownerKey)
       }
@@ -195,7 +244,7 @@ export function createCloudSessionCoordinator({
     return { recovered: false }
   }
 
-  const runFlushForSession = async (myEpoch, uid) => {
+  const runFlushForSession = async (myEpoch, uid, { ignoreBackoff = false } = {}) => {
     if (!isCurrent(myEpoch, uid) || !flushFn) return { ok: false, reason: 'stale-session' }
     if (countPendingOps(currentOutbox) === 0) {
       return { ok: true, flushedCount: 0, writes: 0, deletes: 0, hasMorePending: false }
@@ -218,6 +267,7 @@ export function createCloudSessionCoordinator({
             await persistUidOutbox(uid, currentOutbox)
           },
           isCurrent: () => isCurrent(myEpoch, uid),
+          ignoreBackoff,
         })
         if (!isCurrent(myEpoch, uid)) return { ok: false, reason: 'stale-session' }
         if (res?.ok) {
@@ -258,8 +308,13 @@ export function createCloudSessionCoordinator({
         listenerHealthy = true
         const cur = getActiveState()
         const deletedMap = readDeletedSenseMap ? readDeletedSenseMap(uid) : {}
-        // Never treat missing docs in fromCache snapshot as server deletions
-        const baseLocal = meta?.fromCache ? cur.senses : cur.senses
+        // Never treat missing docs in fromCache snapshot as server deletions.
+        // On server-confirmed full snapshot after initial reconciliation, drop senses deleted remotely unless queued in outbox.
+        let baseLocal = cur.senses
+        if (!meta?.fromCache && initialReconciled) {
+          const remoteIds = new Set((Array.isArray(remoteSenses) ? remoteSenses : []).map(s => s?.id).filter(Boolean))
+          baseLocal = (cur.senses || []).filter(s => s?.id && remoteIds.has(s.id))
+        }
         const merged = mergeSenses(baseLocal, remoteSenses, deletedMap)
         const protectedSenses = applyOutboxOverlayToSenses(merged, currentOutbox)
         applyActiveState({ senses: protectedSenses }, { partial: true, ownerKey: uid })
@@ -296,7 +351,7 @@ export function createCloudSessionCoordinator({
     }) || (() => {})
   }
 
-  const runSyncForSession = async (myEpoch, uid, { replaceLocal = false, forceFullReconcile = false } = {}) => {
+  const runSyncForSession = async (myEpoch, uid, { replaceLocal = false, forceFullReconcile = false, ignoreBackoff = false } = {}) => {
     if (!isCurrent(myEpoch, uid)) return { ok: false, reason: 'stale-session' }
     if (inFlightSync && inFlightSync.epoch === myEpoch && inFlightSync.uid === uid) {
       return inFlightSync.promise
@@ -309,14 +364,14 @@ export function createCloudSessionCoordinator({
 
       // Fast incremental path: listener is healthy and initial sync already completed -> flush outbox only (0 getDocs reads!)
       if (!forceFullReconcile && initialReconciled && listenerHealthy && flushFn) {
-        return runFlushForSession(myEpoch, uid)
+        return runFlushForSession(myEpoch, uid, { ignoreBackoff })
       }
 
       onStatus('syncing')
       try {
         // Flush pending outbox first so server gets local mutations before reconciliation
         if (flushFn && countPendingOps(currentOutbox) > 0) {
-          await runFlushForSession(myEpoch, uid)
+          await runFlushForSession(myEpoch, uid, { ignoreBackoff })
           if (!isCurrent(myEpoch, uid)) return { ok: false, reason: 'stale-session' }
         }
 
@@ -354,6 +409,9 @@ export function createCloudSessionCoordinator({
         )
         if (!isCurrent(myEpoch, uid)) return { ok: false, reason: 'stale-session' }
         initialReconciled = true
+        if (!listenerHealthy && subscribeFn) {
+          attachRealtimeListener(myEpoch, uid)
+        }
         onStatus(countPendingOps(currentOutbox) > 0 ? 'syncing' : 'synced')
         return res
       } catch (err) {
@@ -399,6 +457,7 @@ export function createCloudSessionCoordinator({
       const ownerNow = getActiveOwner?.()
       if (ownerNow && ownerNow !== uid) return { ok: false, reason: 'stale-owner' }
 
+      writeOutboxJournal(uid, { kind: 'senses', upsert, removeIds, ts: Date.now() })
       let next = currentOutbox
       for (const s of upsert) next = enqueueSenseUpsert(next, s)
       for (const id of removeIds) next = enqueueSenseDelete(next, id)
@@ -406,6 +465,7 @@ export function createCloudSessionCoordinator({
       if (markCloudDirty) markCloudDirty(countPendingOps(next) > 0, uid)
       const saveRes = await persistUidOutbox(uid, next)
       if (!saveRes?.ok) return saveRes
+      clearOutboxJournal(uid)
 
       if (isOnline() && flushFn) {
         return runFlushForSession(epoch, uid)
@@ -420,10 +480,12 @@ export function createCloudSessionCoordinator({
       const ownerNow = getActiveOwner?.()
       if (ownerNow && ownerNow !== uid) return { ok: false, reason: 'stale-owner' }
 
+      writeOutboxJournal(uid, { kind: 'meta', docId, payload, ts: Date.now() })
       currentOutbox = enqueueMetaUpsert(currentOutbox, docId, payload)
       if (markCloudDirty) markCloudDirty(true, uid)
       const saveRes = await persistUidOutbox(uid, currentOutbox)
       if (!saveRes?.ok) return saveRes
+      clearOutboxJournal(uid)
 
       if (isOnline() && flushFn) {
         return runFlushForSession(epoch, uid)
@@ -496,12 +558,8 @@ export function createCloudSessionCoordinator({
           } else {
             const guestState = getActiveState()
             const prevAccountSnap = await vocabStore.loadAccountSnapshot(nextUid)
-            const storedOutbox = await loadUidOutbox(nextUid)
             if (!isCurrent(myEpoch, nextUid)) return { ok: false, reason: 'stale-session' }
-
-            const mergedOps = { ...(prevAccountSnap?.pendingOps || {}), ...(storedOutbox.ops || {}) }
-            const mergedRev = Math.max(Number(prevAccountSnap?.syncMeta?.localRev) || 0, storedOutbox.localRev || 0)
-            currentOutbox = createOutboxState({ localRev: mergedRev, ops: mergedOps })
+            currentOutbox = await resolveAuthoritativeOutbox(nextUid, prevAccountSnap)
 
             if (prevAccountSnap) {
               const uidDeleted = readDeletedSenseMap ? readDeletedSenseMap(nextUid) : {}
@@ -532,11 +590,8 @@ export function createCloudSessionCoordinator({
         } else {
           const cur = getActiveState()
           const snap = await vocabStore.loadAccountSnapshot(nextUid)
-          const storedOutbox = await loadUidOutbox(nextUid)
           if (!isCurrent(myEpoch, nextUid)) return { ok: false, reason: 'stale-session' }
-          const mergedOps = { ...(snap?.pendingOps || {}), ...(storedOutbox.ops || {}) }
-          const mergedRev = Math.max(Number(snap?.syncMeta?.localRev) || 0, storedOutbox.localRev || 0)
-          currentOutbox = createOutboxState({ localRev: mergedRev, ops: mergedOps })
+          currentOutbox = await resolveAuthoritativeOutbox(nextUid, snap)
           if (snap && cur.senses.length === 0 && (snap.senses?.length || 0) > 0) {
             await restoreStateForOwner(nextUid)
           } else if (countPendingOps(currentOutbox) > 0) {
@@ -555,6 +610,7 @@ export function createCloudSessionCoordinator({
       const syncRes = await runSyncForSession(myEpoch, nextUid, {
         replaceLocal: false,
         forceFullReconcile: legacyDirtyWithoutOutbox || !initialReconciled,
+        ignoreBackoff: true,
       })
       if (!isCurrent(myEpoch, nextUid)) return { ok: false, reason: 'stale-session' }
       attachRealtimeListener(myEpoch, nextUid)
@@ -563,7 +619,7 @@ export function createCloudSessionCoordinator({
 
     async triggerSync() {
       if (!activeUid || disposed) return { ok: false, reason: 'no-active-uid' }
-      return runSyncForSession(epoch, activeUid, { replaceLocal: false })
+      return runSyncForSession(epoch, activeUid, { replaceLocal: false, ignoreBackoff: true })
     },
 
     async safeSignOut() {
@@ -593,6 +649,7 @@ export function createCloudSessionCoordinator({
                   }
                 },
                 isCurrent: () => !disposed && epoch === flushEpoch,
+                ignoreBackoff: true,
               })
             }
             if (hasCloudDirty?.(uid) && syncFn) {

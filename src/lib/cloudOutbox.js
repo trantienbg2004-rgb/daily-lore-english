@@ -118,7 +118,7 @@ export function acknowledgeSentOps(outbox, ackedList = []) {
   return { localRev: base.localRev, ops: nextOps, removed }
 }
 
-export function markOpsFailed(outbox, failedList = [], errorReason = 'sync-failed') {
+export function markOpsFailed(outbox, failedList = [], errorReason = 'sync-failed', now = Date.now()) {
   const base = createOutboxState(outbox)
   const nextOps = { ...base.ops }
   for (const item of failedList) {
@@ -127,12 +127,25 @@ export function markOpsFailed(outbox, failedList = [], errorReason = 'sync-faile
     if (!key || !sentOpId) continue
     const cur = nextOps[key]
     if (cur && cur.opId === sentOpId) {
+      const nextAttempts = (Number(cur.attempts) || 0) + 1
+      const backoffMs = Math.min(300_000, 2000 * Math.pow(2, Math.min(nextAttempts - 1, 6)))
       nextOps[key] = {
         ...cur,
-        attempts: (Number(cur.attempts) || 0) + 1,
+        attempts: nextAttempts,
+        lastFailedAt: now,
+        nextRetryAt: now + backoffMs,
         lastError: String(errorReason || 'sync-failed'),
       }
     }
+  }
+  return { localRev: base.localRev, ops: nextOps }
+}
+
+export function resetOutboxBackoff(outbox) {
+  const base = createOutboxState(outbox)
+  const nextOps = {}
+  for (const [k, op] of Object.entries(base.ops)) {
+    nextOps[k] = op ? { ...op, nextRetryAt: 0 } : op
   }
   return { localRev: base.localRev, ops: nextOps }
 }

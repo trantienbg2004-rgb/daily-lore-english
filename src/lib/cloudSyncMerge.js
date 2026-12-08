@@ -36,32 +36,25 @@ function recordFreshness(record) {
   )
 }
 
-function fsrsTotalReviews(record) {
-  const reps = Number(record?.fsrs?.reps) || 0
-  const lapses = Number(record?.fsrs?.lapses) || 0
-  return reps + lapses
-}
-
 function pickNewerSense(localItem, cloudItem) {
-  // 1. Authoritative learning progress (whole FSRS state wins atomically, immune to device clock skew)
-  const localReviews = fsrsTotalReviews(localItem)
-  const cloudReviews = fsrsTotalReviews(cloudItem)
-  if (localReviews !== cloudReviews) return localReviews > cloudReviews ? localItem : cloudItem
+  // 1. Authoritative FSRS review count (ts-fsrs increments reps on every review, including Rating.Again)
+  const localReps = Number(localItem?.fsrs?.reps) || 0
+  const cloudReps = Number(cloudItem?.fsrs?.reps) || 0
+  if (localReps !== cloudReps) return localReps > cloudReps ? localItem : cloudItem
 
-  // 2. Mastered status tie-breaker
-  const localMastered = localItem?.status === 'mastered' ? 1 : 0
-  const cloudMastered = cloudItem?.status === 'mastered' ? 1 : 0
-  if (localMastered !== cloudMastered) return localMastered > cloudMastered ? localItem : cloudItem
+  // 2. Timestamp freshness (fsrs.last_review / updatedAt / savedAt) — do not compare local-only syncRev across devices
+  const localLastReview = Number(localItem?.fsrs?.last_review) || 0
+  const cloudLastReview = Number(cloudItem?.fsrs?.last_review) || 0
+  if (localLastReview !== cloudLastReview) return localLastReview > cloudLastReview ? localItem : cloudItem
 
-  // 3. Explicit sync revision tie-breaker
-  const localRev = Number(localItem?.syncRev) || 0
-  const cloudRev = Number(cloudItem?.syncRev) || 0
-  if (localRev !== cloudRev) return localRev > cloudRev ? localItem : cloudItem
-
-  // 4. Timestamp freshness tie-breaker
   const localTs = recordFreshness(localItem)
   const cloudTs = recordFreshness(cloudItem)
   if (localTs !== cloudTs) return localTs > cloudTs ? localItem : cloudItem
+
+  // 3. Deterministic tie-breaker when reps and timestamps are identical
+  const localMastered = (localItem?.mastered || localItem?.status === 'mastered') ? 1 : 0
+  const cloudMastered = (cloudItem?.mastered || cloudItem?.status === 'mastered') ? 1 : 0
+  if (localMastered !== cloudMastered) return localMastered > cloudMastered ? localItem : cloudItem
   return localItem
 }
 

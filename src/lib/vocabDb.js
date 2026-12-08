@@ -588,7 +588,7 @@ function openVocabIdb(indexedDBImpl) {
   })
 }
 
-function openSnapshotsIdb(indexedDBImpl) {
+function openSnapshotsIdb(indexedDBImpl, { blockedTimeoutMs = 1500, onVersionChange = null } = {}) {
   return new Promise((resolve, reject) => {
     if (!indexedDBImpl) {
       reject(new Error('IndexedDB unavailable'))
@@ -601,6 +601,14 @@ function openSnapshotsIdb(indexedDBImpl) {
       reject(err)
       return
     }
+    let settled = false
+    let blockedTimer = null
+    const clearBlockedTimer = () => {
+      if (blockedTimer) {
+        clearTimeout(blockedTimer)
+        blockedTimer = null
+      }
+    }
     req.onupgradeneeded = () => {
       const db = req.result
       if (!db.objectStoreNames.contains('account_snapshots')) {
@@ -610,8 +618,34 @@ function openSnapshotsIdb(indexedDBImpl) {
         db.createObjectStore('pending_outbox', { keyPath: 'uid' })
       }
     }
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error || new Error('IndexedDB open failed'))
+    req.onblocked = () => {
+      if (settled || blockedTimer) return
+      blockedTimer = setTimeout(() => {
+        if (settled) return
+        settled = true
+        reject(new Error('IndexedDB snapshots upgrade blocked'))
+      }, blockedTimeoutMs)
+    }
+    req.onsuccess = () => {
+      clearBlockedTimer()
+      const db = req.result
+      if (settled) {
+        try { db.close() } catch { /* ignore */ }
+        return
+      }
+      settled = true
+      db.onversionchange = () => {
+        try { db.close() } catch { /* ignore */ }
+        if (typeof onVersionChange === 'function') onVersionChange()
+      }
+      resolve(db)
+    }
+    req.onerror = () => {
+      clearBlockedTimer()
+      if (settled) return
+      settled = true
+      reject(req.error || new Error('IndexedDB open failed'))
+    }
   })
 }
 
@@ -651,7 +685,12 @@ export function createVocabStore({
   const getSnapshotsDb = async () => {
     if (!indexedDBImpl) return null
     if (!snapshotsDbPromise) {
-      snapshotsDbPromise = openSnapshotsIdb(indexedDBImpl).catch(() => null)
+      snapshotsDbPromise = openSnapshotsIdb(indexedDBImpl, {
+        onVersionChange: () => { snapshotsDbPromise = null },
+      }).catch(() => {
+        snapshotsDbPromise = null
+        return null
+      })
     }
     return snapshotsDbPromise
   }
@@ -992,7 +1031,7 @@ export function createVocabStore({
 
     async loadOutbox(uid) {
       const owner = String(uid || '').trim()
-      if (!owner) return { localRev: 0, ops: {} }
+      if (!owner) return { localRev: 0, ops: {}, hasRecord: false }
       const db = await getSnapshotsDb()
       if (db && db.objectStoreNames.contains('pending_outbox')) {
         try {
@@ -1001,23 +1040,25 @@ export function createVocabStore({
             return {
               localRev: Number(row.localRev) > 0 ? Math.floor(Number(row.localRev)) : 0,
               ops: row.ops && typeof row.ops === 'object' ? row.ops : {},
+              hasRecord: true,
             }
           }
         } catch {
           // Fall through to localStorage fallback
         }
       }
-      if (!storage) return { localRev: 0, ops: {} }
+      if (!storage) return { localRev: 0, ops: {}, hasRecord: false }
       try {
         const raw = storage.getItem(`${OUTBOX_FALLBACK_PREFIX}${owner}`)
-        if (!raw) return { localRev: 0, ops: {} }
+        if (!raw) return { localRev: 0, ops: {}, hasRecord: false }
         const row = JSON.parse(raw)
         return {
           localRev: Number(row?.localRev) > 0 ? Math.floor(Number(row.localRev)) : 0,
           ops: row?.ops && typeof row.ops === 'object' ? row.ops : {},
+          hasRecord: true,
         }
       } catch {
-        return { localRev: 0, ops: {} }
+        return { localRev: 0, ops: {}, hasRecord: false }
       }
     },
 
