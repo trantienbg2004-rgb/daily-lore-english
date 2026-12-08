@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T03:48:39.750Z",
+  "updatedAt": "2026-12-08T04:59:37.419Z",
   "total": 1795,
   "counts": {
-    "pending": 1483,
+    "pending": 1481,
     "published": 60,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 119,
-    "skipped_quality": 133
+    "skipped_quality": 135
   },
   "byTopic": {
     "Politics": {
@@ -27,11 +27,11 @@
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 145,
+      "pending": 144,
       "published": 9,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 10,
-      "skipped_quality": 16,
+      "skipped_quality": 17,
       "total": 180
     },
     "Society": {
@@ -83,11 +83,11 @@
       "total": 181
     },
     "Sports": {
-      "pending": 148,
+      "pending": 147,
       "published": 7,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 4,
-      "skipped_quality": 16,
+      "skipped_quality": 17,
       "total": 175
     }
   },
@@ -6372,8 +6372,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Rifle",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 c1PlusTypesPct 8.5% > max 8%"
+      ],
+      "checkedAt": "2026-12-08T04:59:37.419Z"
     },
     {
       "title": "Sling (weapon)",
@@ -18415,8 +18419,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Figure_skating",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 Difficulty 3.3 outside [3.48, 4.85]",
+        "Difficulty gap B-A = -0.15 < min 0.3",
+        "C1-C2 b2PlusTypesPct 33.3% < min 35%",
+        "Glossary \"skate\" definition uses non-A1-B1 word(s): blade(B2)",
+        "Glossary \"traction\" definition uses non-A1-B1 word(s): grip(B2)"
+      ],
+      "checkedAt": "2026-12-08T04:56:39.195Z"
     },
     {
       "title": "Tenpin bowling",
