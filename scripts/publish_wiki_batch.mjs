@@ -1625,11 +1625,17 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
 export function buildSingleLevelRepairPrompt(source,evidence,blueprint,lockedOutline,level,failedVariant,levelErrors=[]){
  const passages=formatCompactSourcePassages(evidence,2800)
  const slotGuide=(lockedOutline||[]).map((op,idx)=>`- Card ${idx+1} (pageIndex=${idx}): locked imageId=${op.imageId} | photo subject="${op.wikiCaption||op.fileTitle||op.imageReason||op.focus}"`).join('\n')
+ const errBlob=levelErrors.join(' | ')
+ const lexicalHint=[
+  /c1PlusTypesPct.*>\s*max/i.test(errBlob)?'- LEXICAL TIP: Replace 2-3 rare/C1+ words with everyday B1-B2 words while keeping facts intact.':'',
+  /(?:Difficulty|b2PlusTypesPct).*<\s*min/i.test(errBlob)?'- LEXICAL TIP: Use 2-3 more precise B2/C1 vocabulary words and slightly richer clauses to raise lexical level without padding.':'',
+ ].filter(Boolean).join('\n')
  return [
   `Repair ONLY the ${level} version of "${source.sourceTitle}" to fix EVERY error listed below while preserving all locked imageIds and grounded Wikipedia facts. Return pure JSON matching {headline, pages, glossary}.`,
   '',
   'ERRORS TO FIX:',
   levelErrors.map((e,i)=>`${i+1}. ${e}`).join('\n'),
+  ...(lexicalHint?['',lexicalHint]:[]),
   '',
   levelProfileGuidance(level),
   '',
@@ -3999,7 +4005,7 @@ export async function runPublishWikiBatch({
      usedImages:candidateUsedImages,
      invokeGemini:invokeGeminiWithDelay,
      minRetryBudgetMs,
-     maxRepairsPerLevel:2
+     maxRepairsPerLevel:3
     })
     consecutiveInfraFailures=0
     articleGeminiCalls=threeStep.geminiCalls||0

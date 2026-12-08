@@ -889,11 +889,18 @@ export function createLLMRouter({
               const mKey = modelId(route.provider, route.model)
               const streak = (model503Streaks.get(mKey) || 0) + 1
               model503Streaks.set(mKey, streak)
-              const cd = (route.provider === 'gemini' && streak > 2)
-                ? GEMINI_503_STREAK_COOLDOWN_MS
-                : UNAVAILABLE_503_COOLDOWN_MS
+              const groqAlive = keysByProvider.groq.some(k =>
+                !permanentlyDeadKeys.has(keyId('groq', k.label))
+                && modelsByProvider.groq.some(m =>
+                  !permanentlyDeadModels.has(modelId('groq', m))
+                  && !unavailableRoutes.has(routeId('groq', m, k.label))
+                )
+              )
+              const cd = (route.provider === 'gemini' && !groqAlive)
+                ? 45_000
+                : ((route.provider === 'gemini' && streak > 2) ? GEMINI_503_STREAK_COOLDOWN_MS : UNAVAILABLE_503_COOLDOWN_MS)
               const until = nowFn() + cd
-              if (route.provider === 'gemini' && streak > 2) {
+              if (route.provider === 'gemini' && streak > 2 && groqAlive) {
                 for (const kObj of keysByProvider.gemini) {
                   routeCooldownUntil.set(routeId('gemini', route.model, kObj.label), until)
                 }
