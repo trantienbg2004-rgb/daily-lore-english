@@ -6,10 +6,13 @@ import { makeSenseId, normalizeWordKey } from './vocabStudy.js'
 
 export const VOCAB_DB_NAME = 'saga_vocab_db'
 export const VOCAB_DB_VERSION = 3
+export const SNAPSHOTS_DB_NAME = 'saga_account_snapshots_db'
+export const SNAPSHOTS_DB_VERSION = 1
 export const LEGACY_WORDS_KEY = 'dailyLoreWords'
 export const FALLBACK_PREFS_KEY = 'sagaVocabPrefsV1'
 export const FALLBACK_PROGRESS_KEY = 'sagaReadingProgressV1'
 export const FALLBACK_TELEMETRY_KEY = 'sagaReadingTelemetryV1'
+export const ACCOUNT_SNAPSHOT_PREFIX = 'sagaAccountSnapshotV1:'
 const MIGRATION_PREF_KEY = 'migrated_from_localstorage_v1'
 
 export const DEFAULT_PREFERENCES = Object.freeze({
@@ -584,6 +587,30 @@ function openVocabIdb(indexedDBImpl) {
   })
 }
 
+function openSnapshotsIdb(indexedDBImpl) {
+  return new Promise((resolve, reject) => {
+    if (!indexedDBImpl) {
+      reject(new Error('IndexedDB unavailable'))
+      return
+    }
+    let req
+    try {
+      req = indexedDBImpl.open(SNAPSHOTS_DB_NAME, SNAPSHOTS_DB_VERSION)
+    } catch (err) {
+      reject(err)
+      return
+    }
+    req.onupgradeneeded = () => {
+      const db = req.result
+      if (!db.objectStoreNames.contains('account_snapshots')) {
+        db.createObjectStore('account_snapshots', { keyPath: 'uid' })
+      }
+    }
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => reject(req.error || new Error('IndexedDB open failed'))
+  })
+}
+
 function idbTx(db, storeName, mode, fn) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(storeName, mode)
@@ -607,6 +634,7 @@ export function createVocabStore({
   fallbackDefinition = () => '',
 } = {}) {
   let dbPromise = null
+  let snapshotsDbPromise = null
 
   const getDb = async () => {
     if (!indexedDBImpl) return null
@@ -614,6 +642,14 @@ export function createVocabStore({
       dbPromise = openVocabIdb(indexedDBImpl).catch(() => null)
     }
     return dbPromise
+  }
+
+  const getSnapshotsDb = async () => {
+    if (!indexedDBImpl) return null
+    if (!snapshotsDbPromise) {
+      snapshotsDbPromise = openSnapshotsIdb(indexedDBImpl).catch(() => null)
+    }
+    return snapshotsDbPromise
   }
 
   const readLegacyLocal = () => {
@@ -807,6 +843,110 @@ export function createVocabStore({
         store.put({ key: 'sessions', value: norm.sessions })
         store.put({ key: 'baseline', value: norm.baseline })
       })
+    },
+
+    async saveAccountSnapshot(uid, snapshot) {
+      const owner = String(uid || '').trim()
+      if (!owner) return { ok: false, reason: 'invalid-uid' }
+      const normalized = {
+        uid: owner,
+        senses: (Array.isArray(snapshot?.senses) ? snapshot.senses : [])
+          .map(s => normalizeSenseRecord(s, fallbackDefinition(s?.word)))
+          .filter(Boolean),
+        preferences: { ...DEFAULT_PREFERENCES, ...(snapshot?.preferences && typeof snapshot.preferences === 'object' ? snapshot.preferences : {}) },
+        readingProgress: normalizeReadingProgress(snapshot?.readingProgress),
+        readingTelemetry: normalizeReadingTelemetry(snapshot?.readingTelemetry),
+        seenIds: Array.isArray(snapshot?.seenIds) ? [...new Set(snapshot.seenIds.filter(x => typeof x === 'string' && x))].slice(-2000) : [],
+        deletedMap: snapshot?.deletedMap && typeof snapshot.deletedMap === 'object' ? { ...snapshot.deletedMap } : {},
+        dirty: Boolean(snapshot?.dirty),
+        updatedAt: Number(snapshot?.updatedAt) || Date.now(),
+      }
+      const db = await getSnapshotsDb()
+      if (db && db.objectStoreNames.contains('account_snapshots')) {
+        try {
+          await idbTx(db, 'account_snapshots', 'readwrite', store => {
+            store.put(normalized)
+          })
+          return { ok: true, backend: 'indexedDB' }
+        } catch (err) {
+          const isQuota = err?.name === 'QuotaExceededError' || /quota/i.test(String(err?.message || ''))
+          return { ok: false, reason: isQuota ? 'quota-exceeded' : 'idb-tx-failed', error: err }
+        }
+      }
+      if (!storage) return { ok: false, reason: 'storage-unavailable' }
+      try {
+        storage.setItem(`${ACCOUNT_SNAPSHOT_PREFIX}${owner}`, JSON.stringify(normalized))
+        return { ok: true, backend: 'localStorage' }
+      } catch (err) {
+        const isQuota = err?.name === 'QuotaExceededError' || /quota/i.test(String(err?.message || ''))
+        return { ok: false, reason: isQuota ? 'quota-exceeded' : 'storage-error', error: err }
+      }
+    },
+
+    async loadAccountSnapshot(uid) {
+      const owner = String(uid || '').trim()
+      if (!owner) return null
+      const db = await getSnapshotsDb()
+      if (db && db.objectStoreNames.contains('account_snapshots')) {
+        try {
+          const row = await idbTx(db, 'account_snapshots', 'readonly', store => store.get(owner))
+          if (row && typeof row === 'object') {
+            return {
+              ...row,
+              senses: (Array.isArray(row.senses) ? row.senses : [])
+                .map(s => normalizeSenseRecord(s, fallbackDefinition(s?.word)))
+                .filter(Boolean),
+              preferences: { ...DEFAULT_PREFERENCES, ...(row.preferences && typeof row.preferences === 'object' ? row.preferences : {}) },
+              readingProgress: normalizeReadingProgress(row.readingProgress),
+              readingTelemetry: normalizeReadingTelemetry(row.readingTelemetry),
+              seenIds: Array.isArray(row.seenIds) ? row.seenIds.filter(x => typeof x === 'string' && x) : [],
+              deletedMap: row.deletedMap && typeof row.deletedMap === 'object' ? row.deletedMap : {},
+              dirty: Boolean(row.dirty),
+            }
+          }
+        } catch {
+          // Fall through to localStorage fallback
+        }
+      }
+      if (!storage) return null
+      try {
+        const raw = storage.getItem(`${ACCOUNT_SNAPSHOT_PREFIX}${owner}`)
+        if (!raw) return null
+        const row = JSON.parse(raw)
+        if (!row || typeof row !== 'object') return null
+        return {
+          ...row,
+          senses: (Array.isArray(row.senses) ? row.senses : [])
+            .map(s => normalizeSenseRecord(s, fallbackDefinition(s?.word)))
+            .filter(Boolean),
+          preferences: { ...DEFAULT_PREFERENCES, ...(row.preferences && typeof row.preferences === 'object' ? row.preferences : {}) },
+          readingProgress: normalizeReadingProgress(row.readingProgress),
+          readingTelemetry: normalizeReadingTelemetry(row.readingTelemetry),
+          seenIds: Array.isArray(row.seenIds) ? row.seenIds.filter(x => typeof x === 'string' && x) : [],
+          deletedMap: row.deletedMap && typeof row.deletedMap === 'object' ? row.deletedMap : {},
+          dirty: Boolean(row.dirty),
+        }
+      } catch {
+        return null
+      }
+    },
+
+    async clearAccountSnapshot(uid) {
+      const owner = String(uid || '').trim()
+      if (!owner) return
+      const db = await getSnapshotsDb()
+      if (db && db.objectStoreNames.contains('account_snapshots')) {
+        try {
+          await idbTx(db, 'account_snapshots', 'readwrite', store => {
+            store.delete(owner)
+          })
+        } catch {
+          // Ignore
+        }
+      }
+      if (storage) {
+        try { storage.removeItem(`${ACCOUNT_SNAPSHOT_PREFIX}${owner}`) } catch { /* ignore */ }
+      }
     },
   }
 }
