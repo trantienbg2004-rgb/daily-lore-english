@@ -553,18 +553,23 @@ test('selectOutdatedWikiStories automatically queues under-length, over-imaged, 
  assert.equal(classifyQualityErrorBucket('A1-A2: too many images (4; maximum is 3 images per article)'), 'image_cap')
 
  // Verify against a deterministic synthetic catalog (independent of production catalog size)
- const synthLegacyV2=makeExistingStory('Synth Legacy V2',901,{editorialProfile:'lore-cards-v2',readerLayoutVersion:4})
- const synthUnderlengthV1=makeExistingStory('Synth Short V1',902,{editorialProfile:CURRENT_EDITORIAL_PROFILE,wordsPerPage:12,pagesPerLevel:4})
- const synthValidV3=makeExistingStory('Synth Valid V3',903,{editorialProfile:'lore-cards-v3',readerLayoutVersion:4})
- // Ensure synthValidV3 satisfies 215-285 char card bounds & passing CEFR so it is not flagged outdated
+ const synthLegacyV2=makeSeedStory({title:'Synth Legacy V2',pageId:901,topic:'History & Geography',slug:'synth-legacy-v2',editorialProfile:CURRENT_EDITORIAL_PROFILE,readerLayoutVersion:3})
+ synthLegacyV2.editorialProfile='lore-cards-v2'
+ synthLegacyV2.readerLayoutVersion=4
+ const synthUnderlengthV1=makeSeedStory({title:'Synth Short V1',pageId:902,topic:'History & Geography',slug:'synth-short-v1',editorialProfile:CURRENT_EDITORIAL_PROFILE,readerLayoutVersion:3})
+ synthUnderlengthV1.levelVariants['A1-A2'].pages=synthUnderlengthV1.levelVariants['A1-A2'].pages.slice(0,1)
+ synthUnderlengthV1.levelVariants['A1-A2'].pages[0].text='Short story text only.'
+ const synthValidV3=makeSeedStory({title:'Synth Valid V3',pageId:903,topic:'History & Geography',slug:'synth-valid-v3',editorialProfile:CURRENT_EDITORIAL_PROFILE,readerLayoutVersion:3})
+ synthValidV3.editorialProfile='lore-cards-v3'
+ synthValidV3.readerLayoutVersion=4
  for(const lvl of ['A1-A2','B1-B2','C1-C2']){
-  synthValidV3.levelVariants[lvl].headline=`Valid V3 Story ${lvl}`
+  synthValidV3.levelVariants[lvl].headline=lvl==='A1-A2'?'How People Built Early Towns':lvl==='B1-B2'?'How Early Towns Managed Clean Water':'Hydraulic Engineering in Ancient Cities'
   synthValidV3.levelVariants[lvl].pages=Array.from({length:5},(_,pIdx)=>({
    text:lvl==='A1-A2'
-    ?`In this short story, people learn how simple tools help a small town grow food and share clean water every day. Neighbors work together in the sun and build strong paths for everyone to walk safely home. (${pIdx+1})`.padEnd(230,' a')
+    ?'Long ago, people lived near big rivers. They grew fresh food on small farms. Every morning, families walked to the market. They shared clean water and simple tools. Life was hard, but neighbors helped each other stay safe.'
     :lvl==='B1-B2'
-     ?`Across generations, local communities developed practical methods to store rainwater, repair stone bridges, and coordinate seasonal harvests across neighboring valleys without exhausting nearby forests. (${pIdx+1})`.padEnd(235,' b')
-     :`Architectural historians frequently emphasize how municipal aqueducts and calibrated sluice gates stabilized agrarian surpluses throughout arid Mediterranean provinces during periods of demographic expansion. (${pIdx+1})`.padEnd(240,' c'),
+     ?'Across generations, local communities developed practical methods to store rainwater and repair stone bridges. Workers organized seasonal harvests across nearby valleys, while town leaders protected shared wells from seasonal pollution.'
+     :'Architectural historians frequently emphasize how municipal aqueducts stabilized agrarian surpluses across arid provinces. Calibrated sluice gates regulated seasonal distribution, mitigating catastrophic droughts during demographic expansion.',
    caption:`Valid caption ${pIdx+1}`,
    ...(pIdx===0?{image:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Test.jpg/800px-Test.jpg',imageProvenance:{credit:'Author',license:'CC BY-SA 4.0',originType:'wikipedia-embedded'}}:{}),
   }))
