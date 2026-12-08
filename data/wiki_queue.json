@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T05:16:58.395Z",
+  "updatedAt": "2026-12-08T13:32:01.575Z",
   "total": 1795,
   "counts": {
-    "pending": 1478,
-    "published": 60,
+    "pending": 1476,
+    "published": 61,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 119,
-    "skipped_quality": 138
+    "skipped_quality": 139
   },
   "byTopic": {
     "Politics": {
@@ -27,8 +27,8 @@
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 143,
-      "published": 9,
+      "pending": 142,
+      "published": 10,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 10,
       "skipped_quality": 18,
@@ -83,11 +83,11 @@
       "total": 181
     },
     "Sports": {
-      "pending": 146,
+      "pending": 145,
       "published": 7,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 4,
-      "skipped_quality": 18,
+      "skipped_quality": 19,
       "total": 175
     }
   },
@@ -6404,8 +6404,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Missile",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-08T13:32:01.514Z"
     },
     {
       "title": "Invasion",
@@ -18468,8 +18469,13 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Mickey_Mouse",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2: textbook \"[Topic]: [A, B, C]\" colon headline is forbidden; use a curiosity-driven hook (\"Mickey Mouse: From Rejection to Icon\")",
+        "B1-B2 avgSentenceLength 16.45 > max 16"
+      ],
+      "checkedAt": "2026-12-08T13:27:08.843Z"
     },
     {
       "title": "Association football",
