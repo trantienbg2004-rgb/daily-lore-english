@@ -488,3 +488,38 @@ test('Groq hard-clamps estTotalTokens <= 6500 and supports multi-round wait reco
   assert.equal(calls, 3)
   assert.equal(waits.length, 2)
 })
+
+test('gpt-oss sends reasoning_effort=low, falls back to message.reasoning, and classifies TPD as quota_exhausted', async () => {
+  const seenBodies = []
+  const router = createLLMRouter({
+    env: {
+      GROQ_API_KEY: 'gsk-tpd',
+      GROQ_API_KEY_2: 'gsk-good',
+    },
+    groqModels: ['openai/gpt-oss-120b'],
+    waitImpl: async () => {},
+    nowFn: () => 40_000_000,
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(init.body)
+      seenBodies.push(body)
+      if (init.headers.authorization.includes('gsk-tpd')) {
+        return makeOkJsonResponse({
+          error: {
+            message: 'Rate limit reached for model `openai/gpt-oss-120b` on tokens per day (TPD): Limit 200000, Used 199999. Please try again in 10m.',
+          },
+        }, 429)
+      }
+      return makeOkJsonResponse({
+        choices: [{ finish_reason: 'stop', message: { content: '', reasoning: '{"ok":true,"from":"reasoning"}' } }],
+      })
+    },
+  })
+
+  const r1 = await router.invoke('p1')
+  assert.equal(r1.parsed.from, 'reasoning')
+  assert.equal(seenBodies[0].reasoning_effort, 'low')
+  // Next call should not hit gsk-tpd again because TPD was marked quota_exhausted
+  const r2 = await router.invoke('p2')
+  assert.equal(r2.keyLabel, 'GROQ_API_KEY_2')
+  assert.equal(seenBodies.length, 3)
+})

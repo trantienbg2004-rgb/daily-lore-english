@@ -318,8 +318,9 @@ function classifyHttpError({ status, message, retryAfterMs }) {
     return err
   }
   if (status === 429 || /rate.?limit|quota|too many requests|resource_exhausted/i.test(msg)) {
-    const isPerMinuteRateLimit = /tokens per minute|\(TPM\)|\(OTPM\)|\(RPM\)|requests per minute|try again in/i.test(msg)
-    const looksHardQuota = !isPerMinuteRateLimit && /quota exceeded|per.?day|daily|limit:\s*0|free.?tier.*limit|billing|insufficient_quota/i.test(msg)
+    const isDailyQuota = /tokens per day|\(TPD\)|requests per day|\(RPD\)|quota exceeded|per.?day|daily|limit:\s*0|free.?tier.*limit|billing|insufficient_quota/i.test(msg)
+    const isPerMinuteRateLimit = !isDailyQuota && /tokens per minute|\(TPM\)|\(OTPM\)|\(RPM\)|requests per minute|try again in/i.test(msg)
+    const looksHardQuota = isDailyQuota && !isPerMinuteRateLimit
     const err = new Error(`HTTP ${status || 429}: ${msg.slice(0, 220)}`)
     err.kind = looksHardQuota ? 'quota_exhausted' : 'rate_limit'
     err.status = status || 429
@@ -449,6 +450,7 @@ export async function callOpenAICompatibleJson({
           ],
           temperature,
           max_tokens: payload.effectiveMaxTokens,
+          ...(provider === 'groq' && /gpt-oss/i.test(model) ? { reasoning_effort: 'low' } : {}),
           ...(attempt.response_format ? { response_format: attempt.response_format } : {}),
         }),
       })
@@ -490,7 +492,7 @@ export async function callOpenAICompatibleJson({
 
     const choice = json?.choices?.[0]
     const finishReason = String(choice?.finish_reason || 'stop')
-    const rawContent = choice?.message?.content || ''
+    const rawContent = choice?.message?.content || choice?.message?.reasoning || ''
     if (!rawContent || finishReason === 'length') {
       try {
         const { parsed, cleaned } = parseJsonSafe(rawContent)
