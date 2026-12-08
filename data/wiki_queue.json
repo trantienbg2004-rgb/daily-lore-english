@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T02:58:22.353Z",
+  "updatedAt": "2026-12-08T03:32:53.172Z",
   "total": 1795,
   "counts": {
-    "pending": 1485,
+    "pending": 1484,
     "published": 60,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 117,
+    "skipped_no_lead_image": 118,
     "skipped_quality": 133
   },
   "byTopic": {
@@ -51,10 +51,10 @@
       "total": 179
     },
     "Science & Technology": {
-      "pending": 153,
+      "pending": 152,
       "published": 3,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 15,
+      "skipped_no_lead_image": 16,
       "skipped_quality": 9,
       "total": 180
     },
@@ -11295,8 +11295,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Pluto",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-08T03:32:53.171Z"
     },
     {
       "title": "Lead",
