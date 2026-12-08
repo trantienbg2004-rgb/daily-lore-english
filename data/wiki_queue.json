@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T17:51:50.512Z",
+  "updatedAt": "2026-12-08T02:58:22.353Z",
   "total": 1795,
   "counts": {
-    "pending": 1488,
+    "pending": 1485,
     "published": 60,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 116,
-    "skipped_quality": 131
+    "skipped_no_lead_image": 117,
+    "skipped_quality": 133
   },
   "byTopic": {
     "Politics": {
@@ -43,18 +43,18 @@
       "total": 179
     },
     "Culture": {
-      "pending": 150,
+      "pending": 149,
       "published": 5,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 14,
-      "skipped_quality": 10,
+      "skipped_quality": 11,
       "total": 179
     },
     "Science & Technology": {
-      "pending": 154,
+      "pending": 153,
       "published": 3,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 14,
+      "skipped_no_lead_image": 15,
       "skipped_quality": 9,
       "total": 180
     },
@@ -83,11 +83,11 @@
       "total": 181
     },
     "Sports": {
-      "pending": 149,
+      "pending": 148,
       "published": 7,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 4,
-      "skipped_quality": 15,
+      "skipped_quality": 16,
       "total": 175
     }
   },
@@ -9698,8 +9698,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Hedonism",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2: textbook \"[Topic]: [A, B, C]\" colon headline is forbidden; use a curiosity-driven hook (\"Why We Chase Pleasure: Ancient Roots\")",
+        "C1-C2: headline must be 5-11 words (got 4: \"Why We Chase Pleasure\")",
+        "C1-C2 page 2: body is 211 characters; must be 215-275 characters (target 230-258 chars)",
+        "C1-C2 page 3: body is 206 characters; must be 215-275 characters (target 230-258 chars)",
+        "B1-B2 Difficulty 3.46 outside [3.48, 4.85]"
+      ],
+      "checkedAt": "2026-12-08T02:50:24.919Z"
     },
     {
       "title": "Ganesha",
@@ -11275,8 +11283,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Sun",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-08T02:58:22.353Z"
     },
     {
       "title": "Pluto",
@@ -18373,8 +18382,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Chess",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 page 1: body is 281 characters; must be 215-275 characters (target 230-258 chars)",
+        "C1-C2: textbook \"[Topic]: [A, B, C]\" colon headline is forbidden; use a curiosity-driven hook (\"Chess: A Global Strategic Puzzle\")",
+        "C1-C2 page 2: body is 287 characters; must be 215-275 characters (target 230-258 chars)",
+        "C1-C2 page 3: body is 287 characters; must be 215-275 characters (target 230-258 chars)",
+        "C1-C2 page 4: body is 286 characters; must be 215-275 characters (target 230-258 chars)"
+      ],
+      "checkedAt": "2026-12-08T02:39:47.545Z"
     },
     {
       "title": "Grand Theft Auto",
