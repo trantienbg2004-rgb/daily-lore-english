@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T03:32:53.172Z",
+  "updatedAt": "2026-12-08T03:48:39.750Z",
   "total": 1795,
   "counts": {
-    "pending": 1484,
+    "pending": 1483,
     "published": 60,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 118,
+    "skipped_no_lead_image": 119,
     "skipped_quality": 133
   },
   "byTopic": {
@@ -27,10 +27,10 @@
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 146,
+      "pending": 145,
       "published": 9,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 9,
+      "skipped_no_lead_image": 10,
       "skipped_quality": 16,
       "total": 180
     },
@@ -6348,8 +6348,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Musket",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-08T03:48:39.750Z"
     },
     {
       "title": "Insurgency",
