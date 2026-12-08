@@ -552,11 +552,32 @@ test('selectOutdatedWikiStories automatically queues under-length, over-imaged, 
  assert.equal(classifyQualityErrorBucket('C1-C2: total article word count too short (142 words; requires at least 190 words)'), 'article_word_floor')
  assert.equal(classifyQualityErrorBucket('A1-A2: too many images (4; maximum is 3 images per article)'), 'image_cap')
 
- // Verify against live repository catalog (read-only): queues ALL non-lore-cards-v3 stories (including 5-line lore-cards-v2 in 0028..0031)
+ // Verify against a deterministic synthetic catalog (independent of production catalog size)
+ const synthLegacyV2=makeExistingStory('Synth Legacy V2',901,{editorialProfile:'lore-cards-v2',readerLayoutVersion:4})
+ const synthUnderlengthV1=makeExistingStory('Synth Short V1',902,{editorialProfile:CURRENT_EDITORIAL_PROFILE,wordsPerPage:12,pagesPerLevel:4})
+ const synthValidV3=makeExistingStory('Synth Valid V3',903,{editorialProfile:'lore-cards-v3',readerLayoutVersion:4})
+ // Ensure synthValidV3 satisfies 215-285 char card bounds & passing CEFR so it is not flagged outdated
+ for(const lvl of ['A1-A2','B1-B2','C1-C2']){
+  synthValidV3.levelVariants[lvl].headline=`Valid V3 Story ${lvl}`
+  synthValidV3.levelVariants[lvl].pages=Array.from({length:5},(_,pIdx)=>({
+   text:lvl==='A1-A2'
+    ?`In this short story, people learn how simple tools help a small town grow food and share clean water every day. Neighbors work together in the sun and build strong paths for everyone to walk safely home. (${pIdx+1})`.padEnd(230,' a')
+    :lvl==='B1-B2'
+     ?`Across generations, local communities developed practical methods to store rainwater, repair stone bridges, and coordinate seasonal harvests across neighboring valleys without exhausting nearby forests. (${pIdx+1})`.padEnd(235,' b')
+     :`Architectural historians frequently emphasize how municipal aqueducts and calibrated sluice gates stabilized agrarian surpluses throughout arid Mediterranean provinces during periods of demographic expansion. (${pIdx+1})`.padEnd(240,' c'),
+   caption:`Valid caption ${pIdx+1}`,
+   ...(pIdx===0?{image:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Test.jpg/800px-Test.jpg',imageProvenance:{credit:'Author',license:'CC BY-SA 4.0',originType:'wikipedia-embedded'}}:{}),
+  }))
+ }
+ const synthQueued=selectOutdatedWikiStories([synthLegacyV2,synthUnderlengthV1,synthValidV3])
+ assert.deepEqual(synthQueued.map(s=>s.sourcePageId).sort((a,b)=>a-b),[901,902],'Synthetic catalog must queue outdated v2/v1 and skip valid lore-cards-v3')
+
+ // Verify against live repository catalog (read-only): queues every story needing enrichment while skipping valid lore-cards-v3 stories
  const repoCatalog=await readWikiCatalog(REPO_ROOT)
  const queued=selectOutdatedWikiStories(repoCatalog.stories)
+ const expectedOutdated=repoCatalog.stories.filter(s=>assessStoryEnrichmentNeed(s,{includeOldV3:true}).needsEnrichment)
  const outdatedCount=repoCatalog.stories.filter(s=>s.editorialProfile!==CURRENT_EDITORIAL_PROFILE&&s.editorialProfile!=='lore-cards-v3').length
- assert.equal(queued.length,repoCatalog.stories.length,`Expected all ${repoCatalog.stories.length} catalog stories in outdated queue, got ${queued.length}`)
+ assert.equal(queued.length,expectedOutdated.length,`Expected all ${expectedOutdated.length} outdated catalog stories in queue, got ${queued.length}`)
  assert.ok(queued.length>=outdatedCount,`Expected queued count >= outdated count (queued=${queued.length}, outdated=${outdatedCount})`)
  // Worst offenders (e.g. legacy v2 and CEFR-failing articles) must appear before CEFR-passing under-length articles
  const firstNonLegacyIdx=queued.findIndex(s=>s.editorialProfile===CURRENT_EDITORIAL_PROFILE)
