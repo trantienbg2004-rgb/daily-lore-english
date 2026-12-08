@@ -67,6 +67,16 @@ export function clearOwnerTransition() {
   setOwnerTransition(null)
 }
 
+export function hasLegacyCloudMarkers() {
+  const storage = getStorage()
+  if (!storage) return false
+  try {
+    return Boolean(storage.getItem(DIRTY_KEY) || storage.getItem(DELETED_KEY))
+  } catch {
+    return false
+  }
+}
+
 function dirtyStorageKey(uid) {
   const clean = String(uid || '').trim()
   return clean ? `${DIRTY_KEY}:${clean}` : DIRTY_KEY
@@ -379,6 +389,8 @@ export async function syncLocalAndCloud(uid, localState, { replaceLocal = false,
 export async function pushSensesToCloud(uid, senses) {
   const client = getFirebaseClient()
   if (!client || !uid) return { ok: false, reason: 'local-only' }
+  const owner = getActiveOwner()
+  if (owner && owner !== uid) return { ok: false, reason: 'stale-owner' }
   markCloudDirty(true, uid)
   try {
     await writeBatchedSenses(client.db, uid, senses)
@@ -390,6 +402,8 @@ export async function pushSensesToCloud(uid, senses) {
 }
 
 export async function deleteSenseFromCloud(uid, senseId) {
+  const owner = getActiveOwner()
+  if (owner && owner !== uid) return { ok: false, reason: 'stale-owner' }
   recordDeletedSense(senseId, uid)
   const client = getFirebaseClient()
   if (!client || !uid || !senseId) return { ok: false, reason: 'local-only' }
@@ -406,6 +420,8 @@ export async function deleteSenseFromCloud(uid, senseId) {
 export async function pushMetaToCloud(uid, docId, payload) {
   const client = getFirebaseClient()
   if (!client || !uid) return { ok: false, reason: 'local-only' }
+  const owner = getActiveOwner()
+  if (owner && owner !== uid) return { ok: false, reason: 'stale-owner' }
   if (!['preferences', 'readingProgress', 'readingTelemetry'].includes(docId)) {
     return { ok: false, reason: 'invalid-meta-doc' }
   }

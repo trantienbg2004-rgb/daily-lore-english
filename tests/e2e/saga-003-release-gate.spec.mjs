@@ -115,10 +115,8 @@ test('B2–B7: Real Chromium IndexedDB, Fault Injection, Crash Recovery, Multi-T
       const store = createVocabStore()
       await store.init()
 
-      // B6: Legacy data without owner or lastCloudUid -> legacyUnclaimed (never uploaded to uidNew)
-      await store.replaceAllSenses([{ id: 'legacy::1', word: 'legacy', savedAt: 500 }])
       let active = {
-        senses: [{ id: 'legacy::1', word: 'legacy', savedAt: 500 }],
+        senses: [],
         preferences: { ...DEFAULT_PREFERENCES },
         readingProgress: { ...DEFAULT_READING_PROGRESS },
         readingTelemetry: { ...DEFAULT_READING_TELEMETRY },
@@ -145,6 +143,7 @@ test('B2–B7: Real Chromium IndexedDB, Fault Injection, Crash Recovery, Multi-T
         getOwnerTransition: () => JSON.parse(localStorage.getItem('sagaOwnerTransitionV1') || 'null'),
         setOwnerTransition: j => (j ? localStorage.setItem('sagaOwnerTransitionV1', JSON.stringify(j)) : localStorage.removeItem('sagaOwnerTransitionV1')),
         clearOwnerTransition: () => localStorage.removeItem('sagaOwnerTransitionV1'),
+        hasLegacyCloudMarkers: () => Boolean(localStorage.getItem('sagaCloudDirtyV1') || localStorage.getItem('sagaCloudDeletedV1')),
         readDeletedSenseMap: uid => JSON.parse(localStorage.getItem(`sagaCloudDeletedV1:${uid}`) || '{}'),
         replaceDeletedSenseMap: (uid, m) => localStorage.setItem(`sagaCloudDeletedV1:${uid}`, JSON.stringify(m || {})),
         hasCloudDirty: uid => Boolean(localStorage.getItem(`sagaCloudDirtyV1:${uid}`)),
@@ -158,6 +157,20 @@ test('B2–B7: Real Chromium IndexedDB, Fault Injection, Crash Recovery, Multi-T
         getCurrentAuthUser: opts.getCurrentAuthUser || null,
         isOnline: opts.isOnline || (() => true),
       })
+
+      // B6a: Legacy Guest without owner or cloud markers -> keeps words visible after upgrade
+      await store.replaceAllSenses([{ id: 'guestOld::1', word: 'guestOld', savedAt: 400 }])
+      active.senses = [{ id: 'guestOld::1', word: 'guestOld', savedAt: 400 }]
+      const cGuestLegacy = makeCoord()
+      await cGuestLegacy.handleAuthResolved(null)
+      const legacyGuestKept = active.senses.map(s => s.id).join(',') === 'guestOld::1' && localStorage.getItem('sagaActiveOwnerV1') === 'guest'
+      cGuestLegacy.dispose()
+
+      // B6b: Legacy data with unscoped cloud markers and no lastCloudUid -> legacyUnclaimed (never uploaded to uidNew)
+      localStorage.removeItem('sagaActiveOwnerV1')
+      localStorage.setItem('sagaCloudDirtyV1', '1')
+      await store.replaceAllSenses([{ id: 'legacy::1', word: 'legacy', savedAt: 500 }])
+      active.senses = [{ id: 'legacy::1', word: 'legacy', savedAt: 500 }]
 
       const c1 = makeCoord()
       await c1.handleAuthResolved({ uid: 'uidNew' })
@@ -222,6 +235,7 @@ test('B2–B7: Real Chromium IndexedDB, Fault Injection, Crash Recovery, Multi-T
       cLarge.dispose()
 
       return {
+        legacyGuestKept,
         legacyIsolated,
         abortPreserved,
         crashRecovered,
@@ -232,6 +246,7 @@ test('B2–B7: Real Chromium IndexedDB, Fault Injection, Crash Recovery, Multi-T
       }
     })
 
+    expect(report.legacyGuestKept).toBe(true)
     expect(report.legacyIsolated).toBe(true)
     expect(report.abortPreserved).toBe(true)
     expect(report.crashRecovered).toBe(true)

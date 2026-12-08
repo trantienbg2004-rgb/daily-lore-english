@@ -38,6 +38,7 @@ export function createCloudSessionCoordinator({
   getOwnerTransition = () => null,
   setOwnerTransition = () => {},
   clearOwnerTransition = () => {},
+  hasLegacyCloudMarkers = () => false,
   readDeletedSenseMap,
   replaceDeletedSenseMap,
   hasCloudDirty,
@@ -56,6 +57,7 @@ export function createCloudSessionCoordinator({
   let unsub = () => {}
   let inFlightSync = null
   let disposed = false
+  let staleExternalSession = false
 
   const runWithLock = async fn => {
     if (typeof withLock === 'function') return withLock(fn)
@@ -259,11 +261,13 @@ export function createCloudSessionCoordinator({
   return {
     getEpoch: () => epoch,
     getActiveUid: () => activeUid,
+    isSessionStale: () => staleExternalSession,
 
     handleExternalOwnerChange(newOwner) {
       if (disposed) return
       const clean = newOwner || null
       if (activeUid && clean !== activeUid) {
+        staleExternalSession = true
         epoch += 1
         activeUid = null
         cleanupListener()
@@ -275,6 +279,7 @@ export function createCloudSessionCoordinator({
       const myEpoch = ++epoch
       const nextUid = user?.uid || null
       activeUid = nextUid
+      staleExternalSession = false
       cleanupListener()
 
       const prep = await runWithLock(async () => {
@@ -294,13 +299,15 @@ export function createCloudSessionCoordinator({
         if (!storedOwner) {
           if (lastUid) {
             setActiveOwner?.(lastUid)
-          } else if (hasNonEmptyUserData(getActiveState())) {
+          } else if (hasNonEmptyUserData(getActiveState()) && hasLegacyCloudMarkers?.()) {
+            // Legacy data has unscoped cloud markers but no lastCloudUid -> preserve isolated as legacyUnclaimed
             const legacyRes = await transitionOwnerDurably('legacyUnclaimed', 'guest')
             if (!legacyRes?.ok) {
               onStatus('error')
               return { ok: false, reason: legacyRes?.reason || 'legacy-preserve-failed' }
             }
           } else {
+            // No lastCloudUid and no legacy cloud markers -> valid legacy Guest data, keep visible & intact
             setActiveOwner?.('guest')
           }
         }

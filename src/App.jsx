@@ -81,6 +81,7 @@ import {
   getLastCloudUid,
   getOwnerTransition,
   hasCloudDirty,
+  hasLegacyCloudMarkers,
   isCloudConfigured,
   markCloudDirty,
   pushMetaToCloud,
@@ -1702,7 +1703,7 @@ function App() {
     seenRef.current.add(id)
     persistReadMarker(historyDbRef.current, id, seenRef.current, localStorage, seenAtRef.current)
     recommendationProfileRef.current = rememberReading(recommendationProfileRef.current, story, localStorage)
-    if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
+    if (canMutateActiveOwner() && cloudUserRef.current?.uid && !applyingRemoteRef.current) {
       pushMetaToCloud(cloudUserRef.current.uid, 'readingProgress', {
         ...readingProgressRef.current,
         seenIds: [...seenRef.current].slice(-2000),
@@ -1910,6 +1911,7 @@ function App() {
         getOwnerTransition,
         setOwnerTransition,
         clearOwnerTransition,
+        hasLegacyCloudMarkers,
         readDeletedSenseMap,
         replaceDeletedSenseMap,
         hasCloudDirty,
@@ -1986,10 +1988,21 @@ function App() {
     try { localStorage.setItem('sagaCloudPromptDismissedV1', '1') } catch { /* private mode */ }
   }
 
+  const canMutateActiveOwner = () => {
+    if (coordinatorRef.current?.isSessionStale?.()) return false
+    const uid = cloudUserRef.current?.uid
+    if (uid) {
+      const owner = getActiveOwner()
+      if (owner && owner !== uid) return false
+    }
+    return true
+  }
+
   const persistProgress = updater => {
     setReadingProgress(prev => {
       const next = typeof updater === 'function' ? updater(prev) : updater
       readingProgressRef.current = next
+      if (!canMutateActiveOwner()) return next
       vocabStoreRef.current?.saveReadingProgress(next).catch(() => {})
       if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
         pushMetaToCloud(cloudUserRef.current.uid, 'readingProgress', {
@@ -2005,7 +2018,7 @@ function App() {
     setReadingTelemetry(prev => {
       const next = typeof updater === 'function' ? updater(prev) : updater
       readingTelemetryRef.current = next
-      if (next !== prev) {
+      if (next !== prev && canMutateActiveOwner()) {
         vocabStoreRef.current?.saveReadingTelemetry(next).catch(() => {})
         if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
           pushMetaToCloud(cloudUserRef.current.uid, 'readingTelemetry', next).catch(() => {})
@@ -2121,6 +2134,7 @@ function App() {
       skipCloudPushWordsRef.current = null
       return
     }
+    if (!canMutateActiveOwner()) return
     vocabStoreRef.current.replaceAllSenses(words).catch(() => {})
     const nextIds = new Set(words.map(w => w.id).filter(Boolean))
     const removedIds = [...prevWordIdsRef.current].filter(id => !nextIds.has(id))
@@ -2788,12 +2802,14 @@ function App() {
     setPrefs(prev => {
       const next = { ...prev, [key]: value }
       prefsRef.current = next
-      if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
+      if (canMutateActiveOwner() && cloudUserRef.current?.uid && !applyingRemoteRef.current) {
         pushMetaToCloud(cloudUserRef.current.uid, 'preferences', next).catch(() => {})
       }
       return next
     })
-    vocabStoreRef.current?.savePreference(key, value).catch(() => {})
+    if (canMutateActiveOwner()) {
+      vocabStoreRef.current?.savePreference(key, value).catch(() => {})
+    }
     if (key === 'readingTheme') {
       try { localStorage.setItem('sagaReadingTheme', value) } catch { /* private mode */ }
     }

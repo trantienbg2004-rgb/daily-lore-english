@@ -7,6 +7,7 @@ import {
   getLastCloudUid,
   getOwnerTransition,
   hasCloudDirty,
+  hasLegacyCloudMarkers,
   markCloudDirty,
   readDeletedSenseMap,
   recordDeletedSense,
@@ -131,6 +132,7 @@ function createHarness({ quotaLimit = Infinity, online = true, failSnapshot = fa
     getOwnerTransition,
     setOwnerTransition,
     clearOwnerTransition,
+    hasLegacyCloudMarkers,
     readDeletedSenseMap,
     replaceDeletedSenseMap,
     hasCloudDirty,
@@ -406,12 +408,34 @@ test('C: Large dataset (4000 words) preserved cleanly across offline logout and 
   }
 })
 
-test('A1: Legacy data without owner or lastCloudUid is preserved as legacyUnclaimed and never auto-uploaded to new UID', async () => {
+test('A1: Legacy Guest without owner or cloud markers keeps Words, FSRS, and progress after upgrade', async () => {
   const h = createHarness()
   try {
     await h.vocabStore.init()
+    const guestWord = rateSense({ id: 'guestLegacy::1', word: 'legacyGuest', savedAt: 500 }, 3, 1000)
+    h.setState(s => ({
+      ...s,
+      senses: [guestWord],
+      readingProgress: { completed: { 'saga-wiki:1': { completedAt: 900 } }, streakDates: ['2026-12-08'], inProgress: null },
+    }))
+    // No sagaActiveOwnerV1, no lastCloudUid, no legacy cloud markers -> legitimate legacy Guest
+    await h.coordinator.handleAuthResolved(null)
+    assert.equal(getActiveOwner(), 'guest')
+    assert.equal(h.getState().senses.length, 1)
+    assert.equal(h.getState().senses[0].fsrs.reps, 1)
+    assert.ok(h.getState().readingProgress.completed['saga-wiki:1'])
+  } finally {
+    h.cleanup()
+  }
+})
+
+test('A1: Legacy data with unscoped cloud markers and no lastCloudUid is preserved as legacyUnclaimed and never auto-uploaded to new UID', async () => {
+  const h = createHarness()
+  try {
+    await h.vocabStore.init()
+    h.storage.setItem('sagaCloudDirtyV1', '12345')
     h.setState(s => ({ ...s, senses: [{ id: 'legacy::1', word: 'legacy', savedAt: 500 }] }))
-    // No activeOwner and no lastCloudUid set -> legacy unknown owner
+    // No activeOwner and no lastCloudUid set, but legacy cloud marker present -> ambiguous owner
     await h.coordinator.handleAuthResolved({ uid: 'uidNew' })
     assert.equal(h.getState().senses.some(w => w.id === 'legacy::1'), false)
     const preserved = await h.vocabStore.loadAccountSnapshot('legacyUnclaimed')
