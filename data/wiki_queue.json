@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T04:59:37.419Z",
+  "updatedAt": "2026-12-08T05:16:58.395Z",
   "total": 1795,
   "counts": {
-    "pending": 1481,
+    "pending": 1478,
     "published": 60,
     "skipped_no_image": 0,
     "skipped_no_lead_image": 119,
-    "skipped_quality": 135
+    "skipped_quality": 138
   },
   "byTopic": {
     "Politics": {
@@ -27,11 +27,11 @@
       "total": 180
     },
     "Conflict & Security": {
-      "pending": 144,
+      "pending": 143,
       "published": 9,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 10,
-      "skipped_quality": 17,
+      "skipped_quality": 18,
       "total": 180
     },
     "Society": {
@@ -43,11 +43,11 @@
       "total": 179
     },
     "Culture": {
-      "pending": 149,
+      "pending": 148,
       "published": 5,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 14,
-      "skipped_quality": 11,
+      "skipped_quality": 12,
       "total": 179
     },
     "Science & Technology": {
@@ -83,11 +83,11 @@
       "total": 181
     },
     "Sports": {
-      "pending": 147,
+      "pending": 146,
       "published": 7,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 4,
-      "skipped_quality": 17,
+      "skipped_quality": 18,
       "total": 175
     }
   },
@@ -6387,8 +6387,14 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Sling_(weapon)",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "Glossary \"stone\" definition uses non-A1-B1 word(s): found(B2)",
+        "Glossary \"decay\" definition uses non-A1-B1 word(s): rot(unlisted)",
+        "Glossary \"slinger\" definition uses non-A1-B1 word(s): sling(unlisted)"
+      ],
+      "checkedAt": "2026-12-08T05:12:04.921Z"
     },
     {
       "title": "Missile",
@@ -9722,8 +9728,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Ganesha",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "Difficulty gap B-A = 0.29 < min 0.3",
+        "Glossary \"ganesha\" definition uses non-A1-B1 word(s): god(B2)",
+        "Glossary \"deity\" definition uses non-A1-B1 word(s): god(B2)",
+        "Glossary \"shrine\" definition uses non-A1-B1 word(s): worship(B2)",
+        "Glossary \"believer\" definition uses non-A1-B1 word(s): faith(B2), god(B2)"
+      ],
+      "checkedAt": "2026-12-08T05:16:58.395Z"
     },
     {
       "title": "Dracula",
@@ -18438,8 +18452,13 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Tenpin_bowling",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 3: body is 277 characters; must be 215-275 characters (target 230-258 chars)",
+        "C1-C2: omits nuance/caveat language for source uncertainty"
+      ],
+      "checkedAt": "2026-12-08T05:08:23.735Z"
     },
     {
       "title": "Mickey Mouse",
