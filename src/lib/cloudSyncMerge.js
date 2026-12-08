@@ -36,17 +36,71 @@ function recordFreshness(record) {
   )
 }
 
-function recordProgressRank(record) {
-  const reps = Number(record?.fsrs?.reps) || 0
-  const mastered = record?.status === 'mastered' ? 1000 : 0
-  return mastered + reps
-}
-
 function pickNewerSense(localItem, cloudItem) {
+  // 1. Authoritative FSRS review count (ts-fsrs increments reps on every review, including Rating.Again)
+  const localReps = Number(localItem?.fsrs?.reps) || 0
+  const cloudReps = Number(cloudItem?.fsrs?.reps) || 0
+  if (localReps !== cloudReps) return localReps > cloudReps ? localItem : cloudItem
+
+  // 2. Timestamp freshness (fsrs.last_review / updatedAt / savedAt) — do not compare local-only syncRev across devices
+  const localLastReview = Number(localItem?.fsrs?.last_review) || 0
+  const cloudLastReview = Number(cloudItem?.fsrs?.last_review) || 0
+  if (localLastReview !== cloudLastReview) return localLastReview > cloudLastReview ? localItem : cloudItem
+
   const localTs = recordFreshness(localItem)
   const cloudTs = recordFreshness(cloudItem)
   if (localTs !== cloudTs) return localTs > cloudTs ? localItem : cloudItem
-  return recordProgressRank(localItem) >= recordProgressRank(cloudItem) ? localItem : cloudItem
+
+  // 3. Deterministic tie-breaker when reps and timestamps are identical
+  const localMastered = (localItem?.mastered || localItem?.status === 'mastered') ? 1 : 0
+  const cloudMastered = (cloudItem?.mastered || cloudItem?.status === 'mastered') ? 1 : 0
+  if (localMastered !== cloudMastered) return localMastered > cloudMastered ? localItem : cloudItem
+  return localItem
+}
+
+export function senseSyncSignature(sense) {
+  const ser = serializeSenseForFirestore(sense)
+  if (!ser) return ''
+  if (ser.fsrs && typeof ser.fsrs === 'object') {
+    ser.fsrs = {
+      state: Number(ser.fsrs.state) || 0,
+      due: Number(ser.fsrs.due) || 0,
+      stability: Number(ser.fsrs.stability) || 0,
+      difficulty: Number(ser.fsrs.difficulty) || 0,
+      reps: Number(ser.fsrs.reps) || 0,
+      lapses: Number(ser.fsrs.lapses) || 0,
+      last_review: ser.fsrs.last_review ?? null,
+    }
+  }
+  const keys = Object.keys(ser).sort()
+  const ordered = {}
+  for (const k of keys) ordered[k] = ser[k]
+  return JSON.stringify(ordered)
+}
+
+export function computeSenseDiff(mergedSenses = [], cloudSenses = [], deletedMap = {}) {
+  const cloudById = new Map()
+  for (const item of Array.isArray(cloudSenses) ? cloudSenses : []) {
+    if (item?.id) cloudById.set(item.id, senseSyncSignature(item))
+  }
+  const toUpsert = []
+  const mergedIds = new Set()
+  for (const item of Array.isArray(mergedSenses) ? mergedSenses : []) {
+    if (!item?.id) continue
+    mergedIds.add(item.id)
+    const nextSig = senseSyncSignature(item)
+    const prevSig = cloudById.get(item.id)
+    if (!prevSig || prevSig !== nextSig) {
+      toUpsert.push(item)
+    }
+  }
+  const toDelete = []
+  for (const cloudItem of Array.isArray(cloudSenses) ? cloudSenses : []) {
+    if (cloudItem?.id && !mergedIds.has(cloudItem.id) && deletedMap?.[cloudItem.id]) {
+      toDelete.push(cloudItem.id)
+    }
+  }
+  return { toUpsert, toDelete }
 }
 
 /**
@@ -198,6 +252,7 @@ export function serializeSenseForFirestore(sense) {
     status: sense.status === 'mastered' ? 'mastered' : 'learning',
     savedAt: Number(sense.savedAt || sense.added) || now,
     updatedAt: Math.max(Number(sense.updatedAt) || 0, Number(sense.fsrs?.last_review) || 0, Number(sense.savedAt || sense.added) || now),
+    syncRev: Number(sense.syncRev) > 0 ? Math.floor(Number(sense.syncRev)) : undefined,
     fsrs: sense.fsrs && typeof sense.fsrs === 'object' ? sense.fsrs : null,
   })
 }

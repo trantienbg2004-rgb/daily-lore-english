@@ -7,7 +7,8 @@ import { makeSenseId, normalizeWordKey } from './vocabStudy.js'
 export const VOCAB_DB_NAME = 'saga_vocab_db'
 export const VOCAB_DB_VERSION = 3
 export const SNAPSHOTS_DB_NAME = 'saga_account_snapshots_db'
-export const SNAPSHOTS_DB_VERSION = 1
+export const SNAPSHOTS_DB_VERSION = 2
+export const OUTBOX_FALLBACK_PREFIX = 'sagaCloudOutboxV1:'
 export const LEGACY_WORDS_KEY = 'dailyLoreWords'
 export const FALLBACK_PREFS_KEY = 'sagaVocabPrefsV1'
 export const FALLBACK_PROGRESS_KEY = 'sagaReadingProgressV1'
@@ -587,7 +588,7 @@ function openVocabIdb(indexedDBImpl) {
   })
 }
 
-function openSnapshotsIdb(indexedDBImpl) {
+function openSnapshotsIdb(indexedDBImpl, { blockedTimeoutMs = 1500, onVersionChange = null } = {}) {
   return new Promise((resolve, reject) => {
     if (!indexedDBImpl) {
       reject(new Error('IndexedDB unavailable'))
@@ -600,14 +601,62 @@ function openSnapshotsIdb(indexedDBImpl) {
       reject(err)
       return
     }
+    let settled = false
+    let blockedTimer = null
+    let overallTimer = null
+    const clearTimers = () => {
+      if (blockedTimer) {
+        clearTimeout(blockedTimer)
+        blockedTimer = null
+      }
+      if (overallTimer) {
+        clearTimeout(overallTimer)
+        overallTimer = null
+      }
+    }
+    const failBlocked = () => {
+      clearTimers()
+      if (settled) return
+      settled = true
+      const err = new Error('IndexedDB snapshots upgrade blocked')
+      err.code = 'SNAPSHOTS_DB_BLOCKED'
+      reject(err)
+    }
+    overallTimer = setTimeout(failBlocked, blockedTimeoutMs + 500)
     req.onupgradeneeded = () => {
+      clearTimers()
       const db = req.result
       if (!db.objectStoreNames.contains('account_snapshots')) {
         db.createObjectStore('account_snapshots', { keyPath: 'uid' })
       }
+      if (!db.objectStoreNames.contains('pending_outbox')) {
+        db.createObjectStore('pending_outbox', { keyPath: 'uid' })
+      }
     }
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error || new Error('IndexedDB open failed'))
+    req.onblocked = () => {
+      if (settled || blockedTimer) return
+      blockedTimer = setTimeout(failBlocked, blockedTimeoutMs)
+    }
+    req.onsuccess = () => {
+      clearTimers()
+      const db = req.result
+      if (settled) {
+        try { db.close() } catch { /* ignore */ }
+        return
+      }
+      settled = true
+      db.onversionchange = () => {
+        try { db.close() } catch { /* ignore */ }
+        if (typeof onVersionChange === 'function') onVersionChange()
+      }
+      resolve(db)
+    }
+    req.onerror = () => {
+      clearTimers()
+      if (settled) return
+      settled = true
+      reject(req.error || new Error('IndexedDB open failed'))
+    }
   })
 }
 
@@ -647,7 +696,13 @@ export function createVocabStore({
   const getSnapshotsDb = async () => {
     if (!indexedDBImpl) return null
     if (!snapshotsDbPromise) {
-      snapshotsDbPromise = openSnapshotsIdb(indexedDBImpl).catch(() => null)
+      snapshotsDbPromise = openSnapshotsIdb(indexedDBImpl, {
+        onVersionChange: () => { snapshotsDbPromise = null },
+      }).catch(err => {
+        snapshotsDbPromise = null
+        if (err?.code === 'SNAPSHOTS_DB_BLOCKED') throw err
+        return null
+      })
     }
     return snapshotsDbPromise
   }
@@ -858,10 +913,17 @@ export function createVocabStore({
         readingTelemetry: normalizeReadingTelemetry(snapshot?.readingTelemetry),
         seenIds: Array.isArray(snapshot?.seenIds) ? [...new Set(snapshot.seenIds.filter(x => typeof x === 'string' && x))].slice(-2000) : [],
         deletedMap: snapshot?.deletedMap && typeof snapshot.deletedMap === 'object' ? { ...snapshot.deletedMap } : {},
+        pendingOps: snapshot?.pendingOps && typeof snapshot.pendingOps === 'object' ? { ...snapshot.pendingOps } : {},
+        syncMeta: snapshot?.syncMeta && typeof snapshot.syncMeta === 'object' ? { ...snapshot.syncMeta } : { localRev: 0, lastReconciledAt: 0 },
         dirty: Boolean(snapshot?.dirty),
         updatedAt: Number(snapshot?.updatedAt) || Date.now(),
       }
-      const db = await getSnapshotsDb()
+      let db = null
+      try {
+        db = await getSnapshotsDb()
+      } catch (err) {
+        if (err?.code === 'SNAPSHOTS_DB_BLOCKED') return { ok: false, reason: 'idb-blocked', error: err }
+      }
       if (db && db.objectStoreNames.contains('account_snapshots')) {
         try {
           await idbTx(db, 'account_snapshots', 'readwrite', store => {
@@ -886,7 +948,12 @@ export function createVocabStore({
     async loadAccountSnapshot(uid) {
       const owner = String(uid || '').trim()
       if (!owner) return null
-      const db = await getSnapshotsDb()
+      let db = null
+      try {
+        db = await getSnapshotsDb()
+      } catch (err) {
+        if (err?.code === 'SNAPSHOTS_DB_BLOCKED') throw err
+      }
       if (db && db.objectStoreNames.contains('account_snapshots')) {
         try {
           const row = await idbTx(db, 'account_snapshots', 'readonly', store => store.get(owner))
@@ -901,6 +968,8 @@ export function createVocabStore({
               readingTelemetry: normalizeReadingTelemetry(row.readingTelemetry),
               seenIds: Array.isArray(row.seenIds) ? row.seenIds.filter(x => typeof x === 'string' && x) : [],
               deletedMap: row.deletedMap && typeof row.deletedMap === 'object' ? row.deletedMap : {},
+              pendingOps: row.pendingOps && typeof row.pendingOps === 'object' ? row.pendingOps : {},
+              syncMeta: row.syncMeta && typeof row.syncMeta === 'object' ? row.syncMeta : { localRev: 0, lastReconciledAt: 0 },
               dirty: Boolean(row.dirty),
             }
           }
@@ -924,6 +993,8 @@ export function createVocabStore({
           readingTelemetry: normalizeReadingTelemetry(row.readingTelemetry),
           seenIds: Array.isArray(row.seenIds) ? row.seenIds.filter(x => typeof x === 'string' && x) : [],
           deletedMap: row.deletedMap && typeof row.deletedMap === 'object' ? row.deletedMap : {},
+          pendingOps: row.pendingOps && typeof row.pendingOps === 'object' ? row.pendingOps : {},
+          syncMeta: row.syncMeta && typeof row.syncMeta === 'object' ? row.syncMeta : { localRev: 0, lastReconciledAt: 0 },
           dirty: Boolean(row.dirty),
         }
       } catch {
@@ -934,7 +1005,12 @@ export function createVocabStore({
     async clearAccountSnapshot(uid) {
       const owner = String(uid || '').trim()
       if (!owner) return
-      const db = await getSnapshotsDb()
+      let db = null
+      try {
+        db = await getSnapshotsDb()
+      } catch (err) {
+        if (err?.code === 'SNAPSHOTS_DB_BLOCKED') return { ok: false, reason: 'idb-blocked', error: err }
+      }
       if (db && db.objectStoreNames.contains('account_snapshots')) {
         try {
           await idbTx(db, 'account_snapshots', 'readwrite', store => {
@@ -946,6 +1022,103 @@ export function createVocabStore({
       }
       if (storage) {
         try { storage.removeItem(`${ACCOUNT_SNAPSHOT_PREFIX}${owner}`) } catch { /* ignore */ }
+      }
+    },
+
+    async saveOutbox(uid, outbox) {
+      const owner = String(uid || '').trim()
+      if (!owner) return { ok: false, reason: 'invalid-uid' }
+      const normalized = {
+        uid: owner,
+        localRev: Number(outbox?.localRev) > 0 ? Math.floor(Number(outbox.localRev)) : 0,
+        ops: outbox?.ops && typeof outbox.ops === 'object' ? { ...outbox.ops } : {},
+        updatedAt: Date.now(),
+      }
+      let db = null
+      try {
+        db = await getSnapshotsDb()
+      } catch (err) {
+        if (err?.code === 'SNAPSHOTS_DB_BLOCKED') return { ok: false, reason: 'idb-blocked', error: err }
+      }
+      if (db && db.objectStoreNames.contains('pending_outbox')) {
+        try {
+          await idbTx(db, 'pending_outbox', 'readwrite', store => {
+            store.put(normalized)
+          })
+          return { ok: true, backend: 'indexedDB' }
+        } catch (err) {
+          const isQuota = err?.name === 'QuotaExceededError' || /quota/i.test(String(err?.message || ''))
+          return { ok: false, reason: isQuota ? 'quota-exceeded' : 'idb-tx-failed', error: err }
+        }
+      }
+      if (!storage) return { ok: false, reason: 'storage-unavailable' }
+      try {
+        storage.setItem(`${OUTBOX_FALLBACK_PREFIX}${owner}`, JSON.stringify(normalized))
+        return { ok: true, backend: 'localStorage' }
+      } catch (err) {
+        const isQuota = err?.name === 'QuotaExceededError' || /quota/i.test(String(err?.message || ''))
+        return { ok: false, reason: isQuota ? 'quota-exceeded' : 'storage-error', error: err }
+      }
+    },
+
+    async loadOutbox(uid) {
+      const owner = String(uid || '').trim()
+      if (!owner) return { localRev: 0, ops: {}, hasRecord: false }
+      let db = null
+      try {
+        db = await getSnapshotsDb()
+      } catch (err) {
+        if (err?.code === 'SNAPSHOTS_DB_BLOCKED') throw err
+      }
+      if (db && db.objectStoreNames.contains('pending_outbox')) {
+        try {
+          const row = await idbTx(db, 'pending_outbox', 'readonly', store => store.get(owner))
+          if (row && typeof row === 'object') {
+            return {
+              localRev: Number(row.localRev) > 0 ? Math.floor(Number(row.localRev)) : 0,
+              ops: row.ops && typeof row.ops === 'object' ? row.ops : {},
+              hasRecord: true,
+            }
+          }
+        } catch {
+          // Fall through to localStorage fallback
+        }
+      }
+      if (!storage) return { localRev: 0, ops: {}, hasRecord: false }
+      try {
+        const raw = storage.getItem(`${OUTBOX_FALLBACK_PREFIX}${owner}`)
+        if (!raw) return { localRev: 0, ops: {}, hasRecord: false }
+        const row = JSON.parse(raw)
+        return {
+          localRev: Number(row?.localRev) > 0 ? Math.floor(Number(row.localRev)) : 0,
+          ops: row?.ops && typeof row.ops === 'object' ? row.ops : {},
+          hasRecord: true,
+        }
+      } catch {
+        return { localRev: 0, ops: {}, hasRecord: false }
+      }
+    },
+
+    async clearOutbox(uid) {
+      const owner = String(uid || '').trim()
+      if (!owner) return
+      let db = null
+      try {
+        db = await getSnapshotsDb()
+      } catch (err) {
+        if (err?.code === 'SNAPSHOTS_DB_BLOCKED') return { ok: false, reason: 'idb-blocked', error: err }
+      }
+      if (db && db.objectStoreNames.contains('pending_outbox')) {
+        try {
+          await idbTx(db, 'pending_outbox', 'readwrite', store => {
+            store.delete(owner)
+          })
+        } catch {
+          // Ignore
+        }
+      }
+      if (storage) {
+        try { storage.removeItem(`${OUTBOX_FALLBACK_PREFIX}${owner}`) } catch { /* ignore */ }
       }
     },
   }
