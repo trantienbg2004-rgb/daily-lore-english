@@ -11,15 +11,15 @@ import { verifyWikiRelease } from '../build-reader-index.mjs'
 
 const sha256 = s => createHash('sha256').update(s).digest('hex')
 
-function makeMockStory({ pageId = 90001, title = 'Canal Engineering Triumph', imageUrl = 'https://upload.wikimedia.org/wikipedia/commons/a/a1/Canal_Test.jpg' } = {}) {
+function makeMockStory({ pageId = 90001, title = 'How Canal Locks Link Two Oceans', imageUrl = 'https://upload.wikimedia.org/wikipedia/commons/a/a1/Canal_Test.jpg' } = {}) {
   const sourceUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/\s+/g, '_'))}`
   const sourceRevisionUrl = `https://en.wikipedia.org/w/index.php?oldid=${pageId + 100}`
   const excerpt = 'Engineers built a large canal across the narrow strip of land to connect two oceans for cargo ships and global trade.'
   const evidence = [{ id: 'P1', hash: sha256(excerpt), excerpt, heading: 'Lead' }]
   const makePages = prose => Array.from({ length: 5 }, (_, i) => ({
-    text: `${prose} Section ${i + 1} adds clear factual detail for readers.`,
+    text: `${prose} Part ${i + 1} adds clear facts.`,
     image: `https://upload.wikimedia.org/wikipedia/commons/a/a${i}/Canal_Test_${i}.jpg`,
-    caption: `Historical photograph ${i + 1} of the canal waterway.`,
+    caption: `Canal lock chamber photo ${i + 1}`,
     imageProvenance: {
       credit: 'Wikimedia Commons Contributor',
       license: 'CC BY-SA 4.0',
@@ -31,9 +31,9 @@ function makeMockStory({ pageId = 90001, title = 'Canal Engineering Triumph', im
     },
     evidenceIds: ['P1'],
   }))
-  const a1 = makePages('Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to busy towns. People save time and fuel every day on long sea trips.')
-  const b1 = makePages('Engineers designed an ambitious waterway to link two major oceans across a narrow strip of land. Large cargo vessels pass through concrete locks instead of sailing around distant southern coasts, greatly reducing shipping time and fuel costs.')
-  const c1 = makePages('Civil engineers constructed a monumental interoceanic waterway whose hydraulic lock chambers revolutionized global maritime logistics, compressing transcontinental transit corridors and reshaping twentieth-century geopolitical commerce while demonstrating how large-scale infrastructure transforms international supply chains.')
+  const a1 = makePages('Workers built a big water road for ships across the narrow land. Boats move fast between two oceans and carry food and goods to busy towns. People save time and fuel every day on long sea trips across the sea.')
+  const b1 = makePages('Engineers designed an ambitious waterway to link two major oceans across a narrow strip of land. Large cargo vessels pass through concrete locks instead of sailing around distant southern coasts, saving shipping time.')
+  const c1 = makePages('Civil engineers constructed a monumental interoceanic waterway whose hydraulic lock chambers transformed global maritime logistics. Transcontinental shipping corridors shrank dramatically as large vessels bypassed treacherous southern capes.')
   return {
     id: `saga-wiki:${pageId}`,
     title,
@@ -78,7 +78,7 @@ test('importExternalBatch validates, deduplicates idempotently, rejects invalid 
   const inboxDir = path.join(tmpRoot, 'content-inbox')
   await fs.mkdir(inboxDir, { recursive: true })
 
-  const validStory = makeMockStory({ pageId: 90001, title: 'Canal Engineering Triumph' })
+  const validStory = makeMockStory({ pageId: 90001, title: 'How Canal Locks Link Two Oceans' })
   const invalidShort = {
     wikipediaTitle: 'Too Short Article',
     topic: 'History & Geography',
