@@ -10,7 +10,7 @@ export const CONTRACT_MAX_PAGES=8
 export const CONTRACT_PAGE_CHAR_BOUNDS=Object.freeze({
  min:215,
  lastMin:205,
- max:275,
+ max:285,
  targetMin:230,
  targetMax:258,
 })

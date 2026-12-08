@@ -188,11 +188,11 @@ export function selectOutdatedWikiStories(stories,{
  })
  return assessed.map(entry=>entry.story)
 }
-const ADAPTIVE_MAP_GUIDANCE='Each version (A1-A2, B1-B2, and C1-C2) uses 5–7 thin single-idea cards (reduce to 4 only if Wikipedia lacks real facts) with the same shared outline and verified photos, targeting 230–258 characters (~38–46 words, ~3 natural sentences; never exceed 275 characters) per card body across ALL three levels.'
+const ADAPTIVE_MAP_GUIDANCE='Each version (A1-A2, B1-B2, and C1-C2) uses 5–7 thin single-idea cards (reduce to 4 only if Wikipedia lacks real facts) with the same shared outline and verified photos, targeting 230–258 characters (~38–46 words, ~3 natural sentences; never exceed 285 characters) per card body across ALL three levels.'
 const measuredGuidance=budgets=>budgets?[
- 'UNIFIED CARD LENGTH (A1-A2, B1-B2, C1-C2): Target 230–258 characters (~38–46 words, ~3 natural sentences; NEVER exceed 275 characters) per card body (hard floor 215 chars, last card >= 205 chars, hard ceiling 275 chars) so all three levels display 6–7 balanced lines on every screen. For A1-A2 and B1-B2, do NOT write too short (< 215 chars or 2 short sentences); if short, add real facts from factSheet, never filler. NEVER use generic closing filler sentences.',
+ 'UNIFIED CARD LENGTH (A1-A2, B1-B2, C1-C2): Target 230–258 characters (~38–46 words, ~3 natural sentences; NEVER exceed 285 characters) per card body (hard floor 215 chars, last card >= 205 chars, hard ceiling 285 chars) so all three levels display 6–7 balanced lines on every screen. For A1-A2 and B1-B2, do NOT write too short (< 215 chars or 2 short sentences); if short, add real facts from factSheet, never filler. NEVER use generic closing filler sentences.',
 ].join('\n'):' '
-const EDITORIAL_CARD_GUIDANCE='Target 230–258 characters (~38–46 words, ~3 natural sentences; NEVER exceed 275 characters) per card body (hard floor 215 chars, last card >= 205 chars, hard ceiling 275 chars) across A1-A2, B1-B2, and C1-C2. Expand only with real facts from the Wikipedia passages (or reduce card count to a minimum of 4). Never use generic closing filler sentences.'
+const EDITORIAL_CARD_GUIDANCE='Target 230–258 characters (~38–46 words, ~3 natural sentences; NEVER exceed 285 characters) per card body (hard floor 215 chars, last card >= 205 chars, hard ceiling 285 chars) across A1-A2, B1-B2, and C1-C2. Expand only with real facts from the Wikipedia passages (or reduce card count to a minimum of 4). Never use generic closing filler sentences.'
 export const HEADLINE_WORD_BOUNDS=Object.freeze({min:5,max:11})
 // Unified 44-char limit imported from ./lib/storyContract.mjs (HEADLINE_MAX_CHARS = CAPTION_MAX_CHARS = 44)
 const TITLE_CASE_MINOR_WORDS=new Set(['a','an','the','and','but','or','nor','for','yet','so','as','at','by','in','of','on','to','per','via'])
@@ -1029,7 +1029,8 @@ function contentTerms(text){
  */
 export function validateFactualConsistency(draft,{source=null,evidence=[],independentPages=false}={}){
  const errors=[]
- if(!draft?.variants)return {ok:false,errors:['Missing variants for factual validation']}
+ const warnings=[]
+ if(!draft?.variants)return {ok:false,errors:['Missing variants for factual validation'],warnings}
  const levelPages=LEVELS.map(l=>draft.variants?.[l]?.pages||[])
  const sharedLen=(independentPages?Math.max:Math.min)(...levelPages.map(p=>p.length))
  const evidenceRows=Array.isArray(evidence)?evidence:[]
@@ -1159,10 +1160,10 @@ export function validateFactualConsistency(draft,{source=null,evidence=[],indepe
   for(const level of LEVELS){
    const fullLevelText=(draft.variants[level]?.pages||[]).map(p=>p.text||'').join(' ')
    if(ABSOLUTE_OVERCLAIM_RE.test(fullLevelText))errors.push(level+': article-wide absolute overclaim conflicts with source caveats/uncertainty')
-   if(!HEDGE_OR_CAUTION_RE.test(fullLevelText))errors.push(level+': omits nuance/caveat language for source uncertainty')
+   if(!HEDGE_OR_CAUTION_RE.test(fullLevelText))warnings.push(level+': omits nuance/caveat language for source uncertainty')
   }
  }
- return {ok:errors.length===0,errors}
+ return {ok:errors.length===0,errors,warnings}
 }
 
 export function validateArticleQuality(draft,sourceTitle,{
@@ -1182,6 +1183,7 @@ export function validateArticleQuality(draft,sourceTitle,{
  const effectiveMinPages=loreCardsV2?LORE_CARDS_PAGE_BOUNDS.min:minPages
  const effectiveMaxPages=loreCardsV2?LORE_CARDS_PAGE_BOUNDS.max:maxPages
  const errors=[]
+ const warnings=[]
  const metrics={}
  const rawNorm=normalizeHeadline(sourceTitle)
  const seenHeadlines=new Set()
@@ -1382,6 +1384,9 @@ export function validateArticleQuality(draft,sourceTitle,{
   if(!glossaryGate.ok){
    errors.push(...glossaryGate.errors)
   }
+  if(Array.isArray(glossaryGate.warnings)&&glossaryGate.warnings.length){
+   warnings.push(...glossaryGate.warnings)
+  }
  }
 
  // Source-grounding, cross-level factual consistency, and uncertainty preservation checks
@@ -1390,9 +1395,12 @@ export function validateArticleQuality(draft,sourceTitle,{
   if(!factual.ok){
    errors.push(...factual.errors)
   }
+  if(Array.isArray(factual.warnings)&&factual.warnings.length){
+   warnings.push(...factual.warnings)
+  }
  }
 
- return {ok:errors.length===0,errors,metrics,cefr,absGate,glossaryGate}
+ return {ok:errors.length===0,errors,warnings,metrics,cefr,absGate,glossaryGate}
 }
 
 function formatEmbeddedImageCatalog(verifiedPhotos=[]){

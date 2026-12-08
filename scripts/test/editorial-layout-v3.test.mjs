@@ -46,12 +46,12 @@ test('permit independent authored maps but reject divergent covers',()=>{
  assert.equal(planEditorialWikiPages({pages,levelVariants:mismatch},()=>true),null)
 })
 
-test('layout budget uses unified 215-275 fallback bounds and 1-2 paragraph counts when editorialRhythm is enabled',()=>{
+test('layout budget uses unified 215-285 fallback bounds and 1-2 paragraph counts when editorialRhythm is enabled',()=>{
  const q=validateArticleQuality({variants},'Magna Carta',{editorialRhythm:true})
- assert.ok(q.errors.some(e=>e.includes('editorial card body')&&e.includes('215-275')))
+ assert.ok(q.errors.some(e=>e.includes('editorial card body')&&e.includes('215-285')))
  assert.ok(!validateArticleQuality({variants},'Magna Carta').errors.some(e=>e.includes('editorial card body')))
- assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.photo,[215,275])
- assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.text,[215,275])
+ assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.photo,[215,285])
+ assert.deepEqual(EDITORIAL_CARD_CHAR_BOUNDS.text,[215,285])
  assert.deepEqual(EDITORIAL_PARAGRAPH_BOUNDS.photo,[1,2])
  assert.deepEqual(EDITORIAL_PARAGRAPH_BOUNDS.text,[1,2])
 

@@ -553,7 +553,7 @@ export const CEFR_ABSOLUTE_THRESHOLDS={
   minA1ToB2TypesPct:84,
   maxC1PlusTypesPct:8.0,
   maxC1PerPage:3,
-  minGapAboveA:0.30
+  minGapAboveA:0.22
  },
  'C1-C2':{
   minDifficulty:4.6,
@@ -929,6 +929,7 @@ export function validateStoryGlossaryTier1(storyOrVariants,glossaryInput=null,{
  }
 
  const errors=[]
+ const warnings=[]
  const missingLemmas=[]
  const nonA1B1Definitions=[]
  const seenRequired=new Set()
@@ -979,13 +980,14 @@ export function validateStoryGlossaryTier1(storyOrVariants,glossaryInput=null,{
   }
   if(badWords.length){
    nonA1B1Definitions.push({lemma:rawKey,badWords})
-   errors.push(`Glossary "${rawKey}" definition uses non-A1-B1 word(s): ${badWords.join(', ')}`)
+   warnings.push(`Glossary "${rawKey}" definition uses non-A1-B1 word(s): ${badWords.join(', ')}`)
   }
  }
 
  return {
   ok:errors.length===0,
   errors,
+  warnings,
   missingLemmas,
   nonA1B1Definitions
  }

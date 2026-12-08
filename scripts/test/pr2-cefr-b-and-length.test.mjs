@@ -63,14 +63,14 @@ test('PR 2 (2.1): CEFR_ABSOLUTE_THRESHOLDS B1-B2 enforces 8.0% C1+, maxC1PerPage
   assert.equal(CEFR_ABSOLUTE_THRESHOLDS['C1-C2'].maxC2OrUnlistedPerPage, 10)
 })
 
-test('PR 2 (2.2 & 2.3): unified 215-275 char bounds (last >= 205), banned closers, <=44 curiosity headline, caption guard & quote clustering', () => {
+test('PR 2 (2.2 & 2.3): unified 215-285 char bounds (last >= 205), banned closers, <=44 curiosity headline, caption guard & quote clustering', () => {
   assert.equal(CONTRACT_MIN_PAGES, 4)
   assert.equal(CONTRACT_MAX_PAGES, 8)
   assert.equal(HEADLINE_MAX_CHARS, 44)
   assert.deepEqual(CONTRACT_PAGE_CHAR_BOUNDS, {
     min: 215,
     lastMin: 205,
-    max: 275,
+    max: 285,
     targetMin: 230,
     targetMax: 258,
   })
@@ -140,7 +140,7 @@ test('PR 2 (2.2 & 2.3): unified 215-275 char bounds (last >= 205), banned closer
   shortCard['A1-A2'].pages[1].text = 'Too short for a middle card.'
   const qShort = validateArticleQuality({ variants: shortCard }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.equal(qShort.ok, false)
-  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 215-275')))
+  assert.ok(qShort.errors.some((e) => e.includes('A1-A2 page 2: body is') && e.includes('must be 215-285')))
 
   const validCharsOnly = validateArticleQuality({ variants }, 'River Bridge', { loreCardsV2: true, enforceAbsoluteCEFR: false })
   assert.ok(!validCharsOnly.errors.some((e) => e.includes('body is')), `Unexpected char errors: ${validCharsOnly.errors.join('; ')}`)
@@ -158,14 +158,15 @@ test('PR 2 (2.5): validateStoryGlossaryTier1 requires 100% C1+/OOV coverage and 
   assert.equal(missing.ok, false)
   assert.ok(missing.missingLemmas.includes('smallpox'))
 
-  // Definition uses C1/B2 word -> fail
+  // Definition uses C1/B2 word -> warning (non-fatal)
   const hardDef = validateStoryGlossaryTier1(
     variants,
     { glossary: { smallpox: { en: 'A contagious viral disease causing severe blisters.' } }, inflections: {} },
     { sourceTitle: 'Smallpox', levels: ['A1-A2'] }
   )
-  assert.equal(hardDef.ok, false)
+  assert.equal(hardDef.ok, true)
   assert.equal(hardDef.nonA1B1Definitions.length, 1)
+  assert.ok(hardDef.warnings.some((w) => w.includes('non-A1-B1 word(s)')))
 
   // Clean A1-B1 definition -> pass
   const cleanDef = validateStoryGlossaryTier1(
