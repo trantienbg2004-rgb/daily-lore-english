@@ -135,9 +135,6 @@ jobs:
           DRY_RUN: ${{ (inputs.dry_run == true || github.event.inputs.dry_run == 'true') && 'true' || 'false' }}
         run: |
           set -euo pipefail
-          if [ "$DRY_RUN" != "true" ]; then
-            node scripts/prune-legacy-articles.mjs
-          fi
           node scripts/build-reader-index.mjs
           node scripts/lore-verify.mjs
           node -e "const q=JSON.parse(require('fs').readFileSync('data/wiki_queue.json','utf8')); if(!Array.isArray(q.items)||!q.counts) throw new Error('Invalid data/wiki_queue.json');"

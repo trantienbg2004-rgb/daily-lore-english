@@ -22,7 +22,7 @@ function cloneStoryWithProfile(template, profile) {
   return s
 }
 
-test('pruneLegacyArticles keeps all legacy articles when v3 < 25, and removes legacy when v3 >= 25', async () => {
+test('pruneLegacyArticles disables auto-prune by default even when v3 >= 25, and only prunes when confirm:true', async () => {
   const { stories: realStories } = await readWikiCatalog(ROOT)
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-prune-test-'))
   try {
@@ -36,21 +36,30 @@ test('pruneLegacyArticles keeps all legacy articles when v3 < 25, and removes le
     assert.equal(keepRes.legacyCount, 4)
     assert.equal((await readWikiCatalog(tmpDir)).stories.length, 28)
 
-    const extraV3 = cloneStoryWithProfile(realStories[28], EDITORIAL_PROFILE_LORE_CARDS_V3)
-    await rewriteWikiCatalog(tmpDir, [...legacy, ...v3Under, extraV3])
+    // Crossing 25 V3 articles must NOT auto-delete legacy V2 articles by default
+    const extraV3 = realStories.slice(28, 30).map(s => cloneStoryWithProfile(s, EDITORIAL_PROFILE_LORE_CARDS_V3))
+    await rewriteWikiCatalog(tmpDir, [...legacy, ...v3Under, ...extraV3])
+
+    const defaultOverThreshold = await pruneLegacyArticles({ root: tmpDir, minV3: 25 })
+    assert.equal(defaultOverThreshold.pruned, false)
+    assert.equal(defaultOverThreshold.reason, 'manual-confirmation-required')
+    assert.equal(defaultOverThreshold.v3Count, 26)
+    assert.equal(defaultOverThreshold.legacyCount, 4)
+    assert.equal((await readWikiCatalog(tmpDir)).stories.length, 30)
 
     const dryRes = await pruneLegacyArticles({ root: tmpDir, minV3: 25, dryRun: true })
     assert.equal(dryRes.pruned, false)
     assert.equal(dryRes.dryRun, true)
     assert.equal(dryRes.removedIds.length, 4)
-    assert.equal((await readWikiCatalog(tmpDir)).stories.length, 29)
+    assert.equal((await readWikiCatalog(tmpDir)).stories.length, 30)
 
-    const pruneRes = await pruneLegacyArticles({ root: tmpDir, minV3: 25 })
+    // Controlled manual prune with confirm: true still works
+    const pruneRes = await pruneLegacyArticles({ root: tmpDir, minV3: 25, confirm: true })
     assert.equal(pruneRes.pruned, true)
-    assert.equal(pruneRes.v3Count, 25)
+    assert.equal(pruneRes.v3Count, 26)
     assert.equal(pruneRes.legacyCount, 4)
     const afterStories = (await readWikiCatalog(tmpDir)).stories
-    assert.equal(afterStories.length, 25)
+    assert.equal(afterStories.length, 26)
     assert.equal(afterStories.every(s => s.editorialProfile === EDITORIAL_PROFILE_LORE_CARDS_V3), true)
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true })
