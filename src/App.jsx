@@ -75,7 +75,7 @@ import { buildDueReviewQueue, previewReviewIntervals, rateSense } from './lib/sr
 import { buildClozeCard } from './lib/cloze.js'
 import {
   clearOwnerTransition,
-  deleteSenseFromCloud,
+  flushOutboxToCloud,
   getActiveOwner,
   getCurrentAuthUser,
   getLastCloudUid,
@@ -85,7 +85,6 @@ import {
   isCloudConfigured,
   markCloudDirty,
   pushMetaToCloud,
-  pushSensesToCloud,
   readDeletedSenseMap,
   recordDeletedSense,
   replaceDeletedSenseMap,
@@ -101,10 +100,7 @@ import {
 import { createCloudSessionCoordinator } from './lib/cloudSessionCoordinator.js'
 import {
   buildCombinedReadMap,
-  mergePreferences,
-  mergeReadingProgress,
-  mergeReadingTelemetry,
-  mergeSenses,
+  senseSyncSignature,
 } from './lib/cloudSyncMerge.js'
 import {
   IOS_SHEET_EASING,
@@ -985,6 +981,7 @@ function App() {
   const skipCloudPushWordsRef = useRef(null)
   const coordinatorRef = useRef(null)
   const prevWordIdsRef = useRef(new Set())
+  const prevWordSigsRef = useRef(new Map())
   const catalogByIdRef = useRef(new Map())
   const [manifestArchives, setManifestArchives] = useState([])
   const loadedArchiveMonthsRef = useRef(new Set())
@@ -1794,6 +1791,7 @@ function App() {
       vocabReadyRef.current = true
       if (Array.isArray(senses)) {
         prevWordIdsRef.current = new Set(senses.map(s => s.id).filter(Boolean))
+        prevWordSigsRef.current = new Map(senses.filter(s => s?.id).map(s => [s.id, senseSyncSignature(s)]))
         setWords(senses)
         setReviewDeck(buildDueReviewQueue(senses))
       }
@@ -1846,6 +1844,7 @@ function App() {
             if (Array.isArray(next.senses)) {
               skipCloudPushWordsRef.current = next.senses
               prevWordIdsRef.current = new Set(next.senses.map(s => s.id).filter(Boolean))
+              prevWordSigsRef.current = new Map(next.senses.filter(s => s?.id).map(s => [s.id, senseSyncSignature(s)]))
               wordsRef.current = next.senses
               setWords(next.senses)
               setReviewDeck(buildDueReviewQueue(next.senses))
@@ -1917,6 +1916,7 @@ function App() {
         hasCloudDirty,
         markCloudDirty,
         syncFn: syncLocalAndCloud,
+        flushFn: flushOutboxToCloud,
         subscribeFn: subscribeUserCloud,
         signOutFn: signOutGoogle,
         getCurrentAuthUser,
@@ -2005,10 +2005,9 @@ function App() {
       if (!canMutateActiveOwner()) return next
       vocabStoreRef.current?.saveReadingProgress(next).catch(() => {})
       if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
-        pushMetaToCloud(cloudUserRef.current.uid, 'readingProgress', {
-          ...next,
-          seenIds: [...seenRef.current].slice(-2000),
-        }).catch(() => {})
+        const payload = { ...next, seenIds: [...seenRef.current].slice(-2000) }
+        if (coordinatorRef.current) coordinatorRef.current.enqueueMetaChange('readingProgress', payload).catch(() => {})
+        else pushMetaToCloud(cloudUserRef.current.uid, 'readingProgress', payload).catch(() => {})
       }
       return next
     })
@@ -2021,7 +2020,8 @@ function App() {
       if (next !== prev && canMutateActiveOwner()) {
         vocabStoreRef.current?.saveReadingTelemetry(next).catch(() => {})
         if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
-          pushMetaToCloud(cloudUserRef.current.uid, 'readingTelemetry', next).catch(() => {})
+          if (coordinatorRef.current) coordinatorRef.current.enqueueMetaChange('readingTelemetry', next).catch(() => {})
+          else pushMetaToCloud(cloudUserRef.current.uid, 'readingTelemetry', next).catch(() => {})
         }
       }
       return next
@@ -2137,8 +2137,11 @@ function App() {
     if (!canMutateActiveOwner()) return
     vocabStoreRef.current.replaceAllSenses(words).catch(() => {})
     const nextIds = new Set(words.map(w => w.id).filter(Boolean))
+    const prevSigs = prevWordSigsRef.current
     const removedIds = [...prevWordIdsRef.current].filter(id => !nextIds.has(id))
+    const changedSenses = words.filter(w => w?.id && prevSigs.get(w.id) !== senseSyncSignature(w))
     prevWordIdsRef.current = nextIds
+    prevWordSigsRef.current = new Map(words.filter(w => w?.id).map(w => [w.id, senseSyncSignature(w)]))
     const uid = coordinatorRef.current?.getActiveUid?.() || cloudUserRef.current?.uid
     if (!uid || applyingRemoteRef.current) {
       if (!uid && words.length > 0 && !getActiveOwner()) setActiveOwner('guest')
@@ -2146,19 +2149,9 @@ function App() {
     }
     const ownerNow = getActiveOwner()
     if (ownerNow && ownerNow !== uid) return
+    if (changedSenses.length === 0 && removedIds.length === 0) return
     for (const id of removedIds) recordDeletedSense(id, uid)
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      markCloudDirty(true, uid)
-      setCloudSyncStatus('offline')
-      return
-    }
-    setCloudSyncStatus('syncing')
-    Promise.all([
-      ...removedIds.map(id => deleteSenseFromCloud(uid, id)),
-      pushSensesToCloud(uid, words),
-    ])
-      .then(() => setCloudSyncStatus('synced'))
-      .catch(() => setCloudSyncStatus('offline'))
+    coordinatorRef.current?.enqueueSenseChanges({ upsert: changedSenses, removeIds: removedIds }).catch(() => {})
   }, [words])
 
   useEffect(() => {
@@ -2803,7 +2796,8 @@ function App() {
       const next = { ...prev, [key]: value }
       prefsRef.current = next
       if (canMutateActiveOwner() && cloudUserRef.current?.uid && !applyingRemoteRef.current) {
-        pushMetaToCloud(cloudUserRef.current.uid, 'preferences', next).catch(() => {})
+        if (coordinatorRef.current) coordinatorRef.current.enqueueMetaChange('preferences', next).catch(() => {})
+        else pushMetaToCloud(cloudUserRef.current.uid, 'preferences', next).catch(() => {})
       }
       return next
     })

@@ -24,6 +24,7 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import {
+  computeSenseDiff,
   mergePreferences,
   mergeReadingProgress,
   mergeReadingTelemetry,
@@ -32,6 +33,7 @@ import {
   sanitizeSenseDocId,
   serializeSenseForFirestore,
 } from '../lib/cloudSyncMerge.js'
+import { acknowledgeSentOps, markOpsFailed } from '../lib/cloudOutbox.js'
 
 const DIRTY_KEY = 'sagaCloudDirtyV1'
 const DELETED_KEY = 'sagaCloudDeletedV1'
@@ -329,6 +331,16 @@ async function writeBatchedSenses(db, uid, senses) {
   }
 }
 
+function metaWithoutTimestamp(obj) {
+  if (!obj || typeof obj !== 'object') return '{}'
+  const copy = {}
+  for (const k of Object.keys(obj).sort()) {
+    if (k === 'updatedAt') continue
+    copy[k] = obj[k]
+  }
+  return JSON.stringify(copy)
+}
+
 export async function syncLocalAndCloud(uid, localState, { replaceLocal = false, deletedMapOverride = null, isCurrent = null } = {}) {
   const client = getFirebaseClient()
   if (!client || !uid) return { ok: false, reason: 'local-only' }
@@ -351,27 +363,30 @@ export async function syncLocalAndCloud(uid, localState, { replaceLocal = false,
 
   if (isCurrent && !isCurrent()) return { ok: false, reason: 'stale-session' }
 
-  // Push merged user profile, senses, and meta cleanly under /users/{uid}
-  await setDoc(
-    doc(db, 'users', uid),
-    { updatedAt: Date.now(), schemaVersion: 1 },
-    { merge: true },
-  )
-  await writeBatchedSenses(db, uid, mergedSenses)
+  const { toUpsert, toDelete } = computeSenseDiff(mergedSenses, cloud.senses, deletedMap)
+  const prefsChanged = metaWithoutTimestamp(mergedPrefs) !== metaWithoutTimestamp(cloud.preferences)
+  const progressChanged = metaWithoutTimestamp(mergedProgress) !== metaWithoutTimestamp(cloud.readingProgress)
+  const telemetryChanged = metaWithoutTimestamp(mergedTelemetry) !== metaWithoutTimestamp(cloud.readingTelemetry)
+  const anyWrite = toUpsert.length > 0 || toDelete.length > 0 || prefsChanged || progressChanged || telemetryChanged
 
-  // Remove cloud copies of explicitly deleted senses if tombstones are newer
-  const mergedIds = new Set(mergedSenses.map(s => s.id))
-  for (const cloudItem of cloud.senses) {
-    if (cloudItem?.id && !mergedIds.has(cloudItem.id) && deletedMap[cloudItem.id]) {
-      await deleteDoc(doc(db, 'users', uid, 'senses', sanitizeSenseDocId(cloudItem.id))).catch(() => {})
+  if (anyWrite) {
+    await setDoc(
+      doc(db, 'users', uid),
+      { updatedAt: Date.now(), schemaVersion: 1 },
+      { merge: true },
+    )
+    if (toUpsert.length > 0) {
+      await writeBatchedSenses(db, uid, toUpsert)
     }
+    for (const delId of toDelete) {
+      await deleteDoc(doc(db, 'users', uid, 'senses', sanitizeSenseDocId(delId))).catch(() => {})
+    }
+    const metaWrites = []
+    if (prefsChanged) metaWrites.push(setDoc(doc(db, 'users', uid, 'meta', 'preferences'), { ...mergedPrefs, updatedAt: Date.now() }, { merge: true }))
+    if (progressChanged) metaWrites.push(setDoc(doc(db, 'users', uid, 'meta', 'readingProgress'), { ...mergedProgress, updatedAt: Date.now() }, { merge: true }))
+    if (telemetryChanged) metaWrites.push(setDoc(doc(db, 'users', uid, 'meta', 'readingTelemetry'), { ...mergedTelemetry, updatedAt: Date.now() }, { merge: true }))
+    if (metaWrites.length > 0) await Promise.all(metaWrites)
   }
-
-  await Promise.all([
-    setDoc(doc(db, 'users', uid, 'meta', 'preferences'), { ...mergedPrefs, updatedAt: Date.now() }, { merge: true }),
-    setDoc(doc(db, 'users', uid, 'meta', 'readingProgress'), { ...mergedProgress, updatedAt: Date.now() }, { merge: true }),
-    setDoc(doc(db, 'users', uid, 'meta', 'readingTelemetry'), { ...mergedTelemetry, updatedAt: Date.now() }, { merge: true }),
-  ])
 
   if (isCurrent && !isCurrent()) return { ok: false, reason: 'stale-session' }
 
@@ -383,6 +398,125 @@ export async function syncLocalAndCloud(uid, localState, { replaceLocal = false,
     preferences: mergedPrefs,
     readingProgress: mergedProgress,
     readingTelemetry: mergedTelemetry,
+    stats: {
+      reads: cloud.senses.length + 3,
+      writes: (anyWrite ? 1 : 0) + toUpsert.length + (prefsChanged ? 1 : 0) + (progressChanged ? 1 : 0) + (telemetryChanged ? 1 : 0),
+      deletes: toDelete.length,
+    },
+  }
+}
+
+export async function flushOutboxToCloud(uid, { getOutbox, saveOutbox, isCurrent = null, maxRetries = 3 } = {}) {
+  const client = getFirebaseClient()
+  if (!client || !uid) return { ok: false, reason: 'local-only' }
+  const owner = getActiveOwner()
+  if (owner && owner !== uid) return { ok: false, reason: 'stale-owner' }
+
+  const outbox = typeof getOutbox === 'function' ? await getOutbox() : { localRev: 0, ops: {} }
+  const entries = Object.entries(outbox?.ops || {})
+    .filter(([, op]) => op && (Number(op.attempts) || 0) < maxRetries)
+    .map(([key, op]) => ({ key, sentOpId: op.opId, op }))
+
+  if (entries.length === 0) {
+    return {
+      ok: true,
+      flushedCount: 0,
+      writes: 0,
+      deletes: 0,
+      hasMorePending: Object.keys(outbox?.ops || {}).length > 0,
+    }
+  }
+
+  const upsertSenses = entries.filter(e => e.op.kind === 'upsert_sense' && e.op.payload)
+  const deleteSenses = entries.filter(e => e.op.kind === 'delete_sense' && e.op.targetId)
+  const upsertMeta = entries.filter(e => e.op.kind === 'upsert_meta' && e.op.targetId)
+
+  const acked = []
+  const failed = []
+  let writes = 0
+  let deletes = 0
+  let lastErr = null
+
+  if (upsertSenses.length > 0) {
+    const chunkSize = 400
+    for (let i = 0; i < upsertSenses.length; i += chunkSize) {
+      const chunk = upsertSenses.slice(i, i + chunkSize)
+      const batch = writeBatch(client.db)
+      let batchCount = 0
+      for (const entry of chunk) {
+        const ser = serializeSenseForFirestore(entry.op.payload)
+        if (!ser) {
+          acked.push({ key: entry.key, sentOpId: entry.sentOpId })
+          continue
+        }
+        const ref = doc(client.db, 'users', uid, 'senses', sanitizeSenseDocId(ser.id))
+        batch.set(ref, ser, { merge: true })
+        batchCount += 1
+      }
+      if (batchCount > 0) {
+        try {
+          await batch.commit()
+          writes += batchCount
+          for (const entry of chunk) acked.push({ key: entry.key, sentOpId: entry.sentOpId })
+        } catch (err) {
+          lastErr = err?.code || err?.message || 'batch-commit-failed'
+          for (const entry of chunk) failed.push({ key: entry.key, sentOpId: entry.sentOpId })
+        }
+      }
+    }
+  }
+
+  for (const entry of deleteSenses) {
+    try {
+      await deleteDoc(doc(client.db, 'users', uid, 'senses', sanitizeSenseDocId(entry.op.targetId)))
+      deletes += 1
+      acked.push({ key: entry.key, sentOpId: entry.sentOpId })
+    } catch (err) {
+      lastErr = err?.code || err?.message || 'delete-failed'
+      failed.push({ key: entry.key, sentOpId: entry.sentOpId })
+    }
+  }
+
+  for (const entry of upsertMeta) {
+    try {
+      await setDoc(
+        doc(client.db, 'users', uid, 'meta', entry.op.targetId),
+        { ...(entry.op.payload || {}), updatedAt: Date.now() },
+        { merge: true },
+      )
+      writes += 1
+      acked.push({ key: entry.key, sentOpId: entry.sentOpId })
+    } catch (err) {
+      lastErr = err?.code || err?.message || 'meta-push-failed'
+      failed.push({ key: entry.key, sentOpId: entry.sentOpId })
+    }
+  }
+
+  if (isCurrent && !isCurrent()) {
+    return { ok: false, reason: 'stale-session', writes, deletes }
+  }
+
+  let latest = typeof getOutbox === 'function' ? await getOutbox() : outbox
+  if (acked.length > 0) {
+    latest = acknowledgeSentOps(latest, acked)
+  }
+  if (failed.length > 0) {
+    latest = markOpsFailed(latest, failed, lastErr || 'flush-failed')
+  }
+  if (typeof saveOutbox === 'function') {
+    await saveOutbox(latest)
+  }
+  const remaining = Object.keys(latest?.ops || {}).length
+  markCloudDirty(remaining > 0, uid)
+
+  return {
+    ok: failed.length === 0,
+    reason: failed.length === 0 ? 'flushed' : (lastErr || 'partial-failure'),
+    flushedCount: acked.length,
+    writes,
+    deletes,
+    remainingOps: remaining,
+    hasMorePending: remaining > 0,
   }
 }
 
@@ -439,7 +573,7 @@ export async function pushMetaToCloud(uid, docId, payload) {
   }
 }
 
-export function subscribeUserCloud(uid, { onSenses, onMeta }) {
+export function subscribeUserCloud(uid, { onSenses, onMeta, onError }) {
   const client = getFirebaseClient()
   if (!client || !uid) return () => {}
   const { db } = client
@@ -452,9 +586,12 @@ export function subscribeUserCloud(uid, { onSenses, onMeta }) {
         const data = d.data()
         if (data && data.id) rows.push(data)
       })
-      onSenses?.(rows)
+      onSenses?.(rows, {
+        fromCache: Boolean(snap.metadata.fromCache),
+        hasPendingWrites: Boolean(snap.metadata.hasPendingWrites),
+      })
     },
-    () => {},
+    err => { onError?.(err) },
   )
   const unsubMeta = onSnapshot(
     collection(db, 'users', uid, 'meta'),
@@ -464,9 +601,12 @@ export function subscribeUserCloud(uid, { onSenses, onMeta }) {
       snap.forEach(d => {
         meta[d.id] = d.data()
       })
-      onMeta?.(meta)
+      onMeta?.(meta, {
+        fromCache: Boolean(snap.metadata.fromCache),
+        hasPendingWrites: Boolean(snap.metadata.hasPendingWrites),
+      })
     },
-    () => {},
+    err => { onError?.(err) },
   )
   return () => {
     unsubSenses()

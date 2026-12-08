@@ -1,0 +1,233 @@
+import http from 'node:http'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { test, expect } from '@playwright/test'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+
+function blockExternal(page) {
+  return page.route('**/*', route => {
+    const url = route.request().url()
+    if (url.startsWith('http://127.0.0.1:') || url.startsWith('http://localhost:') || url.startsWith('data:') || url.startsWith('blob:')) {
+      return route.continue()
+    }
+    return route.abort()
+  })
+}
+
+async function startLibTestServer() {
+  const server = http.createServer(async (req, res) => {
+    const reqPath = (req.url || '/').split('?')[0]
+    if (reqPath === '/harness.html') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+      res.end('<!doctype html><html><body><div id="ok">ready</div></body></html>')
+      return
+    }
+    if (reqPath.startsWith('/src/lib/') && reqPath.endsWith('.js')) {
+      const safePath = path.resolve(ROOT, '.' + reqPath)
+      if (!safePath.startsWith(path.join(ROOT, 'src', 'lib'))) {
+        res.writeHead(403).end('forbidden')
+        return
+      }
+      try {
+        const code = await fs.readFile(safePath, 'utf8')
+        res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8' })
+        res.end(code)
+      } catch {
+        res.writeHead(404).end('not found')
+      }
+      return
+    }
+    res.writeHead(404).end('not found')
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  const addr = server.address()
+  return {
+    origin: `http://127.0.0.1:${addr.port}`,
+    close: () => new Promise(resolve => server.close(resolve)),
+  }
+}
+
+test('SAGA-004 Real Chromium IndexedDB: Durable Outbox across offline logout, UID B, reload, and exact 5+2 incremental flush', async ({ browser }) => {
+  const srv = await startLibTestServer()
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await blockExternal(page)
+
+  try {
+    await page.goto(`${srv.origin}/harness.html`)
+
+    // Step 1: UID A logs in online, goes offline, reviews 5 & deletes 2, then logs out
+    const step1 = await page.evaluate(async () => {
+      const { createVocabStore, DEFAULT_PREFERENCES, DEFAULT_READING_PROGRESS, DEFAULT_READING_TELEMETRY } = await import('/src/lib/vocabDb.js')
+      const { createCloudSessionCoordinator } = await import('/src/lib/cloudSessionCoordinator.js')
+      const { computeSenseDiff, mergeSenses, serializeSenseForFirestore } = await import('/src/lib/cloudSyncMerge.js')
+      const { acknowledgeSentOps, countPendingOps } = await import('/src/lib/cloudOutbox.js')
+
+      const store = createVocabStore()
+      await store.init()
+
+      const initialCloud = {}
+      for (let i = 0; i < 10; i++) {
+        initialCloud[`s${i}::1`] = serializeSenseForFirestore({
+          id: `s${i}::1`,
+          word: `word${i}`,
+          savedAt: 1000 + i,
+          updatedAt: 1000 + i,
+          fsrs: { due: 1000 + i, stability: 0, difficulty: 0, reps: 0, lapses: 0, state: 0 },
+        })
+      }
+      localStorage.setItem('__mockCloud_uidA', JSON.stringify(initialCloud))
+
+      let isOnline = true
+      let active = { senses: [], preferences: DEFAULT_PREFERENCES, readingProgress: DEFAULT_READING_PROGRESS, readingTelemetry: DEFAULT_READING_TELEMETRY, seenIds: [] }
+      const makeCoord = () => createCloudSessionCoordinator({
+        vocabStore: store,
+        getActiveState: () => active,
+        applyActiveState: async next => {
+          active = { ...active, ...(next.senses ? { senses: next.senses } : {}) }
+        },
+        getActiveOwner: () => localStorage.getItem('sagaActiveOwnerV1'),
+        setActiveOwner: v => (v ? localStorage.setItem('sagaActiveOwnerV1', v) : localStorage.removeItem('sagaActiveOwnerV1')),
+        getLastCloudUid: () => localStorage.getItem('sagaLastCloudUidV1'),
+        setLastCloudUid: v => (v ? localStorage.setItem('sagaLastCloudUidV1', v) : localStorage.removeItem('sagaLastCloudUidV1')),
+        getOwnerTransition: () => JSON.parse(localStorage.getItem('sagaOwnerTransitionV1') || 'null'),
+        setOwnerTransition: j => (j ? localStorage.setItem('sagaOwnerTransitionV1', JSON.stringify(j)) : localStorage.removeItem('sagaOwnerTransitionV1')),
+        clearOwnerTransition: () => localStorage.removeItem('sagaOwnerTransitionV1'),
+        readDeletedSenseMap: uid => JSON.parse(localStorage.getItem(`sagaCloudDeletedV1:${uid}`) || '{}'),
+        replaceDeletedSenseMap: (uid, m) => localStorage.setItem(`sagaCloudDeletedV1:${uid}`, JSON.stringify(m || {})),
+        hasCloudDirty: uid => Boolean(localStorage.getItem(`sagaCloudDirtyV1:${uid}`)),
+        markCloudDirty: (d, uid) => (d ? localStorage.setItem(`sagaCloudDirtyV1:${uid}`, '1') : localStorage.removeItem(`sagaCloudDirtyV1:${uid}`)),
+        syncFn: async (uid, local) => {
+          const cloudMap = JSON.parse(localStorage.getItem(`__mockCloud_${uid}`) || '{}')
+          const cloudList = Object.values(cloudMap)
+          const merged = mergeSenses(local.senses, cloudList, {})
+          const { toUpsert, toDelete } = computeSenseDiff(merged, cloudList, {})
+          for (const s of toUpsert) cloudMap[s.id] = s
+          for (const id of toDelete) delete cloudMap[id]
+          localStorage.setItem(`__mockCloud_${uid}`, JSON.stringify(cloudMap))
+          return { ok: true, senses: merged, preferences: DEFAULT_PREFERENCES, readingProgress: DEFAULT_READING_PROGRESS, readingTelemetry: DEFAULT_READING_TELEMETRY }
+        },
+        flushFn: async (uid, { getOutbox, saveOutbox }) => {
+          const ob = await getOutbox()
+          const entries = Object.entries(ob.ops || {})
+          const cloudMap = JSON.parse(localStorage.getItem(`__mockCloud_${uid}`) || '{}')
+          const acked = []
+          for (const [key, op] of entries) {
+            if (op.kind === 'upsert_sense') cloudMap[op.targetId] = op.payload
+            if (op.kind === 'delete_sense') delete cloudMap[op.targetId]
+            acked.push({ key, sentOpId: op.opId })
+          }
+          localStorage.setItem(`__mockCloud_${uid}`, JSON.stringify(cloudMap))
+          const next = acknowledgeSentOps(await getOutbox(), acked)
+          await saveOutbox(next)
+          return { ok: true, flushedCount: acked.length, writes: entries.filter(([, o]) => o.kind === 'upsert_sense').length, deletes: entries.filter(([, o]) => o.kind === 'delete_sense').length, hasMorePending: false }
+        },
+        subscribeFn: () => () => {},
+        signOutFn: async () => {},
+        isOnline: () => isOnline,
+      })
+
+      const cA = makeCoord()
+      await cA.handleAuthResolved({ uid: 'uidA' })
+      isOnline = false
+      const reviewed = active.senses.slice(0, 5).map(s => ({ ...s, updatedAt: 5000, fsrs: { ...s.fsrs, reps: 1, state: 2, last_review: 5000 } }))
+      await cA.enqueueSenseChanges({ upsert: reviewed, removeIds: ['s5::1', 's6::1'] })
+      const pendingBeforeLogout = countPendingOps(cA.getOutbox())
+      await cA.safeSignOut()
+      cA.dispose()
+
+      const cB = makeCoord()
+      await cB.handleAuthResolved({ uid: 'uidB' })
+      const bCount = active.senses.length
+      await cB.safeSignOut()
+      cB.dispose()
+
+      return { pendingBeforeLogout, bCount }
+    })
+
+    expect(step1.pendingBeforeLogout).toBe(7)
+    expect(step1.bCount).toBe(0)
+
+    // Step 2: Real page reload, then UID A logs back in online -> verify real IndexedDB pending_outbox restores & flushes exact 5+2
+    await page.reload()
+    const step2 = await page.evaluate(async () => {
+      const { createVocabStore, DEFAULT_PREFERENCES, DEFAULT_READING_PROGRESS, DEFAULT_READING_TELEMETRY } = await import('/src/lib/vocabDb.js')
+      const { createCloudSessionCoordinator } = await import('/src/lib/cloudSessionCoordinator.js')
+      const { computeSenseDiff, mergeSenses } = await import('/src/lib/cloudSyncMerge.js')
+      const { acknowledgeSentOps, countPendingOps } = await import('/src/lib/cloudOutbox.js')
+
+      const store = createVocabStore()
+      await store.init()
+      let flushStats = { writes: 0, deletes: 0, syncWrites: 0 }
+      let active = { senses: [], preferences: DEFAULT_PREFERENCES, readingProgress: DEFAULT_READING_PROGRESS, readingTelemetry: DEFAULT_READING_TELEMETRY, seenIds: [] }
+
+      const coord = createCloudSessionCoordinator({
+        vocabStore: store,
+        getActiveState: () => active,
+        applyActiveState: async next => {
+          active = { ...active, ...(next.senses ? { senses: next.senses } : {}) }
+        },
+        getActiveOwner: () => localStorage.getItem('sagaActiveOwnerV1'),
+        setActiveOwner: v => (v ? localStorage.setItem('sagaActiveOwnerV1', v) : localStorage.removeItem('sagaActiveOwnerV1')),
+        getLastCloudUid: () => localStorage.getItem('sagaLastCloudUidV1'),
+        setLastCloudUid: v => (v ? localStorage.setItem('sagaLastCloudUidV1', v) : localStorage.removeItem('sagaLastCloudUidV1')),
+        getOwnerTransition: () => JSON.parse(localStorage.getItem('sagaOwnerTransitionV1') || 'null'),
+        setOwnerTransition: j => (j ? localStorage.setItem('sagaOwnerTransitionV1', JSON.stringify(j)) : localStorage.removeItem('sagaOwnerTransitionV1')),
+        clearOwnerTransition: () => localStorage.removeItem('sagaOwnerTransitionV1'),
+        readDeletedSenseMap: uid => JSON.parse(localStorage.getItem(`sagaCloudDeletedV1:${uid}`) || '{}'),
+        replaceDeletedSenseMap: (uid, m) => localStorage.setItem(`sagaCloudDeletedV1:${uid}`, JSON.stringify(m || {})),
+        hasCloudDirty: uid => Boolean(localStorage.getItem(`sagaCloudDirtyV1:${uid}`)),
+        markCloudDirty: (d, uid) => (d ? localStorage.setItem(`sagaCloudDirtyV1:${uid}`, '1') : localStorage.removeItem(`sagaCloudDirtyV1:${uid}`)),
+        syncFn: async (uid, local) => {
+          const cloudMap = JSON.parse(localStorage.getItem(`__mockCloud_${uid}`) || '{}')
+          const cloudList = Object.values(cloudMap)
+          const merged = mergeSenses(local.senses, cloudList, {})
+          const { toUpsert, toDelete } = computeSenseDiff(merged, cloudList, {})
+          flushStats.syncWrites += toUpsert.length + toDelete.length
+          return { ok: true, senses: merged, preferences: DEFAULT_PREFERENCES, readingProgress: DEFAULT_READING_PROGRESS, readingTelemetry: DEFAULT_READING_TELEMETRY }
+        },
+        flushFn: async (uid, { getOutbox, saveOutbox }) => {
+          const ob = await getOutbox()
+          const entries = Object.entries(ob.ops || {})
+          const cloudMap = JSON.parse(localStorage.getItem(`__mockCloud_${uid}`) || '{}')
+          const acked = []
+          for (const [key, op] of entries) {
+            if (op.kind === 'upsert_sense') { cloudMap[op.targetId] = op.payload; flushStats.writes += 1 }
+            if (op.kind === 'delete_sense') { delete cloudMap[op.targetId]; flushStats.deletes += 1 }
+            acked.push({ key, sentOpId: op.opId })
+          }
+          localStorage.setItem(`__mockCloud_${uid}`, JSON.stringify(cloudMap))
+          const next = acknowledgeSentOps(await getOutbox(), acked)
+          await saveOutbox(next)
+          return { ok: true, flushedCount: acked.length, writes: flushStats.writes, deletes: flushStats.deletes, hasMorePending: false }
+        },
+        subscribeFn: () => () => {},
+        signOutFn: async () => {},
+        isOnline: () => true,
+      })
+
+      await coord.handleAuthResolved({ uid: 'uidA' })
+      const remainingOutbox = countPendingOps(coord.getOutbox())
+      const cloudAfter = JSON.parse(localStorage.getItem('__mockCloud_uidA') || '{}')
+      coord.dispose()
+      return {
+        flushStats,
+        remainingOutbox,
+        cloudCount: Object.keys(cloudAfter).length,
+        s0Reps: cloudAfter['s0::1']?.fsrs?.reps || 0,
+      }
+    })
+
+    expect(step2.flushStats.writes).toBe(5)
+    expect(step2.flushStats.deletes).toBe(2)
+    expect(step2.flushStats.syncWrites).toBe(0)
+    expect(step2.remainingOutbox).toBe(0)
+    expect(step2.cloudCount).toBe(8)
+    expect(step2.s0Reps).toBe(1)
+  } finally {
+    await context.close()
+    await srv.close()
+  }
+})
