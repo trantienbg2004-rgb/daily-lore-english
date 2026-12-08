@@ -3,7 +3,11 @@ import assert from 'node:assert/strict'
 import {
   DEFAULT_GROQ_MODELS,
   buildCompactSchemaHint,
+  callOpenAICompatibleJson,
+  clampGroqPayloadToBudget,
   createLLMRouter,
+  parseJsonSafe,
+  resolveGroqMaxTokens,
   resolveProviderKeys,
   stripThinkAndFence,
 } from '../lib/llmRouter.mjs'
@@ -139,24 +143,21 @@ test('router marks 401/403 keys unavailable for the rest of the session', async 
   assert.equal(groqHits.filter(h => h.includes('groq-bad-401')).length, 1)
 })
 
-test('adapter downgrades HTTP 400/422 json_schema to json_object, caches preference, and strips <think> + fences', async () => {
+test('Groq never sends response_format and strips <think>, fences, and surrounding prose', async () => {
   const seenResponseFormats = []
   const router = createLLMRouter({
     env: { GROQ_API_KEY: 'groq-only' },
-    groqModels: ['llama-3.3-70b-versatile'],
+    groqModels: ['openai/gpt-oss-120b'],
     waitImpl: async () => {},
     nowFn: () => 4_000_000,
     fetchImpl: async (_url, init) => {
       const body = JSON.parse(init.body)
-      seenResponseFormats.push(body.response_format.type)
-      if (body.response_format.type === 'json_schema') {
-        return makeOkJsonResponse({ error: { message: 'response_format json_schema is not supported' } }, 400)
-      }
+      seenResponseFormats.push(body.response_format ?? null)
       return makeOkJsonResponse({
         choices: [{
           finish_reason: 'stop',
           message: {
-            content: '<think>reasoning step</think>\n```json\n{"headline":"Test","ok":true}\n```',
+            content: '<think>reasoning step</think>\nHere is the JSON:\n```json\n{"headline":"Test","ok":true}\n```\nHope this helps!',
           },
         }],
       })
@@ -165,11 +166,32 @@ test('adapter downgrades HTTP 400/422 json_schema to json_object, caches prefere
 
   const schema = { type: 'object', properties: { ok: { type: 'boolean' } } }
   const res1 = await router.invoke('p1', { schema })
-  const res2 = await router.invoke('p2', { schema })
-  assert.deepEqual(seenResponseFormats, ['json_schema', 'json_object', 'json_object'])
+  assert.deepEqual(seenResponseFormats, [null])
   assert.deepEqual(res1.parsed, { headline: 'Test', ok: true })
-  assert.deepEqual(res2.parsed, { headline: 'Test', ok: true })
   assert.equal(stripThinkAndFence('<think>a</think>```json\n{"x":1}\n```'), '{"x":1}')
+  assert.deepEqual(parseJsonSafe('Prose before {"a":1,"b":{"c":2}} prose after').parsed, { a: 1, b: { c: 2 } })
+
+  // Generic OpenAI-compatible provider still supports 400/422 json_schema -> json_object downgrade
+  const genericFormats = []
+  const cache = new Set()
+  await callOpenAICompatibleJson({
+    provider: 'openai_compat',
+    endpoint: 'https://example.test/v1/chat/completions',
+    apiKey: 'test',
+    model: 'm1',
+    prompt: 'hi',
+    schema,
+    jsonObjectPreferredModels: cache,
+    fetchImpl: async (_u, init) => {
+      const b = JSON.parse(init.body)
+      genericFormats.push(b.response_format.type)
+      if (b.response_format.type === 'json_schema') {
+        return makeOkJsonResponse({ error: { message: 'unsupported' } }, 422)
+      }
+      return makeOkJsonResponse({ choices: [{ finish_reason: 'stop', message: { content: '{"ok":true}' } }] })
+    },
+  })
+  assert.deepEqual(genericFormats, ['json_schema', 'json_object'])
 })
 
 test('cefr_review role prefers a different provider from the generator', async () => {
@@ -425,5 +447,44 @@ test('router waits minWaitMs + 500 when all routes are temporarily cooling/TPM-f
   assert.equal(res.parsed.recovered, true)
   assert.equal(attempts, 2)
   assert.equal(waitCalls.length, 1)
-  assert.equal(waitCalls[0], 8700)
+  assert.equal(waitCalls[0], 10200)
+})
+
+test('Groq hard-clamps estTotalTokens <= 6500 and supports multi-round wait recovery', async () => {
+  assert.equal(resolveGroqMaxTokens('blueprint'), 1200)
+  assert.equal(resolveGroqMaxTokens('single_level'), 1800)
+  assert.equal(resolveGroqMaxTokens('glossary'), 1200)
+  assert.equal(resolveGroqMaxTokens('repair'), 2200)
+
+  const hugePrompt = 'Word '.repeat(6000) // 30,000 chars (~9375 tokens)
+  const clamped = clampGroqPayloadToBudget('System rules', hugePrompt, 1800)
+  assert.equal(clamped.estTotalTokens <= 6500, true, `Expected <= 6500, got ${clamped.estTotalTokens}`)
+  assert.equal(clamped.effectiveMaxTokens >= 1000, true)
+
+  // Multi-round wait recovery (2 wait rounds before succeeding on 3rd attempt)
+  let now = 30_000_000
+  const waits = []
+  let calls = 0
+  const router = createLLMRouter({
+    env: { GROQ_API_KEY: 'gsk-multi-wait' },
+    groqModels: ['openai/gpt-oss-120b'],
+    waitImpl: async (ms) => { waits.push(ms); now += ms },
+    nowFn: () => now,
+    fetchImpl: async () => {
+      calls++
+      if (calls <= 2) {
+        return makeOkJsonResponse({
+          error: { message: 'Rate limit reached (TPM): Limit 8000. Please try again in 4.0s.' },
+        }, 429)
+      }
+      return makeOkJsonResponse({
+        choices: [{ finish_reason: 'stop', message: { content: '{"ok":true}' } }],
+      })
+    },
+  })
+
+  const out = await router.invoke('multi wait')
+  assert.equal(out.parsed.ok, true)
+  assert.equal(calls, 3)
+  assert.equal(waits.length, 2)
 })

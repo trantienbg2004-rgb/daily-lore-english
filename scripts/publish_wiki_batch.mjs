@@ -1545,8 +1545,24 @@ function levelProfileGuidance(level){
  ].join('\n')
 }
 
+function formatCompactSourcePassages(evidence=[],maxChars=4200){
+ const rows=Array.isArray(evidence)?evidence:[]
+ if(!rows.length)return ''
+ const full=rows.map(row=>`${row.id} [Section ${row.sectionIndex??0}: ${row.heading}] ${row.text}`).join('\n\n')
+ if(full.length<=maxChars)return full
+ const perItemBudget=Math.max(180,Math.floor((maxChars-rows.length*40)/rows.length))
+ return rows.map(row=>{
+  const header=`${row.id} [Sec ${row.sectionIndex??0}: ${row.heading}] `
+  const raw=String(row.text||'').replace(/\s+/g,' ').trim()
+  if(raw.length<=perItemBudget)return `${header}${raw}`
+  const cut=raw.slice(0,perItemBudget)
+  const sp=cut.lastIndexOf(' ')
+  return `${header}${(sp>80?cut.slice(0,sp):cut).trim()}...`
+ }).join('\n\n')
+}
+
 export function buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos=[]){
- const passages=evidence.map(row=>`${row.id} [Section ${row.sectionIndex??0}: ${row.heading}] ${row.text}`).join('\n\n')
+ const passages=formatCompactSourcePassages(evidence,4200)
  const imageCatalog=formatEmbeddedImageCatalog(verifiedPhotos)
  const cardCountMin=Math.min(5,Math.max(LORE_CARDS_PAGE_BOUNDS.min,verifiedPhotos.length||5))
  const cardCountMax=Math.min(7,Math.max(cardCountMin,verifiedPhotos.length||7))
@@ -1576,7 +1592,7 @@ export function buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos=
 }
 
 export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOutline,level){
- const passages=evidence.map(row=>`${row.id} [Section ${row.sectionIndex??0}: ${row.heading}] ${row.text}`).join('\n\n')
+ const passages=formatCompactSourcePassages(evidence,3200)
  const slotGuide=(lockedOutline||[]).map((op,idx)=>`- Card ${idx+1} (pageIndex=${idx}): locked imageId=${op.imageId} | photo subject="${op.wikiCaption||op.fileTitle||op.imageReason||op.focus}" | focus="${op.focus}" | factIds=[${(op.factIds||[]).join(', ')}]`).join('\n')
  const plan=blueprint?.levelPlans?.[level]||{}
  return [
@@ -1607,7 +1623,7 @@ export function buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOut
 }
 
 export function buildSingleLevelRepairPrompt(source,evidence,blueprint,lockedOutline,level,failedVariant,levelErrors=[]){
- const passages=evidence.map(row=>`${row.id} [Section ${row.sectionIndex??0}: ${row.heading}] ${row.text}`).join('\n\n')
+ const passages=formatCompactSourcePassages(evidence,2800)
  const slotGuide=(lockedOutline||[]).map((op,idx)=>`- Card ${idx+1} (pageIndex=${idx}): locked imageId=${op.imageId} | photo subject="${op.wikiCaption||op.fileTitle||op.imageReason||op.focus}"`).join('\n')
  return [
   `Repair ONLY the ${level} version of "${source.sourceTitle}" to fix EVERY error listed below while preserving all locked imageIds and grounded Wikipedia facts. Return pure JSON matching {headline, pages, glossary}.`,
@@ -1800,7 +1816,7 @@ export async function enrichStoryGlossary({sourceTitle,variants,callGemini}){
 }
 
 export function buildCEFRReviewRepairPrompt(source,topic,evidence,previousDraft,qualityResult,{editorialRhythm=false,budgets=null,loreCardsV2=false}={}){
- const passages=evidence.map(row=>row.id+' [Section '+(row.sectionIndex??0)+': '+row.heading+'] '+row.text).join('\n\n')
+ const passages=formatCompactSourcePassages(evidence,3200)
  const deterministicIssues=Array.isArray(qualityResult?.errors)&&qualityResult.errors.length
   ?qualityResult.errors.map((e,i)=>(i+1)+'. '+e).join('\n')
   :'No blocking deterministic editorial or source-grounding errors.'
@@ -3117,6 +3133,22 @@ function mergeLevelGlossaries(perLevelGlossaries={}){
  return normalizeStoryGlossary({entries})
 }
 
+export function unwrapSingleLevelPayload(raw,level){
+ if(!raw||typeof raw!=='object')return {}
+ if(Array.isArray(raw.pages))return raw
+ const candidates=[
+  raw.variant,
+  raw.article,
+  raw.data,
+  raw[level],
+  raw.variants?.[level],
+ ]
+ for(const c of candidates){
+  if(c&&typeof c==='object'&&Array.isArray(c.pages))return c
+ }
+ return raw
+}
+
 export async function generateLoreCardsV2ThreeStep({
  source,
  topic,
@@ -3132,7 +3164,7 @@ export async function generateLoreCardsV2ThreeStep({
 
  // Step 1: 1 Gemini call -> shared factSheet + outline + levelPlans, then lock photos
  const bpPrompt=buildSharedBlueprintPrompt(source,topic,evidence,verifiedPhotos)
- const bpRes=await invokeGemini(bpPrompt,{reserveMs:minRetryBudgetMs,schema:SHARED_BLUEPRINT_SCHEMA})
+ const bpRes=await invokeGemini(bpPrompt,{reserveMs:minRetryBudgetMs,schema:SHARED_BLUEPRINT_SCHEMA,role:'blueprint'})
  geminiCalls++
  if(bpRes?.model)modelsUsed.add(bpRes.model)
  const blueprint=bpRes?.draft||{}
@@ -3173,19 +3205,27 @@ export async function generateLoreCardsV2ThreeStep({
   }
  })
 
- // Step 2: 3 independent Gemini calls (A1-A2, B1-B2, C1-C2)
+ // Step 2: 3 independent calls (A1-A2, B1-B2, C1-C2) with unwrap + 2x incomplete-variant retry
  const variants={}
  const perLevelGlossaries={}
  for(const level of LEVELS){
-  const lvlPrompt=buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOutline,level)
-  const lvlRes=await invokeGemini(lvlPrompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_LEVEL_ARTICLE_SCHEMA})
-  geminiCalls++
-  if(lvlRes?.model)modelsUsed.add(lvlRes.model)
-  const rawLvl=lvlRes?.draft||{}
-  const pages=(Array.isArray(rawLvl.pages)?rawLvl.pages:[]).map((p,idx)=>({
-   ...p,
-   imageId:lockedOutline[idx]?.imageId||p?.imageId||null
-  }))
+  const baseLvlPrompt=buildSingleLevelPrompt(source,topic,evidence,blueprint,lockedOutline,level)
+  let rawLvl={}
+  let pages=[]
+  for(let attempt=0;attempt<3;attempt++){
+   const attemptPrompt=attempt===0
+    ?baseLvlPrompt
+    :`${baseLvlPrompt}\n\nIMPORTANT RETRY (${attempt}/2): Return a top-level JSON object with "headline", "pages" (an array of EXACTLY ${lockedOutline.length} page objects, NOT ${pages.length}), and "glossary".`
+   const lvlRes=await invokeGemini(attemptPrompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_LEVEL_ARTICLE_SCHEMA,role:'single_level'})
+   geminiCalls++
+   if(lvlRes?.model)modelsUsed.add(lvlRes.model)
+   rawLvl=unwrapSingleLevelPayload(lvlRes?.draft||{},level)
+   pages=(Array.isArray(rawLvl.pages)?rawLvl.pages:[]).map((p,idx)=>({
+    ...p,
+    imageId:lockedOutline[idx]?.imageId||p?.imageId||null
+   }))
+   if(pages.length>=lockedOutline.length&&pages.length>=LORE_CARDS_PAGE_BOUNDS.min)break
+  }
   variants[level]={
    headline:rawLvl.headline||'',
    pages
@@ -3243,7 +3283,7 @@ export async function generateLoreCardsV2ThreeStep({
      pages:normalizedDraft.variants[level]?.pages||[],
      glossary:perLevelGlossaries[level]||[]
     },lvlErrs)
-    const repRes=await invokeGemini(repPrompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_LEVEL_ARTICLE_SCHEMA})
+    const repRes=await invokeGemini(repPrompt,{reserveMs:minRetryBudgetMs,schema:SINGLE_LEVEL_ARTICLE_SCHEMA,role:'repair'})
     geminiCalls++
     if(repRes?.model)modelsUsed.add(repRes.model)
     const repaired=repRes?.draft||{}
@@ -3716,7 +3756,7 @@ export async function runPublishWikiBatch({
   await checkpointQueue()
  }
 
- const invokeGeminiWithDelay=async(prompt,{reserveMs=minRetryBudgetMs,schema=BATCH_STORY_SCHEMA,modelChainOverride=null,keyStateOverride=keyState,extraParts=[],role='generate',excludeProvider=null,excludeModel=null}={})=>{
+ const invokeGeminiWithDelay=async(prompt,{reserveMs=minRetryBudgetMs,schema=BATCH_STORY_SCHEMA,modelChainOverride=null,keyStateOverride=keyState,extraParts=[],role='generate',excludeProvider=null,excludeModel=null,maxOutputTokens=null}={})=>{
   const isVisionCall=Boolean((Array.isArray(extraParts)&&extraParts.length)||keyStateOverride===visionKeyState)
   if(!isVisionCall&&useMultiProviderRouter&&routerSummary.total>0){
    geminiCalls++
@@ -3727,6 +3767,7 @@ export async function runPublishWikiBatch({
     excludeProvider,
     excludeModel,
     modelChainOverride,
+    ...(maxOutputTokens?{maxOutputTokens}:{}),
     timeoutMs:requestTimeoutMs
    })
    return {

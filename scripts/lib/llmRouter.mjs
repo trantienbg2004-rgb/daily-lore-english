@@ -30,17 +30,29 @@ export const PROVIDER_PACING_MS = Object.freeze({
 
 const MAX_WAIT_WHEN_ALL_COOLING_MS = 15_000
 const TEMP_429_COOLDOWN_MS = 60_000
-const MIN_429_COOLDOWN_MS = 5_000
+const MIN_429_COOLDOWN_MS = 2_000
 const MAX_429_COOLDOWN_MS = 65_000
 const UNAVAILABLE_503_COOLDOWN_MS = 120_000
 const GEMINI_503_STREAK_COOLDOWN_MS = 180_000
 const DEFAULT_TIMEOUT_MS = 35_000
 const DEFAULT_MAX_TOKENS = 4096
-const OPENAI_COMPAT_MAX_TOKENS_CAP = 6144
-const OPENAI_COMPAT_LENGTH_RETRY_CAP = 8192
+const OPENAI_COMPAT_MAX_TOKENS_CAP = 2000
+const OPENAI_COMPAT_LENGTH_RETRY_CAP = 2800
+const GROQ_MIN_OUTPUT_TOKENS = 1000
+const GROQ_HARD_TOTAL_TOKEN_CAP = 6500
 const GROQ_TPM_WINDOW_MS = 60_000
-const GROQ_SAFE_TPM_LIMIT = 6000
+const GROQ_SAFE_TPM_LIMIT = 6500
 const HEAVY_PROMPT_TOKEN_THRESHOLD = 3000
+const MAX_WAIT_RECOVERY_ROUNDS = 4
+
+const GROQ_ROLE_MAX_TOKENS = Object.freeze({
+  blueprint: 1200,
+  single_level: 1800,
+  generate: 1800,
+  glossary: 1200,
+  cefr_review: 2200,
+  repair: 2200,
+})
 
 const defaultJsonObjectPreferredModels = new Set()
 
@@ -129,7 +141,36 @@ export function stripThinkAndFence(rawText) {
   return text
 }
 
-function parseJsonSafe(rawText) {
+function extractBalancedJsonObjects(text) {
+  const candidates = []
+  let inString = false
+  let escape = false
+  let depth = 0
+  let start = -1
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (inString) {
+      if (escape) { escape = false; continue }
+      if (ch === '\\') { escape = true; continue }
+      if (ch === '"') inString = false
+      continue
+    }
+    if (ch === '"') { inString = true; continue }
+    if (ch === '{') {
+      if (depth === 0) start = i
+      depth++
+    } else if (ch === '}' && depth > 0) {
+      depth--
+      if (depth === 0 && start !== -1) {
+        candidates.push(text.slice(start, i + 1))
+        start = -1
+      }
+    }
+  }
+  return candidates
+}
+
+export function parseJsonSafe(rawText) {
   const cleaned = stripThinkAndFence(rawText)
   if (!cleaned) {
     const err = new Error('Model returned empty text')
@@ -137,20 +178,39 @@ function parseJsonSafe(rawText) {
     throw err
   }
   try {
-    return { parsed: JSON.parse(cleaned), cleaned }
-  } catch {
-    const firstBrace = cleaned.indexOf('{')
-    const lastBrace = cleaned.lastIndexOf('}')
-    if (firstBrace !== -1 && lastBrace > firstBrace) {
-      try {
-        const sliced = cleaned.slice(firstBrace, lastBrace + 1)
-        return { parsed: JSON.parse(sliced), cleaned: sliced }
-      } catch {}
+    const parsed = JSON.parse(cleaned)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return { parsed, cleaned }
     }
-    const err = new Error('Model returned malformed JSON')
-    err.kind = 'invalid_response'
-    throw err
+  } catch {}
+
+  let best = null
+  for (const slice of extractBalancedJsonObjects(cleaned)) {
+    try {
+      const parsed = JSON.parse(slice)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        if (!best || slice.length > best.cleaned.length) {
+          best = { parsed, cleaned: slice }
+        }
+      }
+    } catch {}
   }
+  if (best) return best
+
+  const firstBrace = cleaned.indexOf('{')
+  const lastBrace = cleaned.lastIndexOf('}')
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    try {
+      const sliced = cleaned.slice(firstBrace, lastBrace + 1)
+      const parsed = JSON.parse(sliced)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return { parsed, cleaned: sliced }
+      }
+    } catch {}
+  }
+  const err = new Error('Model returned malformed JSON')
+  err.kind = 'invalid_response'
+  throw err
 }
 
 function parseRetryAfterHeader(headerValue, nowMs = Date.now()) {
@@ -179,7 +239,40 @@ function parseRetryDelayFromMessage(message) {
 }
 
 export function estimateInputTokens(systemInstruction = '', prompt = '') {
-  return Math.ceil((String(systemInstruction || '').length + String(prompt || '').length) / 3.5)
+  return Math.ceil((String(systemInstruction || '').length + String(prompt || '').length) / 3.2)
+}
+
+export function resolveGroqMaxTokens(role = 'generate', requestedMaxTokens = null, isLengthRetry = false) {
+  const roleDefault = GROQ_ROLE_MAX_TOKENS[role] || OPENAI_COMPAT_MAX_TOKENS_CAP
+  const cap = isLengthRetry ? OPENAI_COMPAT_LENGTH_RETRY_CAP : roleDefault
+  const base = Number(requestedMaxTokens) > 0 ? Number(requestedMaxTokens) : roleDefault
+  return Math.min(Math.max(Math.floor(base), GROQ_MIN_OUTPUT_TOKENS), cap)
+}
+
+export function clampGroqPayloadToBudget(systemText, userPrompt, maxOutTokens, maxTotalTokens = GROQ_HARD_TOTAL_TOKEN_CAP) {
+  const sys = String(systemText || '')
+  let prompt = String(userPrompt || '')
+  let effectiveMaxTokens = Math.max(GROQ_MIN_OUTPUT_TOKENS, Math.floor(Number(maxOutTokens) || OPENAI_COMPAT_MAX_TOKENS_CAP))
+  let estInput = estimateInputTokens(sys, prompt)
+  if (estInput + effectiveMaxTokens > maxTotalTokens) {
+    effectiveMaxTokens = Math.max(GROQ_MIN_OUTPUT_TOKENS, Math.min(effectiveMaxTokens, maxTotalTokens - estInput))
+  }
+  if (estInput + effectiveMaxTokens > maxTotalTokens) {
+    const maxInputChars = Math.max(600, Math.floor((maxTotalTokens - effectiveMaxTokens) * 3.2) - sys.length - 64)
+    if (prompt.length > maxInputChars) {
+      const headLen = Math.floor(maxInputChars * 0.6)
+      const tailLen = Math.max(0, maxInputChars - headLen)
+      prompt = `${prompt.slice(0, headLen)}\n\n...[middle context trimmed to fit TPM limit]...\n\n${tailLen > 0 ? prompt.slice(prompt.length - tailLen) : ''}`
+      estInput = estimateInputTokens(sys, prompt)
+    }
+  }
+  return {
+    sys,
+    prompt,
+    effectiveMaxTokens,
+    estInputTokens: estInput,
+    estTotalTokens: estInput + effectiveMaxTokens,
+  }
 }
 
 function compactSchemaNode(node, depth = 0, maxDepth = 5) {
@@ -274,6 +367,7 @@ export async function callOpenAICompatibleJson({
   systemInstruction = '',
   schema = null,
   schemaName = 'saga_response',
+  role = 'generate',
   maxOutputTokens = DEFAULT_MAX_TOKENS,
   isLengthRetry = false,
   omitResponseFormat = false,
@@ -286,12 +380,14 @@ export async function callOpenAICompatibleJson({
   const modelKey = `${provider}:${model}`
   const compactHint = schema ? buildCompactSchemaHint(schema) : ''
   const schemaHint = compactHint
-    ? `\nReturn ONLY a valid JSON object matching this compact schema:\n${compactHint}`
-    : ''
-  const tokenCap = isLengthRetry ? OPENAI_COMPAT_LENGTH_RETRY_CAP : OPENAI_COMPAT_MAX_TOKENS_CAP
-  const cappedMaxTokens = Math.min(Math.max(Number(maxOutputTokens) || DEFAULT_MAX_TOKENS, 1024), tokenCap)
+    ? `\nReturn ONLY a single valid JSON object (no markdown, no explanation) matching this compact schema:\n${compactHint}`
+    : '\nReturn ONLY a single valid JSON object (no markdown, no explanation).'
+  const disableResponseFormat = omitResponseFormat || provider === 'groq'
+  const rawRequestedMax = provider === 'groq'
+    ? resolveGroqMaxTokens(role, maxOutputTokens, isLengthRetry)
+    : Math.min(Math.max(Number(maxOutputTokens) || DEFAULT_MAX_TOKENS, 1024), isLengthRetry ? OPENAI_COMPAT_LENGTH_RETRY_CAP : OPENAI_COMPAT_MAX_TOKENS_CAP)
 
-  const attempts = omitResponseFormat
+  const attempts = disableResponseFormat
     ? [
         {
           response_format: null,
@@ -328,6 +424,14 @@ export async function callOpenAICompatibleJson({
 
   for (let i = 0; i < attempts.length; i++) {
     const attempt = attempts[i]
+    const payload = provider === 'groq'
+      ? clampGroqPayloadToBudget(attempt.sys, prompt, rawRequestedMax, GROQ_HARD_TOTAL_TOKEN_CAP)
+      : {
+          sys: attempt.sys,
+          prompt,
+          effectiveMaxTokens: rawRequestedMax,
+          estTotalTokens: estimateInputTokens(attempt.sys, prompt) + rawRequestedMax,
+        }
     let res
     try {
       res = await fetchImpl(endpoint, {
@@ -340,11 +444,11 @@ export async function callOpenAICompatibleJson({
         body: JSON.stringify({
           model,
           messages: [
-            { role: 'system', content: attempt.sys },
-            { role: 'user', content: prompt },
+            { role: 'system', content: payload.sys },
+            { role: 'user', content: payload.prompt },
           ],
           temperature,
-          max_tokens: cappedMaxTokens,
+          max_tokens: payload.effectiveMaxTokens,
           ...(attempt.response_format ? { response_format: attempt.response_format } : {}),
         }),
       })
@@ -584,7 +688,7 @@ export function createLLMRouter({
     return minWait
   }
 
-  async function invokeSingleRoute(route, prompt, { schema, schemaName, systemInstruction, maxOutputTokens, isLengthRetry, omitResponseFormat, timeoutMs, extraParts }) {
+  async function invokeSingleRoute(route, prompt, { role, schema, schemaName, systemInstruction, maxOutputTokens, isLengthRetry, omitResponseFormat, timeoutMs, extraParts }) {
     const { provider, model, keyObj } = route
     keyLastUsedAt.set(keyId(provider, keyObj.label), nowFn())
     const keyIdx = keysByProvider[provider].findIndex(k => k.label === keyObj.label)
@@ -625,6 +729,7 @@ export function createLLMRouter({
       systemInstruction,
       schema,
       schemaName,
+      role,
       maxOutputTokens,
       isLengthRetry,
       omitResponseFormat,
@@ -652,10 +757,12 @@ export function createLLMRouter({
     }
 
     const estInputTokens = estimateInputTokens(systemInstruction, prompt)
+    const groqRoleMax = resolveGroqMaxTokens(role, maxOutputTokens, false)
+    const estTotalForGroq = Math.min(GROQ_HARD_TOTAL_TOKEN_CAP, estInputTokens + groqRoleMax)
     let lastErr = null
 
-    for (let pass = 0; pass < 2; pass++) {
-      const routes = buildCandidateRoutes({ role, excludeProvider, excludeModel, modelChainOverride, estInputTokens })
+    for (let pass = 0; pass <= MAX_WAIT_RECOVERY_ROUNDS; pass++) {
+      const routes = buildCandidateRoutes({ role, excludeProvider, excludeModel, modelChainOverride, estInputTokens: estTotalForGroq })
       const tempCooldownKeysInCall = new Set()
 
       for (const route of routes) {
@@ -696,6 +803,7 @@ export function createLLMRouter({
         while (true) {
           try {
             const out = await invokeSingleRoute(route, prompt, {
+              role,
               schema,
               schemaName,
               systemInstruction: attemptSystemInstruction,
@@ -708,7 +816,7 @@ export function createLLMRouter({
             stats[route.provider].success++
             model503Streaks.delete(modelId(route.provider, route.model))
             if (route.provider === 'groq') {
-              const usedTokens = Number(out?.usage?.total_tokens || 0) || estInputTokens
+              const usedTokens = Number(out?.usage?.total_tokens || 0) || estTotalForGroq
               recordGroqUsage(route.keyObj.label, route.model, usedTokens, nowFn())
             }
             return out
@@ -745,7 +853,13 @@ export function createLLMRouter({
 
             if (err.kind === 'rate_limit') {
               stats[route.provider].rateLimit429++
-              const cd = Math.min(MAX_429_COOLDOWN_MS, Math.max(MIN_429_COOLDOWN_MS, Number(err.retryAfterMs) || TEMP_429_COOLDOWN_MS))
+              const cd = Math.min(
+                MAX_429_COOLDOWN_MS,
+                Math.max(
+                  MIN_429_COOLDOWN_MS,
+                  Number.isFinite(Number(err.retryAfterMs)) ? Math.ceil(Number(err.retryAfterMs)) + 1000 : TEMP_429_COOLDOWN_MS
+                )
+              )
               routeCooldownUntil.set(rId, nowFn() + cd)
               if (route.provider === 'groq') {
                 groqTokenLedger.set(groqBucketId(route.keyObj.label, route.model), [{ ts: nowFn() - GROQ_TPM_WINDOW_MS + cd, tokens: GROQ_SAFE_TPM_LIMIT }])
@@ -815,13 +929,14 @@ export function createLLMRouter({
         }
       }
 
-      if (pass === 0) {
+      if (pass < MAX_WAIT_RECOVERY_ROUNDS) {
         const nowMs = nowFn()
-        const minWaitMs = getShortestTemporaryWaitMs(estInputTokens, nowMs)
-        const remAfterWait = deadlineMs - nowMs - (minWaitMs + 500)
+        const minWaitMs = getShortestTemporaryWaitMs(estTotalForGroq, nowMs)
+        const waitTotal = minWaitMs + 1000
+        const remAfterWait = deadlineMs - nowMs - waitTotal
         if (minWaitMs > 0 && minWaitMs <= 65_000 && (!Number.isFinite(deadlineMs) || remAfterWait >= 12_000)) {
-          console.warn(`[llmRouter] All routes temporarily cooling/TPM-full; waiting ${Math.ceil((minWaitMs + 500) / 1000)}s for earliest recovery...`)
-          await waitImpl(minWaitMs + 500)
+          console.warn(`[llmRouter] All routes temporarily cooling/TPM-full (round ${pass + 1}/${MAX_WAIT_RECOVERY_ROUNDS}); waiting ${Math.ceil(waitTotal / 1000)}s for earliest recovery...`)
+          await waitImpl(waitTotal)
           continue
         }
       }
