@@ -74,22 +74,31 @@ import {
 import { buildDueReviewQueue, previewReviewIntervals, rateSense } from './lib/srs.js'
 import { buildClozeCard } from './lib/cloze.js'
 import {
-  clearDeletedSenseMap,
+  clearOwnerTransition,
   deleteSenseFromCloud,
+  getActiveOwner,
+  getCurrentAuthUser,
   getLastCloudUid,
+  getOwnerTransition,
   hasCloudDirty,
+  hasLegacyCloudMarkers,
   isCloudConfigured,
   markCloudDirty,
   pushMetaToCloud,
   pushSensesToCloud,
   readDeletedSenseMap,
+  recordDeletedSense,
+  replaceDeletedSenseMap,
+  setActiveOwner,
   setLastCloudUid,
+  setOwnerTransition,
   signInWithGoogle,
   signOutGoogle,
   subscribeAuthState,
   subscribeUserCloud,
   syncLocalAndCloud,
 } from './services/cloudSync.js'
+import { createCloudSessionCoordinator } from './lib/cloudSessionCoordinator.js'
 import {
   buildCombinedReadMap,
   mergePreferences,
@@ -973,6 +982,8 @@ function App() {
     try { return localStorage.getItem('sagaCloudPromptDismissedV1') === '1' } catch { return false }
   })
   const applyingRemoteRef = useRef(false)
+  const skipCloudPushWordsRef = useRef(null)
+  const coordinatorRef = useRef(null)
   const prevWordIdsRef = useRef(new Set())
   const catalogByIdRef = useRef(new Map())
   const [manifestArchives, setManifestArchives] = useState([])
@@ -1692,7 +1703,7 @@ function App() {
     seenRef.current.add(id)
     persistReadMarker(historyDbRef.current, id, seenRef.current, localStorage, seenAtRef.current)
     recommendationProfileRef.current = rememberReading(recommendationProfileRef.current, story, localStorage)
-    if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
+    if (canMutateActiveOwner() && cloudUserRef.current?.uid && !applyingRemoteRef.current) {
       pushMetaToCloud(cloudUserRef.current.uid, 'readingProgress', {
         ...readingProgressRef.current,
         seenIds: [...seenRef.current].slice(-2000),
@@ -1816,152 +1827,133 @@ function App() {
     })
   }, [])
 
-  // Merge guest + cloud on sign-in, listen for cross-device updates, and flush offline edits
+  // Coordinate account isolation, guest/account ownership, initial sync, and realtime updates
   useEffect(() => {
-    const uid = cloudAuth.user?.uid
-    if (!uid || !vocabReady) return undefined
-    let active = true
-    let unsubCloud = () => {}
-
-    const runSync = async () => {
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        setCloudSyncStatus('offline')
-        return
-      }
-      setCloudSyncStatus('syncing')
-      try {
-        const lastUid = getLastCloudUid()
-        const replaceLocal = Boolean(lastUid && lastUid !== uid)
-        const res = await syncLocalAndCloud(uid, {
+    if (!vocabReady || !vocabStoreRef.current) return undefined
+    if (!coordinatorRef.current) {
+      coordinatorRef.current = createCloudSessionCoordinator({
+        vocabStore: vocabStoreRef.current,
+        getActiveState: () => ({
           senses: wordsRef.current,
           preferences: prefsRef.current,
-          readingProgress: { ...readingProgressRef.current, seenIds: [...seenRef.current].slice(-2000) },
+          readingProgress: readingProgressRef.current,
           readingTelemetry: readingTelemetryRef.current,
-        }, { replaceLocal })
-        if (!active || !res?.ok) return
-        applyingRemoteRef.current = true
-        prevWordIdsRef.current = new Set((res.senses || []).map(s => s.id).filter(Boolean))
-        setWords(res.senses)
-        setReviewDeck(buildDueReviewQueue(res.senses))
-        vocabStoreRef.current?.replaceAllSenses(res.senses).catch(() => {})
-        if (res.preferences) {
-          setPrefs(prev => ({ ...prev, ...res.preferences }))
-          for (const [k, v] of Object.entries(res.preferences)) {
-            if (k !== 'updatedAt') vocabStoreRef.current?.savePreference(k, v).catch(() => {})
-          }
-          if (['A', 'B', 'C'].includes(res.preferences.defaultLevel)) {
-            const band = res.preferences.defaultLevel === 'A' ? 'A1-A2' : res.preferences.defaultLevel === 'C' ? 'C1-C2' : 'B1-B2'
-            setReadingLevel(band)
-            readingLevelRef.current = band
-          }
-        }
-        if (res.readingProgress) {
-          readingProgressRef.current = res.readingProgress
-          setReadingProgress(res.readingProgress)
-          vocabStoreRef.current?.saveReadingProgress(res.readingProgress).catch(() => {})
-          const nextSeenIds = Array.isArray(res.readingProgress.seenIds) ? res.readingProgress.seenIds : []
-          seenRef.current = new Set([...(replaceLocal ? [] : seenRef.current), ...nextSeenIds, ...Object.keys(res.readingProgress.completed || {})])
-          replaceSeenHistory(historyDbRef.current, seenRef.current).catch(() => {})
-          const allKnown = [...catalogByIdRef.current.values()]
-          if (allKnown.length) {
-            const combinedRead = buildCombinedReadMap(res.readingProgress, seenRef.current)
-            const unread = buildFeedQueue(allKnown, combinedRead)
-            const rebuilt = unread.length ? unread : buildFeedQueue(allKnown, {})
-            setStories(rebuilt)
-            storyIndexRef.current = 0
-            setStoryIndex(0)
-            setPage(0)
-            setFeedDone(!rebuilt.length)
-          }
-        }
-        if (res.readingTelemetry) {
-          readingTelemetryRef.current = res.readingTelemetry
-          setReadingTelemetry(res.readingTelemetry)
-          vocabStoreRef.current?.saveReadingTelemetry(res.readingTelemetry).catch(() => {})
-        }
-        setCloudSyncStatus('synced')
-        setTimeout(() => { applyingRemoteRef.current = false }, 50)
-      } catch {
-        if (active) setCloudSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error')
-      }
-    }
-
-    runSync()
-
-    unsubCloud = subscribeUserCloud(uid, {
-      onSenses: remoteSenses => {
-        if (!active) return
-        const merged = mergeSenses(wordsRef.current, remoteSenses, readDeletedSenseMap())
-        applyingRemoteRef.current = true
-        prevWordIdsRef.current = new Set(merged.map(s => s.id).filter(Boolean))
-        setWords(merged)
-        setReviewDeck(buildDueReviewQueue(merged))
-        vocabStoreRef.current?.replaceAllSenses(merged).catch(() => {})
-        setCloudSyncStatus('synced')
-        setTimeout(() => { applyingRemoteRef.current = false }, 50)
-      },
-      onMeta: remoteMeta => {
-        if (!active || !remoteMeta) return
-        applyingRemoteRef.current = true
-        if (remoteMeta.readingProgress) {
-          const nextProg = mergeReadingProgress(
-            { ...readingProgressRef.current, seenIds: [...seenRef.current] },
-            remoteMeta.readingProgress,
-          )
-          readingProgressRef.current = nextProg
-          setReadingProgress(nextProg)
-          vocabStoreRef.current?.saveReadingProgress(nextProg).catch(() => {})
-          seenRef.current = new Set([...seenRef.current, ...(nextProg.seenIds || []), ...Object.keys(nextProg.completed || {})])
-          replaceSeenHistory(historyDbRef.current, seenRef.current).catch(() => {})
-          const allKnown = [...catalogByIdRef.current.values()]
-          if (allKnown.length) {
-            const combinedRead = buildCombinedReadMap(nextProg, seenRef.current)
-            const cur = storiesRef.current[storyIndexRef.current]
-            const curRead = cur && Boolean(combinedRead[storyId(cur)])
-            const unread = buildFeedQueue(allKnown, combinedRead)
-            const rebuilt = unread.length ? unread : buildFeedQueue(allKnown, {})
-            if (curRead) {
-              setStories(rebuilt)
-              storyIndexRef.current = 0
-              setStoryIndex(0)
-              setPage(0)
-              setFeedDone(!rebuilt.length)
+          seenIds: [...seenRef.current],
+        }),
+        applyActiveState: async (next, { replaceLocal = false, partial = false } = {}) => {
+          applyingRemoteRef.current = true
+          try {
+            if (Array.isArray(next.senses)) {
+              skipCloudPushWordsRef.current = next.senses
+              prevWordIdsRef.current = new Set(next.senses.map(s => s.id).filter(Boolean))
+              wordsRef.current = next.senses
+              setWords(next.senses)
+              setReviewDeck(buildDueReviewQueue(next.senses))
+              vocabStoreRef.current?.replaceAllSenses(next.senses).catch(() => {})
             }
+            if (next.preferences) {
+              const mergedPrefs = partial ? { ...prefsRef.current, ...next.preferences } : next.preferences
+              prefsRef.current = mergedPrefs
+              setPrefs(mergedPrefs)
+              for (const [k, v] of Object.entries(mergedPrefs)) {
+                if (k !== 'updatedAt') vocabStoreRef.current?.savePreference(k, v).catch(() => {})
+              }
+              if (['A', 'B', 'C'].includes(mergedPrefs.defaultLevel)) {
+                const band = mergedPrefs.defaultLevel === 'A' ? 'A1-A2' : mergedPrefs.defaultLevel === 'C' ? 'C1-C2' : 'B1-B2'
+                setReadingLevel(band)
+                readingLevelRef.current = band
+              }
+            }
+            if (next.readingProgress) {
+              readingProgressRef.current = next.readingProgress
+              setReadingProgress(next.readingProgress)
+              vocabStoreRef.current?.saveReadingProgress(next.readingProgress).catch(() => {})
+              const nextSeenIds = Array.isArray(next.seenIds)
+                ? next.seenIds
+                : Array.isArray(next.readingProgress.seenIds)
+                  ? next.readingProgress.seenIds
+                  : []
+              seenRef.current = new Set([
+                ...(replaceLocal ? [] : seenRef.current),
+                ...nextSeenIds,
+                ...Object.keys(next.readingProgress.completed || {}),
+              ])
+              replaceSeenHistory(historyDbRef.current, seenRef.current).catch(() => {})
+              const allKnown = [...catalogByIdRef.current.values()]
+              if (allKnown.length) {
+                const combinedRead = buildCombinedReadMap(next.readingProgress, seenRef.current)
+                const cur = storiesRef.current[storyIndexRef.current]
+                const curRead = cur && Boolean(combinedRead[storyId(cur)])
+                const unread = buildFeedQueue(allKnown, combinedRead)
+                const rebuilt = unread.length ? unread : buildFeedQueue(allKnown, {})
+                if (replaceLocal || curRead) {
+                  setStories(rebuilt)
+                  storyIndexRef.current = 0
+                  setStoryIndex(0)
+                  setPage(0)
+                  setFeedDone(!rebuilt.length)
+                }
+              }
+            }
+            if (next.readingTelemetry) {
+              readingTelemetryRef.current = next.readingTelemetry
+              setReadingTelemetry(next.readingTelemetry)
+              vocabStoreRef.current?.saveReadingTelemetry(next.readingTelemetry).catch(() => {})
+            }
+          } finally {
+            applyingRemoteRef.current = false
           }
-        }
-        if (remoteMeta.preferences) {
-          const nextPrefs = mergePreferences(prefsRef.current, remoteMeta.preferences)
-          setPrefs(prev => ({ ...prev, ...nextPrefs }))
-        }
-        if (remoteMeta.readingTelemetry) {
-          const nextTel = mergeReadingTelemetry(readingTelemetryRef.current, remoteMeta.readingTelemetry)
-          readingTelemetryRef.current = nextTel
-          setReadingTelemetry(nextTel)
-          vocabStoreRef.current?.saveReadingTelemetry(nextTel).catch(() => {})
-        }
-        setTimeout(() => { applyingRemoteRef.current = false }, 50)
-      },
-    })
+        },
+        getActiveOwner,
+        setActiveOwner,
+        getLastCloudUid,
+        setLastCloudUid,
+        getOwnerTransition,
+        setOwnerTransition,
+        clearOwnerTransition,
+        hasLegacyCloudMarkers,
+        readDeletedSenseMap,
+        replaceDeletedSenseMap,
+        hasCloudDirty,
+        markCloudDirty,
+        syncFn: syncLocalAndCloud,
+        subscribeFn: subscribeUserCloud,
+        signOutFn: signOutGoogle,
+        getCurrentAuthUser,
+        onStatus: setCloudSyncStatus,
+      })
+    }
+    const coordinator = coordinatorRef.current
+    if (cloudAuth.ready) {
+      coordinator.handleAuthResolved(cloudAuth.user).catch(() => {})
+    }
 
     const onOnline = () => {
-      if (hasCloudDirty() || uid) runSync()
+      if (cloudAuth.ready && cloudAuth.user?.uid) coordinator.triggerSync().catch(() => {})
     }
     const onVisible = () => {
-      if (document.visibilityState === 'visible' && uid) runSync()
+      if (document.visibilityState === 'visible' && cloudAuth.ready && cloudAuth.user?.uid) {
+        coordinator.triggerSync().catch(() => {})
+      }
     }
     const onOffline = () => setCloudSyncStatus('offline')
+    const onStorage = e => {
+      if (e.key === 'sagaActiveOwnerV1') {
+        coordinator.handleExternalOwnerChange(e.newValue)
+      }
+    }
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
+    window.addEventListener('storage', onStorage)
     document.addEventListener('visibilitychange', onVisible)
 
     return () => {
-      active = false
-      unsubCloud()
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', onOffline)
+      window.removeEventListener('storage', onStorage)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [cloudAuth.user?.uid, vocabReady])
+  }, [cloudAuth.ready, cloudAuth.user?.uid, vocabReady])
 
   const handleGoogleSignIn = async () => {
     setCloudAuthError('')
@@ -1981,36 +1973,14 @@ function App() {
 
   const handleGoogleSignOut = async () => {
     setCloudAuthError('')
-    applyingRemoteRef.current = true
-    await signOutGoogle()
-    setLastCloudUid(null)
-    clearDeletedSenseMap()
-    markCloudDirty(false)
-    prevWordIdsRef.current = new Set()
-    setWords([])
-    setReviewDeck([])
-    readingProgressRef.current = DEFAULT_READING_PROGRESS
-    setReadingProgress(DEFAULT_READING_PROGRESS)
-    readingTelemetryRef.current = DEFAULT_READING_TELEMETRY
-    setReadingTelemetry(DEFAULT_READING_TELEMETRY)
-    seenRef.current = new Set()
-    await Promise.all([
-      replaceSeenHistory(historyDbRef.current, []).catch(() => {}),
-      vocabStoreRef.current?.replaceAllSenses([]).catch(() => {}),
-      vocabStoreRef.current?.saveReadingProgress(DEFAULT_READING_PROGRESS).catch(() => {}),
-      vocabStoreRef.current?.saveReadingTelemetry(DEFAULT_READING_TELEMETRY).catch(() => {}),
-    ])
-    const allKnown = [...catalogByIdRef.current.values()]
-    if (allKnown.length) {
-      const fresh = buildFeedQueue(allKnown, {})
-      setStories(fresh)
-      storyIndexRef.current = 0
-      setStoryIndex(0)
-      setPage(0)
-      setFeedDone(!fresh.length)
+    if (coordinatorRef.current) {
+      const res = await coordinatorRef.current.safeSignOut()
+      if (!res?.ok) {
+        setCloudAuthError('Could not safely save offline progress before signing out.')
+      }
+      return
     }
-    setCloudSyncStatus('idle')
-    setTimeout(() => { applyingRemoteRef.current = false }, 50)
+    await signOutGoogle()
   }
 
   const dismissCloudPrompt = () => {
@@ -2018,10 +1988,21 @@ function App() {
     try { localStorage.setItem('sagaCloudPromptDismissedV1', '1') } catch { /* private mode */ }
   }
 
+  const canMutateActiveOwner = () => {
+    if (coordinatorRef.current?.isSessionStale?.()) return false
+    const uid = cloudUserRef.current?.uid
+    if (uid) {
+      const owner = getActiveOwner()
+      if (owner && owner !== uid) return false
+    }
+    return true
+  }
+
   const persistProgress = updater => {
     setReadingProgress(prev => {
       const next = typeof updater === 'function' ? updater(prev) : updater
       readingProgressRef.current = next
+      if (!canMutateActiveOwner()) return next
       vocabStoreRef.current?.saveReadingProgress(next).catch(() => {})
       if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
         pushMetaToCloud(cloudUserRef.current.uid, 'readingProgress', {
@@ -2037,7 +2018,7 @@ function App() {
     setReadingTelemetry(prev => {
       const next = typeof updater === 'function' ? updater(prev) : updater
       readingTelemetryRef.current = next
-      if (next !== prev) {
+      if (next !== prev && canMutateActiveOwner()) {
         vocabStoreRef.current?.saveReadingTelemetry(next).catch(() => {})
         if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
           pushMetaToCloud(cloudUserRef.current.uid, 'readingTelemetry', next).catch(() => {})
@@ -2149,14 +2130,25 @@ function App() {
 
   useEffect(() => {
     if (!vocabReadyRef.current || !vocabStoreRef.current) return
+    if (skipCloudPushWordsRef.current === words) {
+      skipCloudPushWordsRef.current = null
+      return
+    }
+    if (!canMutateActiveOwner()) return
     vocabStoreRef.current.replaceAllSenses(words).catch(() => {})
     const nextIds = new Set(words.map(w => w.id).filter(Boolean))
     const removedIds = [...prevWordIdsRef.current].filter(id => !nextIds.has(id))
     prevWordIdsRef.current = nextIds
-    const uid = cloudUserRef.current?.uid
-    if (!uid || applyingRemoteRef.current) return
+    const uid = coordinatorRef.current?.getActiveUid?.() || cloudUserRef.current?.uid
+    if (!uid || applyingRemoteRef.current) {
+      if (!uid && words.length > 0 && !getActiveOwner()) setActiveOwner('guest')
+      return
+    }
+    const ownerNow = getActiveOwner()
+    if (ownerNow && ownerNow !== uid) return
+    for (const id of removedIds) recordDeletedSense(id, uid)
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      markCloudDirty(true)
+      markCloudDirty(true, uid)
       setCloudSyncStatus('offline')
       return
     }
@@ -2810,12 +2802,14 @@ function App() {
     setPrefs(prev => {
       const next = { ...prev, [key]: value }
       prefsRef.current = next
-      if (cloudUserRef.current?.uid && !applyingRemoteRef.current) {
+      if (canMutateActiveOwner() && cloudUserRef.current?.uid && !applyingRemoteRef.current) {
         pushMetaToCloud(cloudUserRef.current.uid, 'preferences', next).catch(() => {})
       }
       return next
     })
-    vocabStoreRef.current?.savePreference(key, value).catch(() => {})
+    if (canMutateActiveOwner()) {
+      vocabStoreRef.current?.savePreference(key, value).catch(() => {})
+    }
     if (key === 'readingTheme') {
       try { localStorage.setItem('sagaReadingTheme', value) } catch { /* private mode */ }
     }

@@ -36,6 +36,73 @@ import {
 const DIRTY_KEY = 'sagaCloudDirtyV1'
 const DELETED_KEY = 'sagaCloudDeletedV1'
 const LAST_UID_KEY = 'sagaLastCloudUidV1'
+const ACTIVE_OWNER_KEY = 'sagaActiveOwnerV1'
+const OWNER_TRANSITION_KEY = 'sagaOwnerTransitionV1'
+
+export function getOwnerTransition() {
+  const storage = getStorage()
+  if (!storage) return null
+  try {
+    const raw = storage.getItem(OWNER_TRANSITION_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+export function setOwnerTransition(journal) {
+  const storage = getStorage()
+  if (!storage) return
+  try {
+    if (journal) storage.setItem(OWNER_TRANSITION_KEY, JSON.stringify(journal))
+    else storage.removeItem(OWNER_TRANSITION_KEY)
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function clearOwnerTransition() {
+  setOwnerTransition(null)
+}
+
+export function hasLegacyCloudMarkers() {
+  const storage = getStorage()
+  if (!storage) return false
+  try {
+    return Boolean(storage.getItem(DIRTY_KEY) || storage.getItem(DELETED_KEY))
+  } catch {
+    return false
+  }
+}
+
+function dirtyStorageKey(uid) {
+  const clean = String(uid || '').trim()
+  return clean ? `${DIRTY_KEY}:${clean}` : DIRTY_KEY
+}
+
+function deletedStorageKey(uid) {
+  const clean = String(uid || '').trim()
+  return clean ? `${DELETED_KEY}:${clean}` : DELETED_KEY
+}
+
+export function getActiveOwner() {
+  const storage = getStorage()
+  if (!storage) return null
+  try { return storage.getItem(ACTIVE_OWNER_KEY) || null } catch { return null }
+}
+
+export function setActiveOwner(owner) {
+  const storage = getStorage()
+  if (!storage) return
+  try {
+    if (owner) storage.setItem(ACTIVE_OWNER_KEY, String(owner))
+    else storage.removeItem(ACTIVE_OWNER_KEY)
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export function getLastCloudUid() {
   const storage = getStorage()
@@ -54,10 +121,23 @@ export function setLastCloudUid(uid) {
   }
 }
 
-export function clearDeletedSenseMap() {
+export function clearDeletedSenseMap(uid = getLastCloudUid()) {
   const storage = getStorage()
   if (!storage) return
-  try { storage.removeItem(DELETED_KEY) } catch { /* ignore */ }
+  try { storage.removeItem(deletedStorageKey(uid)) } catch { /* ignore */ }
+}
+
+export function replaceDeletedSenseMap(uid, nextMap = {}) {
+  const storage = getStorage()
+  if (!storage) return
+  const key = deletedStorageKey(uid)
+  try {
+    const clean = nextMap && typeof nextMap === 'object' ? nextMap : {}
+    if (Object.keys(clean).length === 0) storage.removeItem(key)
+    else storage.setItem(key, JSON.stringify(clean))
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 let cachedClient = undefined
@@ -102,47 +182,61 @@ function getFirebaseClient() {
   }
 }
 
-export function markCloudDirty(dirty = true) {
+export function markCloudDirty(dirty = true, uid = getLastCloudUid()) {
   const storage = getStorage()
   if (!storage) return
+  const key = dirtyStorageKey(uid)
   try {
-    if (dirty) storage.setItem(DIRTY_KEY, String(Date.now()))
-    else storage.removeItem(DIRTY_KEY)
+    if (dirty) storage.setItem(key, String(Date.now()))
+    else storage.removeItem(key)
   } catch {
     // Ignore storage quota / private mode
   }
 }
 
-export function hasCloudDirty() {
+export function hasCloudDirty(uid = getLastCloudUid()) {
   const storage = getStorage()
   if (!storage) return false
   try {
-    return Boolean(storage.getItem(DIRTY_KEY))
+    return Boolean(storage.getItem(dirtyStorageKey(uid)))
   } catch {
     return false
   }
 }
 
-export function readDeletedSenseMap() {
+export function readDeletedSenseMap(uid = getLastCloudUid()) {
   const storage = getStorage()
   if (!storage) return {}
   try {
-    const parsed = JSON.parse(storage.getItem(DELETED_KEY) || '{}')
+    const parsed = JSON.parse(storage.getItem(deletedStorageKey(uid)) || '{}')
     return parsed && typeof parsed === 'object' ? parsed : {}
   } catch {
     return {}
   }
 }
 
-export function recordDeletedSense(senseId) {
+export function recordDeletedSense(senseId, uid = getLastCloudUid()) {
   if (!senseId) return
   const storage = getStorage()
   if (!storage) return
   try {
-    const next = { ...readDeletedSenseMap(), [senseId]: Date.now() }
-    storage.setItem(DELETED_KEY, JSON.stringify(next))
+    const next = { ...readDeletedSenseMap(uid), [senseId]: Date.now() }
+    storage.setItem(deletedStorageKey(uid), JSON.stringify(next))
   } catch {
     // Ignore storage errors
+  }
+}
+
+export function getCurrentAuthUser() {
+  const client = getFirebaseClient()
+  if (!client) return null
+  const fbUser = client.auth?.currentUser
+  if (!fbUser) return null
+  return {
+    uid: fbUser.uid,
+    email: fbUser.email || '',
+    displayName: fbUser.displayName || fbUser.email || 'Google Reader',
+    photoURL: fbUser.photoURL || '',
   }
 }
 
@@ -235,12 +329,15 @@ async function writeBatchedSenses(db, uid, senses) {
   }
 }
 
-export async function syncLocalAndCloud(uid, localState, { replaceLocal = false } = {}) {
+export async function syncLocalAndCloud(uid, localState, { replaceLocal = false, deletedMapOverride = null, isCurrent = null } = {}) {
   const client = getFirebaseClient()
   if (!client || !uid) return { ok: false, reason: 'local-only' }
   const { db } = client
-  const deletedMap = replaceLocal ? {} : readDeletedSenseMap()
+  const deletedMap = deletedMapOverride && typeof deletedMapOverride === 'object'
+    ? deletedMapOverride
+    : readDeletedSenseMap(uid)
   const cloud = await fetchUserCloudSnapshot(db, uid)
+  if (isCurrent && !isCurrent()) return { ok: false, reason: 'stale-session' }
 
   const localSenses = replaceLocal ? [] : (localState?.senses || [])
   const localProgress = replaceLocal ? {} : (localState?.readingProgress || {})
@@ -251,6 +348,8 @@ export async function syncLocalAndCloud(uid, localState, { replaceLocal = false 
   const mergedProgress = mergeReadingProgress(localProgress, cloud.readingProgress)
   const mergedPrefs = mergePreferences(localPrefs, cloud.preferences)
   const mergedTelemetry = mergeReadingTelemetry(localTelemetry, cloud.readingTelemetry)
+
+  if (isCurrent && !isCurrent()) return { ok: false, reason: 'stale-session' }
 
   // Push merged user profile, senses, and meta cleanly under /users/{uid}
   await setDoc(
@@ -274,8 +373,10 @@ export async function syncLocalAndCloud(uid, localState, { replaceLocal = false 
     setDoc(doc(db, 'users', uid, 'meta', 'readingTelemetry'), { ...mergedTelemetry, updatedAt: Date.now() }, { merge: true }),
   ])
 
+  if (isCurrent && !isCurrent()) return { ok: false, reason: 'stale-session' }
+
   setLastCloudUid(uid)
-  markCloudDirty(false)
+  markCloudDirty(false, uid)
   return {
     ok: true,
     senses: mergedSenses,
@@ -288,10 +389,12 @@ export async function syncLocalAndCloud(uid, localState, { replaceLocal = false 
 export async function pushSensesToCloud(uid, senses) {
   const client = getFirebaseClient()
   if (!client || !uid) return { ok: false, reason: 'local-only' }
-  markCloudDirty(true)
+  const owner = getActiveOwner()
+  if (owner && owner !== uid) return { ok: false, reason: 'stale-owner' }
+  markCloudDirty(true, uid)
   try {
     await writeBatchedSenses(client.db, uid, senses)
-    markCloudDirty(false)
+    markCloudDirty(false, uid)
     return { ok: true }
   } catch (err) {
     return { ok: false, reason: err?.code || err?.message || 'push-failed' }
@@ -299,13 +402,15 @@ export async function pushSensesToCloud(uid, senses) {
 }
 
 export async function deleteSenseFromCloud(uid, senseId) {
-  recordDeletedSense(senseId)
+  const owner = getActiveOwner()
+  if (owner && owner !== uid) return { ok: false, reason: 'stale-owner' }
+  recordDeletedSense(senseId, uid)
   const client = getFirebaseClient()
   if (!client || !uid || !senseId) return { ok: false, reason: 'local-only' }
-  markCloudDirty(true)
+  markCloudDirty(true, uid)
   try {
     await deleteDoc(doc(client.db, 'users', uid, 'senses', sanitizeSenseDocId(senseId)))
-    markCloudDirty(false)
+    markCloudDirty(false, uid)
     return { ok: true }
   } catch (err) {
     return { ok: false, reason: err?.code || err?.message || 'delete-failed' }
@@ -315,17 +420,19 @@ export async function deleteSenseFromCloud(uid, senseId) {
 export async function pushMetaToCloud(uid, docId, payload) {
   const client = getFirebaseClient()
   if (!client || !uid) return { ok: false, reason: 'local-only' }
+  const owner = getActiveOwner()
+  if (owner && owner !== uid) return { ok: false, reason: 'stale-owner' }
   if (!['preferences', 'readingProgress', 'readingTelemetry'].includes(docId)) {
     return { ok: false, reason: 'invalid-meta-doc' }
   }
-  markCloudDirty(true)
+  markCloudDirty(true, uid)
   try {
     await setDoc(
       doc(client.db, 'users', uid, 'meta', docId),
       { ...(payload || {}), updatedAt: Date.now() },
       { merge: true },
     )
-    markCloudDirty(false)
+    markCloudDirty(false, uid)
     return { ok: true }
   } catch (err) {
     return { ok: false, reason: err?.code || err?.message || 'meta-push-failed' }
