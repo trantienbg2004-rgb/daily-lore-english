@@ -12,7 +12,6 @@
 export const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions'
 
 export const DEFAULT_GROQ_MODELS = Object.freeze([
-  'llama-3.3-70b-versatile',
   'openai/gpt-oss-120b',
   'openai/gpt-oss-20b',
 ])
@@ -277,6 +276,7 @@ export async function callOpenAICompatibleJson({
   schemaName = 'saga_response',
   maxOutputTokens = DEFAULT_MAX_TOKENS,
   isLengthRetry = false,
+  omitResponseFormat = false,
   temperature = 0.3,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   fetchImpl = fetch,
@@ -291,33 +291,40 @@ export async function callOpenAICompatibleJson({
   const tokenCap = isLengthRetry ? OPENAI_COMPAT_LENGTH_RETRY_CAP : OPENAI_COMPAT_MAX_TOKENS_CAP
   const cappedMaxTokens = Math.min(Math.max(Number(maxOutputTokens) || DEFAULT_MAX_TOKENS, 1024), tokenCap)
 
-  const attempts = schema
-    ? (jsonObjectPreferredModels.has(modelKey)
-        ? [
-            {
-              response_format: { type: 'json_object' },
-              sys: `${baseSys}${schemaHint}`,
-            },
-          ]
-        : [
-            {
-              response_format: {
-                type: 'json_schema',
-                json_schema: { name: schemaName, strict: false, schema },
-              },
-              sys: baseSys,
-            },
-            {
-              response_format: { type: 'json_object' },
-              sys: `${baseSys}${schemaHint}`,
-            },
-          ])
-    : [
+  const attempts = omitResponseFormat
+    ? [
         {
-          response_format: { type: 'json_object' },
-          sys: baseSys,
+          response_format: null,
+          sys: `${baseSys}${schemaHint}`,
         },
       ]
+    : (schema
+        ? (jsonObjectPreferredModels.has(modelKey)
+            ? [
+                {
+                  response_format: { type: 'json_object' },
+                  sys: `${baseSys}${schemaHint}`,
+                },
+              ]
+            : [
+                {
+                  response_format: {
+                    type: 'json_schema',
+                    json_schema: { name: schemaName, strict: false, schema },
+                  },
+                  sys: baseSys,
+                },
+                {
+                  response_format: { type: 'json_object' },
+                  sys: `${baseSys}${schemaHint}`,
+                },
+              ])
+        : [
+            {
+              response_format: { type: 'json_object' },
+              sys: baseSys,
+            },
+          ])
 
   for (let i = 0; i < attempts.length; i++) {
     const attempt = attempts[i]
@@ -338,7 +345,7 @@ export async function callOpenAICompatibleJson({
           ],
           temperature,
           max_tokens: cappedMaxTokens,
-          response_format: attempt.response_format,
+          ...(attempt.response_format ? { response_format: attempt.response_format } : {}),
         }),
       })
     } catch (err) {
@@ -548,7 +555,36 @@ export function createLLMRouter({
     return [...readyZeroWait, ...readyNeedPacing, ...coolingDown]
   }
 
-  async function invokeSingleRoute(route, prompt, { schema, schemaName, systemInstruction, maxOutputTokens, isLengthRetry, timeoutMs, extraParts }) {
+  function getShortestTemporaryWaitMs(estInputTokens = 0, nowMs = nowFn()) {
+    let minWait = Infinity
+    for (const provider of activeProviders) {
+      for (const model of modelsByProvider[provider]) {
+        if (permanentlyDeadModels.has(modelId(provider, model))) continue
+        for (const kObj of keysByProvider[provider]) {
+          if (permanentlyDeadKeys.has(keyId(provider, kObj.label))) continue
+          const rId = routeId(provider, model, kObj.label)
+          if (unavailableRoutes.has(rId)) continue
+          const cdUntil = routeCooldownUntil.get(rId) || 0
+          if (cdUntil > nowMs) {
+            minWait = Math.min(minWait, cdUntil - nowMs)
+          }
+          if (provider === 'groq' && estInputTokens > 0) {
+            const used60s = pruneGroqLedger(kObj.label, model, nowMs)
+            if (used60s + estInputTokens > GROQ_SAFE_TPM_LIMIT) {
+              const entries = groqTokenLedger.get(groqBucketId(kObj.label, model)) || []
+              if (entries.length) {
+                const oldestReset = Math.max(1, (entries[0].ts + GROQ_TPM_WINDOW_MS) - nowMs)
+                minWait = Math.min(minWait, oldestReset)
+              }
+            }
+          }
+        }
+      }
+    }
+    return minWait
+  }
+
+  async function invokeSingleRoute(route, prompt, { schema, schemaName, systemInstruction, maxOutputTokens, isLengthRetry, omitResponseFormat, timeoutMs, extraParts }) {
     const { provider, model, keyObj } = route
     keyLastUsedAt.set(keyId(provider, keyObj.label), nowFn())
     const keyIdx = keysByProvider[provider].findIndex(k => k.label === keyObj.label)
@@ -591,6 +627,7 @@ export function createLLMRouter({
       schemaName,
       maxOutputTokens,
       isLengthRetry,
+      omitResponseFormat,
       timeoutMs,
       fetchImpl,
       jsonObjectPreferredModels,
@@ -615,168 +652,186 @@ export function createLLMRouter({
     }
 
     const estInputTokens = estimateInputTokens(systemInstruction, prompt)
-    const routes = buildCandidateRoutes({ role, excludeProvider, excludeModel, modelChainOverride, estInputTokens })
-    if (!routes.length) {
-      const err = new Error('All configured LLM provider routes are exhausted or unavailable.')
-      err.noUsableRoute = true
-      throw err
-    }
-
     let lastErr = null
-    const tempCooldownKeysInCall = new Set()
-    for (const route of routes) {
-      if (permanentlyDeadKeys.has(keyId(route.provider, route.keyObj.label))) continue
-      if (permanentlyDeadModels.has(modelId(route.provider, route.model))) continue
-      if (tempCooldownKeysInCall.has(keyId(route.provider, route.keyObj.label))) continue
-      const liveCdUntil = routeCooldownUntil.get(routeId(route.provider, route.model, route.keyObj.label)) || 0
-      if (liveCdUntil > nowFn() && (liveCdUntil - nowFn()) > MAX_WAIT_WHEN_ALL_COOLING_MS) continue
-      const remBudget = deadlineMs - nowFn()
-      if (Number.isFinite(deadlineMs) && remBudget < 10_000) {
-        const bErr = new Error(`Runtime budget exhausted (${Math.max(0, Math.round(remBudget / 1000))}s remaining)`)
-        bErr.kind = 'budget_exhausted'
-        bErr.isBudget = true
-        throw bErr
-      }
 
-      if (route.waitMs > 0) {
-        if (route.isCooldown && route.waitMs > MAX_WAIT_WHEN_ALL_COOLING_MS) {
-          continue
+    for (let pass = 0; pass < 2; pass++) {
+      const routes = buildCandidateRoutes({ role, excludeProvider, excludeModel, modelChainOverride, estInputTokens })
+      const tempCooldownKeysInCall = new Set()
+
+      for (const route of routes) {
+        if (permanentlyDeadKeys.has(keyId(route.provider, route.keyObj.label))) continue
+        if (permanentlyDeadModels.has(modelId(route.provider, route.model))) continue
+        if (tempCooldownKeysInCall.has(keyId(route.provider, route.keyObj.label))) continue
+        const liveCdUntil = routeCooldownUntil.get(routeId(route.provider, route.model, route.keyObj.label)) || 0
+        if (liveCdUntil > nowFn() && (liveCdUntil - nowFn()) > MAX_WAIT_WHEN_ALL_COOLING_MS) continue
+        const remBudget = deadlineMs - nowFn()
+        if (Number.isFinite(deadlineMs) && remBudget < 10_000) {
+          const bErr = new Error(`Runtime budget exhausted (${Math.max(0, Math.round(remBudget / 1000))}s remaining)`)
+          bErr.kind = 'budget_exhausted'
+          bErr.isBudget = true
+          throw bErr
         }
-        const boundedWait = Math.min(route.waitMs, MAX_WAIT_WHEN_ALL_COOLING_MS)
-        if (Number.isFinite(deadlineMs) && remBudget - boundedWait < 10_000) {
-          continue
+
+        if (route.waitMs > 0) {
+          if (route.isCooldown && route.waitMs > MAX_WAIT_WHEN_ALL_COOLING_MS) {
+            continue
+          }
+          const boundedWait = Math.min(route.waitMs, MAX_WAIT_WHEN_ALL_COOLING_MS)
+          if (Number.isFinite(deadlineMs) && remBudget - boundedWait < 10_000) {
+            continue
+          }
+          await waitImpl(boundedWait)
         }
-        await waitImpl(boundedWait)
-      }
 
-      const clampedTimeout = Number.isFinite(deadlineMs)
-        ? Math.max(5_000, Math.min(timeoutMs, Math.floor((deadlineMs - nowFn()) - 2_000)))
-        : timeoutMs
+        const clampedTimeout = Number.isFinite(deadlineMs)
+          ? Math.max(5_000, Math.min(timeoutMs, Math.floor((deadlineMs - nowFn()) - 2_000)))
+          : timeoutMs
 
-      let attemptTokens = maxOutputTokens
-      let isLengthRetry = false
-      let malformedRetried = false
-      let attemptSystemInstruction = systemInstruction
+        let attemptTokens = maxOutputTokens
+        let isLengthRetry = false
+        let omitResponseFormat = false
+        let malformedRetried = false
+        let attemptSystemInstruction = systemInstruction
 
-      while (true) {
-        try {
-          const out = await invokeSingleRoute(route, prompt, {
-            schema,
-            schemaName,
-            systemInstruction: attemptSystemInstruction,
-            maxOutputTokens: attemptTokens,
-            isLengthRetry,
-            timeoutMs: clampedTimeout,
-            extraParts,
-          })
-          stats[route.provider].success++
-          model503Streaks.delete(modelId(route.provider, route.model))
-          if (route.provider === 'groq') {
-            const usedTokens = Number(out?.usage?.total_tokens || 0) || estInputTokens
-            recordGroqUsage(route.keyObj.label, route.model, usedTokens, nowFn())
-          }
-          return out
-        } catch (rawErr) {
-          const safeMsg = sanitizeSecretText(rawErr?.message || String(rawErr), allKeyObjects)
-          const err = new Error(safeMsg)
-          err.kind = rawErr?.kind || (rawErr?.isQuota ? 'quota_exhausted' : rawErr?.isTemporaryRateLimit ? 'rate_limit' : rawErr?.isAuthError ? 'auth' : rawErr?.isUnavailable ? 'unavailable' : rawErr?.isTimeout ? 'timeout' : rawErr?.isModelNotFound ? 'not_found' : rawErr?.isMalformedResponse ? 'invalid_response' : 'other')
-          err.status = rawErr?.status
-          err.retryAfterMs = rawErr?.retryAfterMs
-          err.finishReason = rawErr?.finishReason
-          lastErr = err
-
-          stats[route.provider].errors++
-          if (err.kind === 'rate_limit' || err.kind === 'quota_exhausted' || err.status === 429) {
-            stats[route.provider].errors429++
-          } else if (err.status >= 500 || err.kind === 'unavailable') {
-            stats[route.provider].errors5xx++
-          } else if ((err.status >= 400 && err.status < 500) || err.kind === 'auth' || err.kind === 'billing_unavailable' || err.kind === 'not_found' || err.kind === 'invalid_request') {
-            stats[route.provider].errors4xx++
-          } else {
-            stats[route.provider].errorsOther++
-          }
-
-          const rId = routeId(route.provider, route.model, route.keyObj.label)
-
-          if (err.kind === 'billing_unavailable') {
-            permanentlyDeadKeys.add(keyId(route.provider, route.keyObj.label))
-            console.warn(`[llmRouter] Key disabled (HTTP ${err.status || 402} billing/subscription required): ${route.provider}/${route.keyObj.label}`)
-            break
-          }
-
-          const shortMsg = safeMsg.replace(/\s+/g, ' ').trim().slice(0, 180)
-          console.warn(`[llmRouter] Route failed: ${route.provider}/${route.keyObj.label}/${route.model} (${err.kind}, HTTP ${err.status || 'n/a'}): ${shortMsg}`)
-
-          if (err.kind === 'rate_limit') {
-            stats[route.provider].rateLimit429++
+        while (true) {
+          try {
+            const out = await invokeSingleRoute(route, prompt, {
+              schema,
+              schemaName,
+              systemInstruction: attemptSystemInstruction,
+              maxOutputTokens: attemptTokens,
+              isLengthRetry,
+              omitResponseFormat,
+              timeoutMs: clampedTimeout,
+              extraParts,
+            })
+            stats[route.provider].success++
+            model503Streaks.delete(modelId(route.provider, route.model))
             if (route.provider === 'groq') {
-              recordGroqUsage(route.keyObj.label, route.model, GROQ_SAFE_TPM_LIMIT, nowFn())
+              const usedTokens = Number(out?.usage?.total_tokens || 0) || estInputTokens
+              recordGroqUsage(route.keyObj.label, route.model, usedTokens, nowFn())
             }
-            const cd = Math.min(MAX_429_COOLDOWN_MS, Math.max(MIN_429_COOLDOWN_MS, Number(err.retryAfterMs) || TEMP_429_COOLDOWN_MS))
-            routeCooldownUntil.set(rId, nowFn() + cd)
-            if (route.provider !== 'groq') {
-              tempCooldownKeysInCall.add(keyId(route.provider, route.keyObj.label))
+            return out
+          } catch (rawErr) {
+            const safeMsg = sanitizeSecretText(rawErr?.message || String(rawErr), allKeyObjects)
+            const err = new Error(safeMsg)
+            err.kind = rawErr?.kind || (rawErr?.isQuota ? 'quota_exhausted' : rawErr?.isTemporaryRateLimit ? 'rate_limit' : rawErr?.isAuthError ? 'auth' : rawErr?.isUnavailable ? 'unavailable' : rawErr?.isTimeout ? 'timeout' : rawErr?.isModelNotFound ? 'not_found' : rawErr?.isMalformedResponse ? 'invalid_response' : 'other')
+            err.status = rawErr?.status
+            err.retryAfterMs = rawErr?.retryAfterMs
+            err.finishReason = rawErr?.finishReason
+            lastErr = err
+
+            stats[route.provider].errors++
+            if (err.kind === 'rate_limit' || err.kind === 'quota_exhausted' || err.status === 429) {
+              stats[route.provider].errors429++
+            } else if (err.status >= 500 || err.kind === 'unavailable') {
+              stats[route.provider].errors5xx++
+            } else if ((err.status >= 400 && err.status < 500) || err.kind === 'auth' || err.kind === 'billing_unavailable' || err.kind === 'not_found' || err.kind === 'invalid_request') {
+              stats[route.provider].errors4xx++
+            } else {
+              stats[route.provider].errorsOther++
             }
-            break
-          }
-          if (err.kind === 'quota_exhausted') {
-            stats[route.provider].rateLimit429++
+
+            const rId = routeId(route.provider, route.model, route.keyObj.label)
+
+            if (err.kind === 'billing_unavailable') {
+              permanentlyDeadKeys.add(keyId(route.provider, route.keyObj.label))
+              console.warn(`[llmRouter] Key disabled (HTTP ${err.status || 402} billing/subscription required): ${route.provider}/${route.keyObj.label}`)
+              break
+            }
+
+            const shortMsg = safeMsg.replace(/\s+/g, ' ').trim().slice(0, 180)
+            console.warn(`[llmRouter] Route failed: ${route.provider}/${route.keyObj.label}/${route.model} (${err.kind}, HTTP ${err.status || 'n/a'}): ${shortMsg}`)
+
+            if (err.kind === 'rate_limit') {
+              stats[route.provider].rateLimit429++
+              const cd = Math.min(MAX_429_COOLDOWN_MS, Math.max(MIN_429_COOLDOWN_MS, Number(err.retryAfterMs) || TEMP_429_COOLDOWN_MS))
+              routeCooldownUntil.set(rId, nowFn() + cd)
+              if (route.provider === 'groq') {
+                groqTokenLedger.set(groqBucketId(route.keyObj.label, route.model), [{ ts: nowFn() - GROQ_TPM_WINDOW_MS + cd, tokens: GROQ_SAFE_TPM_LIMIT }])
+              }
+              if (route.provider !== 'groq') {
+                tempCooldownKeysInCall.add(keyId(route.provider, route.keyObj.label))
+              }
+              break
+            }
+            if (err.kind === 'quota_exhausted') {
+              stats[route.provider].rateLimit429++
+              unavailableRoutes.add(rId)
+              break
+            }
+            if (err.kind === 'auth') {
+              if (err.status === 401) permanentlyDeadKeys.add(keyId(route.provider, route.keyObj.label))
+              else unavailableRoutes.add(rId)
+              break
+            }
+            if (err.kind === 'not_found') {
+              permanentlyDeadModels.add(modelId(route.provider, route.model))
+              break
+            }
+            if (err.kind === 'unavailable') {
+              const mKey = modelId(route.provider, route.model)
+              const streak = (model503Streaks.get(mKey) || 0) + 1
+              model503Streaks.set(mKey, streak)
+              const cd = (route.provider === 'gemini' && streak > 2)
+                ? GEMINI_503_STREAK_COOLDOWN_MS
+                : UNAVAILABLE_503_COOLDOWN_MS
+              const until = nowFn() + cd
+              if (route.provider === 'gemini' && streak > 2) {
+                for (const kObj of keysByProvider.gemini) {
+                  routeCooldownUntil.set(routeId('gemini', route.model, kObj.label), until)
+                }
+              } else {
+                routeCooldownUntil.set(rId, until)
+              }
+              break
+            }
+            if (err.kind === 'timeout') {
+              routeCooldownUntil.set(rId, nowFn() + TEMP_429_COOLDOWN_MS)
+              break
+            }
+            if (err.kind === 'invalid_response') {
+              if (!malformedRetried) {
+                malformedRetried = true
+                if (err.status === 400 && route.provider !== 'gemini') {
+                  jsonObjectPreferredModels.add(`${route.provider}:${route.model}`)
+                  omitResponseFormat = true
+                  attemptSystemInstruction = `${attemptSystemInstruction ? `${attemptSystemInstruction}\n` : ''}Return ONLY a single valid JSON object matching the schema. No markdown fences or extra text.`
+                }
+                const fr = String(err.finishReason || '').toUpperCase()
+                if (fr === 'LENGTH' || fr === 'MAX_TOKENS') {
+                  isLengthRetry = true
+                  attemptTokens = route.provider === 'gemini'
+                    ? Math.max(attemptTokens * 2, 24_576)
+                    : OPENAI_COMPAT_LENGTH_RETRY_CAP
+                }
+                continue
+              }
+              break
+            }
             unavailableRoutes.add(rId)
             break
           }
-          if (err.kind === 'auth') {
-            if (err.status === 401) permanentlyDeadKeys.add(keyId(route.provider, route.keyObj.label))
-            else unavailableRoutes.add(rId)
-            break
-          }
-          if (err.kind === 'not_found') {
-            permanentlyDeadModels.add(modelId(route.provider, route.model))
-            break
-          }
-          if (err.kind === 'unavailable') {
-            const mKey = modelId(route.provider, route.model)
-            const streak = (model503Streaks.get(mKey) || 0) + 1
-            model503Streaks.set(mKey, streak)
-            const cd = (route.provider === 'gemini' && streak > 2)
-              ? GEMINI_503_STREAK_COOLDOWN_MS
-              : UNAVAILABLE_503_COOLDOWN_MS
-            const until = nowFn() + cd
-            if (route.provider === 'gemini' && streak > 2) {
-              for (const kObj of keysByProvider.gemini) {
-                routeCooldownUntil.set(routeId('gemini', route.model, kObj.label), until)
-              }
-            } else {
-              routeCooldownUntil.set(rId, until)
-            }
-            break
-          }
-          if (err.kind === 'timeout') {
-            routeCooldownUntil.set(rId, nowFn() + TEMP_429_COOLDOWN_MS)
-            break
-          }
-          if (err.kind === 'invalid_response') {
-            if (!malformedRetried) {
-              malformedRetried = true
-              if (err.status === 400 && route.provider !== 'gemini') {
-                jsonObjectPreferredModels.add(`${route.provider}:${route.model}`)
-                attemptSystemInstruction = `${attemptSystemInstruction ? `${attemptSystemInstruction}\n` : ''}Return ONLY a single valid JSON object matching the schema. No markdown fences or extra text.`
-              }
-              const fr = String(err.finishReason || '').toUpperCase()
-              if (fr === 'LENGTH' || fr === 'MAX_TOKENS') {
-                isLengthRetry = true
-                attemptTokens = route.provider === 'gemini'
-                  ? Math.max(attemptTokens * 2, 24_576)
-                  : OPENAI_COMPAT_LENGTH_RETRY_CAP
-              }
-              continue
-            }
-            // Do not permanently ban the route for a transient malformed JSON response
-            break
-          }
-          unavailableRoutes.add(rId)
-          break
         }
       }
+
+      if (pass === 0) {
+        const nowMs = nowFn()
+        const minWaitMs = getShortestTemporaryWaitMs(estInputTokens, nowMs)
+        const remAfterWait = deadlineMs - nowMs - (minWaitMs + 500)
+        if (minWaitMs > 0 && minWaitMs <= 65_000 && (!Number.isFinite(deadlineMs) || remAfterWait >= 12_000)) {
+          console.warn(`[llmRouter] All routes temporarily cooling/TPM-full; waiting ${Math.ceil((minWaitMs + 500) / 1000)}s for earliest recovery...`)
+          await waitImpl(minWaitMs + 500)
+          continue
+        }
+      }
+
+      if (!routes.length && !lastErr) {
+        const err = new Error('All configured LLM provider routes are exhausted or unavailable.')
+        err.noUsableRoute = true
+        throw err
+      }
+      break
     }
 
     throw lastErr || new Error('All LLM routes failed')

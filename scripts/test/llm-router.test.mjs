@@ -33,9 +33,10 @@ test('resolveProviderKeys loads 6 keys across Gemini and Groq, deduplicates, and
   assert.equal(single.groq.length, 0)
 })
 
-test('DEFAULT_GROQ_MODELS prioritizes llama-3.3-70b-versatile and excludes 1000-OTPM qwen model', () => {
-  assert.equal(DEFAULT_GROQ_MODELS[0], 'llama-3.3-70b-versatile')
+test('DEFAULT_GROQ_MODELS prioritizes openai/gpt-oss-120b + 20b and excludes 404/1000-OTPM models', () => {
+  assert.deepEqual(DEFAULT_GROQ_MODELS, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'])
   assert.equal(DEFAULT_GROQ_MODELS.includes('qwen/qwen3.8-27b'), false)
+  assert.equal(DEFAULT_GROQ_MODELS.includes('llama-3.3-70b-versatile'), false)
 })
 
 test('router rotates evenly across groq -> gemini with zero pacing wait when keys are idle', async () => {
@@ -390,4 +391,39 @@ test('buildCompactSchemaHint preserves all top-level & level keys (including B1-
   assert.ok(parsed.properties.variants.properties['B1-B2'])
   assert.ok(parsed.properties.variants.properties['C1-C2'])
   assert.equal(hint.endsWith('...'), false)
+})
+
+test('router waits minWaitMs + 500 when all routes are temporarily cooling/TPM-full and succeeds on retry', async () => {
+  let now = 20_000_000
+  const waitCalls = []
+  let attempts = 0
+  const router = createLLMRouter({
+    env: { GROQ_API_KEY: 'gsk-wait-1' },
+    groqModels: ['openai/gpt-oss-120b'],
+    waitImpl: async (ms) => {
+      waitCalls.push(ms)
+      now += ms
+    },
+    nowFn: () => now,
+    fetchImpl: async () => {
+      attempts++
+      if (attempts === 1) {
+        return makeOkJsonResponse({
+          error: {
+            message: 'Rate limit reached for model `openai/gpt-oss-120b` on tokens per minute (TPM): Limit 8000, Used 6000, Requested 4000. Please try again in 8.2s.',
+          },
+        }, 429)
+      }
+      return makeOkJsonResponse({
+        choices: [{ finish_reason: 'stop', message: { content: '{"ok":true,"recovered":true}' } }],
+      })
+    },
+  })
+
+  const res = await router.invoke('recover after short wait')
+  assert.equal(res.provider, 'groq')
+  assert.equal(res.parsed.recovered, true)
+  assert.equal(attempts, 2)
+  assert.equal(waitCalls.length, 1)
+  assert.equal(waitCalls[0], 8700)
 })
