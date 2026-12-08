@@ -603,13 +603,28 @@ function openSnapshotsIdb(indexedDBImpl, { blockedTimeoutMs = 1500, onVersionCha
     }
     let settled = false
     let blockedTimer = null
-    const clearBlockedTimer = () => {
+    let overallTimer = null
+    const clearTimers = () => {
       if (blockedTimer) {
         clearTimeout(blockedTimer)
         blockedTimer = null
       }
+      if (overallTimer) {
+        clearTimeout(overallTimer)
+        overallTimer = null
+      }
     }
+    const failBlocked = () => {
+      clearTimers()
+      if (settled) return
+      settled = true
+      const err = new Error('IndexedDB snapshots upgrade blocked')
+      err.code = 'SNAPSHOTS_DB_BLOCKED'
+      reject(err)
+    }
+    overallTimer = setTimeout(failBlocked, blockedTimeoutMs + 500)
     req.onupgradeneeded = () => {
+      clearTimers()
       const db = req.result
       if (!db.objectStoreNames.contains('account_snapshots')) {
         db.createObjectStore('account_snapshots', { keyPath: 'uid' })
@@ -620,14 +635,10 @@ function openSnapshotsIdb(indexedDBImpl, { blockedTimeoutMs = 1500, onVersionCha
     }
     req.onblocked = () => {
       if (settled || blockedTimer) return
-      blockedTimer = setTimeout(() => {
-        if (settled) return
-        settled = true
-        reject(new Error('IndexedDB snapshots upgrade blocked'))
-      }, blockedTimeoutMs)
+      blockedTimer = setTimeout(failBlocked, blockedTimeoutMs)
     }
     req.onsuccess = () => {
-      clearBlockedTimer()
+      clearTimers()
       const db = req.result
       if (settled) {
         try { db.close() } catch { /* ignore */ }
@@ -641,7 +652,7 @@ function openSnapshotsIdb(indexedDBImpl, { blockedTimeoutMs = 1500, onVersionCha
       resolve(db)
     }
     req.onerror = () => {
-      clearBlockedTimer()
+      clearTimers()
       if (settled) return
       settled = true
       reject(req.error || new Error('IndexedDB open failed'))
@@ -687,8 +698,9 @@ export function createVocabStore({
     if (!snapshotsDbPromise) {
       snapshotsDbPromise = openSnapshotsIdb(indexedDBImpl, {
         onVersionChange: () => { snapshotsDbPromise = null },
-      }).catch(() => {
+      }).catch(err => {
         snapshotsDbPromise = null
+        if (err?.code === 'SNAPSHOTS_DB_BLOCKED') throw err
         return null
       })
     }
@@ -906,7 +918,12 @@ export function createVocabStore({
         dirty: Boolean(snapshot?.dirty),
         updatedAt: Number(snapshot?.updatedAt) || Date.now(),
       }
-      const db = await getSnapshotsDb()
+      let db = null
+      try {
+        db = await getSnapshotsDb()
+      } catch (err) {
+        if (err?.code === 'SNAPSHOTS_DB_BLOCKED') return { ok: false, reason: 'idb-blocked', error: err }
+      }
       if (db && db.objectStoreNames.contains('account_snapshots')) {
         try {
           await idbTx(db, 'account_snapshots', 'readwrite', store => {
@@ -931,7 +948,12 @@ export function createVocabStore({
     async loadAccountSnapshot(uid) {
       const owner = String(uid || '').trim()
       if (!owner) return null
-      const db = await getSnapshotsDb()
+      let db = null
+      try {
+        db = await getSnapshotsDb()
+      } catch (err) {
+        if (err?.code === 'SNAPSHOTS_DB_BLOCKED') throw err
+      }
       if (db && db.objectStoreNames.contains('account_snapshots')) {
         try {
           const row = await idbTx(db, 'account_snapshots', 'readonly', store => store.get(owner))
@@ -983,7 +1005,12 @@ export function createVocabStore({
     async clearAccountSnapshot(uid) {
       const owner = String(uid || '').trim()
       if (!owner) return
-      const db = await getSnapshotsDb()
+      let db = null
+      try {
+        db = await getSnapshotsDb()
+      } catch (err) {
+        if (err?.code === 'SNAPSHOTS_DB_BLOCKED') return { ok: false, reason: 'idb-blocked', error: err }
+      }
       if (db && db.objectStoreNames.contains('account_snapshots')) {
         try {
           await idbTx(db, 'account_snapshots', 'readwrite', store => {
@@ -1007,7 +1034,12 @@ export function createVocabStore({
         ops: outbox?.ops && typeof outbox.ops === 'object' ? { ...outbox.ops } : {},
         updatedAt: Date.now(),
       }
-      const db = await getSnapshotsDb()
+      let db = null
+      try {
+        db = await getSnapshotsDb()
+      } catch (err) {
+        if (err?.code === 'SNAPSHOTS_DB_BLOCKED') return { ok: false, reason: 'idb-blocked', error: err }
+      }
       if (db && db.objectStoreNames.contains('pending_outbox')) {
         try {
           await idbTx(db, 'pending_outbox', 'readwrite', store => {
@@ -1032,7 +1064,12 @@ export function createVocabStore({
     async loadOutbox(uid) {
       const owner = String(uid || '').trim()
       if (!owner) return { localRev: 0, ops: {}, hasRecord: false }
-      const db = await getSnapshotsDb()
+      let db = null
+      try {
+        db = await getSnapshotsDb()
+      } catch (err) {
+        if (err?.code === 'SNAPSHOTS_DB_BLOCKED') throw err
+      }
       if (db && db.objectStoreNames.contains('pending_outbox')) {
         try {
           const row = await idbTx(db, 'pending_outbox', 'readonly', store => store.get(owner))
@@ -1065,7 +1102,12 @@ export function createVocabStore({
     async clearOutbox(uid) {
       const owner = String(uid || '').trim()
       if (!owner) return
-      const db = await getSnapshotsDb()
+      let db = null
+      try {
+        db = await getSnapshotsDb()
+      } catch (err) {
+        if (err?.code === 'SNAPSHOTS_DB_BLOCKED') return { ok: false, reason: 'idb-blocked', error: err }
+      }
       if (db && db.objectStoreNames.contains('pending_outbox')) {
         try {
           await idbTx(db, 'pending_outbox', 'readwrite', store => {

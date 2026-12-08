@@ -503,7 +503,8 @@ export function createCloudSessionCoordinator({
       cleanupListener()
 
       const prep = await runWithLock(async () => {
-        if (!isCurrent(myEpoch, nextUid)) return { ok: false, reason: 'stale-session' }
+        try {
+          if (!isCurrent(myEpoch, nextUid)) return { ok: false, reason: 'stale-session' }
 
         const recovery = await recoverInterruptedTransition()
         if (recovery?.error) {
@@ -602,6 +603,13 @@ export function createCloudSessionCoordinator({
           setLastCloudUid?.(nextUid)
         }
         return { ok: true, mode: 'account-ready' }
+        } catch (err) {
+          if (err?.code === 'SNAPSHOTS_DB_BLOCKED') {
+            onStatus('error')
+            return { ok: false, reason: 'idb-blocked' }
+          }
+          throw err
+        }
       })
 
       if (!prep?.ok || prep.mode === 'guest') return prep

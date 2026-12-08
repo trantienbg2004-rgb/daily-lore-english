@@ -333,3 +333,95 @@ test('SAGA-004 Real Chromium IndexedDB: v1->v2 migration preserves snapshots/leg
     await srv.close()
   }
 })
+
+test('SAGA-004 Real Chromium Multi-Tab IDB onblocked: 1500ms timeout pauses transition without data loss, then upgrades to v2 when old tab closes', async ({ browser }) => {
+  const srv = await startLibTestServer()
+  const context = await browser.newContext()
+  const page1 = await context.newPage()
+  const page2 = await context.newPage()
+  await blockExternal(page1)
+  await blockExternal(page2)
+
+  try {
+    await page1.goto(`${srv.origin}/harness.html`)
+    // Old tab holds open v1 connection without closing on versionchange
+    await page1.evaluate(async () => {
+      await new Promise((resolve, reject) => {
+        const req = indexedDB.open('saga_account_snapshots_db', 1)
+        req.onupgradeneeded = () => {
+          const db = req.result
+          if (!db.objectStoreNames.contains('account_snapshots')) {
+            db.createObjectStore('account_snapshots', { keyPath: 'uid' })
+          }
+        }
+        req.onsuccess = () => {
+          const db = req.result
+          window.__v1Db = db
+          const tx = db.transaction('account_snapshots', 'readwrite')
+          tx.objectStore('account_snapshots').put({
+            uid: 'uidA',
+            senses: [{ id: 'keep::1', word: 'keep', savedAt: 1000 }],
+            deletedMap: {},
+            pendingOps: { 'sense:keep::1': { opId: 'op_keep', localRev: 1, kind: 'upsert_sense', targetId: 'keep::1', payload: { id: 'keep::1', word: 'keep' } } },
+            dirty: true,
+            updatedAt: 1000,
+          })
+          tx.oncomplete = () => resolve()
+          tx.onerror = () => reject(tx.error)
+        }
+        req.onerror = () => reject(req.error)
+      })
+    })
+
+    // New tab tries to open v2 -> hits onblocked -> times out after 1500ms -> refuses to overwrite/empty
+    await page2.goto(`${srv.origin}/harness.html`)
+    const blockedRes = await page2.evaluate(async () => {
+      const { createVocabStore } = await import('/src/lib/vocabDb.js')
+      const store = createVocabStore()
+      await store.init()
+      const saveRes = await store.saveAccountSnapshot('uidA', { senses: [], dirty: false })
+      let loadThrewBlocked = false
+      try {
+        await store.loadAccountSnapshot('uidA')
+      } catch (err) {
+        loadThrewBlocked = err?.code === 'SNAPSHOTS_DB_BLOCKED'
+      }
+      return {
+        saveResOk: saveRes?.ok,
+        saveResReason: saveRes?.reason,
+        loadThrewBlocked,
+        localFallbackCreated: Boolean(localStorage.getItem('sagaAccountSnapshotV1:uidA')),
+      }
+    })
+
+    expect(blockedRes.saveResOk).toBe(false)
+    expect(blockedRes.saveResReason).toBe('idb-blocked')
+    expect(blockedRes.loadThrewBlocked).toBe(true)
+    expect(blockedRes.localFallbackCreated).toBe(false)
+
+    // Close old tab's v1 connection -> reload page2 -> v2 upgrade completes & restores v1 data
+    await page1.evaluate(() => { try { window.__v1Db?.close() } catch {} })
+    await page2.reload()
+    const afterClose = await page2.evaluate(async () => {
+      const { createVocabStore } = await import('/src/lib/vocabDb.js')
+      const store = createVocabStore()
+      await store.init()
+      const snap = await store.loadAccountSnapshot('uidA')
+      return {
+        senseCount: snap?.senses?.length || 0,
+        word: snap?.senses?.[0]?.word || '',
+        pendingCount: Object.keys(snap?.pendingOps || {}).length,
+      }
+    })
+
+    expect(afterClose.senseCount).toBe(1)
+    expect(afterClose.word).toBe('keep')
+    expect(afterClose.pendingCount).toBe(1)
+  } finally {
+    await page1.goto('about:blank').catch(() => {})
+    await page2.goto('about:blank').catch(() => {})
+    srv.closeAllConnections?.()
+    await srv.close()
+    await context.close()
+  }
+})
