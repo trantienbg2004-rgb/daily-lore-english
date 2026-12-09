@@ -1,90 +1,90 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-08T19:21:00.843Z",
+  "updatedAt": "2026-12-09T06:36:45.448Z",
   "total": 1795,
   "counts": {
-    "pending": 1463,
-    "published": 64,
+    "pending": 1445,
+    "published": 71,
     "skipped_no_image": 0,
-    "skipped_no_lead_image": 120,
-    "skipped_quality": 148
+    "skipped_no_lead_image": 123,
+    "skipped_quality": 156
   },
   "byTopic": {
     "Politics": {
-      "pending": 147,
-      "published": 6,
+      "pending": 145,
+      "published": 7,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 12,
-      "skipped_quality": 16,
+      "skipped_quality": 17,
       "total": 181
     },
     "Economy": {
-      "pending": 145,
-      "published": 5,
+      "pending": 143,
+      "published": 6,
+      "skipped_no_image": 0,
+      "skipped_no_lead_image": 11,
+      "skipped_quality": 20,
+      "total": 180
+    },
+    "Conflict & Security": {
+      "pending": 139,
+      "published": 11,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 11,
       "skipped_quality": 19,
       "total": 180
     },
-    "Conflict & Security": {
-      "pending": 141,
-      "published": 10,
-      "skipped_no_image": 0,
-      "skipped_no_lead_image": 10,
-      "skipped_quality": 19,
-      "total": 180
-    },
     "Society": {
-      "pending": 146,
-      "published": 6,
+      "pending": 144,
+      "published": 7,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 18,
-      "skipped_quality": 9,
+      "skipped_quality": 10,
       "total": 179
     },
     "Culture": {
-      "pending": 146,
+      "pending": 144,
       "published": 5,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 14,
-      "skipped_quality": 14,
+      "skipped_no_lead_image": 15,
+      "skipped_quality": 15,
       "total": 179
     },
     "Science & Technology": {
-      "pending": 151,
-      "published": 3,
+      "pending": 150,
+      "published": 4,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 16,
       "skipped_quality": 10,
       "total": 180
     },
     "Environment": {
-      "pending": 150,
+      "pending": 148,
       "published": 6,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 7,
-      "skipped_quality": 17,
+      "skipped_quality": 19,
       "total": 180
     },
     "Health": {
-      "pending": 140,
+      "pending": 138,
       "published": 7,
       "skipped_no_image": 0,
-      "skipped_no_lead_image": 25,
-      "skipped_quality": 8,
+      "skipped_no_lead_image": 26,
+      "skipped_quality": 9,
       "total": 180
     },
     "History & Geography": {
-      "pending": 154,
-      "published": 9,
+      "pending": 152,
+      "published": 10,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 3,
-      "skipped_quality": 15,
+      "skipped_quality": 16,
       "total": 181
     },
     "Sports": {
-      "pending": 143,
-      "published": 7,
+      "pending": 142,
+      "published": 8,
       "skipped_no_image": 0,
       "skipped_no_lead_image": 4,
       "skipped_quality": 21,
@@ -2881,8 +2881,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/International_relations",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-09T06:03:05.134Z"
     },
     {
       "title": "Sovereignty",
@@ -2892,8 +2893,13 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Sovereignty",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 page 4: body is 295 characters; must be 215-285 characters (target 230-258 chars)",
+        "C1-C2 avgSentenceLength 11.13 < min 11.5"
+      ],
+      "checkedAt": "2026-12-09T06:24:43.166Z"
     },
     {
       "title": "Coup d'état",
@@ -4576,8 +4582,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/AT%26T",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-09T05:59:46.382Z"
     },
     {
       "title": "Sustainable agriculture",
@@ -4587,8 +4594,13 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Sustainable_agriculture",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 Difficulty 3.47 > max 3.45",
+        "A1-A2 a1a2TypesPct 73.6% < min 75%"
+      ],
+      "checkedAt": "2026-12-09T06:22:36.649Z"
     },
     {
       "title": "Amazon (company)",
@@ -6444,8 +6456,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Dagger",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-09T06:05:56.811Z"
     },
     {
       "title": "Balkan Front (World War I)",
@@ -6455,8 +6468,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Balkan_Front_(World_War_I)",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-09T06:30:04.277Z"
     },
     {
       "title": "Moat",
@@ -8071,8 +8085,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Indigenous_peoples_of_the_Americas",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-09T06:13:46.322Z"
     },
     {
       "title": "Poverty",
@@ -8082,8 +8097,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Poverty",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 34.3% < min 35%"
+      ],
+      "checkedAt": "2026-12-09T06:36:45.448Z"
     },
     {
       "title": "Stanford University",
@@ -9798,8 +9817,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Messiah_(Handel)",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-09T05:56:39.816Z"
     },
     {
       "title": "The Rite of Spring",
@@ -9809,8 +9829,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/The_Rite_of_Spring",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "C1-C2 b2PlusTypesPct 32% < min 35%"
+      ],
+      "checkedAt": "2026-12-09T06:19:39.183Z"
     },
     {
       "title": "Candide",
@@ -11371,8 +11395,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Enceladus",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-09T06:05:22.506Z"
     },
     {
       "title": "Uranus",
@@ -13080,8 +13105,16 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Gal%C3%A1pagos_tortoise",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 Difficulty 4.98 outside [3.48, 4.85]",
+        "B1-B2 maxSentenceLength 29 > max 25",
+        "B1-B2 a1ToB2TypesPct 72% < min 84%",
+        "B1-B2 c1PlusTypesPct 28% > max 8%",
+        "B1-B2 maxC1PerPage 7 > max 3"
+      ],
+      "checkedAt": "2026-12-09T06:10:09.679Z"
     },
     {
       "title": "Sea otter",
@@ -13091,8 +13124,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Sea_otter",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 maxC1PerPage 5 > max 3"
+      ],
+      "checkedAt": "2026-12-09T06:32:35.692Z"
     },
     {
       "title": "Elephant",
@@ -14850,8 +14887,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Benzodiazepine",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "A1-A2 avgSentenceLength 13.73 > max 13.5"
+      ],
+      "checkedAt": "2026-12-09T06:01:37.818Z"
     },
     {
       "title": "Human brain",
@@ -14861,8 +14902,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Human_brain",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_no_lead_image",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "checkedAt": "2026-12-09T06:22:47.038Z"
     },
     {
       "title": "Acne",
@@ -16611,8 +16653,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Antarctica",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-09T06:12:08.532Z"
     },
     {
       "title": "Kigali",
@@ -16622,8 +16665,12 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Kigali",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "skipped_quality",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "qualityErrors": [
+        "B1-B2 avgSentenceLength 16.55 > max 16"
+      ],
+      "checkedAt": "2026-12-09T06:35:14.443Z"
     },
     {
       "title": "Sinking of the Titanic",
@@ -18572,8 +18619,9 @@
       "priority": 1,
       "sourceUrl": "https://en.wikipedia.org/wiki/Entertainment",
       "hasLeadImage": true,
-      "status": "pending",
-      "addedAt": "2026-11-20T08:49:35.085Z"
+      "status": "published",
+      "addedAt": "2026-11-20T08:49:35.085Z",
+      "publishedAt": "2026-12-09T06:16:49.022Z"
     },
     {
       "title": "Mahjong",
