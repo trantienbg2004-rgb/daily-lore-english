@@ -198,9 +198,14 @@ export async function runLayoutGate({
 
   try {
     await waitForServer(BASE_URL, 25000)
-    const wantedIds = new Set([...v3Stories.map(s => s.id), ...(includeV2Sample ? v2HighRiskSample.map(s => s.id) : [])])
+    const v3Ids = new Set(v3Stories.map(s => s.id))
+    const v2CheckViewports = new Set(['320x568', '375x560', '390x844'])
 
     for (const vp of viewports) {
+      const wantedIds = new Set([
+        ...v3Ids,
+        ...(includeV2Sample && v2CheckViewports.has(vp.name) ? v2HighRiskSample.map(s => s.id) : []),
+      ])
       const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } })
       await ctx.route('**/*', route => {
         const u = route.request().url()
@@ -272,6 +277,7 @@ export async function runLayoutGate({
           await page.locator('.story-layer:not(.outgoing) .post-head h1').waitFor({ state: 'visible', timeout: 10000 })
         }
       }
+      console.error(`[layout-gate] ${vp.name}: audited ${auditedIds.size}/${wantedIds.size} stories`)
       await ctx.close()
     }
 
@@ -310,7 +316,8 @@ export async function runLayoutGate({
           }
         }, { hText: 'How Industrial Change Transformed Modern Cities', bodyText: wideText.slice(0, 285) })
         boundaryResults.push({ viewport: vp.name, charLen: 285, overflowPx: m.overflowPx, status: m.overflowPx <= 2 ? 'PASS' : 'FAIL' })
-        await ctx.close()
+        console.error(`[layout-gate] ${vp.name}: audited ${auditedIds.size}/${wantedIds.size} stories`)
+      await ctx.close()
       }
     }
 

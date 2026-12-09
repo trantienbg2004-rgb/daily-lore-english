@@ -348,5 +348,33 @@
     "ipa": "/ˌoʊvərˈstrɛtʃ/",
     "cefr": "C1",
     "senses": [{ "partOfSpeech": "verb", "definition": "To extend or strain resources, abilities, or limits beyond what is sustainable." }]
+  },
+  "plausibility": {
+    "lemma": "plausibility",
+    "pos": "noun",
+    "ipa": "/ˌplɔːzəˈbɪləti/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "noun", "definition": "The quality of seeming reasonable, believable, or likely to be true." }]
+  },
+  "stagecraft": {
+    "lemma": "stagecraft",
+    "pos": "noun",
+    "ipa": "/ˈsteɪdʒkrɑːft/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "The technical skill and art of staging theatrical plays, including lighting, scenery, and movement." }]
+  },
+  "salicylate": {
+    "lemma": "salicylate",
+    "pos": "noun",
+    "ipa": "/səˈlɪsɪleɪt/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A salt or ester of salicylic acid, used as a pain-relieving and anti-inflammatory medicine." }]
+  },
+  "formulation": {
+    "lemma": "formulation",
+    "pos": "noun",
+    "ipa": "/ˌfɔːrmjʊˈleɪʃən/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A particular mixture or prepared version of a chemical product or medicine." }]
   }
 }

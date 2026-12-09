@@ -487,6 +487,8 @@ export async function importExternalBatch({
       })
     }
     dictAccepted = dictPreflight.accepted
+    accepted.length = 0
+    accepted.push(...dictAccepted)
   }
   if (!dryRun && dictAccepted.length > 0) {
     // Re-read latest catalog immediately before atomic write to prevent concurrent-publish duplicates

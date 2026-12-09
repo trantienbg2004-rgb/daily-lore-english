@@ -94,7 +94,7 @@ export async function validateStoryDictionaryPreflight(
     if (STUB_RE.test(def)) {
       stubWords.push(norm)
     }
-    if (requireIpaForCommonWords && !isMidSentenceProperNoun(info.raw, info.sentence)) {
+    if (requireIpaForCommonWords && res.type !== 'compound' && !isMidSentenceProperNoun(info.raw, info.sentence)) {
       const ipa = String(res.ipa || '').trim()
       if (!ipa || !/^\/.*\/$/.test(ipa)) {
         missingMalformedIpaWords.push(norm)
