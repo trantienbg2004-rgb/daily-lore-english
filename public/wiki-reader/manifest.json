@@ -6,7 +6,7 @@
   "targetPerTopic": 15,
   "targetMet": false,
   "total": 60,
-  "chunks": 43,
+  "chunks": 48,
   "withVerifiedPhoto": 60,
   "verifiedImageCount": 320,
   "byTopic": {
@@ -22,9 +22,9 @@
     "Sports": 5
   },
   "archives": [],
-  "contentHash": "d712ad0db234e10de97f73fcdadc65554cbaa75421b185df9a6035b364fcc6eb",
-  "catalogIndex": "catalog-index-d712ad0db234.json",
+  "contentHash": "fc3faf030d5c42d280a5ddf4104fc2afa7acfddf7c541a612b269c0c4da25035",
+  "catalogIndex": "catalog-index-fc3faf030d5c.json",
   "catalogIndexVersion": 3,
-  "updatedAt": "2026-12-09T06:30:04.277Z",
+  "updatedAt": "2026-12-09T17:31:31.135Z",
   "licenseNotice": "Wikipedia text adaptations: CC BY-SA 4.0; each embedded image has separate credit and rights."
 }
