@@ -1136,6 +1136,9 @@ export async function lookupDictionaryTerm(
       const candidates = [normalized]
       const mapped = lemmaMap?.[normalized]
       if (mapped && !candidates.includes(mapped)) candidates.push(mapped)
+      for (const cand of suffixLemmaCandidates(normalized)) {
+        if (!candidates.includes(cand)) candidates.push(cand)
+      }
       for (const cand of candidates) {
         const entry = learnerLexicon[cand]
         const rawOptions = Array.isArray(entry?.senses)

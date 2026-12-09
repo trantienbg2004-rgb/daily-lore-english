@@ -23,7 +23,8 @@
     "studio:prepare": "node scripts/prepare_studio_batch.mjs",
     "import:batch": "node scripts/import_external_batch.mjs",
     "factory:pack": "node scripts/factory_pack.mjs",
-    "factory:ingest": "node scripts/import_external_batch.mjs"
+    "factory:ingest": "node scripts/import_external_batch.mjs",
+    "layout:gate": "node scripts/layout-gate.mjs"
   },
   "dependencies": {
     "cheerio": "^1.2.0",

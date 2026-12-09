@@ -1,4 +1,48 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { test, expect } from '@playwright/test'
+
+function getExpectedCatalogTotal() {
+  const manifestPath = path.resolve('public/wiki-reader/manifest.json')
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+  return Number(manifest?.total || 0)
+}
+
+async function runBoundedCatalogSweep({
+  catalogTotal,
+  timeoutMs = 360_000,
+  readCurrentKey,
+  advance,
+  onStory,
+}) {
+  if (!Number.isFinite(catalogTotal) || catalogTotal < 1) {
+    throw new Error(`Invalid catalog total for traversal: ${catalogTotal}`)
+  }
+  const deadline = Date.now() + timeoutMs
+  const seenStories = new Set()
+  let prevStoryKey = null
+
+  for (let step = 0; step < catalogTotal; step++) {
+    if (Date.now() > deadline) {
+      throw new Error(`Catalog sweep exceeded ${timeoutMs}ms timeout at step ${step} (${seenStories.size}/${catalogTotal} stories)`)
+    }
+    const storyKey = await readCurrentKey(step)
+    if (prevStoryKey !== null && storyKey === prevStoryKey) {
+      throw new Error(`No-progress loop: Reader stuck on "${storyKey}" at step ${step} (${seenStories.size}/${catalogTotal})`)
+    }
+    if (seenStories.has(storyKey)) {
+      throw new Error(`Premature cycle: revisited "${storyKey}" at ${seenStories.size}/${catalogTotal}`)
+    }
+    seenStories.add(storyKey)
+    prevStoryKey = storyKey
+
+    await onStory(storyKey, step)
+
+    if (seenStories.size >= catalogTotal) break
+    await advance(storyKey)
+  }
+  return seenStories
+}
 
 const VIEWPORTS = [
   { name: 'mobile-375x667', width: 375, height: 667 },
@@ -24,10 +68,36 @@ async function waitForSpreadReady(page) {
   const active = page.locator('.story-layer:not(.outgoing)')
   await expect(active.locator('.article-text .word-token').first()).toBeVisible({ timeout: 20_000 })
   await page.waitForFunction(() => {
-    const img = document.querySelector('.story-layer:not(.outgoing) .article-media img.hero-photo')
+    const layer = document.querySelector('.story-layer:not(.outgoing)')
+    if (!layer) return false
+    const surf = layer.querySelector('.page-surface')
+    const phase = surf?.getAttribute('data-level-phase')
+    if (phase && phase !== 'in' && phase !== 'idle') return false
+    const card = layer.querySelector('section.reading-card')
+    if (card && Number(getComputedStyle(card).opacity) < 0.99) return false
+    const img = layer.querySelector('.article-media img.hero-photo')
     return Boolean(img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0)
   }, { timeout: 20_000 })
-  await page.waitForTimeout(160)
+  const settled = await page.evaluate(async () => {
+    const snap = () => {
+      const layer = document.querySelector('.story-layer:not(.outgoing)')
+      const pr = layer?.querySelector('.page-control')?.getBoundingClientRect()
+      const mr = layer?.querySelector('.article-media')?.getBoundingClientRect()
+      return { pagerTop: pr?.top ?? 0, mediaH: mr?.height ?? 0 }
+    }
+    const start = performance.now()
+    let prev = snap()
+    while (performance.now() - start < 2000) {
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const cur = snap()
+      if (Math.abs(cur.pagerTop - prev.pagerTop) <= 0.5 && Math.abs(cur.mediaH - prev.mediaH) <= 0.5) return { ok: true }
+      prev = cur
+    }
+    return { ok: false, last: prev }
+  })
+  if (!settled.ok) {
+    throw new Error(`Spread geometry failed to stabilize within 2000ms: ${JSON.stringify(settled.last)}`)
+  }
 }
 
 async function measureSpread(page) {
@@ -157,10 +227,18 @@ async function rewindToPageOne(page) {
   await waitForSpreadReady(page)
 }
 
-async function nextStory(page) {
+async function nextStory(page, prevTitle = '') {
   await page.evaluate(() => document.activeElement?.blur?.())
   await page.keyboard.press('ArrowDown')
-  await page.waitForTimeout(480)
+  if (prevTitle) {
+    await page.waitForFunction(prev => {
+      const h1 = document.querySelector('.story-layer:not(.outgoing) .post-head h1')
+      const cur = (h1?.textContent || '').trim()
+      return Boolean(cur && cur !== prev)
+    }, prevTitle, { timeout: 8000 }).catch(() => {})
+  } else {
+    await page.waitForTimeout(480)
+  }
   await waitForSpreadReady(page)
 }
 
@@ -251,7 +329,7 @@ function assertSpreadInvariants(m, label, levelKey, { vpName, targetId } = {}) {
 test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & Dead-Space Ceiling', () => {
   for (const vp of VIEWPORTS) {
     test(`[${vp.name}] full audit of Apple (1/6..6/6), Motivation (1/5..5/5), China (1/5..5/5) + all 17 catalog stories`, async ({ page }) => {
-      test.setTimeout(300_000)
+      test.setTimeout(420_000)
       await page.setViewportSize({ width: vp.width, height: vp.height })
       const errors = []
       page.on('pageerror', err => errors.push(String(err)))
@@ -262,73 +340,73 @@ test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & De
       const mediaHeights = []
       const pagerTops = []
       const foundTargets = new Set()
-      const seenStories = new Set()
       let fullAuditedCount = 0
+      const catalogTotal = getExpectedCatalogTotal()
 
-      for (let step = 0; step < 52; step++) {
-        await selectLevel(page, LEVELS[0].ariaLabel)
-        await rewindToPageOne(page)
-        const p1A = await measureSpread(page)
-        const storyKey = p1A.title || `story-${step}`
-        if (seenStories.has(storyKey)) break
-        seenStories.add(storyKey)
-
-        const matchedTarget = TARGET_STORIES.find(t => t.pattern.test(storyKey))
-        if (matchedTarget || (foundTargets.size === 0 && step < 3)) {
-          if (matchedTarget) foundTargets.add(matchedTarget.id)
-          fullAuditedCount++
-          const targetId = matchedTarget?.id || undefined
-          for (const lvl of LEVELS) {
-            await selectLevel(page, lvl.ariaLabel)
-            await rewindToPageOne(page)
-            const first = await measureSpread(page)
-            assertSpreadInvariants(first, `${vp.name} | ${storyKey} | ${lvl.key} p1/${first.pageTotal}`, lvl.key, { vpName: vp.name, targetId })
-            mediaHeights.push(first.media.height)
-            pagerTops.push(first.pager.top)
-
-            for (let p = 2; p <= first.pageTotal; p++) {
-              await advancePage(page)
-              const pm = await measureSpread(page)
-              assertSpreadInvariants(pm, `${vp.name} | ${storyKey} | ${lvl.key} p${pm.pageNum}/${pm.pageTotal}`, lvl.key, { vpName: vp.name, targetId })
-              mediaHeights.push(pm.media.height)
-              pagerTops.push(pm.pager.top)
-            }
-          }
-        } else {
-          // Catalog-wide sweep across all remaining 14 stories: ALL Level A pages (1..N) + Level B Page 1 & 2
+      const seenStories = await runBoundedCatalogSweep({
+        catalogTotal,
+        timeoutMs: 360_000,
+        readCurrentKey: async step => {
           await selectLevel(page, LEVELS[0].ariaLabel)
           await rewindToPageOne(page)
-          const a1 = await measureSpread(page)
-          assertSpreadInvariants(a1, `${vp.name} | ${storyKey} | A p1/${a1.pageTotal}`, 'A', { vpName: vp.name })
-          mediaHeights.push(a1.media.height)
-          pagerTops.push(a1.pager.top)
-          for (let p = 2; p <= a1.pageTotal; p++) {
-            await advancePage(page)
-            const ap = await measureSpread(page)
-            assertSpreadInvariants(ap, `${vp.name} | ${storyKey} | A p${ap.pageNum}/${ap.pageTotal}`, 'A', { vpName: vp.name })
-            mediaHeights.push(ap.media.height)
-            pagerTops.push(ap.pager.top)
+          const p1A = await measureSpread(page)
+          return p1A.title || `story-${step}`
+        },
+        advance: prevKey => nextStory(page, prevKey),
+        onStory: async (storyKey, step) => {
+          const matchedTarget = TARGET_STORIES.find(t => t.pattern.test(storyKey))
+          if (matchedTarget || (foundTargets.size === 0 && step < 3)) {
+            if (matchedTarget) foundTargets.add(matchedTarget.id)
+            fullAuditedCount++
+            const targetId = matchedTarget?.id || undefined
+            for (const lvl of LEVELS) {
+              await selectLevel(page, lvl.ariaLabel)
+              await rewindToPageOne(page)
+              const first = await measureSpread(page)
+              assertSpreadInvariants(first, `${vp.name} | ${storyKey} | ${lvl.key} p1/${first.pageTotal}`, lvl.key, { vpName: vp.name, targetId })
+              mediaHeights.push(first.media.height)
+              pagerTops.push(first.pager.top)
+
+              for (let p = 2; p <= first.pageTotal; p++) {
+                await advancePage(page)
+                const pm = await measureSpread(page)
+                assertSpreadInvariants(pm, `${vp.name} | ${storyKey} | ${lvl.key} p${pm.pageNum}/${pm.pageTotal}`, lvl.key, { vpName: vp.name, targetId })
+                mediaHeights.push(pm.media.height)
+                pagerTops.push(pm.pager.top)
+              }
+            }
+          } else {
+            // Catalog-wide sweep across all remaining stories: ALL Level A pages (1..N) + Level B Page 1 & Level C Page 1 (readCurrentKey already placed us on Level A Page 1)
+            const a1 = await measureSpread(page)
+            assertSpreadInvariants(a1, `${vp.name} | ${storyKey} | A p1/${a1.pageTotal}`, 'A', { vpName: vp.name })
+            mediaHeights.push(a1.media.height)
+            pagerTops.push(a1.pager.top)
+            for (let p = 2; p <= a1.pageTotal; p++) {
+              await advancePage(page)
+              const ap = await measureSpread(page)
+              assertSpreadInvariants(ap, `${vp.name} | ${storyKey} | A p${ap.pageNum}/${ap.pageTotal}`, 'A', { vpName: vp.name })
+              mediaHeights.push(ap.media.height)
+              pagerTops.push(ap.pager.top)
+            }
+
+            await selectLevel(page, LEVELS[1].ariaLabel)
+            await rewindToPageOne(page)
+            const b1 = await measureSpread(page)
+            assertSpreadInvariants(b1, `${vp.name} | ${storyKey} | B p1/${b1.pageTotal}`, 'B', { vpName: vp.name })
+            mediaHeights.push(b1.media.height)
+            pagerTops.push(b1.pager.top)
+
+            await selectLevel(page, LEVELS[2].ariaLabel)
+            await rewindToPageOne(page)
+            const c1 = await measureSpread(page)
+            assertSpreadInvariants(c1, `${vp.name} | ${storyKey} | C p1/${c1.pageTotal}`, 'C', { vpName: vp.name })
+            mediaHeights.push(c1.media.height)
+            pagerTops.push(c1.pager.top)
           }
+        },
+      })
 
-          await selectLevel(page, LEVELS[1].ariaLabel)
-          await rewindToPageOne(page)
-          const b1 = await measureSpread(page)
-          assertSpreadInvariants(b1, `${vp.name} | ${storyKey} | B p1/${b1.pageTotal}`, 'B', { vpName: vp.name })
-          mediaHeights.push(b1.media.height)
-          pagerTops.push(b1.pager.top)
-
-          await selectLevel(page, LEVELS[2].ariaLabel)
-          await rewindToPageOne(page)
-          const c1 = await measureSpread(page)
-          assertSpreadInvariants(c1, `${vp.name} | ${storyKey} | C p1/${c1.pageTotal}`, 'C', { vpName: vp.name })
-          mediaHeights.push(c1.media.height)
-          pagerTops.push(c1.pager.top)
-        }
-
-        if (step < 51) await nextStory(page)
-      }
-
-      expect(seenStories.size, `${vp.name}: must sweep at least 17 catalog stories`).toBeGreaterThanOrEqual(17)
+      expect(seenStories.size, `${vp.name}: must sweep all ${catalogTotal} catalog stories`).toBe(catalogTotal)
       if (foundTargets.size > 0) {
         expect(foundTargets.has('apple'), `${vp.name}: must audit The Story of Apple Inc.`).toBe(true)
         expect(foundTargets.has('motivation'), `${vp.name}: must audit Understanding the Power of Our Motivation`).toBe(true)
@@ -360,5 +438,44 @@ test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & De
     }
     const drift = Math.max(...mediaHeights) - Math.min(...mediaHeights)
     expect(drift, `Theme switch drifted Media Stage by ${drift.toFixed(2)}px`).toBeLessThanOrEqual(2.0)
+  })
+
+  test('Catalog traversal helper scales to enlarged catalog, stops on cycle, and fails on stuck Reader or timeout', async () => {
+    // 1. Enlarged 75-article catalog traverses all 75 without hardcoded 52-step cutoff
+    let idx = 0
+    const enlarged = await runBoundedCatalogSweep({
+      catalogTotal: 75,
+      readCurrentKey: async () => `Story-${idx}`,
+      advance: async () => { idx += 1 },
+      onStory: async () => {},
+    })
+    expect(enlarged.size).toBe(75)
+
+    // 2. Stuck Reader (no-progress after advance) MUST throw instead of passing
+    await expect(runBoundedCatalogSweep({
+      catalogTotal: 10,
+      readCurrentKey: async () => 'Stuck-Story',
+      advance: async () => {},
+      onStory: async () => {},
+    })).rejects.toThrow(/No-progress loop/)
+
+    // 3. Premature cycle (3/10) MUST throw instead of silently passing
+    const cycleList = ['A', 'B', 'C', 'A', 'B']
+    let cIdx = 0
+    await expect(runBoundedCatalogSweep({
+      catalogTotal: 10,
+      readCurrentKey: async () => cycleList[cIdx],
+      advance: async () => { cIdx += 1 },
+      onStory: async () => {},
+    })).rejects.toThrow(/Premature cycle/)
+
+    // 4. Bounded timeout enforcement
+    await expect(runBoundedCatalogSweep({
+      catalogTotal: 5,
+      timeoutMs: -1,
+      readCurrentKey: async () => 'Any',
+      advance: async () => {},
+      onStory: async () => {},
+    })).rejects.toThrow(/exceeded/)
   })
 })
