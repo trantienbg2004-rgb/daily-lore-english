@@ -69,45 +69,47 @@
 }
 
 .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   width: 100%;
   max-width: none;
-  height: auto;
-  min-height: 156px;
-  max-height: clamp(168px, 35vh, 270px);
+  height: var(--saga-media-h, calc(var(--saga-photo-h, 184px) + 24px));
+  min-height: 0;
+  max-height: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 5px;
   overflow: hidden;
   box-sizing: border-box;
 }
 
 .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media .photo-figure.lore-photo-figure,
 .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media .photo-figure.lore-photo-figure.hero-media {
-  flex: 0 1 auto;
-  width: fit-content;
-  height: fit-content;
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
   min-height: 0;
   max-width: 100%;
-  max-height: calc(100% - 26px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  max-height: none;
+  display: block;
+  line-height: 0;
   margin: 0 auto;
+  overflow: hidden;
 }
 
 .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media .lore-photo-tight-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
+  width: fit-content;
+  height: auto;
   max-width: 100%;
   max-height: 100%;
   min-height: 0;
-  height: auto;
+  line-height: 0;
 }
 
 .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media img.hero-photo {
+  display: block;
   max-width: 100%;
   max-height: 100%;
   width: auto;
@@ -116,15 +118,15 @@
 }
 
 .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media .lore-photo-caption {
-  flex: 0 0 auto;
+  grid-row: 2;
   white-space: normal;
   text-align: center;
   line-height: 1.3;
-  margin-top: 4px;
+  margin-top: 0;
 }
 
 .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card {
-  flex: 0 0 auto;
+  flex: 1 1 0;
   min-height: 0;
   max-width: none;
   padding-bottom: 6px;
@@ -143,6 +145,9 @@
     height: auto;
     min-height: 0;
     max-height: 156px;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card {
+    flex: 0 0 auto;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface {
     padding-bottom: 6px;
@@ -219,7 +224,7 @@
     max-height: 100%;
     width: 100%;
     margin: 0;
-    padding: 6px;
+    padding: 0;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .post-head {
     grid-column: 2;
@@ -290,9 +295,18 @@
 /* ---- MODE D: Laptop / Desktop Editorial Spread (>=960px & >=521px) ---- */
 @media (min-width: 960px) and (min-height: 521px) {
   /* Keep shell & bottom-nav width identical across Read, Words, and Review tabs on desktop */
-  .app-shell {
+  .app-shell[data-reader-mode],
+  .app-shell:not(.reading-mode),
+  .app-shell.lore-editorial-v5 {
+    --saga-shell-w: 100%;
     max-width: 100vw;
     width: 100%;
+  }
+  .app-shell[data-reader-mode] .bottom-nav,
+  .app-shell:not(.reading-mode) .bottom-nav,
+  .app-shell.lore-editorial-v5 .bottom-nav {
+    width: 100%;
+    max-width: 100vw;
   }
   .app-shell:not(.reading-mode) > main.app-content {
     max-width: 560px;
@@ -314,33 +328,33 @@
     padding: 14px 32px 14px;
     overflow: hidden;
   }
-  /* 4-row grid vertically centers the right-column editorial stack opposite
-     the archival image, eliminating the 285px dead tail gap while anchoring the pager. */
+  /* 2-row bounded editorial grid: H1 + bounded prose column opposite the archival
+     image, keeping right-column prose cleanly above the anchored pager on all stories. */
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface {
     display: grid;
     grid-template-columns: minmax(340px, 47%) minmax(0, 53%);
-    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
     column-gap: 36px;
-    row-gap: 10px;
-    align-items: center;
-    padding: 8px 0;
+    row-gap: 12px;
+    align-items: start;
+    padding: 16px 0 6px;
     overflow: hidden;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
     grid-column: 1;
-    grid-row: 1 / 5;
-    height: 100%;
-    min-height: 0;
-    max-height: 410px;
+    grid-row: 1 / 3;
+    height: 384px;
+    min-height: 384px;
+    max-height: 384px;
     width: 100%;
     align-self: center;
     margin: 0;
-    padding: 4px;
+    padding: 0;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .post-head {
     grid-column: 2;
-    grid-row: 2;
-    align-self: end;
+    grid-row: 1;
+    align-self: start;
     text-align: left;
     margin: 0;
     padding: 0;
@@ -351,13 +365,19 @@
     line-height: 1.22;
     text-align: left;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface .reading-card,
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface .reading-card.reading-card-with-photo,
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface .reading-card.reading-card-no-photo {
     grid-column: 2;
-    grid-row: 3;
-    align-self: start;
+    grid-row: 2;
+    align-self: stretch;
     padding: 0;
     margin: 0;
     max-width: 44ch;
+    min-height: 0;
+    height: auto;
+    max-height: 100%;
+    overflow-y: auto;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card .article-text {
     font-size: 19.5px;
