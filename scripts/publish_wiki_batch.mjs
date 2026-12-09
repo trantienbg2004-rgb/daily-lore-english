@@ -4364,12 +4364,10 @@ export async function runPublishWikiBatch({
      return
     }
     if(!dryRun){
-     const isProdGemini=callGeminiImpl===callGeminiFlashLite
      const sharedGate=await runSharedPublishGate(writeRoot,[story],{
       allowReplace:Boolean(item._regenerate&&targetStoryIds.has(story.id)),
-      enforceMaxChars:isProdGemini,
-      enforceContract:isProdGemini,
-      ...(isProdGemini?{}:{cefrGateFn:()=>({ok:true})}),
+      enforceMaxChars:true,
+      enforceContract:true,
      })
      if(sharedGate.rejected.length>0){
       throw Error(`Story failed shared publish gate: ${sharedGate.rejected[0].reason}`)

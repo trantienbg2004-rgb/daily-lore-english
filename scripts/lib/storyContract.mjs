@@ -112,6 +112,10 @@ export function validateStoryContract(story,{
    if(wc<minWords||wc>maxWords){
     errors.push(`${level}:page-${idx+1}:word-density(${wc}w)`)
    }
+   const pageCharLen=String(page?.text||'').trim().length
+   if(enforceMaxChars&&pageCharLen>CONTRACT_PAGE_CHAR_BOUNDS.max){
+    errors.push(`${level}:page-${idx+1}:text-too-long(${pageCharLen}>${CONTRACT_PAGE_CHAR_BOUNDS.max})`)
+   }
    const img=String(page?.image||'').trim()
    if(requirePhotoPerPage&&!img){
     errors.push(`${level}:page-${idx+1}:missing-photo`)

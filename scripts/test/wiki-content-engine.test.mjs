@@ -116,7 +116,7 @@ function makeSynchronizedDraft(title,{p0ImgId='IMG_0',p2ImgId=null,withUncertain
 
  const b1P4=withUncertainty
   ?`Medical reviews warn that ${title} may cause serious side effects and toxic harm at high doses. Experts still disagree about safe long-term limits for daily use. Because each body reacts in its own way, doctors stress close care instead of one fixed rule. Independent teams keep checking lab notes and field reports so public advice stays honest.`
-  :`In 1998, trained care teams set up regular checks around ${title} to track damp air, winter rain, and 15 percent moisture shifts. Large yearly crowds also slowly wear down older public steps and lower corners along the outer walls. Meanwhile, local museums scanned hundreds of old plans and notes so engineers can guide careful repairs today.`
+  :`In 1998, trained care teams set up regular checks around ${title} to track damp air, winter rain, and 15 percent moisture shifts. Large yearly crowds also wear down older steps. Local museums scanned old plans and notes. Engineers use them to guide careful repairs today.`
 
  const c1P4=withUncertainty
   ?`Contemporary clinical reviews caution that ${title} may provoke severe adverse effects and measurable toxicity at high dosages, while specialists continue disputing definitive long-term safety limits. Because bodily responses remain varied across populations, oversight committees emphasize disciplined risk disclosure and ongoing empirical review rather than treating early consensus as settled medical certainty.`
@@ -144,7 +144,7 @@ function makeSynchronizedDraft(title,{p0ImgId='IMG_0',p2ImgId=null,withUncertain
   ],
   variants:{
    'A1-A2':{
-    headline:`How ${title} Shaped Daily Valley Life`,
+    headline:`How ${title} Shaped Life`,
     pages:[
      {text:`Back in 1884, local workers built ${title} from pale stone on a hill. They added strong wood beams and deep water paths. Soon, people met near the tall walls. This bold work changed daily life across the valley.`,imageId:p0ImgId,caption:`Historic view of ${title}`,evidenceIds:['P1']},
      {text:`In 1892, old town books told a warm story about trade. Traders walked 40 kilometers down dusty roads to reach ${title} each spring. They set up busy stalls along the wide open square. Parents brought kids to buy cloth, grain, and fresh fruit. Town leaders also stood on the steps to share local news with families.`,imageId:null,caption:'',evidenceIds:['P2']},
@@ -155,7 +155,7 @@ function makeSynchronizedDraft(title,{p0ImgId='IMG_0',p2ImgId=null,withUncertain
     glossary:[]
    },
    'B1-B2':{
-    headline:`Inside the Remarkable Civic Design of ${title}`,
+    headline:`Civic Craft of ${title}`,
     pages:[
      {text:`When regional builders finished ${title} in 1884, they joined pale stone blocks with strong timber frames and deep drains. That solid plan soon turned an open ridge into a trusted center for nearby towns.`,imageId:p0ImgId,caption:`Historic view of ${title}`,evidenceIds:['P1']},
      {text:`Town records from 1892 show how ${title} shaped local trade across 40 kilometers of valley roads each spring. Along the wide central terrace, visiting traders sold spices, woven cloth, fresh grain, and sturdy farm tools. Nearby, town leaders met to set shared rules that built steady trust across the valley.`,imageId:null,caption:'',evidenceIds:['P2']},
@@ -166,7 +166,7 @@ function makeSynchronizedDraft(title,{p0ImgId='IMG_0',p2ImgId=null,withUncertain
     glossary:[]
    },
    'C1-C2':{
-    headline:`Why ${title} Still Guides Regional Urban Heritage`,
+    headline:`Why ${title} Guides Urban Heritage`,
     pages:[
      {text:`When regional builders completed ${title} in 1884, they combined interlocking limestone masonry, resilient timber framing, and concealed drainage channels. That disciplined engineering transformed an exposed hillside into an enduring landmark.`,imageId:p0ImgId,caption:`Historic view of ${title}`,evidenceIds:['P1']},
      {text:`Municipal archives from 1892 demonstrate how ${title} drove sustained commercial growth across 40 kilometers of seasonal trade routes, gathering visiting merchants alongside civic assemblies upon its central terrace. Within those recurring public meetings, commercial negotiation routinely intersected with regional governance and customs oversight, offering historians clear evidence of earlier urban coordination.`,imageId:null,caption:'',evidenceIds:['P2']},
@@ -674,9 +674,9 @@ test('regeneration, isolated pilot, retry-skipped-quality, and catalog snapshot 
 
   // 3. Valid opt-in regeneration replaces story in-place while preserving id, sourcePageId, category, publishedAt, and prior catalog snapshot
   const updatedDraft=makeSynchronizedDraft('Stone Citadel')
-  updatedDraft.variants['A1-A2'].headline='How Stone Citadel Changed Regional Valley Life'
-  updatedDraft.variants['B1-B2'].headline='Inside the Enduring Stone Craft of Stone Citadel'
-  updatedDraft.variants['C1-C2'].headline='How Stone Citadel Continues to Shape Civic Heritage'
+  updatedDraft.variants['A1-A2'].headline='How Stone Citadel Changed Valley Life'
+  updatedDraft.variants['B1-B2'].headline='Stone Craft of Stone Citadel'
+  updatedDraft.variants['C1-C2'].headline='How Stone Citadel Shapes Civic Heritage'
   const okRegen=await runPublishWikiBatch({
    root:prodDir,
    queueFile,
@@ -697,7 +697,7 @@ test('regeneration, isolated pilot, retry-skipped-quality, and catalog snapshot 
   assert.equal(afterRegen.sourcePageId,originalStory.sourcePageId)
   assert.equal(afterRegen.category,originalStory.category)
   assert.equal(afterRegen.publishedAt,'2026-01-15T10:00:00.000Z')
-  assert.equal(afterRegen.title,'Inside the Enduring Stone Craft of Stone Citadel')
+  assert.equal(afterRegen.title,'Stone Craft of Stone Citadel')
   assert.equal((await verifyWikiRelease(prodDir)).total,1)
 
   // 4. Previous catalog-index snapshot is preserved and can be restored atomically

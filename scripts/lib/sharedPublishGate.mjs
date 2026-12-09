@@ -37,6 +37,7 @@ export function readCatalogSnapshot(rootDir) {
 export async function runSharedPublishGate(rootDir, candidates, {
   expectedContentHash = undefined,
   allowReplace = false,
+  duplicateMode = 'reject',
   skipDict = false,
   enforceMaxChars = true,
   enforceContract = true,
@@ -64,18 +65,44 @@ export async function runSharedPublishGate(rootDir, candidates, {
 
   const preAccepted = []
   const rejected = []
+  const skippedDuplicates = []
 
   for (const story of (candidates || [])) {
     const issues = []
+    const dupIssues = []
+    const srcUrl = String(story?.sourceUrl || '').trim()
 
-    // 1. Schema & structural integrity
+    // 7. Dedupe (checked first when duplicateMode === 'skip' so concurrent/existing duplicates are skipped, never overwritten)
+    if (!allowReplace) {
+      if (story?.id && seenIds.has(story.id)) dupIssues.push(`duplicate_id:${story.id}`)
+      if (story?.sourcePageId != null && seenPageIds.has(story.sourcePageId)) dupIssues.push(`duplicate_page_id:${story.sourcePageId}`)
+      if (normUrl(srcUrl) && seenUrls.has(normUrl(srcUrl))) dupIssues.push(`duplicate_source_url:${srcUrl}`)
+      if (normTitle(story?.title) && seenTitles.has(normTitle(story.title))) dupIssues.push(`duplicate_title:${story.title}`)
+    }
+    if (dupIssues.length > 0 && duplicateMode === 'skip') {
+      skippedDuplicates.push({ story, reason: dupIssues.join(' | '), issues: dupIssues })
+      continue
+    }
+    issues.push(...dupIssues)
+
+    // 1. Schema & structural integrity (V3 photo-per-page enforces full validateStoryContract incl. dimensions on every page)
     if (enforceContract) {
-      const contract = validateStoryContract(story, { enforceMaxChars, requirePhotoDimensions: false })
-      if (!contract.ok) issues.push(...contract.errors)
+      const isV3 = story?.editorialLayout === 'lore-cards-v2' || Number(story?.schemaVersion || 0) >= 3 || Object.values(story?.levelVariants || {}).some(v => (v?.pages || []).filter(p => p?.image).length >= 3)
+      if (isV3) {
+        const contract = validateStoryContract(story, { enforceMaxChars, requirePhotoDimensions: true })
+        if (!contract.ok) issues.push(...contract.errors)
+      } else {
+        for (const [lv, data] of Object.entries(story?.levelVariants || {})) {
+          const h = String(data?.headline || '').trim()
+          if (!h) issues.push(`${lv}:missing-headline`)
+          else if (enforceMaxChars && h.length > CAPTION_MAX_CHARS) issues.push(`${lv}:headline-too-long(${h.length}>${CAPTION_MAX_CHARS})`)
+          const pages = Array.isArray(data?.pages) ? data.pages : []
+          if (pages.length < 4 || pages.length > 8) issues.push(`${lv}:page-count(${pages.length})`)
+        }
+      }
     }
 
     // 2. Source provenance
-    const srcUrl = String(story?.sourceUrl || '').trim()
     if (!/^https?:\/\//i.test(srcUrl) || !String(story?.sourceTitle || story?.title || '').trim()) {
       issues.push('missing_source_provenance')
     }
@@ -108,15 +135,7 @@ export async function runSharedPublishGate(rootDir, candidates, {
     // 5. CEFR & editorial contract
     const abs = cefrGateFn(story)
     if (abs && abs.ok === false) {
-      issues.push(...(abs.failures || ['cefr_gate_failed']))
-    }
-
-    // 7. Dedupe (unless allowReplace for explicit regeneration)
-    if (!allowReplace) {
-      if (story?.id && seenIds.has(story.id)) issues.push(`duplicate_id:${story.id}`)
-      if (story?.sourcePageId != null && seenPageIds.has(story.sourcePageId)) issues.push(`duplicate_page_id:${story.sourcePageId}`)
-      if (normUrl(srcUrl) && seenUrls.has(normUrl(srcUrl))) issues.push(`duplicate_source_url:${srcUrl}`)
-      if (normTitle(story?.title) && seenTitles.has(normTitle(story.title))) issues.push(`duplicate_title:${story.title}`)
+      issues.push(...(abs.failures || abs.errors || ['cefr_gate_failed']))
     }
 
     if (issues.length > 0) {
@@ -149,5 +168,6 @@ export async function runSharedPublishGate(rootDir, candidates, {
     snapshotHash: snapshot.contentHash,
     accepted,
     rejected,
+    skippedDuplicates,
   }
 }

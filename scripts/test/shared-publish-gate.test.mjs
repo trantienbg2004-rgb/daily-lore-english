@@ -113,5 +113,12 @@ test('Shared Node.js Gate dry-run: valid candidate passes, 6 fault injections bl
   assert.equal(r8.ok, false)
   assert.equal(r8.revisionConflict, true)
 
+  // 9. Non-Gemini / external candidate exceeding 285 chars per page is blocked unconditionally
+  const over285 = makeValidStory({ id: 'saga-wiki:90011', sourcePageId: 90011, title: 'Over 285 Story', sourceUrl: 'https://en.wikipedia.org/wiki/Over_285' })
+  over285.levelVariants['B1-B2'].pages[0].text = 'Short first sentence here. Second short sentence adds clear facts. Third short sentence gives more detail. Fourth short sentence brings more context. Fifth short sentence keeps going. Sixth short sentence adds extra words. Seventh short sentence pushes total characters past two hundred eighty five!'
+  const r9 = await runSharedPublishGate(root, [over285], { cefrGateFn: passCefr, dictGateFn: passDict })
+  assert.equal(r9.ok, false)
+  assert.match(r9.rejected[0].reason, /285|too[-_]long|chars/i)
+
   fs.rmSync(root, { recursive: true, force: true })
 })

@@ -470,7 +470,15 @@ export async function importExternalBatch({
   let catalogTotal = existing.stories.length
   let dictAccepted = accepted
   if (accepted.length > 0) {
-    const sharedGate = await runSharedPublishGate(root, accepted, { allowReplace: true, cefrGateFn: () => ({ ok: true }) })
+    const sharedGate = await runSharedPublishGate(root, accepted, { allowReplace: false, duplicateMode: 'skip', cefrGateFn: () => ({ ok: true }) })
+    for (const dup of (sharedGate.skippedDuplicates || [])) {
+      skippedDuplicates.push({
+        file: dup.story?.sourceTitle || dup.story?.title || '(duplicate)',
+        title: dup.story?.title || '',
+        wikipediaTitle: dup.story?.sourceTitle || '',
+        reason: dup.reason,
+      })
+    }
     for (const rej of sharedGate.rejected) {
       rejected.push({
         file: rej.story?.sourceTitle || rej.story?.title || '(shared-gate)',

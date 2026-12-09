@@ -19,6 +19,8 @@ function makeMockStory({ pageId = 90001, title = 'How Canal Locks Link Two Ocean
   const makePages = prose => Array.from({ length: 5 }, (_, i) => ({
     text: `${prose} Part ${i + 1} adds clear facts.`,
     image: `https://upload.wikimedia.org/wikipedia/commons/a/a${i}/Canal_Test_${i}.jpg`,
+    imageWidth: 800,
+    imageHeight: 600,
     caption: `Canal lock chamber photo ${i + 1}`,
     imageProvenance: {
       credit: 'Wikimedia Commons Contributor',
@@ -131,6 +133,8 @@ test('prepareStudioBatch + importExternalBatch reuse .studio-cache.json photos a
   }
   const mockPhotos = Array.from({ length: 5 }, (_, i) => ({
     url: `https://upload.wikimedia.org/wikipedia/commons/c/c${i}/Panama_Lock_${i}.jpg`,
+    width: 800,
+    height: 600,
     caption: `Miraflores lock chamber view ${i + 1}.`,
     fileTitle: `File:Panama_Lock_${i}.jpg`,
     provenance: {
