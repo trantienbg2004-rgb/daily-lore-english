@@ -314,6 +314,14 @@ export function suffixLemmaCandidates(word) {
     add(`${w.slice(0, -2)}e`)
     add(`${w.slice(0, -1)}e`)
   }
+  if (w.endsWith('ization') && w.length > 9) {
+    add(`${w.slice(0, -7)}ize`)
+    add(`${w.slice(0, -7)}ise`)
+  }
+  if (w.endsWith('isation') && w.length > 9) {
+    add(`${w.slice(0, -7)}ise`)
+    add(`${w.slice(0, -7)}ize`)
+  }
   if (w.endsWith('ier') && w.length > 5) add(`${w.slice(0, -3)}y`)
   if (w.endsWith('iest') && w.length > 6) add(`${w.slice(0, -4)}y`)
   if (w.endsWith('er') && w.length > 4) {
@@ -1136,6 +1144,9 @@ export async function lookupDictionaryTerm(
       const candidates = [normalized]
       const mapped = lemmaMap?.[normalized]
       if (mapped && !candidates.includes(mapped)) candidates.push(mapped)
+      for (const cand of suffixLemmaCandidates(normalized)) {
+        if (!candidates.includes(cand)) candidates.push(cand)
+      }
       for (const cand of candidates) {
         const entry = learnerLexicon[cand]
         const rawOptions = Array.isArray(entry?.senses)

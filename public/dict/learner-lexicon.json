@@ -1,1 +1,352 @@
-{}
+{
+  "efficiently": {
+    "lemma": "efficiently",
+    "pos": "adv",
+    "ipa": "/ɪˈfɪʃəntli/",
+    "cefr": "B1",
+    "senses": [{ "partOfSpeech": "adv", "definition": "In a well-organized way that achieves results without wasting time, energy, or resources." }]
+  },
+  "reviewer": {
+    "lemma": "reviewer",
+    "pos": "noun",
+    "ipa": "/rɪˈvjuːər/",
+    "cefr": "B1",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A person who evaluates and writes an opinion about a book, film, performance, or academic work." }]
+  },
+  "short-term": {
+    "lemma": "short-term",
+    "pos": "adj",
+    "ipa": "/ˌʃɔːrt ˈtɜːrm/",
+    "cefr": "B2",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Lasting for or relating to only a brief period of time." }]
+  },
+  "supplementary": {
+    "lemma": "supplementary",
+    "pos": "adj",
+    "ipa": "/ˌsʌplɪˈmɛntəri/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Added to complete or enhance something else." }]
+  },
+  "aesthetically": {
+    "lemma": "aesthetically",
+    "pos": "adv",
+    "ipa": "/ɛsˈθɛtɪkli/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "adv", "definition": "In a way that relates to beauty or artistic appearance." }]
+  },
+  "biocompatible": {
+    "lemma": "biocompatible",
+    "pos": "adj",
+    "ipa": "/ˌbaɪoʊkəmˈpætəbəl/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Safe to place inside living tissue without causing toxic injury or rejection." }]
+  },
+  "postseason": {
+    "lemma": "postseason",
+    "pos": "noun",
+    "ipa": "/ˌpoʊstˈsiːzən/",
+    "cefr": "B2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "Playoff games or tournaments held after the regular sports season ends." }]
+  },
+  "non-morphemic": {
+    "lemma": "non-morphemic",
+    "pos": "adj",
+    "ipa": "/ˌnɒn mɔːrˈfiːmɪk/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Relating to a written symbol or sound unit that does not represent a distinct unit of meaning." }]
+  },
+  "acetylsalicylic": {
+    "lemma": "acetylsalicylic",
+    "pos": "adj",
+    "ipa": "/əˌsiːtəlˌsælɪˈsɪlɪk/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Describing acetylsalicylic acid, the active chemical compound in aspirin." }]
+  },
+  "salicylic": {
+    "lemma": "salicylic",
+    "pos": "adj",
+    "ipa": "/ˌsælɪˈsɪlɪk/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Relating to salicylic acid, a compound originally derived from willow bark and used in medicine." }]
+  },
+  "epistolary": {
+    "lemma": "epistolary",
+    "pos": "adj",
+    "ipa": "/ɪˈpɪstəlɛri/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Written in the form of letters, diary entries, or documents." }]
+  },
+  "vampiric": {
+    "lemma": "vampiric",
+    "pos": "adj",
+    "ipa": "/væmˈpɪrɪk/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Resembling or characteristic of a vampire." }]
+  },
+  "folkloric": {
+    "lemma": "folkloric",
+    "pos": "adj",
+    "ipa": "/foʊkˈlɔːrɪk/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Relating to traditional stories, customs, and beliefs passed down in a culture." }]
+  },
+  "plumbum": {
+    "lemma": "plumbum",
+    "pos": "noun",
+    "ipa": "/ˈplʌmbəm/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "The Latin name for the chemical element lead, from which its symbol Pb derives." }]
+  },
+  "passivate": {
+    "lemma": "passivate",
+    "pos": "verb",
+    "ipa": "/ˈpæsɪveɪt/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "verb", "definition": "To make a metal surface less reactive to air or corrosion by forming a thin protective film." }]
+  },
+  "transuranic": {
+    "lemma": "transuranic",
+    "pos": "adj",
+    "ipa": "/ˌtrænzjʊˈrænɪk/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Relating to chemical elements with an atomic number greater than 92 (uranium)." }]
+  },
+  "pyrophoric": {
+    "lemma": "pyrophoric",
+    "pos": "adj",
+    "ipa": "/ˌpaɪrəˈfɔːrɪk/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Capable of igniting spontaneously when exposed to air." }]
+  },
+  "polyatomic": {
+    "lemma": "polyatomic",
+    "pos": "adj",
+    "ipa": "/ˌpɒliəˈtɒmɪk/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Composed of two or more atoms bonded together." }]
+  },
+  "warhead": {
+    "lemma": "warhead",
+    "pos": "noun",
+    "ipa": "/ˈwɔːrhɛd/",
+    "cefr": "B2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "The explosive or destructive front section of a missile, rocket, or torpedo." }]
+  },
+  "weaponry": {
+    "lemma": "weaponry",
+    "pos": "noun",
+    "ipa": "/ˈwɛpənri/",
+    "cefr": "B2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "Weapons considered collectively." }]
+  },
+  "subsystem": {
+    "lemma": "subsystem",
+    "pos": "noun",
+    "ipa": "/ˈsʌbsɪstəm/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A smaller self-contained system operating within a larger system." }]
+  },
+  "unpowered": {
+    "lemma": "unpowered",
+    "pos": "adj",
+    "ipa": "/ʌnˈpaʊərd/",
+    "cefr": "B2",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Operating without an engine or external power source." }]
+  },
+  "ruminant": {
+    "lemma": "ruminant",
+    "pos": "noun",
+    "ipa": "/ˈruːmɪnənt/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A hooved mammal, such as a sheep or cow, that digests plant food in a multi-chambered stomach." }]
+  },
+  "woody": {
+    "lemma": "woody",
+    "pos": "adj",
+    "ipa": "/ˈwʊdi/",
+    "cefr": "B2",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Having hard stems or textures like wood, or covered with trees." }]
+  },
+  "pastoralism": {
+    "lemma": "pastoralism",
+    "pos": "noun",
+    "ipa": "/ˈpæstərəlɪzəm/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A form of agriculture centered on raising and herding grazing livestock." }]
+  },
+  "mouflon": {
+    "lemma": "mouflon",
+    "pos": "noun",
+    "ipa": "/ˈmuːflɒn/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A wild sheep native to western Asia and parts of Europe, considered an ancestor of domestic sheep." }]
+  },
+  "watchtower": {
+    "lemma": "watchtower",
+    "pos": "noun",
+    "ipa": "/ˈwɒtʃtaʊər/",
+    "cefr": "B2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A tall tower built to observe surrounding territory and guard against danger." }]
+  },
+  "unhoused": {
+    "lemma": "unhoused",
+    "pos": "adj",
+    "ipa": "/ʌnˈhaʊzd/",
+    "cefr": "B2",
+    "senses": [{ "partOfSpeech": "adj", "definition": "Lacking stable, permanent housing." }]
+  },
+  "enumeration": {
+    "lemma": "enumeration",
+    "pos": "noun",
+    "ipa": "/ɪˌnjuːməˈreɪʃən/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "The act of counting or listing items one by one." }]
+  },
+  "veneer": {
+    "lemma": "veneer",
+    "pos": "noun",
+    "ipa": "/vəˈnɪər/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A thin decorative layer of wood or an outward appearance that hides true nature." }]
+  },
+  "volition": {
+    "lemma": "volition",
+    "pos": "noun",
+    "ipa": "/vəˈlɪʃən/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "The power of making a conscious choice or decision by one's own will." }]
+  },
+  "masterclass": {
+    "lemma": "masterclass",
+    "pos": "noun",
+    "ipa": "/ˈmɑːstərklɑːs/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "noun", "definition": "An expert-level lesson or demonstration of outstanding skill." }]
+  },
+  "determinant": {
+    "lemma": "determinant",
+    "pos": "noun",
+    "ipa": "/dɪˈtɜːrmɪnənt/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A factor that strongly influences or decides an outcome." }]
+  },
+  "organelle": {
+    "lemma": "organelle",
+    "pos": "noun",
+    "ipa": "/ˌɔːrɡəˈnɛl/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A specialized structure inside a living cell that performs a specific function." }]
+  },
+  "inactivate": {
+    "lemma": "inactivate",
+    "pos": "verb",
+    "ipa": "/ɪnˈæktɪveɪt/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "verb", "definition": "To render a substance, virus, or process no longer active." }]
+  },
+  "regularize": {
+    "lemma": "regularize",
+    "pos": "verb",
+    "ipa": "/ˈrɛɡjələraɪz/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "verb", "definition": "To make a system, rule, or form uniform and consistent." }]
+  },
+  "decolonize": {
+    "lemma": "decolonize",
+    "pos": "verb",
+    "ipa": "/diːˈkɒlənaɪz/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "verb", "definition": "To free a territory or institution from colonial control and influence." }]
+  },
+  "demarcate": {
+    "lemma": "demarcate",
+    "pos": "verb",
+    "ipa": "/ˈdiːmɑːrkeɪt/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "verb", "definition": "To set or mark clear boundaries or limits." }]
+  },
+  "morpheme": {
+    "lemma": "morpheme",
+    "pos": "noun",
+    "ipa": "/ˈmɔːrfiːm/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "The smallest grammatical unit in a language that carries meaning." }]
+  },
+  "grapheme": {
+    "lemma": "grapheme",
+    "pos": "noun",
+    "ipa": "/ˈɡræfiːm/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "The smallest functional unit in a writing system, such as a letter or character." }]
+  },
+  "loanword": {
+    "lemma": "loanword",
+    "pos": "noun",
+    "ipa": "/ˈloʊnwɜːrd/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A word adopted from another language with little or no translation." }]
+  },
+  "eukaryote": {
+    "lemma": "eukaryote",
+    "pos": "noun",
+    "ipa": "/juːˈkærioʊt/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "An organism whose cells contain a membrane-bound nucleus." }]
+  },
+  "prokaryote": {
+    "lemma": "prokaryote",
+    "pos": "noun",
+    "ipa": "/proʊˈkærioʊt/",
+    "cefr": "C2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A single-celled organism lacking a membrane-bound nucleus, such as bacteria or archaea." }]
+  },
+  "townspeople": {
+    "lemma": "townspeople",
+    "pos": "noun",
+    "ipa": "/ˈtaʊnzpiːpəl/",
+    "cefr": "B2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "The people who live in a particular town." }]
+  },
+  "flashpoint": {
+    "lemma": "flashpoint",
+    "pos": "noun",
+    "ipa": "/ˈflæʃpɔɪnt/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A place or issue where sudden conflict or violence is likely to break out." }]
+  },
+  "waterwheel": {
+    "lemma": "waterwheel",
+    "pos": "noun",
+    "ipa": "/ˈwɔːtərwiːl/",
+    "cefr": "B2",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A wheel turned by flowing or falling water to drive machinery." }]
+  },
+  "watercourse": {
+    "lemma": "watercourse",
+    "pos": "noun",
+    "ipa": "/ˈwɔːtərkɔːrs/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A natural or artificial channel through which water flows, such as a river or stream." }]
+  },
+  "mollusk": {
+    "lemma": "mollusk",
+    "pos": "noun",
+    "ipa": "/ˈmɒləsk/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "noun", "definition": "A soft-bodied invertebrate animal, often protected by a hard shell, such as a snail or clam." }]
+  },
+  "overemphasizing": {
+    "lemma": "overemphasize",
+    "pos": "verb",
+    "ipa": "/ˌoʊvərˈɛmfəsaɪz/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "verb", "definition": "To give excessive importance or attention to something." }]
+  },
+  "overstretching": {
+    "lemma": "overstretch",
+    "pos": "verb",
+    "ipa": "/ˌoʊvərˈstrɛtʃ/",
+    "cefr": "C1",
+    "senses": [{ "partOfSpeech": "verb", "definition": "To extend or strain resources, abilities, or limits beyond what is sustainable." }]
+  }
+}

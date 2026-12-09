@@ -28,6 +28,7 @@ import {
   validateWikiStory,
 } from './wiki/catalog.mjs'
 import { evaluateAbsoluteCEFRGate, evaluateArticleCEFR } from './wiki/cefrProfiler.mjs'
+import { validateBatchDictionaryPreflight } from './lib/dictionaryPreflightGate.mjs'
 import { verifyWikiRelease } from './build-reader-index.mjs'
 import {
   BANNED_FILLER_CLOSERS,
@@ -466,7 +467,28 @@ export async function importExternalBatch({
   }
 
   let catalogTotal = existing.stories.length
-  if (!dryRun && accepted.length > 0) {
+  let dictAccepted = accepted
+  if (accepted.length > 0) {
+    const dictPreflight = await validateBatchDictionaryPreflight(root, accepted)
+    for (const rej of dictPreflight.rejected) {
+      rejected.push({
+        file: rej.story?.sourceTitle || rej.story?.title || '(dict-preflight)',
+        title: rej.story?.title || '',
+        wikipediaTitle: rej.story?.sourceTitle || '',
+        reason: rej.reason,
+        issues: [{
+          level: 'DICT',
+          page: null,
+          field: 'dictionary',
+          code: rej.reason.split(':')[0],
+          message: rej.reason,
+          details: rej.details,
+        }],
+      })
+    }
+    dictAccepted = dictPreflight.accepted
+  }
+  if (!dryRun && dictAccepted.length > 0) {
     // Re-read latest catalog immediately before atomic write to prevent concurrent-publish duplicates
     const latestCatalog = await readWikiCatalog(root)
     const latestPageIds = new Set(latestCatalog.stories.map(s => s.sourcePageId))
@@ -477,7 +499,7 @@ export async function importExternalBatch({
       for (const p of s.pages || []) if (p?.image) latestImages.add(p.image)
     }
     const finalAccepted = []
-    for (const st of accepted) {
+    for (const st of dictAccepted) {
       const stUrl = normalizeUrl(st.sourceUrl)
       const stTitle = normalizeTitle(st.title)
       const stImages = (st.pages || []).map(p => p.image).filter(Boolean)
