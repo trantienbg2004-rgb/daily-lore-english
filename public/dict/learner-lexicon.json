@@ -390,5 +390,61 @@
         "definition": "In an extraordinary manner."
       }
     ]
+  },
+  "domestication": {
+    "lemma": "domestication",
+    "pos": "noun",
+    "ipa": "/dəˌmɛstəˈkeɪʃən/",
+    "cefr": "C1",
+    "source": "https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict",
+    "license": "BSD-2-Clause",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "The act of domesticating, or accustoming to home; the action of taming wild animals or breeding plants."
+      }
+    ]
+  },
+  "fireside": {
+    "lemma": "fireside",
+    "pos": "noun",
+    "ipa": "/ˈfaɪɚˌsaɪd/",
+    "cefr": "B2",
+    "source": "https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict",
+    "license": "BSD-2-Clause",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "The area near a domestic fire or hearth."
+      }
+    ]
+  },
+  "storytelling": {
+    "lemma": "storytelling",
+    "pos": "noun",
+    "ipa": "/ˈstɔɹiˌtɛlɪŋ/",
+    "cefr": "B2",
+    "source": "https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict",
+    "license": "BSD-2-Clause",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "The act and skills of presenting stories and tales."
+      }
+    ]
+  },
+  "attendee": {
+    "lemma": "attendee",
+    "pos": "noun",
+    "ipa": "/əˈtɛnˈdi/",
+    "cefr": "B2",
+    "source": "https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict",
+    "license": "BSD-2-Clause",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "A person who is in attendance or in the audience of an event."
+      }
+    ]
   }
 }
