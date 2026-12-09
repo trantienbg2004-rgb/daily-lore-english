@@ -21,6 +21,7 @@ import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,col
 import {CEFR_ABSOLUTE_THRESHOLDS,CEFR_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
 import {validateBatchDictionaryPreflight} from './lib/dictionaryPreflightGate.mjs'
 import {runSharedPublishGate} from './lib/sharedPublishGate.mjs'
+import {verifyCandidateBindingBeforeWrite} from './lib/stagedLayoutGate.mjs'
 import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-prompts.mjs'
 import {BANNED_FILLER_CLOSERS,CAPTION_MAX_CHARS,CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_CHAR_BOUNDS,CONTRACT_PAGE_WORD_BOUNDS,HEADLINE_MAX_CHARS,isTextbookColonHeadline,isTruncatedCaptionPhrase} from './lib/storyContract.mjs'
 export {CAPTION_MAX_CHARS,HEADLINE_MAX_CHARS}
@@ -4374,6 +4375,7 @@ export async function runPublishWikiBatch({
      if(sharedGate.rejected.length>0){
       throw Error(`Story failed shared publish gate: ${sharedGate.rejected[0].reason}`)
      }
+     verifyCandidateBindingBeforeWrite([story],sharedGate.layoutGate)
      if(item._regenerate&&targetStoryIds.has(story.id)){
       const stepCatalog=await replaceWikiStory(writeRoot,story)
       replacedInCatalog+=stepCatalog.replaced?1:0

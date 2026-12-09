@@ -141,5 +141,17 @@ test('Shared Node.js Gate dry-run: valid candidate passes, 6 fault injections bl
   assert.equal(r11.accepted.length, 0)
   assert.ok(r11.rejected[0].reason.includes('rendered_layout_gate_failed'))
 
+  // 12. Real dictionary preflight rejects otherwise valid >=25w candidate with missing IPA & leaves catalog untouched
+  const repoDict = path.resolve('public', 'dict')
+  if (fs.existsSync(repoDict)) {
+    fs.symlinkSync(repoDict, path.join(root, 'public', 'dict'), 'junction')
+    const badDict = makeValidStory({ id: 'saga-wiki:90012', sourcePageId: 90012, title: 'Bad Dict Story', sourceUrl: 'https://en.wikipedia.org/wiki/Bad_Dict' })
+    badDict.levelVariants['A1-A2'].glossary = [{ surface: 'stone', lemma: 'stone', pos: 'noun', ipa: '', en_def: 'rock', cefr: 'A1' }]
+    const r12 = await runSharedPublishGate(root, [badDict], { cefrGateFn: passCefr, renderGateFn: passRender })
+    assert.equal(r12.ok, false)
+    assert.match(r12.rejected[0].reason, /^dict_/)
+    assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'public', 'wiki-reader', 'manifest.json'), 'utf8')).total, 1)
+  }
+
   fs.rmSync(root, { recursive: true, force: true })
 })

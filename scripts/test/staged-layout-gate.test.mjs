@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { computeStagingHashes, prepareIsolatedStaging, verifyStagedCandidateLayout } from '../lib/stagedLayoutGate.mjs'
+import { computeStagingHashes, prepareIsolatedStaging, verifyCandidateBindingBeforeWrite, verifyStagedCandidateLayout } from '../lib/stagedLayoutGate.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -14,7 +14,7 @@ function loadSampleV3Candidate() {
   return structuredClone(art)
 }
 
-test('stagedLayoutGate: isolated staging preserves root catalog and binds manifest/candidate hashes', async () => {
+test('stagedLayoutGate: isolated staging preserves root catalog and binds manifest, staged shards, dist assets, and pre-write candidates', async () => {
   const candidate = loadSampleV3Candidate()
   const rootManifestBefore = fs.readFileSync(path.join(ROOT, 'public', 'wiki-reader', 'manifest.json'), 'utf8')
   const staging = await prepareIsolatedStaging({ root: ROOT, candidates: [candidate] })
@@ -22,21 +22,56 @@ test('stagedLayoutGate: isolated staging preserves root catalog and binds manife
     assert.ok(fs.existsSync(path.join(staging.distDir, 'index.html')))
     assert.ok(fs.existsSync(path.join(staging.wikiDir, 'manifest.json')))
     assert.ok(staging.manifestHash && staging.manifestHash.length === 64)
+    assert.ok(staging.stagedShardsHash && staging.stagedShardsHash.length === 64)
+    assert.ok(staging.distAssetsHash && staging.distAssetsHash.length === 64)
     assert.ok(staging.candidateHash && staging.candidateHash.length === 64)
-    const after = computeStagingHashes(staging.wikiDir, [candidate])
+    const after = computeStagingHashes(staging.wikiDir, [candidate], staging.distDir)
     assert.equal(after.manifestHash, staging.manifestHash)
+    assert.equal(after.stagedShardsHash, staging.stagedShardsHash)
+    assert.equal(after.stagedStoriesHash, staging.candidateHash)
+    assert.equal(after.distAssetsHash, staging.distAssetsHash)
     assert.equal(after.candidateHash, staging.candidateHash)
 
-    // Mutate candidate -> hash mismatch detected
-    const mutated = structuredClone(candidate)
-    mutated.title = 'Tampered Title'
-    const tampered = computeStagingHashes(staging.wikiDir, [mutated])
-    assert.notEqual(tampered.candidateHash, staging.candidateHash)
+    // Pre-write binding passes for unmodified candidate and throws on post-gate mutation
+    assert.equal(verifyCandidateBindingBeforeWrite([candidate], { storyHashes: staging.storyHashes }), true)
+    const mutatedCandidate = structuredClone(candidate)
+    mutatedCandidate.title = 'Tampered After Render'
+    assert.throws(() => verifyCandidateBindingBeforeWrite([mutatedCandidate], { storyHashes: staging.storyHashes }), /mutated after staged layout verification/i)
+
+    // Tamper staged shard JSON with manifest.json UNCHANGED -> stagedShardsHash & stagedStoriesHash MUST detect it
+    const shard0Path = path.join(staging.wikiDir, '0000.json')
+    const shard0 = JSON.parse(fs.readFileSync(shard0Path, 'utf8'))
+    shard0[0].title = 'Tampered Shard Title'
+    fs.writeFileSync(shard0Path, JSON.stringify(shard0))
+    const tamperedShard = computeStagingHashes(staging.wikiDir, [candidate], staging.distDir)
+    assert.equal(tamperedShard.manifestHash, staging.manifestHash, 'manifest.json was unchanged')
+    assert.notEqual(tamperedShard.stagedShardsHash, staging.stagedShardsHash)
+    assert.notEqual(tamperedShard.stagedStoriesHash, staging.candidateHash)
+
+    // Tamper dist/index.html -> distAssetsHash MUST detect it
+    fs.appendFileSync(path.join(staging.distDir, 'index.html'), '<!-- tampered -->')
+    const tamperedDist = computeStagingHashes(staging.wikiDir, [candidate], staging.distDir)
+    assert.notEqual(tamperedDist.distAssetsHash, staging.distAssetsHash)
   } finally {
     staging.cleanup()
   }
   const rootManifestAfter = fs.readFileSync(path.join(ROOT, 'public', 'wiki-reader', 'manifest.json'), 'utf8')
   assert.equal(rootManifestAfter, rootManifestBefore)
+})
+
+test('stagedLayoutGate: verifyStagedCandidateLayout rejects if staged shard is tampered mid-render', async () => {
+  const candidate = loadSampleV3Candidate()
+  await assert.rejects(() => verifyStagedCandidateLayout({
+    root: ROOT,
+    candidates: [candidate],
+    runLayoutGateImpl: async ({ wikiDir }) => {
+      const shard0Path = path.join(wikiDir, '0000.json')
+      const shard0 = JSON.parse(fs.readFileSync(shard0Path, 'utf8'))
+      shard0[0].title = 'Mid-Render Tamper'
+      fs.writeFileSync(shard0Path, JSON.stringify(shard0))
+      return { ok: true, totalChecks: 1, passedChecks: 1, failedCount: 0, missingCoverage: [], failed: [] }
+    },
+  }), /hash mismatch/i)
 })
 
 test('stagedLayoutGate: real Chromium settled-state verifies valid V3 candidate and rejects overflowing candidate', async () => {

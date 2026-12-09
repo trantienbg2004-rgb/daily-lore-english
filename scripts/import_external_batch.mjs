@@ -30,6 +30,7 @@ import {
 import { evaluateAbsoluteCEFRGate, evaluateArticleCEFR } from './wiki/cefrProfiler.mjs'
 import { validateBatchDictionaryPreflight } from './lib/dictionaryPreflightGate.mjs'
 import { runSharedPublishGate } from './lib/sharedPublishGate.mjs'
+import { verifyCandidateBindingBeforeWrite } from './lib/stagedLayoutGate.mjs'
 import { verifyWikiRelease } from './build-reader-index.mjs'
 import {
   BANNED_FILLER_CLOSERS,
@@ -471,6 +472,7 @@ export async function importExternalBatch({
 
   let catalogTotal = existing.stories.length
   let dictAccepted = accepted
+  let verifiedLayoutGate = null
   if (accepted.length > 0) {
     const sharedGate = await runSharedPublishGate(root, accepted, {
       allowReplace: false,
@@ -478,6 +480,7 @@ export async function importExternalBatch({
       cefrGateFn: () => ({ ok: true }),
       ...(renderGateFn ? { renderGateFn } : {}),
     })
+    verifiedLayoutGate = sharedGate.layoutGate || null
     for (const dup of (sharedGate.skippedDuplicates || [])) {
       skippedDuplicates.push({
         file: dup.story?.sourceTitle || dup.story?.title || '(duplicate)',
@@ -533,6 +536,7 @@ export async function importExternalBatch({
     }
 
     if (finalAccepted.length > 0) {
+      verifyCandidateBindingBeforeWrite(finalAccepted, verifiedLayoutGate)
       const writeRes = await appendWikiStories(root, finalAccepted)
       catalogTotal = writeRes.total
       await markQueuePublished(queueFile, finalAccepted)

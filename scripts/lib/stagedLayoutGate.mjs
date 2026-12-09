@@ -5,19 +5,78 @@ import path from 'node:path'
 import { appendWikiStories } from '../wiki/catalog.mjs'
 import { LAYOUT_GATE_VIEWPORTS, runLayoutGate } from '../layout-gate.mjs'
 
-function sha256Json(value) {
+export function sha256Json(value) {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex')
 }
 
-export function computeStagingHashes(wikiDir, candidates = []) {
-  const manifestPath = path.join(wikiDir, 'manifest.json')
-  const manifest = fs.existsSync(manifestPath)
-    ? JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
-    : null
-  return {
-    manifestHash: manifest ? sha256Json(manifest) : null,
-    candidateHash: sha256Json(candidates),
+function hashDirectoryFiles(dir, files) {
+  const h = createHash('sha256')
+  for (const rel of files.sort()) {
+    const full = path.join(dir, rel)
+    if (!fs.existsSync(full) || !fs.statSync(full).isFile()) continue
+    h.update(rel)
+    h.update('\0')
+    h.update(fs.readFileSync(full))
+    h.update('\0')
   }
+  return h.digest('hex')
+}
+
+export function computeStagingHashes(wikiDir, candidates = [], distDir = null) {
+  const manifestPath = path.join(wikiDir, 'manifest.json')
+  const manifestHash = fs.existsSync(manifestPath)
+    ? createHash('sha256').update(fs.readFileSync(manifestPath)).digest('hex')
+    : null
+
+  const wikiFiles = fs.existsSync(wikiDir)
+    ? fs.readdirSync(wikiDir).filter(f => /^\d+\.json$/.test(f) || /^catalog-index.*\.json$/.test(f)).sort()
+    : []
+  const stagedShardsHash = wikiFiles.length > 0 ? hashDirectoryFiles(wikiDir, wikiFiles) : null
+
+  const stagedStories = []
+  for (const f of wikiFiles.filter(f => /^\d+\.json$/.test(f))) {
+    const parsed = JSON.parse(fs.readFileSync(path.join(wikiDir, f), 'utf8'))
+    for (const s of (Array.isArray(parsed) ? parsed : [parsed])) {
+      if (s && s.id) stagedStories.push(s)
+    }
+  }
+  const stagedStoriesHash = sha256Json(stagedStories)
+  const candidateHash = sha256Json(candidates)
+  const storyHashes = Object.fromEntries((candidates || []).filter(c => c?.id).map(c => [c.id, sha256Json(c)]))
+
+  let distAssetsHash = null
+  if (distDir && fs.existsSync(distDir)) {
+    const assetFiles = []
+    if (fs.existsSync(path.join(distDir, 'index.html'))) assetFiles.push('index.html')
+    const assetsSub = path.join(distDir, 'assets')
+    if (fs.existsSync(assetsSub)) {
+      for (const f of fs.readdirSync(assetsSub)) assetFiles.push(path.join('assets', f))
+    }
+    distAssetsHash = hashDirectoryFiles(distDir, assetFiles)
+  }
+
+  return {
+    manifestHash,
+    stagedShardsHash,
+    stagedStoriesHash,
+    candidateHash,
+    distAssetsHash,
+    storyHashes,
+  }
+}
+
+export function verifyCandidateBindingBeforeWrite(stories = [], layoutGate = null) {
+  const map = layoutGate?.storyHashes
+  if (!map) return true
+  for (const s of stories) {
+    if (!s?.id || !map[s.id]) {
+      throw new Error(`Missing staged layout hash binding for candidate ${s?.id || '(unknown)'}`)
+    }
+    if (sha256Json(s) !== map[s.id]) {
+      throw new Error(`Candidate ${s.id} mutated after staged layout verification (stale or tampered candidate)`)
+    }
+  }
+  return true
 }
 
 export async function prepareIsolatedStaging({ root, candidates }) {
@@ -37,7 +96,7 @@ export async function prepareIsolatedStaging({ root, candidates }) {
   await appendWikiStories(stagingDir, candidates)
   fs.cpSync(stagedWiki, distWiki, { recursive: true })
 
-  const hashes = computeStagingHashes(distWiki, candidates)
+  const hashes = computeStagingHashes(distWiki, candidates, stagedDist)
   return {
     stagingDir,
     distDir: stagedDist,
@@ -60,7 +119,10 @@ export async function verifyStagedCandidateLayout({
 
   const staging = await prepareIsolatedStaging({ root, candidates })
   try {
-    const preHashes = computeStagingHashes(staging.wikiDir, candidates)
+    const preHashes = computeStagingHashes(staging.wikiDir, candidates, staging.distDir)
+    if (preHashes.stagedStoriesHash !== preHashes.candidateHash) {
+      throw new Error('Staged shard contents do not match candidate payload before layout gate execution')
+    }
     const targetStoryIds = candidates.map(c => c.id).filter(Boolean)
     const gate = await runLayoutGateImpl({
       root,
@@ -72,14 +134,23 @@ export async function verifyStagedCandidateLayout({
       includeBoundary: false,
       screenshotsDir,
     })
-    const postHashes = computeStagingHashes(staging.wikiDir, candidates)
-    if (preHashes.manifestHash !== postHashes.manifestHash || preHashes.candidateHash !== postHashes.candidateHash) {
-      throw new Error('Staged catalog hash mismatch after layout gate execution (stale or mutated staging)')
+    const postHashes = computeStagingHashes(staging.wikiDir, candidates, staging.distDir)
+    if (
+      preHashes.manifestHash !== postHashes.manifestHash ||
+      preHashes.stagedShardsHash !== postHashes.stagedShardsHash ||
+      preHashes.stagedStoriesHash !== postHashes.stagedStoriesHash ||
+      preHashes.distAssetsHash !== postHashes.distAssetsHash ||
+      preHashes.candidateHash !== postHashes.candidateHash
+    ) {
+      throw new Error('Staged catalog/asset hash mismatch after layout gate execution (stale or mutated staging)')
     }
     return {
       ...gate,
       manifestHash: postHashes.manifestHash,
+      stagedShardsHash: postHashes.stagedShardsHash,
+      distAssetsHash: postHashes.distAssetsHash,
       candidateHash: postHashes.candidateHash,
+      storyHashes: postHashes.storyHashes,
     }
   } finally {
     staging.cleanup()
