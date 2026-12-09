@@ -3,6 +3,7 @@ import path from 'node:path'
 import { validateStoryContract, isTruncatedCaptionPhrase, CAPTION_MAX_CHARS } from './storyContract.mjs'
 import { evaluateAbsoluteCEFRGate } from '../wiki/cefrProfiler.mjs'
 import { validateBatchDictionaryPreflight } from './dictionaryPreflightGate.mjs'
+import { verifyStagedCandidateLayout } from './stagedLayoutGate.mjs'
 
 function normUrl(u) {
   return String(u || '').trim().toLowerCase().replace(/\/+$/, '')
@@ -43,6 +44,7 @@ export async function runSharedPublishGate(rootDir, candidates, {
   enforceContract = true,
   cefrGateFn = evaluateAbsoluteCEFRGate,
   dictGateFn = validateBatchDictionaryPreflight,
+  renderGateFn = verifyStagedCandidateLayout,
 } = {}) {
   const snapshot = readCatalogSnapshot(rootDir)
   if (expectedContentHash !== undefined && expectedContentHash !== null && snapshot.contentHash !== expectedContentHash) {
@@ -162,6 +164,46 @@ export async function runSharedPublishGate(rootDir, candidates, {
     }
   }
 
+  // 9. Rendered Layout Gate (isolated staging, settled-state, fail-closed)
+  let layoutGate = null
+  if (accepted.length > 0) {
+    try {
+      layoutGate = await renderGateFn({ root: rootDir, candidates: accepted })
+    } catch (err) {
+      const msg = `rendered_layout_gate_error:${err?.message || err}`
+      for (const s of accepted) {
+        rejected.push({ story: s, reason: msg, issues: [msg] })
+      }
+      accepted = []
+      layoutGate = { ok: false, error: msg }
+    }
+    if (layoutGate && layoutGate.ok === false && accepted.length > 0) {
+      const failedById = new Map()
+      for (const f of (layoutGate.failed || [])) {
+        if (!failedById.has(f.id)) failedById.set(f.id, [])
+        failedById.get(f.id).push(`${f.viewport}:${f.level}:p${f.page}:${(f.issues || []).join(',')}`)
+      }
+      for (const m of (layoutGate.missingCoverage || [])) {
+        if (!failedById.has(m.id)) failedById.set(m.id, [])
+        failedById.get(m.id).push(`missing_coverage:${m.viewport || ''}:${m.reason}`)
+      }
+      const nextAccepted = []
+      for (const s of accepted) {
+        const reasons = failedById.get(s.id)
+        if (reasons && reasons.length > 0) {
+          const msg = `rendered_layout_gate_failed:${reasons.slice(0, 3).join('; ')}`
+          rejected.push({ story: s, reason: msg, issues: [msg] })
+        } else if (failedById.size === 0) {
+          const msg = `rendered_layout_gate_failed:${layoutGate.error || 'unsettled_or_incomplete'}`
+          rejected.push({ story: s, reason: msg, issues: [msg] })
+        } else {
+          nextAccepted.push(s)
+        }
+      }
+      accepted = nextAccepted
+    }
+  }
+
   return {
     ok: rejected.length === 0,
     revisionConflict: false,
@@ -169,5 +211,6 @@ export async function runSharedPublishGate(rootDir, candidates, {
     accepted,
     rejected,
     skippedDuplicates,
+    layoutGate,
   }
 }

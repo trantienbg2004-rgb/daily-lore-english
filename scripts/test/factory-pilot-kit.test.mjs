@@ -58,7 +58,7 @@ test('Pilot Kit handles valid import, truncated JSON, invalid schema, CEFR/lengt
   const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-pilot-kit-'))
   const inbox = path.join(tmpRoot, 'content-inbox')
   await fs.mkdir(inbox, { recursive: true })
-  const deps = makeDeps(72001)
+  const deps = { ...makeDeps(72001), renderGateFn: async () => ({ ok: true }) }
   const realV3 = (await readWikiCatalog(ROOT)).stories.find(s => s.editorialProfile === 'lore-cards-v3')
   assert.ok(realV3)
 
@@ -154,6 +154,7 @@ test('Pilot Kit handles valid import, truncated JSON, invalid schema, CEFR/lengt
       files: [concFile],
       fetchPageImpl: concurrentFetch,
       collectPhotosImpl: deps.collectPhotosImpl,
+      renderGateFn: deps.renderGateFn,
     })
     assert.equal(concRes.imported, 0)
     assert.equal(concRes.skippedDuplicates, 1, JSON.stringify(concRes))

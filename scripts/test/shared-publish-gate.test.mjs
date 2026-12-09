@@ -55,6 +55,7 @@ function makeTempRoot(existingStories = [], contentHash = 'hash-v1') {
 
 const passCefr = () => ({ ok: true, failures: [] })
 const passDict = async (_r, stories) => ({ accepted: stories, rejected: [] })
+const passRender = async () => ({ ok: true })
 
 test('Shared Node.js Gate dry-run: valid candidate passes, 6 fault injections blocked, mixed batch preserves catalog, revision conflict detected', async () => {
   const existing = makeValidStory({ id: 'saga-wiki:1', sourcePageId: 1, title: 'Existing Story', sourceUrl: 'https://en.wikipedia.org/wiki/Existing' })
@@ -62,7 +63,7 @@ test('Shared Node.js Gate dry-run: valid candidate passes, 6 fault injections bl
 
   // 1. Valid candidate PASS
   const valid = makeValidStory()
-  const r1 = await runSharedPublishGate(root, [valid], { expectedContentHash: 'hash-v1', cefrGateFn: passCefr, dictGateFn: passDict })
+  const r1 = await runSharedPublishGate(root, [valid], { expectedContentHash: 'hash-v1', cefrGateFn: passCefr, dictGateFn: passDict, renderGateFn: passRender })
   assert.equal(r1.ok, true)
   assert.equal(r1.accepted.length, 1)
 
@@ -103,22 +104,42 @@ test('Shared Node.js Gate dry-run: valid candidate passes, 6 fault injections bl
 
   // 7. Mixed PASS/FAIL batch isolates failure and preserves existing catalog
   const mixedPass = makeValidStory({ id: 'saga-wiki:90010', sourcePageId: 90010, title: 'Clean Mixed Story', sourceUrl: 'https://en.wikipedia.org/wiki/Clean_Mixed' })
-  const r7 = await runSharedPublishGate(root, [mixedPass, badCap], { cefrGateFn: passCefr, dictGateFn: passDict })
+  const r7 = await runSharedPublishGate(root, [mixedPass, badCap], { cefrGateFn: passCefr, dictGateFn: passDict, renderGateFn: passRender })
   assert.equal(r7.accepted.length, 1)
   assert.equal(r7.rejected.length, 1)
   assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'public', 'wiki-reader', 'manifest.json'), 'utf8')).total, 1)
 
   // 8. Catalog revision conflict detected
-  const r8 = await runSharedPublishGate(root, [valid], { expectedContentHash: 'hash-stale', cefrGateFn: passCefr, dictGateFn: passDict })
+  const r8 = await runSharedPublishGate(root, [valid], { expectedContentHash: 'hash-v1'.replace('v1', 'stale'), cefrGateFn: passCefr, dictGateFn: passDict, renderGateFn: passRender })
   assert.equal(r8.ok, false)
   assert.equal(r8.revisionConflict, true)
 
   // 9. Non-Gemini / external candidate exceeding 285 chars per page is blocked unconditionally
   const over285 = makeValidStory({ id: 'saga-wiki:90011', sourcePageId: 90011, title: 'Over 285 Story', sourceUrl: 'https://en.wikipedia.org/wiki/Over_285' })
   over285.levelVariants['B1-B2'].pages[0].text = 'Short first sentence here. Second short sentence adds clear facts. Third short sentence gives more detail. Fourth short sentence brings more context. Fifth short sentence keeps going. Sixth short sentence adds extra words. Seventh short sentence pushes total characters past two hundred eighty five!'
-  const r9 = await runSharedPublishGate(root, [over285], { cefrGateFn: passCefr, dictGateFn: passDict })
+  const r9 = await runSharedPublishGate(root, [over285], { cefrGateFn: passCefr, dictGateFn: passDict, renderGateFn: passRender })
   assert.equal(r9.ok, false)
   assert.match(r9.rejected[0].reason, /285|too[-_]long|chars/i)
+
+  // 10. Default rendered layout gate FAILS CLOSED when built dist/ is missing
+  const r10 = await runSharedPublishGate(root, [valid], { cefrGateFn: passCefr, dictGateFn: passDict })
+  assert.equal(r10.ok, false)
+  assert.equal(r10.accepted.length, 0)
+  assert.ok(r10.rejected[0].reason.includes('rendered_layout_gate_error'))
+
+  // 11. Rendered layout gate overflow or missing coverage blocks candidate
+  const r11 = await runSharedPublishGate(root, [valid], {
+    cefrGateFn: passCefr,
+    dictGateFn: passDict,
+    renderGateFn: async () => ({
+      ok: false,
+      failed: [{ id: valid.id, viewport: '320x568', level: 'C1-C2', page: 2, issues: ['textOverlapPager=+12.0px'] }],
+      missingCoverage: [],
+    }),
+  })
+  assert.equal(r11.ok, false)
+  assert.equal(r11.accepted.length, 0)
+  assert.ok(r11.rejected[0].reason.includes('rendered_layout_gate_failed'))
 
   fs.rmSync(root, { recursive: true, force: true })
 })

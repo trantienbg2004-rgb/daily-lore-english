@@ -90,13 +90,14 @@ test('importExternalBatch validates, deduplicates idempotently, rejects invalid 
   await fs.writeFile(batchPath, JSON.stringify({ articles: [validStory, invalidShort] }, null, 2))
 
   // 1. Dry-run validates without writing catalog
-  const dry = await importExternalBatch({ root: tmpRoot, inboxDir, dryRun: true, strictCefr: false })
+  const passRender = async () => ({ ok: true })
+  const dry = await importExternalBatch({ root: tmpRoot, inboxDir, dryRun: true, strictCefr: false, renderGateFn: passRender })
   assert.equal(dry.imported, 1, JSON.stringify(dry.details?.rejected))
   assert.equal(dry.rejected, 1)
   assert.equal((await readWikiCatalog(tmpRoot)).stories.length, 0)
 
   // 2. Real import merges valid story, rejects invalid story, and passes verifyWikiRelease
-  const live = await importExternalBatch({ root: tmpRoot, inboxDir, dryRun: false, strictCefr: false })
+  const live = await importExternalBatch({ root: tmpRoot, inboxDir, dryRun: false, strictCefr: false, renderGateFn: passRender })
   assert.equal(live.imported, 1)
   assert.equal(live.rejected, 1)
   assert.equal(live.catalogTotal, 1)
@@ -105,7 +106,7 @@ test('importExternalBatch validates, deduplicates idempotently, rejects invalid 
   assert.equal(verified.ready, true)
 
   // 3. Re-running the same batch is 100% idempotent (skips duplicate)
-  const second = await importExternalBatch({ root: tmpRoot, inboxDir, dryRun: false, strictCefr: false })
+  const second = await importExternalBatch({ root: tmpRoot, inboxDir, dryRun: false, strictCefr: false, renderGateFn: passRender })
   assert.equal(second.imported, 0)
   assert.equal(second.skippedDuplicates, 1)
   assert.equal(second.catalogTotal, 1)
@@ -183,6 +184,7 @@ test('prepareStudioBatch + importExternalBatch reuse .studio-cache.json photos a
     strictCefr: false,
     fetchPageImpl: async () => mockParsed,
     collectPhotosImpl: async () => { collectCalled += 1; return { photos: [] } },
+    renderGateFn: async () => ({ ok: true }),
   })
   assert.equal(imported.filesScanned, 1, 'must ignore .studio-cache.json dotfile')
   assert.equal(imported.imported, 1, JSON.stringify(imported.details?.rejected))

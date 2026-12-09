@@ -211,6 +211,7 @@ test('deadline enforcement stops before next candidate, before quality retry, an
    minCandidateBudgetMs:45_000,
    minRetryBudgetMs:25_000,
    delayMs:1000,
+   renderGateFn:async()=>({ok:true}),
    apiKeys:[{label:'GEMINI_API_KEY',key:'test-key'}],
    nowFn:()=>clock,
    waitImpl:async ms=>{clock+=ms},
@@ -289,6 +290,7 @@ test('auto bootstrap enforces max 50 scanned candidates cap and preserves queue-
    now:new Date(Date.UTC(2026,10,21,1,15,0)),
    apiKeys:[{label:'GEMINI_API_KEY',key:'test-key'}],
    delayMs:0,
+   renderGateFn:async()=>({ok:true}),
    waitImpl:async()=>{},
    fetchPageImpl:async title=>{
     const num=Number(title.split(' ').pop())
@@ -365,6 +367,7 @@ test('atomic checkpointing cleans temp/superseded files and recovers idempotentl
    queueFile,
    maxArticles:2,
    delayMs:0,
+   renderGateFn:async()=>({ok:true}),
    apiKeys:[{label:'GEMINI_API_KEY',key:'test-key'}],
    waitImpl:async()=>{},
    fetchPageImpl:async title=>{

@@ -617,6 +617,7 @@ test('runPublishWikiBatch skips no-Lead-photo articles as skipped_no_lead_image 
    {label:'GEMINI_API_KEY_3',key:'k3'}
   ],
   delayMs:0,
+  renderGateFn:async()=>({ok:true}),
   waitImpl:async()=>{},
   fetchPageImpl:async title=>{
    const idMap={'Ancient Canal':2001,'Bad Draft Topic':2002,'No Lead Photo Topic':2003,'Great Observatory':2004}
@@ -1196,6 +1197,7 @@ test('runPublishWikiBatch counts published articles (not skipped candidates) and
   maxArticles:2,
   apiKeys:[{label:'GEMINI_API_KEY',key:'k1'}],
   delayMs:0,
+  renderGateFn:async()=>({ok:true}),
   waitImpl:async()=>{},
   fetchPageImpl:async title=>makeFakeSource(idMap[title],title),
   collectPhotosImpl:async source=>{

@@ -143,6 +143,7 @@ test('runPublishWikiBatch skips lore-cards-v2 candidate before drafting when Vis
    loreCardsV2:true,
    apiKey:'test-key',
    delayMs:0,
+   renderGateFn:async()=>({ok:true}),
    fetchImpl:mockFetch,
    fetchPageImpl:async()=>({
     pageId:101,sourceTitle:'Ancient Rome',
@@ -258,6 +259,7 @@ test('crash-resilient progress tracking preserves hasValidChanges=true after par
    maxArticles:2,
    apiKey:'test-key',
    delayMs:0,
+   renderGateFn:async()=>({ok:true}),
    progressRef:progress,
    fetchPageImpl:async title=>{
     if(title==='Second Topic')throw Object.assign(new Error('Simulated fatal crash'),{fatalCrash:true})

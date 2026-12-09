@@ -185,6 +185,7 @@ async function hydrateExternalDraft(item, {
   cachedPhotos = null,
   fetchPageImpl = fetchWikipediaParsePage,
   collectPhotosImpl = collectTwoTierArticlePhotos,
+  renderGateFn = undefined,
 } = {}) {
   const topic = String(item?.topic || item?.category || '').trim()
   if (!WIKI_TOPICS.includes(topic)) {
@@ -353,6 +354,7 @@ export async function importExternalBatch({
   repairPackPath = null,
   fetchPageImpl = fetchWikipediaParsePage,
   collectPhotosImpl = collectTwoTierArticlePhotos,
+  renderGateFn = undefined,
 } = {}) {
   let targetFiles = Array.isArray(files) ? [...files] : []
   if (!targetFiles.length) {
@@ -470,7 +472,12 @@ export async function importExternalBatch({
   let catalogTotal = existing.stories.length
   let dictAccepted = accepted
   if (accepted.length > 0) {
-    const sharedGate = await runSharedPublishGate(root, accepted, { allowReplace: false, duplicateMode: 'skip', cefrGateFn: () => ({ ok: true }) })
+    const sharedGate = await runSharedPublishGate(root, accepted, {
+      allowReplace: false,
+      duplicateMode: 'skip',
+      cefrGateFn: () => ({ ok: true }),
+      ...(renderGateFn ? { renderGateFn } : {}),
+    })
     for (const dup of (sharedGate.skippedDuplicates || [])) {
       skippedDuplicates.push({
         file: dup.story?.sourceTitle || dup.story?.title || '(duplicate)',

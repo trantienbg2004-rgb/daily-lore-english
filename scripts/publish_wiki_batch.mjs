@@ -3540,6 +3540,7 @@ export async function runPublishWikiBatch({
  fetchPageImpl=fetchWikipediaParsePage,
  collectPhotosImpl=null,
  callGeminiImpl=callGeminiFlashLite,
+ renderGateFn=undefined,
  progressRef=null
 }={}){
  const effectiveRegenerateExisting=Boolean(regenerateExisting||rewriteOutdated)
@@ -4368,6 +4369,7 @@ export async function runPublishWikiBatch({
       allowReplace:Boolean(item._regenerate&&targetStoryIds.has(story.id)),
       enforceMaxChars:true,
       enforceContract:true,
+      ...(renderGateFn?{renderGateFn}:{}),
      })
      if(sharedGate.rejected.length>0){
       throw Error(`Story failed shared publish gate: ${sharedGate.rejected[0].reason}`)
