@@ -198,6 +198,7 @@ async function measureSpread(page) {
         ? Math.max(imgRect.width / stageW, imgRect.height / photoStageH)
         : 0,
       horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+      readerMode: document.querySelector('.app-shell')?.getAttribute('data-reader-mode') || 'portrait',
     }
   })
 }
@@ -266,11 +267,16 @@ function assertSpreadInvariants(m, label, levelKey, { vpName, targetId } = {}) {
   // 4. Unified main H1 appears on all pages (1..N)
   expect(m.hasH1, `${label}: H1 must appear on Page ${m.pageNum}`).toBe(true)
 
-  // 5. Caption & prose simultaneously visible above pagination bar
+  // 5. Caption & prose simultaneously visible above pagination bar (mode-aware P vs L/D)
+  const isTwoCol = m.readerMode === 'desktop' || m.readerMode === 'compact-landscape'
   if (m.caption) {
     expect(m.captionVisible, `${label}: caption clipped or invisible`).toBe(true)
     expect(m.caption.top, `${label}: caption overlaps photo`).toBeGreaterThanOrEqual(m.figure.bottom - 1)
-    expect(m.card.top, `${label}: prose overlaps caption`).toBeGreaterThanOrEqual(m.caption.bottom - 2)
+    if (!isTwoCol) {
+      expect(m.card.top, `${label}: prose overlaps caption`).toBeGreaterThanOrEqual(m.caption.bottom - 2)
+    } else {
+      expect(m.card.left, `${label}: right text column overlaps left media column`).toBeGreaterThanOrEqual(m.caption.right - 2)
+    }
   }
   expect(m.card.height, `${label}: prose container collapsed (<100px)`).toBeGreaterThanOrEqual(100)
   expect(m.card.bottom, `${label}: prose card overlaps pager`).toBeLessThanOrEqual(m.pager.top + 1.5)

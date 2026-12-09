@@ -1,0 +1,372 @@
+/* =========================================================================
+   SAGA Responsive Reader System — Editorial Stage (Selected Direction A)
+   Three container-driven composition modes + explicit scroll fallback:
+   - Mode P (portrait / narrow): one-column editorial stage
+   - Mode L (compact-landscape, >=600px & <=520px): 60px left rail + 2-col spread
+   - Mode D (desktop, >=960px & >=521px): centered bounded 2-col magazine spread
+   - Scroll fallback (<=320px height or dense 320x568 overflow): vertical scroll
+     inside .page-surface with anchored footer and zero clipping.
+   Uses valid vh fallback before var(--app-h, 100dvh) and Safari 15 syntax.
+   ========================================================================= */
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] {
+  height: 100vh;
+  height: var(--app-h, 100dvh);
+  max-width: 100vw;
+  width: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  --rp-canvas: #efece4;
+  --rp-surface: #faf8f2;
+  --rp-border: rgba(36, 31, 24, 0.11);
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode],
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .app-content,
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .story-viewport {
+  background: var(--rp-canvas);
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .story-layer {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* ---- MODE P: Portrait / Narrow (default) ---- */
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] {
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  margin: 0 auto;
+  background: var(--rp-surface);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  box-sizing: border-box;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface::-webkit-scrollbar {
+  display: none;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .post-head {
+  flex: 0 0 auto;
+  max-width: none;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
+  flex: 1 1 0;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  min-height: 156px;
+  max-height: clamp(168px, 35vh, 270px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media .photo-figure.lore-photo-figure,
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media .photo-figure.lore-photo-figure.hero-media {
+  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media .lore-photo-tight-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  height: auto;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media img.hero-photo {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media .lore-photo-caption {
+  flex: 0 0 auto;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+  margin-top: 4px;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card {
+  flex: 0 0 auto;
+  min-height: 0;
+  max-width: none;
+  padding-bottom: 6px;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-control {
+  flex: 0 0 auto;
+  margin-top: auto;
+}
+
+/* Small portrait phones (320x568): preserve substantial portrait photo (>=156px)
+   and lock pager to stage bottom (0px drift), allowing clean vertical scroll inside
+   .page-surface only when dense C1-C2 text + photo exceed surface height. */
+@media (max-width: 359px) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
+    flex: 0 0 auto;
+    height: 176px;
+    min-height: 176px;
+    max-height: 176px;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface {
+    padding-bottom: 10px;
+  }
+}
+
+/* Tall portrait phones (e.g. 430x932): Editorial Stage A — bounded card on quiet outer canvas */
+@media (min-height: 760px) and (max-width: 959px) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .story-layer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 12px;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] {
+    height: min(100%, 660px);
+    border: 1px solid var(--rp-border);
+    border-radius: 18px;
+    overflow: hidden;
+    padding: 6px 6px 4px;
+  }
+}
+
+/* ---- MODE L: Compact Landscape / Wide-Short (844x390, 932x430) ---- */
+@media (min-width: 600px) and (max-height: 520px) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] {
+    display: flex;
+    flex-direction: row-reverse;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .bottom-nav {
+    position: relative;
+    flex: 0 0 60px;
+    width: 60px;
+    height: 100%;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    padding: 8px 4px;
+    border-top: 0;
+    border-right: 1px solid var(--rp-border);
+    background: var(--rp-surface);
+    z-index: 20;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .app-content {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    padding-bottom: 0;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] {
+    max-width: min(940px, 100%);
+    height: 100%;
+    padding: 4px 16px 6px;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .lore-reader-topbar {
+    min-height: 36px;
+    padding: 2px 0;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface {
+    display: grid;
+    grid-template-columns: minmax(210px, 43%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 18px;
+    row-gap: 4px;
+    align-items: start;
+    padding: 4px 0;
+    overflow: hidden;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 6px;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .post-head {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .post-head h1 {
+    font-size: clamp(16px, 2.3vw, 20px);
+    line-height: 1.2;
+    text-align: left;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 0;
+    margin: 0;
+    max-width: 54ch;
+    overflow-y: auto;
+    max-height: 100%;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card .article-text {
+    font-size: clamp(14.5px, 2vw, 16.5px);
+    line-height: 1.46;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-control {
+    padding: 2px 0 0;
+    margin-left: calc(43% + 18px);
+    width: auto;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .dictionary-sheet {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    width: min(360px, 48vw);
+    height: 100vh;
+    height: var(--app-h, 100dvh);
+    max-height: none;
+    border-radius: 16px 0 0 16px;
+    padding: 16px 18px;
+    overflow-y: auto;
+    transform: none;
+  }
+}
+
+/* ---- Scroll Fallback for extreme low-height / zoom (<=320px height) ---- */
+@media (max-height: 320px) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding-bottom: 44px;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
+    height: 140px;
+    min-height: 140px;
+    max-height: 140px;
+    flex: 0 0 auto;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-control {
+    margin-left: 0;
+  }
+}
+
+/* ---- MODE D: Laptop / Desktop Editorial Spread (>=960px & >=521px) ---- */
+@media (min-width: 960px) and (min-height: 521px) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .story-layer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 32px;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] {
+    max-width: 1040px;
+    width: 100%;
+    height: min(100%, 540px);
+    border: 1px solid var(--rp-border);
+    border-radius: 20px;
+    padding: 14px 32px 14px;
+    overflow: hidden;
+  }
+  /* 4-row grid vertically centers the right-column editorial stack opposite
+     the archival image, eliminating the 285px dead tail gap while anchoring the pager. */
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface {
+    display: grid;
+    grid-template-columns: minmax(340px, 47%) minmax(0, 53%);
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: 36px;
+    row-gap: 10px;
+    align-items: center;
+    padding: 8px 0;
+    overflow: hidden;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
+    grid-column: 1;
+    grid-row: 1 / 5;
+    height: 100%;
+    min-height: 0;
+    max-height: 410px;
+    width: 100%;
+    align-self: center;
+    margin: 0;
+    padding: 4px;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .post-head {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+    text-align: left;
+    margin: 0;
+    padding: 0;
+    max-width: 44ch;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .post-head h1 {
+    font-size: clamp(23px, 2.1vw, 28px);
+    line-height: 1.22;
+    text-align: left;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
+    padding: 0;
+    margin: 0;
+    max-width: 44ch;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card .article-text {
+    font-size: 19.5px;
+    line-height: 1.6;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-control {
+    padding-top: 8px;
+    border-top: 1px solid var(--rp-border);
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .dictionary-sheet {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    bottom: 20px;
+    left: auto;
+    width: 380px;
+    max-height: calc(100vh - 40px);
+    border-radius: 16px;
+    overflow-y: auto;
+    transform: none;
+  }
+}

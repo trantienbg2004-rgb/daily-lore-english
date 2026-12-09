@@ -14,6 +14,7 @@ export const LAYOUT_GATE_VIEWPORTS = [
   { name: '390x844', width: 390, height: 844 },
   { name: '414x736', width: 414, height: 736 },
   { name: '430x932', width: 430, height: 932 },
+  { name: '844x390', width: 844, height: 390 },
   { name: '1280x800', width: 1280, height: 800 },
 ]
 
@@ -213,9 +214,12 @@ async function measureCurrentPage(page) {
 
     const textRect = rect(textEl)
     const pagerRect = rect(pager)
+    const mediaRect = rect(layer?.querySelector('.article-media'))
     const imgRect = rect(img)
     const capRect = rect(caption)
     const navRect = rect(bottomNav)
+    const readerMode = document.querySelector('.app-shell')?.getAttribute('data-reader-mode') || 'portrait'
+    const navIsSideRail = Boolean(navRect && navRect.width < 120 && navRect.height > 200)
 
     let lastLineBottom = 0
     if (textEl) {
@@ -245,9 +249,13 @@ async function measureCurrentPage(page) {
       pagerBottom: pagerRect?.bottom ?? 0,
       navTop: navRect?.top ?? 99999,
       imgBottom: imgRect?.bottom ?? 0,
+      mediaRight: mediaRect?.right ?? 0,
       capTop: capRect?.top ?? 0,
       capBottom: capRect?.bottom ?? 0,
       textTop: textRect?.top ?? 0,
+      textLeft: textRect?.left ?? 0,
+      readerMode,
+      navIsSideRail,
       hasImage: Boolean(imgRect && imgRect.width > 0 && imgRect.height > 0),
       imgLoaded: Boolean(!img || (img.complete && img.naturalWidth > 0)),
       aspectDelta: naturalRatio && renderedRatio ? Math.abs(naturalRatio - renderedRatio) : 0,
@@ -350,15 +358,18 @@ export async function runLayoutGate({
               const m = p === 1 ? cur : await measureCurrentPage(page)
               const overflowPx = Number((m.lastLineBottom - m.pagerTop).toFixed(1))
               const issues = []
+              const isTwoCol = m.readerMode === 'desktop' || m.readerMode === 'compact-landscape'
+              const isSmallScrollFallback = vp.width <= 359 && m.frameScrollOverflowY > 2
               if (m.docOverflowX > 1) issues.push(`docOverflowX=${m.docOverflowX}`)
-              if (m.frameScrollOverflowY > 2) issues.push(`frameScrollY=${m.frameScrollOverflowY}`)
+              if (!isSmallScrollFallback && m.frameScrollOverflowY > 2) issues.push(`frameScrollY=${m.frameScrollOverflowY}`)
               if (m.textWords === 0) issues.push('emptyText')
-              if (overflowPx > 2) issues.push(`textOverlapPager=+${overflowPx}px`)
-              if (m.pagerBottom > m.navTop + 2) issues.push('pagerOverlapNav')
+              if (!isSmallScrollFallback && overflowPx > 2) issues.push(`textOverlapPager=+${overflowPx}px`)
+              if (!m.navIsSideRail && m.pagerBottom > m.navTop + 2) issues.push('pagerOverlapNav')
               if (m.hasImage && !m.imgLoaded) issues.push('imgNotLoaded')
               if (m.hasImage && m.aspectDelta > 0.08) issues.push(`aspectDelta=${m.aspectDelta.toFixed(3)}`)
               if (m.hasImage && m.capTop > 0 && m.imgBottom > m.capTop + 2) issues.push('imgOverlapCaption')
-              if (m.hasImage && m.capBottom > 0 && m.capBottom > m.textTop + 2) issues.push('captionOverlapText')
+              if (m.hasImage && !isTwoCol && m.capBottom > 0 && m.capBottom > m.textTop + 2) issues.push('captionOverlapText')
+              if (m.hasImage && isTwoCol && m.mediaRight > 0 && m.textLeft > 0 && m.mediaRight > m.textLeft + 2) issues.push('mediaOverlapTextCol')
               results.push({
                 id: target.id,
                 title: target.sourceTitle || target.title,

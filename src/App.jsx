@@ -4,7 +4,7 @@ import { AnimatePresence, m } from 'motion/react'
 import { EASE_OUT_EXPO, MOTION_DURATIONS } from './lib/motionTokens.js'
 import './App.css'
 import './styles/soft-tabs.css'
-import './styles/reader-prototypes.css'
+import './styles/reader-responsive.css'
 import { initializeSeenHistory, persistReadMarker, readLegacyHistory, replaceSeenHistory } from './lib/seenHistory.js'
 import { buildFeedQueue, fetchArchiveShard, storyId } from './lib/feedQueue.js'
 import { balancePhotoCoverPage, computeBoundedMicroFit, groupTokenClusters, mapSemanticPageIndex, planAnchoredWikiPages, planEditorialWikiPages, planReadingPages, rebalanceTextPages, splitParagraphs } from './lib/readerPagination.js'
@@ -931,11 +931,16 @@ function App() {
   const [appHeight, setAppHeight] = useState(() => getAppHeight())
   const [articleScale, setArticleScale] = useState(1)
   const debugLayoutEnabled = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debugLayout') === '1'
-  const [readerProto, setReaderProto] = useState(() => {
-    if (typeof window === 'undefined') return ''
-    const p = (new URLSearchParams(window.location.search).get('proto') || '').toLowerCase()
-    return p === 'a' || p === 'b' ? p : ''
-  })
+  const resolveReaderMode = () => {
+    if (typeof window === 'undefined') return 'portrait'
+    const w = window.innerWidth || 0
+    const h = getAppHeight() || window.innerHeight || 0
+    if (h <= 320) return 'scroll-fallback'
+    if (w >= 600 && h <= 520) return 'compact-landscape'
+    if (w >= 960 && h >= 521) return 'desktop'
+    return 'portrait'
+  }
+  const [readerMode, setReaderMode] = useState(() => resolveReaderMode())
   const [debugLayoutInfo, setDebugLayoutInfo] = useState(null)
   const [selectedSurface, setSelectedSurface] = useState('')
   const [selectedGlossaryEntry, setSelectedGlossaryEntry] = useState(null)
@@ -1295,6 +1300,8 @@ function App() {
       if (h > 0) {
         document.documentElement.style.setProperty('--app-h', `${h}px`)
         setAppHeight(prev => (prev === h ? prev : h))
+        const nextMode = resolveReaderMode()
+        setReaderMode(prev => (prev === nextMode ? prev : nextMode))
       }
     }
     const scheduleHeight = () => {
@@ -3263,14 +3270,8 @@ function App() {
   return (
     <div
       className={"app-shell " + (tab === "read" ? "reading-mode lore-editorial-v5" : tab === "review" ? "is-review-tab" : "")}
-      data-reader-proto={readerProto || undefined}
+      data-reader-mode={tab === 'read' ? readerMode : undefined}
     >
-      {readerProto && tab === 'read' && (
-        <div className="reader-proto-switcher" role="group" aria-label="Reader prototype selector">
-          <button type="button" aria-pressed={readerProto === 'a'} onClick={() => setReaderProto('a')}>Proto A</button>
-          <button type="button" aria-pressed={readerProto === 'b'} onClick={() => setReaderProto('b')}>Proto B</button>
-        </div>
-      )}
       <main className="app-content">
         {tab === 'read' && <div className={'story-viewport' + (sheetDepthActive ? ' is-depth-scaled' : '') + (tabSwitchedToRead ? ' saga-tab-enter' : '')} onWheel={onReaderWheel}>
           {(() => {
