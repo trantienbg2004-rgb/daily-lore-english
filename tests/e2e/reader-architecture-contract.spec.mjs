@@ -281,13 +281,11 @@ test.describe('SAGA Unified App Shell & State-Aware Reader Contract (A1–A5)', 
 
     for (const [w, h, expectMode] of cases) {
       await page.setViewportSize({ width: w, height: h })
-      await page.waitForTimeout(120)
+      await expect(page.locator('.app-shell'), `${w}x${h}: mode`).toHaveAttribute('data-reader-mode', expectMode, { timeout: 3000 })
       const m = await page.evaluate(() => ({
-        mode: document.querySelector('.app-shell')?.getAttribute('data-reader-mode'),
         overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
         hasPager: Boolean(document.querySelector('.story-layer:not(.outgoing) .page-control')),
       }))
-      expect(m.mode, `${w}x${h}: mode`).toBe(expectMode)
       expect(m.overflowX, `${w}x${h}: overflowX`).toBe(false)
       expect(m.hasPager, `${w}x${h}: pager visible`).toBe(true)
     }
