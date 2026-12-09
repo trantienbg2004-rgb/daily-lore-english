@@ -29,13 +29,24 @@ import {
 } from './wiki/catalog.mjs'
 import { evaluateAbsoluteCEFRGate, evaluateArticleCEFR } from './wiki/cefrProfiler.mjs'
 import { verifyWikiRelease } from './build-reader-index.mjs'
-import { CONTRACT_MIN_PAGES, CONTRACT_MAX_PAGES, CONTRACT_PAGE_WORD_BOUNDS, validateStoryContract } from './lib/storyContract.mjs'
+import {
+  BANNED_FILLER_CLOSERS,
+  CAPTION_MAX_CHARS,
+  CONTRACT_MAX_PAGES,
+  CONTRACT_MIN_PAGES,
+  CONTRACT_PAGE_CHAR_BOUNDS,
+  CONTRACT_PAGE_WORD_BOUNDS,
+  HEADLINE_MAX_CHARS,
+  isTextbookColonHeadline,
+  isTruncatedCaptionPhrase,
+  validateStoryContract,
+} from './lib/storyContract.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_INBOX = path.join(ROOT, 'content-inbox')
 const STUDIO_CACHE_FILENAME = '.studio-cache.json'
 const LEVELS = ['A1-A2', 'B1-B2', 'C1-C2']
-const MIN_LEVEL_WORDS = { 'A1-A2': 195, 'B1-B2': 195, 'C1-C2': 190 }
+const MIN_LEVEL_WORDS = { 'A1-A2': 140, 'B1-B2': 140, 'C1-C2': 140 }
 const MIN_PAGE_WORDS = CONTRACT_PAGE_WORD_BOUNDS.min
 const MAX_PAGE_WORDS = CONTRACT_PAGE_WORD_BOUNDS.max
 
@@ -60,40 +71,79 @@ export function parseExternalBatchJson(rawText) {
 
 function validateVariantsProse(variants, { strictCefr = true, sourceTitle = '' } = {}) {
   const errors = []
-  if (!variants || typeof variants !== 'object') return ['missing_variants']
+  const issues = []
+  const pushIssue = (level, page, field, code, message) => {
+    errors.push(message)
+    issues.push({ level, page, field, code, message })
+  }
+  if (!variants || typeof variants !== 'object') {
+    pushIssue('ALL', null, 'variants', 'missing_variants', 'missing_variants')
+    return { errors, issues }
+  }
   for (const level of LEVELS) {
     const v = variants[level]
     if (!v || typeof v.headline !== 'string' || !v.headline.trim()) {
-      errors.push(`${level}:missing_headline`)
+      pushIssue(level, null, 'headline', 'missing_headline', `${level}:missing_headline`)
       continue
     }
+    const hl = v.headline.trim()
+    const hlWords = wordCount(hl)
+    if (hlWords < 5 || hlWords > 11) {
+      pushIssue(level, null, 'headline', 'headline_word_bounds', `${level}:headline_word_bounds(${hlWords}w)`)
+    }
+    if (hl.length > HEADLINE_MAX_CHARS) {
+      pushIssue(level, null, 'headline', 'headline_over_44', `${level}:headline_over_${HEADLINE_MAX_CHARS}(${hl.length})`)
+    }
+    if (isTextbookColonHeadline(hl)) {
+      pushIssue(level, null, 'headline', 'textbook_colon_headline', `${level}:textbook_colon_headline`)
+    }
     if (!Array.isArray(v.pages) || v.pages.length < CONTRACT_MIN_PAGES || v.pages.length > CONTRACT_MAX_PAGES) {
-      errors.push(`${level}:page_count_must_be_${CONTRACT_MIN_PAGES}_to_${CONTRACT_MAX_PAGES}`)
+      pushIssue(level, null, 'pages', 'page_count_bounds', `${level}:page_count_must_be_${CONTRACT_MIN_PAGES}_to_${CONTRACT_MAX_PAGES}`)
       continue
     }
     let total = 0
     for (let i = 0; i < v.pages.length; i++) {
-      const wc = wordCount(v.pages[i]?.text)
+      const pageText = String(v.pages[i]?.text || '').trim()
+      const wc = wordCount(pageText)
+      const chars = pageText.length
+      const minChars = i === v.pages.length - 1 ? CONTRACT_PAGE_CHAR_BOUNDS.lastMin : CONTRACT_PAGE_CHAR_BOUNDS.min
       total += wc
-      if (wc < MIN_PAGE_WORDS || wc > MAX_PAGE_WORDS) errors.push(`${level}:page_${i + 1}_word_density(${wc}w)`)
+      if (wc < MIN_PAGE_WORDS || wc > MAX_PAGE_WORDS) {
+        pushIssue(level, i + 1, 'text', 'page_word_density', `${level}:page_${i + 1}_word_density(${wc}w)`)
+      }
+      if (chars < minChars || chars > CONTRACT_PAGE_CHAR_BOUNDS.max) {
+        pushIssue(level, i + 1, 'text', 'page_char_bounds', `${level}:page_${i + 1}_char_bounds(${chars}c)`)
+      }
+      if (BANNED_FILLER_CLOSERS.some(b => pageText.includes(b))) {
+        pushIssue(level, i + 1, 'text', 'banned_filler', `${level}:page_${i + 1}_banned_filler`)
+      }
+      const cap = String(v.pages[i]?.caption || '').trim()
+      if (cap) {
+        if (cap.length > CAPTION_MAX_CHARS) {
+          pushIssue(level, i + 1, 'caption', 'caption_over_44', `${level}:page_${i + 1}_caption_over_${CAPTION_MAX_CHARS}(${cap.length})`)
+        }
+        if (isTruncatedCaptionPhrase(cap)) {
+          pushIssue(level, i + 1, 'caption', 'caption_truncated', `${level}:page_${i + 1}_caption_truncated`)
+        }
+      }
     }
     if (total < MIN_LEVEL_WORDS[level]) {
-      errors.push(`${level}:total_words_too_short(${total}w<${MIN_LEVEL_WORDS[level]}w)`)
+      pushIssue(level, null, 'pages', 'total_words_too_short', `${level}:total_words_too_short(${total}w<${MIN_LEVEL_WORDS[level]}w)`)
     }
   }
   if (!errors.length && strictCefr) {
     const cefr = evaluateArticleCEFR(variants, { sourceTitle })
     if (!cefr.ok) {
       const reasons = (cefr.errors || []).slice(0, 3).join('; ')
-      errors.push(`cefr_gate_failed:${reasons || 'band_mismatch'}`)
+      pushIssue('CEFR', null, 'variants', 'cefr_gate_failed', `cefr_gate_failed:${reasons || 'band_mismatch'}`)
     }
     const absCefr = evaluateAbsoluteCEFRGate({ sourceTitle, levelVariants: variants })
     if (!absCefr.ok) {
       const reasons = (absCefr.errors || []).slice(0, 3).join('; ')
-      errors.push(`cefr_absolute_gate_failed:${reasons || 'band_mismatch'}`)
+      pushIssue('CEFR', null, 'variants', 'cefr_absolute_gate_failed', `cefr_absolute_gate_failed:${reasons || 'band_mismatch'}`)
     }
   }
-  return errors
+  return { errors, issues }
 }
 
 function extractWikiTitle(item) {
@@ -144,9 +194,9 @@ async function hydrateExternalDraft(item, {
     return { ok: false, reason: 'missing_wikipediaTitle_or_sourceUrl' }
   }
 
-  const proseErrors = validateVariantsProse(variantsInput, { strictCefr, sourceTitle: wikiTitle })
+  const { errors: proseErrors, issues: proseIssues } = validateVariantsProse(variantsInput, { strictCefr, sourceTitle: wikiTitle })
   if (proseErrors.length) {
-    return { ok: false, reason: proseErrors.join(' | ') }
+    return { ok: false, reason: proseErrors.join(' | '), issues: proseIssues }
   }
 
   const parsed = await fetchPageImpl(wikiTitle)
@@ -298,6 +348,7 @@ export async function importExternalBatch({
   dryRun = false,
   strictCefr = true,
   verifyCli = false,
+  repairPackPath = null,
   fetchPageImpl = fetchWikipediaParsePage,
   collectPhotosImpl = collectTwoTierArticlePhotos,
 } = {}) {
@@ -361,14 +412,19 @@ export async function importExternalBatch({
 
       let story = null
       if (isPreHydratedWikiStory(item)) {
-        const proseErrors = validateVariantsProse(item.levelVariants, { strictCefr, sourceTitle: item.sourceTitle || item.title })
+        const { errors: proseErrors, issues: proseIssues } = validateVariantsProse(item.levelVariants, { strictCefr, sourceTitle: item.sourceTitle || item.title })
         if (proseErrors.length) {
-          rejected.push({ file: path.basename(file), title: label, reason: proseErrors.join(' | ') })
+          rejected.push({ file: path.basename(file), title: label, wikipediaTitle: extractWikiTitle(item), reason: proseErrors.join(' | '), issues: proseIssues })
+          continue
+        }
+        const contract = validateStoryContract(item, { requirePhotoPerPage: true, enforceMaxChars: true })
+        if (!contract.ok) {
+          rejected.push({ file: path.basename(file), title: label, wikipediaTitle: extractWikiTitle(item), reason: `contract_failed:${contract.errors.join(',')}`, issues: contract.errors.map(e => ({ level: 'ALL', page: null, field: 'contract', code: 'contract_failed', message: e })) })
           continue
         }
         const gate = validateWikiStory(item)
         if (!gate.accepted) {
-          rejected.push({ file: path.basename(file), title: label, reason: `schema_gate:${gate.errors.join(',')}` })
+          rejected.push({ file: path.basename(file), title: label, wikipediaTitle: extractWikiTitle(item), reason: `schema_gate:${gate.errors.join(',')}`, issues: gate.errors.map(e => ({ level: 'ALL', page: null, field: 'schema', code: 'schema_gate', message: e })) })
           continue
         }
         story = item
@@ -378,7 +434,7 @@ export async function importExternalBatch({
           const cachedPhotos = studioCache[wikiKey]?.photos || null
           const res = await hydrateExternalDraft(item, { usedImages, strictCefr, cachedPhotos, fetchPageImpl, collectPhotosImpl })
           if (!res.ok) {
-            rejected.push({ file: path.basename(file), title: label, reason: res.reason })
+            rejected.push({ file: path.basename(file), title: label, wikipediaTitle: extractWikiTitle(item), reason: res.reason, issues: res.issues || [{ level: 'ALL', page: null, field: 'draft', code: 'hydrate_failed', message: res.reason }] })
             continue
           }
           story = res.story
@@ -411,26 +467,67 @@ export async function importExternalBatch({
 
   let catalogTotal = existing.stories.length
   if (!dryRun && accepted.length > 0) {
-    const writeRes = await appendWikiStories(root, accepted)
-    catalogTotal = writeRes.total
-    await markQueuePublished(queueFile, accepted)
-    if (hasStudioCache) {
-      let cachePruned = false
-      for (const s of accepted) {
-        const key = String(s.sourceTitle || s.title || '').trim().toLowerCase()
-        if (key && key in studioCache) {
-          delete studioCache[key]
-          cachePruned = true
+    // Re-read latest catalog immediately before atomic write to prevent concurrent-publish duplicates
+    const latestCatalog = await readWikiCatalog(root)
+    const latestPageIds = new Set(latestCatalog.stories.map(s => s.sourcePageId))
+    const latestUrls = new Set(latestCatalog.stories.map(s => normalizeUrl(s.sourceUrl)).filter(Boolean))
+    const latestTitles = new Set(latestCatalog.stories.map(s => normalizeTitle(s.title)).filter(Boolean))
+    const latestImages = new Set()
+    for (const s of latestCatalog.stories) {
+      for (const p of s.pages || []) if (p?.image) latestImages.add(p.image)
+    }
+    const finalAccepted = []
+    for (const st of accepted) {
+      const stUrl = normalizeUrl(st.sourceUrl)
+      const stTitle = normalizeTitle(st.title)
+      const stImages = (st.pages || []).map(p => p.image).filter(Boolean)
+      if (latestPageIds.has(st.sourcePageId) || (stUrl && latestUrls.has(stUrl)) || (stTitle && latestTitles.has(stTitle))) {
+        skippedDuplicates.push({ file: '(concurrent-recheck)', title: st.title, reason: 'concurrent_catalog_duplicate' })
+        continue
+      }
+      if (stImages.some(img => latestImages.has(img))) {
+        rejected.push({ file: '(concurrent-recheck)', title: st.title, reason: 'concurrent_reused_image' })
+        continue
+      }
+      finalAccepted.push(st)
+    }
+
+    if (finalAccepted.length > 0) {
+      const writeRes = await appendWikiStories(root, finalAccepted)
+      catalogTotal = writeRes.total
+      await markQueuePublished(queueFile, finalAccepted)
+      if (hasStudioCache) {
+        let cachePruned = false
+        for (const s of finalAccepted) {
+          const key = String(s.sourceTitle || s.title || '').trim().toLowerCase()
+          if (key && key in studioCache) {
+            delete studioCache[key]
+            cachePruned = true
+          }
+        }
+        if (cachePruned) {
+          await fs.writeFile(cachePath, `${JSON.stringify(studioCache, null, 2)}\n`).catch(() => {})
         }
       }
-      if (cachePruned) {
-        await fs.writeFile(cachePath, `${JSON.stringify(studioCache, null, 2)}\n`).catch(() => {})
+      await verifyWikiRelease(root)
+      if (verifyCli) {
+        execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'lore-verify.mjs')], { cwd: root, stdio: 'inherit' })
       }
     }
-    await verifyWikiRelease(root)
-    if (verifyCli) {
-      execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'lore-verify.mjs')], { cwd: root, stdio: 'inherit' })
-    }
+    accepted.length = 0
+    accepted.push(...finalAccepted)
+  }
+
+  const repairPack = rejected.length > 0
+    ? {
+        generatedAt: new Date().toISOString(),
+        instruction: 'Fix ONLY the failing fields/pages listed in issues while preserving passing levels and grounded source facts.',
+        items: rejected,
+      }
+    : null
+  if (repairPack && repairPackPath) {
+    await fs.mkdir(path.dirname(repairPackPath), { recursive: true })
+    await fs.writeFile(repairPackPath, `${JSON.stringify(repairPack, null, 2)}\n`)
   }
 
   return {
@@ -440,6 +537,7 @@ export async function importExternalBatch({
     rejected: rejected.length,
     dryRun,
     catalogTotal,
+    repairPack,
     details: { accepted: accepted.map(s => s.title), skippedDuplicates, rejected },
   }
 }

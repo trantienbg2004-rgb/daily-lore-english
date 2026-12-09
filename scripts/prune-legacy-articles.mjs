@@ -12,6 +12,7 @@ export async function pruneLegacyArticles({
   root = ROOT,
   minV3 = 25,
   dryRun = false,
+  confirm = false,
 } = {}) {
   const threshold = Math.max(1, Math.floor(Number(minV3) || 25))
   const { stories } = await readWikiCatalog(root)
@@ -40,6 +41,17 @@ export async function pruneLegacyArticles({
     }
   }
 
+  if (!confirm) {
+    console.log(`[prune] Auto-prune is disabled by default; keeping all ${legacyStories.length} legacy article(s) (pass --confirm-prune / confirm:true for controlled manual prune).`)
+    return {
+      pruned: false,
+      reason: 'manual-confirmation-required',
+      v3Count: v3Stories.length,
+      legacyCount: legacyStories.length,
+      removedIds: [],
+    }
+  }
+
   await rewriteWikiCatalog(root, v3Stories)
   console.log(`[prune] Removed ${legacyStories.length} legacy article(s), kept ${v3Stories.length} ${EDITORIAL_PROFILE_LORE_CARDS_V3} article(s): ${removedIds.join(', ')}`)
   return {
@@ -52,10 +64,12 @@ export async function pruneLegacyArticles({
 
 function parseArgs(argv = process.argv.slice(2)) {
   let dryRun = false
+  let confirm = false
   let minV3 = 25
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--dry-run') dryRun = true
+    else if (arg === '--confirm-prune') confirm = true
     else if (arg.startsWith('--min-v3=')) {
       const val = Number(arg.slice('--min-v3='.length))
       if (Number.isFinite(val) && val > 0) minV3 = Math.floor(val)
@@ -64,7 +78,7 @@ function parseArgs(argv = process.argv.slice(2)) {
       if (Number.isFinite(val) && val > 0) minV3 = Math.floor(val)
     }
   }
-  return { dryRun, minV3 }
+  return { dryRun, confirm, minV3 }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
