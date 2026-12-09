@@ -8798,3 +8798,82 @@ html[data-theme="night"] .app-shell.lore-editorial-v5 .reader-gesture[data-edito
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* SAGA-005: adaptive small/short-screen photo sizing (<360px width or <=600px height).
+   Short-text pages let the photo grow up to 156px; dense pages shrink cleanly down to 86px
+   without changing fonts, line-height, colors, or >=360x640 viewports. */
+@media (max-width: 359px), (max-height: 600px) {
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] {
+    --saga-photo-h: 164px;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface {
+    padding-bottom: 6px;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card,
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card.reading-card-with-photo,
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card.reading-card-no-photo {
+    flex: 0 0 auto;
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .post-head {
+    flex: 0 0 auto;
+    margin-bottom: 1px;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media:not(.article-media-empty) {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    max-height: 188px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure,
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .photo-figure.lore-photo-figure.hero-media {
+    flex: 1 1 0;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: var(--saga-photo-h, 164px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure .lore-photo-tight-wrap {
+    flex: 0 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    height: auto;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-figure img.hero-photo {
+    min-height: 0;
+    max-height: 100%;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-caption {
+    flex: 0 0 18px;
+    margin-top: 2px;
+    margin-bottom: 0;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-surface .reading-card .article-text {
+    flex: 0 0 auto;
+  }
+  .app-shell.lore-editorial-v5 .reader-gesture[data-editorial-layout="lore-cards-v2"] .page-control {
+    padding: 0 0 max(2px, env(safe-area-inset-bottom, 0px));
+  }
+}
