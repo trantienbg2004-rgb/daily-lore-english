@@ -10,8 +10,7 @@ function getExpectedCatalogTotal() {
 
 async function runBoundedCatalogSweep({
   catalogTotal,
-  minStoriesBeforeEnd = catalogTotal,
-  timeoutMs = 240_000,
+  timeoutMs = 360_000,
   readCurrentKey,
   advance,
   onStory,
@@ -29,16 +28,17 @@ async function runBoundedCatalogSweep({
     }
     const storyKey = await readCurrentKey(step)
     if (prevStoryKey !== null && storyKey === prevStoryKey) {
-      if (seenStories.size >= minStoriesBeforeEnd) break
-      throw new Error(`No-progress loop: Reader stuck on "${storyKey}" at step ${step}`)
+      throw new Error(`No-progress loop: Reader stuck on "${storyKey}" at step ${step} (${seenStories.size}/${catalogTotal})`)
     }
-    if (seenStories.has(storyKey)) break
+    if (seenStories.has(storyKey)) {
+      throw new Error(`Premature cycle: revisited "${storyKey}" at ${seenStories.size}/${catalogTotal}`)
+    }
     seenStories.add(storyKey)
     prevStoryKey = storyKey
 
     await onStory(storyKey, step)
 
-    if (seenStories.size >= catalogTotal || step >= catalogTotal - 1) break
+    if (seenStories.size >= catalogTotal) break
     await advance(storyKey)
   }
   return seenStories
@@ -78,7 +78,7 @@ async function waitForSpreadReady(page) {
     const img = layer.querySelector('.article-media img.hero-photo')
     return Boolean(img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0)
   }, { timeout: 20_000 })
-  await page.evaluate(async () => {
+  const settled = await page.evaluate(async () => {
     const snap = () => {
       const layer = document.querySelector('.story-layer:not(.outgoing)')
       const pr = layer?.querySelector('.page-control')?.getBoundingClientRect()
@@ -90,10 +90,14 @@ async function waitForSpreadReady(page) {
     while (performance.now() - start < 2000) {
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
       const cur = snap()
-      if (Math.abs(cur.pagerTop - prev.pagerTop) <= 0.5 && Math.abs(cur.mediaH - prev.mediaH) <= 0.5) return
+      if (Math.abs(cur.pagerTop - prev.pagerTop) <= 0.5 && Math.abs(cur.mediaH - prev.mediaH) <= 0.5) return { ok: true }
       prev = cur
     }
+    return { ok: false, last: prev }
   })
+  if (!settled.ok) {
+    throw new Error(`Spread geometry failed to stabilize within 2000ms: ${JSON.stringify(settled.last)}`)
+  }
 }
 
 async function measureSpread(page) {
@@ -231,7 +235,7 @@ async function nextStory(page, prevTitle = '') {
       const h1 = document.querySelector('.story-layer:not(.outgoing) .post-head h1')
       const cur = (h1?.textContent || '').trim()
       return Boolean(cur && cur !== prev)
-    }, prevTitle, { timeout: 3000 }).catch(() => {})
+    }, prevTitle, { timeout: 8000 }).catch(() => {})
   } else {
     await page.waitForTimeout(480)
   }
@@ -341,7 +345,6 @@ test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & De
 
       const seenStories = await runBoundedCatalogSweep({
         catalogTotal,
-        minStoriesBeforeEnd: Math.min(catalogTotal, 52),
         timeoutMs: 360_000,
         readCurrentKey: async step => {
           await selectLevel(page, LEVELS[0].ariaLabel)
@@ -403,7 +406,7 @@ test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & De
         },
       })
 
-      expect(seenStories.size, `${vp.name}: must sweep full catalog (${catalogTotal}) or >= 17 stories`).toBeGreaterThanOrEqual(Math.min(catalogTotal, 17))
+      expect(seenStories.size, `${vp.name}: must sweep all ${catalogTotal} catalog stories`).toBe(catalogTotal)
       if (foundTargets.size > 0) {
         expect(foundTargets.has('apple'), `${vp.name}: must audit The Story of Apple Inc.`).toBe(true)
         expect(foundTargets.has('motivation'), `${vp.name}: must audit Understanding the Power of Our Motivation`).toBe(true)
@@ -456,16 +459,15 @@ test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & De
       onStory: async () => {},
     })).rejects.toThrow(/No-progress loop/)
 
-    // 3. Cycle wrap stops cleanly without infinite loop
+    // 3. Premature cycle (3/10) MUST throw instead of silently passing
     const cycleList = ['A', 'B', 'C', 'A', 'B']
     let cIdx = 0
-    const cycled = await runBoundedCatalogSweep({
+    await expect(runBoundedCatalogSweep({
       catalogTotal: 10,
       readCurrentKey: async () => cycleList[cIdx],
       advance: async () => { cIdx += 1 },
       onStory: async () => {},
-    })
-    expect(cycled.size).toBe(3)
+    })).rejects.toThrow(/Premature cycle/)
 
     // 4. Bounded timeout enforcement
     await expect(runBoundedCatalogSweep({
