@@ -10,7 +10,7 @@ Entries Using CMUdict Pronunciation
 -----------------------------------
 - long-distance:   L AO2 NG D IY1 S T AH0 N S -> /ˌlɔŋˈdistəns/
 - maturation:      M AE2 CH ER0 EY1 SH AH0 N -> /ˌmætʃɚˈeɪʃən/
-- extraordinarily: EH0 K S T R AO2 R D AH0 N EH1 R AH0 L IY0 -> /ɛkstˌɹɔɹdəˈnɛɹəli/
+- extraordinarily: EH0 K S T R AO2 R D AH0 N EH1 R AH0 L IY0 -> /ɛkˌstɹɔɹdəˈnɛɹəli/
 
 Definitions for these entries are preserved from SAGA's existing static dictionary shards.
 

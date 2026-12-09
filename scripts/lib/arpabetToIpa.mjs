@@ -3,14 +3,21 @@
  * Used only by offline build/audit scripts; never imported into runtime src/.
  *
  * Stress convention:
- * - CMUdict stress digits 1 (primary) and 2 (secondary) are attached to vowels.
- * - Standard IPA places ˈ / ˌ at syllable onset; for deterministic, reversible
- *   token-level conversion from phoneme-only ARPABET (without syllabification),
- *   primary (ˈ) and secondary (ˌ) stress marks are placed directly before the
- *   stressed vowel nucleus (or onset consonant cluster if preceded by a single
- *   consonant). Here we place stress directly before the immediately preceding
- *   onset consonant when present, or before the vowel otherwise.
+ * - CMUdict attaches stress digits 1 (primary) and 2 (secondary) to vowels.
+ * - Standard IPA places ˈ / ˌ at the start of the stressed syllable's onset.
+ *   We scan backward up to 3 preceding consonants using Maximal Onset Principle
+ *   (legal English onset clusters such as stɹ, spɹ, skɹ, st, tɹ, dɹ, etc.)
+ *   so stress marks land at the true syllable onset (e.g., ɛkˌstɹɔɹdəˈnɛɹəli).
  */
+
+const LEGAL_ONSET_2 = new Set([
+  'pl', 'bl', 'kl', 'ɡl', 'fl', 'sl',
+  'pɹ', 'bɹ', 'tɹ', 'dɹ', 'kɹ', 'ɡɹ', 'fɹ', 'θɹ', 'ʃɹ',
+  'tw', 'dw', 'kw', 'ɡw', 'sw', 'θw',
+  'pj', 'bj', 'tj', 'dj', 'kj', 'ɡj', 'fj', 'vj', 'mj', 'nj', 'hj',
+  'sp', 'st', 'sk', 'sm', 'sn', 'sf',
+])
+const LEGAL_ONSET_3 = new Set(['spl', 'spɹ', 'stɹ', 'skɹ', 'skw', 'spj', 'stj', 'skj'])
 
 const VOWELS = Object.freeze({
   AA: 'ɑ',
@@ -82,9 +89,17 @@ export function arpabetToIpa(arpabetString) {
 
     const mark = stress === '1' ? 'ˈ' : stress === '2' ? 'ˌ' : ''
     if (mark) {
-      if (out.length > 0 && out[out.length - 1].isConsonant && !out[out.length - 1].stress) {
-        out[out.length - 1].ipa = mark + out[out.length - 1].ipa
-        out[out.length - 1].stress = mark
+      let onsetIdx = out.length
+      const c1 = out.length >= 1 && out[out.length - 1].isConsonant && !out[out.length - 1].stress ? out[out.length - 1].ipa : ''
+      const c2 = out.length >= 2 && out[out.length - 2].isConsonant && !out[out.length - 2].stress ? out[out.length - 2].ipa : ''
+      const c3 = out.length >= 3 && out[out.length - 3].isConsonant && !out[out.length - 3].stress ? out[out.length - 3].ipa : ''
+      if (c1 && c2 && c3 && LEGAL_ONSET_3.has(c3 + c2 + c1)) onsetIdx = out.length - 3
+      else if (c1 && c2 && LEGAL_ONSET_2.has(c2 + c1)) onsetIdx = out.length - 2
+      else if (c1) onsetIdx = out.length - 1
+
+      if (onsetIdx < out.length) {
+        out[onsetIdx].ipa = mark + out[onsetIdx].ipa
+        out[onsetIdx].stress = mark
       } else {
         ipa = mark + ipa
       }
