@@ -1,13 +1,11 @@
 import fs from 'node:fs'
+import http from 'node:http'
 import path from 'node:path'
-import { spawn, execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const WIKI_DIR = path.join(ROOT, 'public', 'wiki-reader')
-const PORT = Number(process.env.LAYOUT_GATE_PORT || 4175)
-const BASE_URL = `http://127.0.0.1:${PORT}`
 
 export const LAYOUT_GATE_VIEWPORTS = [
   { name: '320x568', width: 320, height: 568 },
@@ -25,8 +23,59 @@ export const LAYOUT_GATE_LEVELS = [
   { key: 'C1-C2', ariaLabel: 'Level C (C1-C2 Advanced)' },
 ]
 
-export function getCatalogLayoutTargets(wikiDir = WIKI_DIR, { v2SampleLimit = 8 } = {}) {
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+}
+
+export async function startStaticDistServer(distDir) {
+  if (!distDir || !fs.existsSync(path.join(distDir, 'index.html'))) {
+    throw new Error(`Layout gate requires built dist/index.html (missing at ${distDir})`)
+  }
+  const resolvedRoot = path.resolve(distDir)
+  const server = http.createServer((req, res) => {
+    const rawPath = (req.url || '/').split('?')[0]
+    let relPath = decodeURIComponent(rawPath).replace(/^\/+/, '')
+    if (!relPath) relPath = 'index.html'
+    let filePath = path.resolve(resolvedRoot, relPath)
+    if (!filePath.startsWith(resolvedRoot)) {
+      res.statusCode = 403
+      res.end('Forbidden')
+      return
+    }
+    if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      filePath = path.join(resolvedRoot, 'index.html')
+    }
+    const ext = path.extname(filePath).toLowerCase()
+    res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream')
+    fs.createReadStream(filePath).pipe(res)
+  })
+  await new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', resolve)
+  })
+  const addr = server.address()
+  return {
+    server,
+    url: `http://127.0.0.1:${addr.port}`,
+    close: () => new Promise(resolve => server.close(() => resolve())),
+  }
+}
+
+export function getCatalogLayoutTargets(wikiDir = WIKI_DIR, { v2SampleLimit = 8, targetStoryIds = null } = {}) {
   const files = fs.readdirSync(wikiDir).filter(f => /^\d{4}\.json$/.test(f)).sort()
+  const filterSet = targetStoryIds ? new Set(targetStoryIds) : null
   const v3Stories = []
   const v2Ranked = []
 
@@ -34,6 +83,7 @@ export function getCatalogLayoutTargets(wikiDir = WIKI_DIR, { v2SampleLimit = 8 
     const parsed = JSON.parse(fs.readFileSync(path.join(wikiDir, f), 'utf8'))
     const arts = Array.isArray(parsed) ? parsed : [parsed]
     for (const art of arts) {
+      if (filterSet && !filterSet.has(art.id)) continue
       const ver = Number(art.editorialVersion || 0)
       const lv = art.levelVariants || {}
       const expectedPagesByLevel = {}
@@ -61,7 +111,7 @@ export function getCatalogLayoutTargets(wikiDir = WIKI_DIR, { v2SampleLimit = 8 
         maxTextLen,
         maxHeadlineLen,
       }
-      if (entry.isV3) v3Stories.push(entry)
+      if (entry.isV3 || filterSet) v3Stories.push(entry)
       else v2Ranked.push(entry)
     }
   }
@@ -69,36 +119,85 @@ export function getCatalogLayoutTargets(wikiDir = WIKI_DIR, { v2SampleLimit = 8 
   v2Ranked.sort((a, b) => b.riskScore - a.riskScore)
   return {
     v3Stories,
-    v2HighRiskSample: v2Ranked.slice(0, v2SampleLimit),
+    v2HighRiskSample: filterSet ? [] : v2Ranked.slice(0, v2SampleLimit),
   }
 }
 
-async function waitForServer(url, timeoutMs = 20000) {
-  const start = Date.now()
-  while (Date.now() - start < timeoutMs) {
-    try {
-      const res = await fetch(url)
-      if (res.ok) return true
-    } catch {}
-    await new Promise(r => setTimeout(r, 250))
-  }
-  throw new Error(`Preview server not ready at ${url}`)
-}
+export async function waitForSettledReaderState(page, { expectedPage = 1, expectedLevelAria = null, timeoutMs = 8000 } = {}) {
+  const deadline = Date.now() + timeoutMs
+  await page.locator('.story-layer:not(.outgoing) .word-token').first().waitFor({ state: 'visible', timeout: Math.max(1000, deadline - Date.now()) })
+  await page.evaluate(() => document.fonts?.ready)
+  await page.waitForFunction(({ p, aria }) => {
+    const layer = document.querySelector('.story-layer:not(.outgoing)')
+    if (!layer) return false
+    const pager = layer.querySelector('.page-control')
+    if (Number(pager?.getAttribute('data-page-num') || 1) !== p) return false
+    if (aria) {
+      const radio = document.querySelector(`[role="radio"][aria-label="${aria}"]`)
+      if (radio && radio.getAttribute('aria-checked') !== 'true') return false
+    }
+    const surf = layer.querySelector('.page-surface')
+    const phase = surf?.getAttribute('data-level-phase')
+    if (phase && phase !== 'in' && phase !== 'idle') return false
+    const card = layer.querySelector('.reading-card')
+    if (card && Number(getComputedStyle(card).opacity) < 0.99) return false
+    const img = layer.querySelector('img.hero-photo')
+    if (img && !(img.complete && img.naturalWidth > 0)) return false
+    return true
+  }, { p: expectedPage, aria: expectedLevelAria }, { timeout: Math.max(1000, deadline - Date.now()) })
 
-async function waitPageReady(page) {
-  const layer = page.locator('.story-layer:not(.outgoing)')
-  await layer.locator('.word-token').first().waitFor({ state: 'visible', timeout: 20000 })
-  await page.waitForFunction(() => {
-    const img = document.querySelector('.story-layer:not(.outgoing) img.hero-photo')
-    return !img || (img.complete && img.naturalWidth > 0)
-  }, { timeout: 12000 })
-  await page.waitForTimeout(80)
+  const settled = await page.evaluate(async (maxWait) => {
+    const snap = () => {
+      const layer = document.querySelector('.story-layer:not(.outgoing)')
+      const frame = layer?.querySelector('.page-surface')
+      const textEl = layer?.querySelector('.article-text, .saga-frame__body')
+      const pager = layer?.querySelector('.page-control')
+      const img = layer?.querySelector('img.hero-photo')
+      let lastLineBottom = 0
+      if (textEl) {
+        const w = document.createTreeWalker(textEl, NodeFilter.SHOW_TEXT)
+        let n
+        const r = document.createRange()
+        while ((n = w.nextNode())) {
+          if (!n.nodeValue?.trim()) continue
+          r.selectNodeContents(n)
+          for (const rc of r.getClientRects()) if (rc.height > 0) lastLineBottom = Math.max(lastLineBottom, rc.bottom)
+        }
+      }
+      const pr = pager?.getBoundingClientRect()
+      const ir = img?.getBoundingClientRect()
+      return {
+        frameScrollY: frame ? frame.scrollHeight - frame.clientHeight : 0,
+        lastLineBottom,
+        pagerTop: pr?.top ?? 0,
+        imgBottom: ir?.bottom ?? 0,
+      }
+    }
+    const start = performance.now()
+    let prev = snap()
+    while (performance.now() - start < maxWait) {
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const cur = snap()
+      const stable =
+        Math.abs(cur.lastLineBottom - prev.lastLineBottom) <= 0.5 &&
+        Math.abs(cur.pagerTop - prev.pagerTop) <= 0.5 &&
+        Math.abs(cur.imgBottom - prev.imgBottom) <= 0.5 &&
+        cur.frameScrollY === prev.frameScrollY
+      if (stable) return { ok: true }
+      prev = cur
+    }
+    return { ok: false, last: prev }
+  }, Math.max(1000, deadline - Date.now()))
+
+  if (!settled.ok) {
+    throw new Error(`Reader geometry failed to stabilize before ${timeoutMs}ms timeout`)
+  }
 }
 
 async function measureCurrentPage(page) {
   return page.evaluate(() => {
     const layer = document.querySelector('.story-layer:not(.outgoing)')
-    const frame = layer?.querySelector('.saga-frame')
+    const frame = layer?.querySelector('.page-surface, .saga-frame')
     const h1 = layer?.querySelector('.post-head h1')
     const img = layer?.querySelector('img.hero-photo')
     const caption = layer?.querySelector('.lore-photo-caption')
@@ -159,23 +258,30 @@ async function measureCurrentPage(page) {
 
 export async function runLayoutGate({
   root = ROOT,
+  distDir = null,
+  wikiDir = null,
+  targetStoryIds = null,
   viewports = LAYOUT_GATE_VIEWPORTS,
   includeV2Sample = true,
   includeBoundary = true,
   screenshotsDir = null,
+  timeoutMs = 8000,
 } = {}) {
-  const { v3Stories, v2HighRiskSample } = getCatalogLayoutTargets(path.join(root, 'public', 'wiki-reader'))
-  const targetTitles = new Map()
-  for (const s of v3Stories) {
-    targetTitles.set(String(s.title).trim().toLowerCase(), s)
-    const b1 = null
-    void b1
+  const startedAt = Date.now()
+  const resolvedDistDir = distDir || path.join(root, 'dist')
+  const resolvedWikiDir = wikiDir || path.join(root, 'public', 'wiki-reader')
+  const { v3Stories, v2HighRiskSample } = getCatalogLayoutTargets(resolvedWikiDir, { targetStoryIds })
+
+  if (targetStoryIds && targetStoryIds.length > 0 && v3Stories.length !== targetStoryIds.length) {
+    const found = new Set(v3Stories.map(s => s.id))
+    const missing = targetStoryIds.filter(id => !found.has(id))
+    throw new Error(`Staged layout gate missing target story IDs in catalog: ${missing.join(', ')}`)
   }
-  // Map all level headlines from shard files so we match regardless of active level
+
   const allTargetHeadlines = new Map()
   for (const group of [v3Stories, includeV2Sample ? v2HighRiskSample : []]) {
     for (const s of group) {
-      const parsed = JSON.parse(fs.readFileSync(path.join(root, 'public', 'wiki-reader', s.shard), 'utf8'))
+      const parsed = JSON.parse(fs.readFileSync(path.join(resolvedWikiDir, s.shard), 'utf8'))
       const arts = Array.isArray(parsed) ? parsed : [parsed]
       const art = arts.find(a => a.id === s.id)
       if (!art) continue
@@ -187,17 +293,13 @@ export async function runLayoutGate({
     }
   }
 
-  const server = spawn('npx.cmd', ['vite', 'preview', '--host', '127.0.0.1', '--port', String(PORT)], {
-    cwd: root,
-    stdio: 'ignore',
-    shell: true,
-  })
+  const srv = await startStaticDistServer(resolvedDistDir)
   const browser = await chromium.launch({ headless: true })
   const results = []
   const boundaryResults = []
+  const missingCoverage = []
 
   try {
-    await waitForServer(BASE_URL, 25000)
     const v3Ids = new Set(v3Stories.map(s => s.id))
     const v2CheckViewports = new Set(['320x568', '375x560', '390x844'])
 
@@ -215,26 +317,36 @@ export async function runLayoutGate({
         return route.continue()
       })
       const page = await ctx.newPage()
-      await page.goto(BASE_URL, { waitUntil: 'networkidle' })
-      await waitPageReady(page)
+      await page.goto(srv.url, { waitUntil: 'networkidle' })
+      await waitForSettledReaderState(page, { expectedPage: 1, timeoutMs })
 
       const auditedIds = new Set()
-      for (let step = 0; step < 70 && auditedIds.size < wantedIds.size; step++) {
+      const maxSteps = Math.max(70, wantedIds.size * 3)
+      for (let step = 0; step < maxSteps && auditedIds.size < wantedIds.size; step++) {
         const hText = (await page.locator('.story-layer:not(.outgoing) .post-head h1').innerText()).replace(/\s+/g, ' ').trim().toLowerCase()
         const target = allTargetHeadlines.get(hText)
         if (target && !auditedIds.has(target.id)) {
           auditedIds.add(target.id)
-          await waitPageReady(page)
           for (const lv of LAYOUT_GATE_LEVELS) {
             await page.getByRole('radio', { name: lv.ariaLabel }).click()
-            await waitPageReady(page)
+            await waitForSettledReaderState(page, { expectedPage: 1, expectedLevelAria: lv.ariaLabel, timeoutMs }).catch(async () => {
+              // If story wasn't on page 1, navigate back to page 1 then settle
+              while (Number((await page.locator('.story-layer:not(.outgoing) .page-control').getAttribute('data-page-num')) || 1) > 1) {
+                await page.locator('.story-layer:not(.outgoing) .page-control button').first().click()
+                await page.waitForTimeout(80)
+              }
+              await waitForSettledReaderState(page, { expectedPage: 1, expectedLevelAria: lv.ariaLabel, timeoutMs })
+            })
             let cur = await measureCurrentPage(page)
-            while (cur.pageNum > 1) {
-              await page.locator('.story-layer:not(.outgoing) .page-control button').first().click()
-              await waitPageReady(page)
-              cur = await measureCurrentPage(page)
+            const expectedPages = target.expectedPagesByLevel[lv.key] || cur.pageTotal
+            if (cur.pageTotal !== expectedPages) {
+              missingCoverage.push({ id: target.id, viewport: vp.name, level: lv.key, reason: `pageTotal_mismatch(${cur.pageTotal}!=${expectedPages})` })
             }
             for (let p = 1; p <= cur.pageTotal; p++) {
+              if (p > 1) {
+                await page.locator('.story-layer:not(.outgoing) .page-control button').last().click()
+                await waitForSettledReaderState(page, { expectedPage: p, expectedLevelAria: lv.ariaLabel, timeoutMs })
+              }
               const m = p === 1 ? cur : await measureCurrentPage(page)
               const overflowPx = Number((m.lastLineBottom - m.pagerTop).toFixed(1))
               const issues = []
@@ -264,17 +376,18 @@ export async function runLayoutGate({
                 const slug = (target.sourceTitle || target.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 20)
                 await page.screenshot({ path: path.join(screenshotsDir, `gate_fail_${slug}_${lv.key}_p${p}_${vp.name}.png`) })
               }
-              if (p < cur.pageTotal) {
-                await page.locator('.story-layer:not(.outgoing) .page-control button').last().click()
-                await waitPageReady(page)
-              }
             }
           }
         }
         if (auditedIds.size < wantedIds.size) {
           await page.keyboard.press('ArrowDown')
-          await page.waitForTimeout(150)
+          await page.waitForTimeout(350)
           await page.locator('.story-layer:not(.outgoing) .post-head h1').waitFor({ state: 'visible', timeout: 10000 })
+        }
+      }
+      for (const id of wantedIds) {
+        if (!auditedIds.has(id)) {
+          missingCoverage.push({ id, viewport: vp.name, reason: 'story_not_reached_in_reader' })
         }
       }
       console.error(`[layout-gate] ${vp.name}: audited ${auditedIds.size}/${wantedIds.size} stories`)
@@ -290,8 +403,8 @@ export async function runLayoutGate({
           return route.continue()
         })
         const page = await ctx.newPage()
-        await page.goto(BASE_URL, { waitUntil: 'networkidle' })
-        await waitPageReady(page)
+        await page.goto(srv.url, { waitUntil: 'networkidle' })
+        await waitForSettledReaderState(page, { expectedPage: 1, timeoutMs })
         const wideText = 'Widespread manufacturing transformations fundamentally restructured global communication infrastructure throughout twentieth-century industrial economies, compelling municipal authorities to modernize transportation corridors and regulatory frameworks across densely populated metropolitan regions.'
         const m = await page.evaluate(({ hText, bodyText }) => {
           const layer = document.querySelector('.story-layer:not(.outgoing)')
@@ -323,21 +436,20 @@ export async function runLayoutGate({
     const failed = results.filter(r => r.status === 'FAIL')
     const boundaryFailed = boundaryResults.filter(r => r.status === 'FAIL')
     return {
-      ok: results.length > 0 && failed.length === 0 && boundaryFailed.length === 0,
+      ok: results.length > 0 && failed.length === 0 && boundaryFailed.length === 0 && missingCoverage.length === 0,
       v3Count: v3Stories.length,
       v2SampleCount: includeV2Sample ? v2HighRiskSample.length : 0,
       totalChecks: results.length,
       passedChecks: results.length - failed.length,
       failedCount: failed.length,
+      missingCoverage,
       failed,
       boundaryResults,
+      durationMs: Date.now() - startedAt,
     }
   } finally {
     await browser.close()
-    try { server.kill() } catch {}
-    try {
-      execSync(`powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort ${PORT} -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }"`, { stdio: 'ignore' })
-    } catch {}
+    await srv.close()
   }
 }
 

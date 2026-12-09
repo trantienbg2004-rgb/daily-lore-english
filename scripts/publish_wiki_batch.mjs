@@ -20,6 +20,8 @@ import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_CARDS_V3,EDITORIA
 import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption} from './wiki/batch-media.mjs'
 import {CEFR_ABSOLUTE_THRESHOLDS,CEFR_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
 import {validateBatchDictionaryPreflight} from './lib/dictionaryPreflightGate.mjs'
+import {runSharedPublishGate} from './lib/sharedPublishGate.mjs'
+import {verifyCandidateBindingBeforeWrite} from './lib/stagedLayoutGate.mjs'
 import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-prompts.mjs'
 import {BANNED_FILLER_CLOSERS,CAPTION_MAX_CHARS,CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_CHAR_BOUNDS,CONTRACT_PAGE_WORD_BOUNDS,HEADLINE_MAX_CHARS,isTextbookColonHeadline,isTruncatedCaptionPhrase} from './lib/storyContract.mjs'
 export {CAPTION_MAX_CHARS,HEADLINE_MAX_CHARS}
@@ -2846,20 +2848,11 @@ function normalizeOptionalImageId(value,validImageIds=null){
 const DANGLING_CAPTION_END_RE=/\b(?:a|an|the|of|in|on|at|to|for|by|with|from|into|during|between|through|under|over|near|and|or|but|as|is|was|were|are)$/i
 
 export function clampCaptionToLimit(rawCaption,maxChars=CAPTION_MAX_CHARS){
- let text=String(rawCaption||'').replace(/\s+/g,' ').replace(/(?:\.\.\.|…)+$/,'').trim()
+ const text=String(rawCaption||'').replace(/\s+/g,' ').trim()
  if(!text||text.length<=maxChars)return text
- const window=text.slice(0,maxChars+1)
- const lastSpace=window.lastIndexOf(' ')
- text=(lastSpace>0?window.slice(0,lastSpace):text.slice(0,maxChars)).trim()
- while(text){
-  const stripped=text.replace(/[,;:\-–—.]+$/,'').trim()
-  if(stripped!==text){text=stripped;continue}
-  if(DANGLING_CAPTION_END_RE.test(text)){
-   const prevSpace=text.lastIndexOf(' ')
-   if(prevSpace>0){text=text.slice(0,prevSpace).trim();continue}
-  }
-  break
- }
+ // Only extract a complete clause/phrase if one fits <= maxChars; never mechanically slice mid-phrase.
+ const complete=formatCompleteCaption(text,{maxChars,maxWords:10})
+ if(complete&&complete.length<=maxChars&&!isTruncatedCaptionPhrase(complete))return complete
  return text
 }
 
@@ -3548,6 +3541,7 @@ export async function runPublishWikiBatch({
  fetchPageImpl=fetchWikipediaParsePage,
  collectPhotosImpl=null,
  callGeminiImpl=callGeminiFlashLite,
+ renderGateFn=undefined,
  progressRef=null
 }={}){
  const effectiveRegenerateExisting=Boolean(regenerateExisting||rewriteOutdated)
@@ -4372,10 +4366,16 @@ export async function runPublishWikiBatch({
      return
     }
     if(!dryRun){
-     const dictGate=await validateBatchDictionaryPreflight(writeRoot,[story])
-     if(dictGate.rejected.length>0){
-      throw Error(`Story failed shared dictionary/IPA gate: ${dictGate.rejected[0].reason}`)
+     const sharedGate=await runSharedPublishGate(writeRoot,[story],{
+      allowReplace:Boolean(item._regenerate&&targetStoryIds.has(story.id)),
+      enforceMaxChars:true,
+      enforceContract:true,
+      ...(renderGateFn?{renderGateFn}:{}),
+     })
+     if(sharedGate.rejected.length>0){
+      throw Error(`Story failed shared publish gate: ${sharedGate.rejected[0].reason}`)
      }
+     verifyCandidateBindingBeforeWrite([story],sharedGate.layoutGate)
      if(item._regenerate&&targetStoryIds.has(story.id)){
       const stepCatalog=await replaceWikiStory(writeRoot,story)
       replacedInCatalog+=stepCatalog.replaced?1:0

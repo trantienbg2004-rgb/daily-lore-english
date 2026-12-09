@@ -338,19 +338,15 @@ export function formatCompleteCaption(rawCaption,{maxChars=CAPTION_MAX_CHARS,max
  const bcWords=beforeComma.split(/\s+/).filter(Boolean)
  if(bcWords.length>=3&&bcWords.length<=maxWords&&beforeComma.length<=maxChars&&!hasUnbalancedDelimiters(beforeComma))return beforeComma
 
- // Last resort: accumulate whole words within limits, trimming dangling function words and unbalanced delimiters
- const chosen=[]
- for(const w of words){
-  if(chosen.length>=maxWords)break
-  const candidate=[...chosen,w].join(' ')
-  if(candidate.length>maxChars)break
-  chosen.push(w)
+ // Try stripping a trailing participial/prepositional modifier cleanly (e.g. "Detail of an Eastern Han mural showing two officials" -> "Detail of an Eastern Han mural")
+ const withoutTail=cleaned.replace(/\s+(?:showing|depicting|featuring|during|between|through|under|near|with|from)\s+.+$/i,'').trim().replace(/[,;:\-–—\s]+$/g,'')
+ const wtWords=withoutTail.split(/\s+/).filter(Boolean)
+ if(withoutTail&&withoutTail!==cleaned&&wtWords.length>=3&&wtWords.length<=maxWords&&withoutTail.length<=maxChars&&!hasUnbalancedDelimiters(withoutTail)&&!DANGLING_CAPTION_END.has(wtWords[wtWords.length-1].toLowerCase().replace(/[^a-z]/g,''))){
+  return withoutTail
  }
- while(chosen.length>2&&DANGLING_CAPTION_END.has(chosen[chosen.length-1].toLowerCase().replace(/[^a-z]/g,''))){
-  chosen.pop()
- }
- const out=trimBalancedCaption(chosen.join(' '))
- return out||trimBalancedCaption(words.slice(0,Math.min(words.length,maxWords)).join(' '))
+
+ // Never mechanically slice words to fit maxChars; reject by returning '' so caller/validator triggers rewrite
+ return ''
 }
 
 function normalizePhrase(value){

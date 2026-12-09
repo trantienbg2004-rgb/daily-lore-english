@@ -91,7 +91,7 @@ function makeValidQualityDraft(title){
  return {
   variants:{
    'A1-A2':{
-    headline:`How ${title} Shaped Daily Valley Life`,
+    headline:`How ${title} Shaped Life`,
     pages:[
      {text:`Long ago, local workers cut ${title} out of pale stone on a hill. They added strong wood beams and deep water paths. Soon, people met near the tall walls. This bold work changed daily life across the whole valley.`,imageId:'IMG_0',caption:`View of ${title}`,evidenceIds:['P1']},
      {text:`In the 1800s, old town books told a warm story about trade. Traders walked down dusty roads to reach ${title} each spring. They set up busy stalls along the wide open square. Parents brought kids to buy cloth, grain, and fresh fruit. Town leaders also stood on the steps to share local news. Each year brought friendly faces and steady work.`,imageId:null,caption:'',evidenceIds:['P2']},
@@ -102,7 +102,7 @@ function makeValidQualityDraft(title){
     glossary:[]
    },
    'B1-B2':{
-    headline:`Inside the Remarkable Civic Design of ${title}`,
+    headline:`Civic Craft of ${title}`,
     pages:[
      {text:`Long before modern teams came to protect ${title}, early builders shaped pale stone and strong wood frames. They also built deep stone drains for winter storms. That practical project soon became a trusted center for nearby towns.`,imageId:'IMG_0',caption:`View of ${title}`,evidenceIds:['P1']},
      {text:`Public records from the 1800s show how ${title} reshaped local trade. Distant traders met there each spring. Along the wide square, merchants traded spices, woven cloth, fresh grain, and farm tools every week. Town groups also debated shared rules.`,imageId:null,caption:'',evidenceIds:['P2']},
@@ -113,7 +113,7 @@ function makeValidQualityDraft(title){
     glossary:[]
    },
    'C1-C2':{
-    headline:`How ${title} Continues to Inform Urban Heritage`,
+    headline:`How ${title} Guides Urban Heritage`,
     pages:[
      {text:`Long before contemporary heritage agencies cataloged ${title}, regional builders engineered interlocking stone blocks, strong timber framing, and hidden drainage channels. That careful synthesis of stone and water planning transformed an exposed hillside into an enduring public landmark.`,imageId:'IMG_0',caption:`View of ${title}`,evidenceIds:['P1']},
      {text:`Nineteenth-century city archives demonstrate how ${title} drove sustained commercial growth by anchoring vital seasonal trade routes and gathering merchants alongside civic assemblies upon its central terrace. Within those recurring public meetings, commercial negotiation routinely intersected with regional governance and local administration, offering historians an essential lens into earlier urban coordination.`,imageId:null,caption:'',evidenceIds:['P2']},
@@ -211,6 +211,7 @@ test('deadline enforcement stops before next candidate, before quality retry, an
    minCandidateBudgetMs:45_000,
    minRetryBudgetMs:25_000,
    delayMs:1000,
+   renderGateFn:async()=>({ok:true}),
    apiKeys:[{label:'GEMINI_API_KEY',key:'test-key'}],
    nowFn:()=>clock,
    waitImpl:async ms=>{clock+=ms},
@@ -289,6 +290,7 @@ test('auto bootstrap enforces max 50 scanned candidates cap and preserves queue-
    now:new Date(Date.UTC(2026,10,21,1,15,0)),
    apiKeys:[{label:'GEMINI_API_KEY',key:'test-key'}],
    delayMs:0,
+   renderGateFn:async()=>({ok:true}),
    waitImpl:async()=>{},
    fetchPageImpl:async title=>{
     const num=Number(title.split(' ').pop())
@@ -365,6 +367,7 @@ test('atomic checkpointing cleans temp/superseded files and recovers idempotentl
    queueFile,
    maxArticles:2,
    delayMs:0,
+   renderGateFn:async()=>({ok:true}),
    apiKeys:[{label:'GEMINI_API_KEY',key:'test-key'}],
    waitImpl:async()=>{},
    fetchPageImpl:async title=>{

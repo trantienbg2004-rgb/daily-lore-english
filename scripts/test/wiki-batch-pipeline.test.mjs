@@ -134,12 +134,12 @@ function makeHighQualityDraft(title,{pageCount=5,pageImageIds=null}={}){
   `Even in quiet winter months, ${title} stays busy as a shared town place. Local groups host small music nights and open walks along the covered stone paths. Older people tell stories about fairs they visited near the heavy gates. Young builders study the smart water drains to learn good habits. In every season, this place links past skill with daily life.`
  ]
  const b1Text=[
-  `Long before modern teams studied ${title}, early builders carefully shaped pale stone, strong wood frames, and deep water drains. Workers cut fresh stone blocks from nearby hills before winter rains arrived every year. What began as a useful local project soon grew into a busy public center that guided how nearby towns held markets and civic meetings.`,
-  `Public records from the 1800s show how ${title} steadily reshaped local trade routes and brought distant traders together across the region each spring. Along the wide central square, visiting merchants traded spices, woven cloth, fresh grain, and sturdy farm tools every single week. Nearby, town groups debated shared rules that built strong trust across the valley.`,
-  `During a bold building push, master builders added tall stone arches, strong bronze gates, and cool shaded walks along the long outer walls. Those open halls shielded busy guests from hot midday sun during crowded summer markets and weekly fairs. Repair teams later recorded detailed north wall carvings showing proud regional styles from earlier crafts.`,
-  `In recent years, trained care teams set up regular checks around ${title} to track damp air, winter rain, heavy frost, and seasonal wind. Large yearly crowds also cause slow stone wear along the older public steps and lower corners. Meanwhile, local museums scanned thousands of old building plans so engineers can guide careful repairs today.`,
-  `Taken together, these standing stone arches and saved public files show why ${title} remains far more than a scenic stop for curious guests. They offer clear proof that smart town design and steady public care protect shared cultural history across generations. They also keep daily public value and simple visual beauty alive.`,
-  `Even during quieter winter months, ${title} keeps serving as a lively open classroom for builders, teachers, students, and local families. Guided walks show how old lime mortar and buried water drains still handle heavy winter rain without harming the square. That care keeps the landmark active rather than fading away.`
+  `Long before modern teams studied ${title}, early builders shaped pale stone, strong wood frames, and deep drains. Workers cut stone blocks from nearby hills before winter rains arrived. That local project soon grew into a busy public center for markets and meetings.`,
+  `Public records from the 1800s show how ${title} reshaped local trade routes across the region each spring. Along the central square, merchants traded spices, woven cloth, fresh grain, and farm tools. Nearby, town groups debated shared rules that built trust.`,
+  `During a bold building push, master builders added tall stone arches, bronze gates, and shaded walks. Those open halls shielded busy guests from hot midday sun during summer markets. Repair teams later recorded north wall carvings showing proud regional styles.`,
+  `In recent years, trained care teams set up regular checks around ${title} to track damp air, winter rain, and frost. Large yearly crowds also cause slow stone wear along older steps. Meanwhile, local museums scanned old building plans so engineers can guide repairs.`,
+  `Taken together, these standing stone arches and saved files show why ${title} remains far more than a scenic stop. They offer clear proof that smart town design and steady care protect shared history. They also keep daily public value and visual beauty alive.`,
+  `Even during quieter winter months, ${title} serves as a lively open classroom for builders, teachers, students, and families. Guided walks show how old lime mortar and water drains handle heavy winter rain. That care keeps the landmark active rather than fading away.`
  ]
  const c1Text=[
   `Long before contemporary heritage agencies cataloged ${title}, regional builders engineered interlocking stone blocks, strong timber framing, and hidden drainage channels to endure severe storms. Assembled through coordinated local labor, the structure rapidly outgrew its original practical purpose, establishing a durable architectural style shared across neighboring valley towns.`,
@@ -162,21 +162,21 @@ function makeHighQualityDraft(title,{pageCount=5,pageImageIds=null}={}){
  return {
   variants:{
    'A1-A2':{
-    headline:`How ${title} Shaped Daily Trade and Craft`,
+    headline:`How ${title} Shaped Daily Trade`,
     pages:buildLevelPages(a1Photo,a1Text),
     glossary:[
      {surface:'limestone',lemma:'limestone',type:'word',pos:'noun',ipa:'/ˈlaɪm.stəʊn/',vi_context:'đá vôi',en_def:'a light-colored rock used for building',cefr:'B2'}
     ]
    },
    'B1-B2':{
-    headline:`Inside the Lasting Engineering Legacy of ${title}`,
+    headline:`Lasting Craft of ${title}`,
     pages:buildLevelPages(b1Photo,b1Text),
     glossary:[
      {surface:'limestone',lemma:'limestone',type:'word',pos:'noun',ipa:'/ˈlaɪm.stəʊn/',vi_context:'đá vôi',en_def:'a light-colored rock used for building',cefr:'B2'}
     ]
    },
    'C1-C2':{
-    headline:`Why ${title} Remains a Guide for Public Heritage`,
+    headline:`Why ${title} Guides Heritage`,
     pages:buildLevelPages(c1Photo,c1Text),
     glossary:[
      {surface:'limestone',lemma:'limestone',type:'word',pos:'noun',ipa:'/ˈlaɪm.stəʊn/',vi_context:'đá vôi',en_def:'a light-colored rock used for building',cefr:'B2'}
@@ -617,6 +617,7 @@ test('runPublishWikiBatch skips no-Lead-photo articles as skipped_no_lead_image 
    {label:'GEMINI_API_KEY_3',key:'k3'}
   ],
   delayMs:0,
+  renderGateFn:async()=>({ok:true}),
   waitImpl:async()=>{},
   fetchPageImpl:async title=>{
    const idMap={'Ancient Canal':2001,'Bad Draft Topic':2002,'No Lead Photo Topic':2003,'Great Observatory':2004}
@@ -1196,6 +1197,7 @@ test('runPublishWikiBatch counts published articles (not skipped candidates) and
   maxArticles:2,
   apiKeys:[{label:'GEMINI_API_KEY',key:'k1'}],
   delayMs:0,
+  renderGateFn:async()=>({ok:true}),
   waitImpl:async()=>{},
   fetchPageImpl:async title=>makeFakeSource(idMap[title],title),
   collectPhotosImpl:async source=>{

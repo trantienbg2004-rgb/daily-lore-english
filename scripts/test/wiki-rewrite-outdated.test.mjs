@@ -103,7 +103,7 @@ function makeLoreV1EditorialDraft(title,tag='Upgraded'){
     glossary:[]
    },
    'B1-B2':{
-    headline:`Inside the Remarkable Civic Design of ${title}`,
+    headline:`Civic Craft of ${title}`,
     pages:[
      {text:`Long before modern teams came to protect ${title}, early builders shaped pale stone and strong wood frames. They also built deep stone drains for winter storms.\n\nThat practical project soon became a trusted center for nearby towns across the valley.`,imageId:'IMG_0',caption:`Historic view of ${title}`,evidenceIds:['P1']},
      {text:`Public records from the 1800s show how ${title} steadily reshaped local trade routes and brought distant traders together across the region each spring. Along the wide central square, visiting merchants traded spices, woven cloth, fresh grain, and sturdy farm tools.\n\nNearby, town groups debated shared rules that built strong trust across the valley. Those open meetings turned seasonal trade into a reliable civic habit for surrounding communities.`,imageId:null,caption:'',evidenceIds:['P2']},
@@ -113,7 +113,7 @@ function makeLoreV1EditorialDraft(title,tag='Upgraded'){
     glossary:[]
    },
    'C1-C2':{
-    headline:`How ${title} Continues to Inform Urban Heritage`,
+    headline:`How ${title} Guides Urban Heritage`,
     pages:[
      {text:`Long before contemporary heritage agencies cataloged ${title}, regional builders engineered interlocking stone blocks, strong timber framing, and hidden drainage channels.\n\nThat careful synthesis of stone and water planning transformed an exposed hillside into an enduring public landmark.`,imageId:'IMG_0',caption:`Historic view of ${title}`,evidenceIds:['P1']},
      {text:`Nineteenth-century city archives demonstrate how ${title} drove sustained commercial growth by anchoring vital seasonal trade routes and gathering merchants alongside civic assemblies upon its central terrace.\n\nWithin those recurring public meetings, commercial negotiation routinely intersected with regional governance and local administration, offering historians an essential lens into earlier urban coordination.`,imageId:null,caption:'',evidenceIds:['P2']},
@@ -255,6 +255,7 @@ test('rewrite-outdated preserves id/slug on success, leaves failed stories untou
    editorialMeter:fakeMeter,
    apiKey:'test-key',
    delayMs:0,
+   renderGateFn:async()=>({ok:true}),
    githubOutputFile:outputFile,
    githubStepSummaryFile:summaryFile,
    fetchPageImpl:async title=>sourcesByTitle.get(title),
@@ -324,6 +325,7 @@ test('rewrite-outdated preserves id/slug on success, leaves failed stories untou
    editorialMeter:fakeMeter,
    apiKey:'test-key',
    delayMs:0,
+   renderGateFn:async()=>({ok:true}),
    fetchPageImpl:async title=>sourcesByTitle.get(title),
    collectPhotosImpl:async source=>makeMockLeadMedia(source),
    callGeminiImpl:async prompt=>{
@@ -354,6 +356,7 @@ test('rewrite-outdated preserves id/slug on success, leaves failed stories untou
    editorialMeter:fakeMeter,
    apiKey:'test-key',
    delayMs:0,
+   renderGateFn:async()=>({ok:true}),
    fetchPageImpl:async title=>sourcesByTitle.get(title),
    collectPhotosImpl:async source=>makeMockLeadMedia(source),
    callGeminiImpl:async()=>{run3Calls++;return {draft:makeLoreV1EditorialDraft('Never','Never'),usage:null}}
@@ -510,6 +513,7 @@ test('rewrite-outdated repair cap allows success on round 2 and skips stubborn s
    editorialMeter:fakeMeter,
    apiKey:'test-key',
    delayMs:0,
+   renderGateFn:async()=>({ok:true}),
    fetchPageImpl:async title=>sourcesByTitle.get(title),
    collectPhotosImpl:async source=>makeMockLeadMedia(source),
    callGeminiImpl:async prompt=>{

@@ -425,13 +425,11 @@ test('Hotfix: assignFixedCardPhotos writes imageWidth/imageHeight and assessStor
   assert.ok(legacyCheck.reasons.includes('outdated_profile'))
 })
 
-test('clampCaptionToLimit trims 49-56 char captions cleanly to <= 44 chars on word boundaries without dangling prepositions', () => {
+test('clampCaptionToLimit never slices captions mid-phrase (extracts complete phrase or preserves >44c for validator rejection)', () => {
   const c1 = clampCaptionToLimit('Friedrich Nietzsche in Basel during his early years of')
   const c2 = clampCaptionToLimit('Ancient stone bridge spanning across the deep valley')
-  assert.ok(c1.length <= 44, `c1 too long: ${c1}`)
-  assert.ok(c2.length <= 44, `c2 too long: ${c2}`)
   assert.equal(isTruncatedCaptionPhrase(c1), false)
   assert.equal(isTruncatedCaptionPhrase(c2), false)
-  assert.equal(c1, 'Friedrich Nietzsche in Basel during his')
-  assert.equal(c2, 'Ancient stone bridge spanning across')
+  assert.equal(c1, 'Friedrich Nietzsche in Basel')
+  assert.equal(c2, 'Ancient stone bridge spanning across the deep valley')
 })
