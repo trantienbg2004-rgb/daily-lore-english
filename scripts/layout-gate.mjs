@@ -55,7 +55,7 @@ export function getCatalogLayoutTargets(wikiDir = WIKI_DIR, { v2SampleLimit = 8 
         title: art.title,
         sourceTitle: art.sourceTitle,
         shard: f,
-        isV3: ver >= 3 || art.editorialVersion === 'v3',
+        isV3: ver >= 3 || art.editorialVersion === 'v3' || art.editorialProfile === 'lore-cards-v3',
         expectedPagesByLevel,
         riskScore: maxTextLen + maxHeadlineLen * 2 + maxCaptionLen,
         maxTextLen,
@@ -181,8 +181,8 @@ export async function runLayoutGate({
       if (!art) continue
       const lv = art.levelVariants || {}
       for (const obj of [lv.A, lv.B, lv.C, lv['A1-A2'], lv['B1-B2'], lv['C1-C2'], art]) {
-        if (obj?.headline) allTargetHeadlines.set(obj.headline.trim().toLowerCase(), s)
-        if (obj?.title) allTargetHeadlines.set(obj.title.trim().toLowerCase(), s)
+        if (obj?.headline) allTargetHeadlines.set(obj.headline.replace(/\s+/g, ' ').trim().toLowerCase(), s)
+        if (obj?.title) allTargetHeadlines.set(obj.title.replace(/\s+/g, ' ').trim().toLowerCase(), s)
       }
     }
   }
@@ -215,7 +215,7 @@ export async function runLayoutGate({
 
       const auditedIds = new Set()
       for (let step = 0; step < 70 && auditedIds.size < wantedIds.size; step++) {
-        const hText = (await page.locator('.story-layer:not(.outgoing) .post-head h1').innerText()).trim().toLowerCase()
+        const hText = (await page.locator('.story-layer:not(.outgoing) .post-head h1').innerText()).replace(/\s+/g, ' ').trim().toLowerCase()
         const target = allTargetHeadlines.get(hText)
         if (target && !auditedIds.has(target.id)) {
           auditedIds.add(target.id)
@@ -317,7 +317,7 @@ export async function runLayoutGate({
     const failed = results.filter(r => r.status === 'FAIL')
     const boundaryFailed = boundaryResults.filter(r => r.status === 'FAIL')
     return {
-      ok: failed.length === 0 && boundaryFailed.length === 0,
+      ok: results.length > 0 && failed.length === 0 && boundaryFailed.length === 0,
       v3Count: v3Stories.length,
       v2SampleCount: includeV2Sample ? v2HighRiskSample.length : 0,
       totalChecks: results.length,
