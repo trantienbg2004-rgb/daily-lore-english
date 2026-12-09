@@ -348,5 +348,47 @@
         "definition": "The act of marginalizing."
       }
     ]
+  },
+  "long-distance": {
+    "lemma": "long-distance",
+    "pos": "adjective",
+    "ipa": "/ˌlɔŋˈdistəns/",
+    "cefr": "B2",
+    "source": "https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict",
+    "license": "BSD-2-Clause",
+    "senses": [
+      {
+        "partOfSpeech": "adjective",
+        "definition": "Over a great length or distance."
+      }
+    ]
+  },
+  "maturation": {
+    "lemma": "maturation",
+    "pos": "noun",
+    "ipa": "/ˌmætʃɚˈeɪʃən/",
+    "cefr": "B2",
+    "source": "https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict",
+    "license": "BSD-2-Clause",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "The process of becoming mature."
+      }
+    ]
+  },
+  "extraordinarily": {
+    "lemma": "extraordinarily",
+    "pos": "adverb",
+    "ipa": "/ɛkstˌɹɔɹdəˈnɛɹəli/",
+    "cefr": "B2",
+    "source": "https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict",
+    "license": "BSD-2-Clause",
+    "senses": [
+      {
+        "partOfSpeech": "adverb",
+        "definition": "In an extraordinary manner."
+      }
+    ]
   }
 }
