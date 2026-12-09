@@ -316,8 +316,7 @@ export async function runLayoutGate({
           }
         }, { hText: 'How Industrial Change Transformed Modern Cities', bodyText: wideText.slice(0, 285) })
         boundaryResults.push({ viewport: vp.name, charLen: 285, overflowPx: m.overflowPx, status: m.overflowPx <= 2 ? 'PASS' : 'FAIL' })
-        console.error(`[layout-gate] ${vp.name}: audited ${auditedIds.size}/${wantedIds.size} stories`)
-      await ctx.close()
+        await ctx.close()
       }
     }
 
