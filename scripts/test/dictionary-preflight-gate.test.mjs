@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   validateBatchDictionaryPreflight,
   validateStoryDictionaryPreflight,
@@ -176,7 +177,7 @@ test('dictionaryPreflightGate: enforces catalog < 2.2% threshold, mixed PASS/FAI
 
 test('dictionaryService: real learner-lexicon and -ization lookup resolve efficiently, reviewer, short-term, marginalization, passivates', async () => {
   clearDictionaryCache()
-  const repoRoot = path.resolve('C:/Users/fpt/saga-005-dict-worktree')
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
   const localFetch = async url => {
     const clean = String(url || '').replace(/^\/+/, '').split('?')[0]
     const p = path.join(repoRoot, 'public', clean)
