@@ -390,5 +390,70 @@
         "definition": "In an extraordinary manner."
       }
     ]
+  },
+  "domestication": {
+    "lemma": "domestication",
+    "pos": "noun",
+    "ipa": "/dəˌmɛstəˈkeɪʃən/",
+    "cefr": "C1",
+    "source": "https://en.wiktionary.org/wiki/domestication",
+    "license": "CC BY-SA 4.0",
+    "ipaSource": "https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict",
+    "ipaLicense": "BSD-2-Clause",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "The act of domesticating, or accustoming to home; the action of taming wild animals or breeding plants."
+      }
+    ]
+  },
+  "fireside": {
+    "lemma": "fireside",
+    "pos": "noun",
+    "ipa": "/ˈfaɪɚˌsaɪd/",
+    "cefr": "B2",
+    "source": "https://en.wiktionary.org/wiki/fireside",
+    "license": "CC BY-SA 4.0",
+    "ipaSource": "https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict",
+    "ipaLicense": "BSD-2-Clause",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "The area near a domestic fire or hearth."
+      }
+    ]
+  },
+  "storytelling": {
+    "lemma": "storytelling",
+    "pos": "noun",
+    "ipa": "/ˈstɔɹiˌtɛlɪŋ/",
+    "cefr": "B2",
+    "source": "https://en.wiktionary.org/wiki/storytelling",
+    "license": "CC BY-SA 4.0",
+    "ipaSource": "https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict",
+    "ipaLicense": "BSD-2-Clause",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "The act and skills of presenting stories and tales."
+      }
+    ]
+  },
+  "attendee": {
+    "lemma": "attendee",
+    "pos": "noun",
+    "ipa": "/əˌtɛnˈdi/",
+    "cefr": "B2",
+    "source": "https://en.wiktionary.org/wiki/attendee",
+    "license": "CC BY-SA 4.0",
+    "ipaSource": "https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/cmudict.dict",
+    "ipaLicense": "BSD-2-Clause",
+    "ipaNote": "Normalized secondary+primary stress from raw CMUdict AH0 T EH1 N D IY1 (/əˈtɛnˈdi/) to match American English final-syllable primary stress.",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "A person who is in attendance or in the audience of an event."
+      }
+    ]
   }
 }
