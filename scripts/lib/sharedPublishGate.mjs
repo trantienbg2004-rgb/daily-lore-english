@@ -1,0 +1,153 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { validateStoryContract, isTruncatedCaptionPhrase, CAPTION_MAX_CHARS } from './storyContract.mjs'
+import { evaluateAbsoluteCEFRGate } from '../wiki/cefrProfiler.mjs'
+import { validateBatchDictionaryPreflight } from './dictionaryPreflightGate.mjs'
+
+function normUrl(u) {
+  return String(u || '').trim().toLowerCase().replace(/\/+$/, '')
+}
+
+function normTitle(t) {
+  return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+}
+
+export function readCatalogSnapshot(rootDir) {
+  const wikiDir = path.join(rootDir, 'public', 'wiki-reader')
+  const manifestPath = path.join(wikiDir, 'manifest.json')
+  if (!fs.existsSync(manifestPath)) {
+    return { manifest: null, contentHash: null, stories: [] }
+  }
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+  const stories = []
+  for (const f of fs.readdirSync(wikiDir)) {
+    if (!/^\d+\.json$/.test(f)) continue
+    const parsed = JSON.parse(fs.readFileSync(path.join(wikiDir, f), 'utf8'))
+    for (const s of (Array.isArray(parsed) ? parsed : [parsed])) {
+      if (s && s.id) stories.push(s)
+    }
+  }
+  return { manifest, contentHash: manifest?.contentHash || null, stories }
+}
+
+/**
+ * Unified pure-Node.js pre-publish gate shared by auto-wiki-publish and factory:ingest.
+ * Runs all 8 mandatory checks on an isolated candidate batch before any catalog mutation.
+ */
+export async function runSharedPublishGate(rootDir, candidates, {
+  expectedContentHash = undefined,
+  allowReplace = false,
+  skipDict = false,
+  enforceMaxChars = true,
+  enforceContract = true,
+  cefrGateFn = evaluateAbsoluteCEFRGate,
+  dictGateFn = validateBatchDictionaryPreflight,
+} = {}) {
+  const snapshot = readCatalogSnapshot(rootDir)
+  if (expectedContentHash !== undefined && expectedContentHash !== null && snapshot.contentHash !== expectedContentHash) {
+    return {
+      ok: false,
+      revisionConflict: true,
+      snapshotHash: snapshot.contentHash,
+      accepted: [],
+      rejected: (candidates || []).map(story => ({
+        story,
+        reason: `catalog_revision_conflict: expected=${expectedContentHash} actual=${snapshot.contentHash}`,
+      })),
+    }
+  }
+
+  const seenIds = new Set(snapshot.stories.map(s => s.id).filter(Boolean))
+  const seenPageIds = new Set(snapshot.stories.map(s => s.sourcePageId).filter(v => v != null))
+  const seenUrls = new Set(snapshot.stories.map(s => normUrl(s.sourceUrl)).filter(Boolean))
+  const seenTitles = new Set(snapshot.stories.map(s => normTitle(s.title)).filter(Boolean))
+
+  const preAccepted = []
+  const rejected = []
+
+  for (const story of (candidates || [])) {
+    const issues = []
+
+    // 1. Schema & structural integrity
+    if (enforceContract) {
+      const contract = validateStoryContract(story, { enforceMaxChars, requirePhotoDimensions: false })
+      if (!contract.ok) issues.push(...contract.errors)
+    }
+
+    // 2. Source provenance
+    const srcUrl = String(story?.sourceUrl || '').trim()
+    if (!/^https?:\/\//i.test(srcUrl) || !String(story?.sourceTitle || story?.title || '').trim()) {
+      issues.push('missing_source_provenance')
+    }
+    if (story?.rights?.textAllowed === false) {
+      issues.push('source_rights_disallowed')
+    }
+
+    // 3. Image provenance & license + 4. Caption completeness
+    const lvMap = story?.levelVariants || {}
+    for (const [lv, data] of Object.entries(lvMap)) {
+      const pages = Array.isArray(data?.pages) ? data.pages : []
+      pages.forEach((p, idx) => {
+        if (!p?.image) return
+        const cap = String(p?.caption || '').trim()
+        if (!cap) issues.push(`${lv}:page-${idx + 1}:missing_caption`)
+        else {
+          if (cap.length > CAPTION_MAX_CHARS) issues.push(`${lv}:page-${idx + 1}:caption_over_44`)
+          if (isTruncatedCaptionPhrase(cap)) issues.push(`${lv}:page-${idx + 1}:caption_truncated`)
+        }
+        const prov = p?.imageProvenance || story?.imageProvenance || null
+        const lic = String(prov?.license || p?.license || '').trim()
+        const credit = String(prov?.credit || prov?.author || p?.credit || '').trim()
+        const imgSrc = String(prov?.sourceImageUrl || prov?.imagePageUrl || story?.sourceUrl || '').trim()
+        if (!lic || !credit || !/^https?:\/\//i.test(imgSrc)) {
+          issues.push(`${lv}:page-${idx + 1}:missing_image_provenance`)
+        }
+      })
+    }
+
+    // 5. CEFR & editorial contract
+    const abs = cefrGateFn(story)
+    if (abs && abs.ok === false) {
+      issues.push(...(abs.failures || ['cefr_gate_failed']))
+    }
+
+    // 7. Dedupe (unless allowReplace for explicit regeneration)
+    if (!allowReplace) {
+      if (story?.id && seenIds.has(story.id)) issues.push(`duplicate_id:${story.id}`)
+      if (story?.sourcePageId != null && seenPageIds.has(story.sourcePageId)) issues.push(`duplicate_page_id:${story.sourcePageId}`)
+      if (normUrl(srcUrl) && seenUrls.has(normUrl(srcUrl))) issues.push(`duplicate_source_url:${srcUrl}`)
+      if (normTitle(story?.title) && seenTitles.has(normTitle(story.title))) issues.push(`duplicate_title:${story.title}`)
+    }
+
+    if (issues.length > 0) {
+      rejected.push({ story, reason: issues.join(' | '), issues })
+      continue
+    }
+
+    if (!allowReplace) {
+      if (story?.id) seenIds.add(story.id)
+      if (story?.sourcePageId != null) seenPageIds.add(story.sourcePageId)
+      if (normUrl(srcUrl)) seenUrls.add(normUrl(srcUrl))
+      if (normTitle(story?.title)) seenTitles.add(normTitle(story.title))
+    }
+    preAccepted.push(story)
+  }
+
+  // 6. Dictionary / IPA + 8. Projected catalog integrity
+  let accepted = preAccepted
+  if (!skipDict && preAccepted.length > 0) {
+    const dictRes = await dictGateFn(rootDir, preAccepted)
+    accepted = dictRes.accepted || []
+    for (const r of (dictRes.rejected || [])) {
+      rejected.push({ story: r.story, reason: r.reason, issues: [r.reason], details: r.details })
+    }
+  }
+
+  return {
+    ok: rejected.length === 0,
+    revisionConflict: false,
+    snapshotHash: snapshot.contentHash,
+    accepted,
+    rejected,
+  }
+}

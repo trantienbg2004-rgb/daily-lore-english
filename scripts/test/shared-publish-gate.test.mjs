@@ -1,0 +1,117 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { runSharedPublishGate } from '../lib/sharedPublishGate.mjs'
+
+function makeValidStory(overrides = {}) {
+  const makePages = (text, caption = 'Stone bridge over river') => Array.from({ length: 4 }, (_, i) => ({
+    text,
+    image: `https://upload.wikimedia.org/wikipedia/commons/a/ab/Bridge_${i + 1}.jpg`,
+    caption,
+    imageWidth: 800,
+    imageHeight: 600,
+    imageProvenance: {
+      author: 'Ada',
+      credit: 'Photo by Ada',
+      license: 'CC BY-SA 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      imagePageUrl: `https://commons.wikimedia.org/wiki/File:Bridge_${i + 1}.jpg`,
+      sourceImageUrl: `https://commons.wikimedia.org/wiki/File:Bridge_${i + 1}.jpg`,
+    },
+  }))
+  const txtA = 'This old stone bridge crosses a wide river near a quiet town every morning. Many local travelers walk across it to reach the busy central market, meet friends, and trade fresh farm goods safely with their neighbors.'
+  const txtB = 'Constructed in the nineteenth century, this sturdy stone arch bridge carries daily travelers across the wide valley river while connecting rural mountain farms to regional markets and busy coastal trading ports.'
+  const txtC = 'Engineered with durable granite arches, the historic viaduct sustained regional commerce across multiple generations despite seasonal floods, heavy wagon traffic, and shifting overland trade routes across the province.'
+  const pagesB = makePages(txtB)
+  return {
+    id: 'saga-wiki:90001',
+    title: 'How Stone Bridges Shaped River Towns',
+    sourceTitle: 'Stone Bridge',
+    sourcePageId: 90001,
+    sourceUrl: 'https://en.wikipedia.org/wiki/Stone_Bridge',
+    rights: { textAllowed: true, license: 'CC BY-SA 4.0' },
+    pages: pagesB,
+    levelVariants: {
+      'A1-A2': { headline: 'How Stone Bridges Helped River Towns', pages: makePages(txtA) },
+      'B1-B2': { headline: 'How Stone Bridges Shaped River Towns', pages: pagesB },
+      'C1-C2': { headline: 'Engineering Heritage of River Stone Bridges', pages: makePages(txtC) },
+    },
+    ...overrides,
+  }
+}
+
+function makeTempRoot(existingStories = [], contentHash = 'hash-v1') {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'saga-shared-gate-'))
+  const wikiDir = path.join(tmp, 'public', 'wiki-reader')
+  fs.mkdirSync(wikiDir, { recursive: true })
+  fs.writeFileSync(path.join(wikiDir, 'manifest.json'), JSON.stringify({ total: existingStories.length, contentHash }))
+  if (existingStories.length > 0) {
+    fs.writeFileSync(path.join(wikiDir, '0000.json'), JSON.stringify(existingStories))
+  }
+  return tmp
+}
+
+const passCefr = () => ({ ok: true, failures: [] })
+const passDict = async (_r, stories) => ({ accepted: stories, rejected: [] })
+
+test('Shared Node.js Gate dry-run: valid candidate passes, 6 fault injections blocked, mixed batch preserves catalog, revision conflict detected', async () => {
+  const existing = makeValidStory({ id: 'saga-wiki:1', sourcePageId: 1, title: 'Existing Story', sourceUrl: 'https://en.wikipedia.org/wiki/Existing' })
+  const root = makeTempRoot([existing], 'hash-v1')
+
+  // 1. Valid candidate PASS
+  const valid = makeValidStory()
+  const r1 = await runSharedPublishGate(root, [valid], { expectedContentHash: 'hash-v1', cefrGateFn: passCefr, dictGateFn: passDict })
+  assert.equal(r1.ok, true)
+  assert.equal(r1.accepted.length, 1)
+
+  // 2. Truncated caption blocked
+  const badCap = makeValidStory({ id: 'saga-wiki:90002', sourcePageId: 90002, title: 'Truncated Cap Story', sourceUrl: 'https://en.wikipedia.org/wiki/Cap' })
+  badCap.levelVariants['A1-A2'].pages[0].caption = 'Detail of an Eastern Han mural showing two'
+  const r2 = await runSharedPublishGate(root, [badCap], { cefrGateFn: passCefr, dictGateFn: passDict })
+  assert.equal(r2.ok, false)
+  assert.ok(r2.rejected[0].reason.includes('caption_truncated'))
+
+  // 3. Dictionary/IPA error blocked
+  const r3 = await runSharedPublishGate(root, [makeValidStory()], {
+    cefrGateFn: passCefr,
+    dictGateFn: async (_r, stories) => ({ accepted: [], rejected: stories.map(s => ({ story: s, reason: 'missing_ipa:testword' })) }),
+  })
+  assert.equal(r3.ok, false)
+  assert.ok(r3.rejected[0].reason.includes('missing_ipa'))
+
+  // 4. Duplicate blocked
+  const dup = makeValidStory({ id: 'saga-wiki:1', sourcePageId: 1 })
+  const r4 = await runSharedPublishGate(root, [dup], { cefrGateFn: passCefr, dictGateFn: passDict })
+  assert.equal(r4.ok, false)
+  assert.ok(r4.rejected[0].reason.includes('duplicate_'))
+
+  // 5. Invalid provenance blocked
+  const badProv = makeValidStory({ sourceUrl: 'not-a-url' })
+  const r5 = await runSharedPublishGate(root, [badProv], { cefrGateFn: passCefr, dictGateFn: passDict })
+  assert.equal(r5.ok, false)
+  assert.ok(r5.rejected[0].reason.includes('missing_source_provenance'))
+
+  // 6. CEFR/schema error blocked
+  const r6 = await runSharedPublishGate(root, [makeValidStory()], {
+    cefrGateFn: () => ({ ok: false, failures: ['A1-A2:fkgl_too_high'] }),
+    dictGateFn: passDict,
+  })
+  assert.equal(r6.ok, false)
+  assert.ok(r6.rejected[0].reason.includes('fkgl_too_high'))
+
+  // 7. Mixed PASS/FAIL batch isolates failure and preserves existing catalog
+  const mixedPass = makeValidStory({ id: 'saga-wiki:90010', sourcePageId: 90010, title: 'Clean Mixed Story', sourceUrl: 'https://en.wikipedia.org/wiki/Clean_Mixed' })
+  const r7 = await runSharedPublishGate(root, [mixedPass, badCap], { cefrGateFn: passCefr, dictGateFn: passDict })
+  assert.equal(r7.accepted.length, 1)
+  assert.equal(r7.rejected.length, 1)
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'public', 'wiki-reader', 'manifest.json'), 'utf8')).total, 1)
+
+  // 8. Catalog revision conflict detected
+  const r8 = await runSharedPublishGate(root, [valid], { expectedContentHash: 'hash-stale', cefrGateFn: passCefr, dictGateFn: passDict })
+  assert.equal(r8.ok, false)
+  assert.equal(r8.revisionConflict, true)
+
+  fs.rmSync(root, { recursive: true, force: true })
+})

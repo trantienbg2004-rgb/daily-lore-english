@@ -29,6 +29,7 @@ import {
 } from './wiki/catalog.mjs'
 import { evaluateAbsoluteCEFRGate, evaluateArticleCEFR } from './wiki/cefrProfiler.mjs'
 import { validateBatchDictionaryPreflight } from './lib/dictionaryPreflightGate.mjs'
+import { runSharedPublishGate } from './lib/sharedPublishGate.mjs'
 import { verifyWikiRelease } from './build-reader-index.mjs'
 import {
   BANNED_FILLER_CLOSERS,
@@ -469,24 +470,24 @@ export async function importExternalBatch({
   let catalogTotal = existing.stories.length
   let dictAccepted = accepted
   if (accepted.length > 0) {
-    const dictPreflight = await validateBatchDictionaryPreflight(root, accepted)
-    for (const rej of dictPreflight.rejected) {
+    const sharedGate = await runSharedPublishGate(root, accepted, { allowReplace: true, cefrGateFn: () => ({ ok: true }) })
+    for (const rej of sharedGate.rejected) {
       rejected.push({
-        file: rej.story?.sourceTitle || rej.story?.title || '(dict-preflight)',
+        file: rej.story?.sourceTitle || rej.story?.title || '(shared-gate)',
         title: rej.story?.title || '',
         wikipediaTitle: rej.story?.sourceTitle || '',
         reason: rej.reason,
         issues: [{
-          level: 'DICT',
+          level: 'GATE',
           page: null,
-          field: 'dictionary',
+          field: 'sharedGate',
           code: rej.reason.split(':')[0],
           message: rej.reason,
           details: rej.details,
         }],
       })
     }
-    dictAccepted = [...dictPreflight.accepted]
+    dictAccepted = [...sharedGate.accepted]
     accepted.length = 0
     accepted.push(...dictAccepted)
   }

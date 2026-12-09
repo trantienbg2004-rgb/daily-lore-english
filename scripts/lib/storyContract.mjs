@@ -40,8 +40,14 @@ export function isTruncatedCaptionPhrase(caption){
  const c=String(caption||'').replace(/\s+/g,' ').trim()
  if(!c)return false
  if(/\.\.\.$|…$/.test(c))return true
- // Ends with a dangling preposition, article, conjunction, or possessive/linking word
- return /\b(?:a|an|the|of|in|on|at|to|for|by|with|from|into|during|between|through|under|over|near|and|or|but|as|is|was|were|are)$/i.test(c)
+ // Ends with a dangling preposition, article, conjunction, possessive/determiner, or linking/auxiliary verb
+ if(/\b(?:a|an|the|of|in|on|at|to|for|by|with|from|into|during|between|through|under|over|near|and|or|but|as|is|was|were|are|has|have|had|can|will|be|been|being|my|your|his|her|its|our|their|this|that|these|those|each|every|some|any|such)$/i.test(c))return true
+ // Ends with a transitive participle requiring an object
+ if(/\b(?:showing|depicting|featuring|holding|wearing|carrying|containing|representing|including|displaying|illustrating)$/i.test(c))return true
+ // Ends with a dangling small spelled-out numeral after a participle/preposition/article, or known truncated prenominal modifier
+ if(/\b(?:showing|depicting|with|of|the|and)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten)$/i.test(c))return true
+ if(/\b(?:the\s+molten|ceramic\s+mounted|painted\s+mounted)$/i.test(c))return true
+ return false
 }
 export const CONTRACT_PHOTO_BOUNDS=Object.freeze({
  minWidth:640,
