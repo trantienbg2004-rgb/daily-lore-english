@@ -1,44 +1,114 @@
 /* =========================================================================
-   SAGA Responsive Reader System — Editorial Stage (Selected Direction A)
-   Three container-driven composition modes + explicit scroll fallback:
-   - Mode P (portrait / narrow): one-column editorial stage
-   - Mode L (compact-landscape, >=600px & <=520px): 60px left rail + 2-col spread
-   - Mode D (desktop, >=960px & >=521px): centered bounded 2-col magazine spread
-   - Scroll fallback (<=320px height or dense 320x568 overflow): vertical scroll
-     inside .page-surface with anchored footer and zero clipping.
+   SAGA Unified Full-Bleed App Shell & State-Aware Fluid Reader
+   Architecture contract (A1–A4):
+   - A1: Full-bleed seamless paper surface across all viewports (no floating
+         rounded stage, no outer #efece4 moat, no bordered handset box).
+   - A2: One shared App Shell & navigation geometry across ALL 4 tabs
+         (Read, Words, Review, Profile); inner tab content sets its own
+         readable measure without vertical side rails or 560px handset traps.
+   - A3: Semantic data-page-kind classification above the grid:
+         2-column desktop/landscape grid applies ONLY to article-media-text;
+         end-card, article-text-only, loading, empty, and error states span
+         full width and center cleanly between toolbar and anchored pager.
+   - A4: Lossless wrapping photo captions (no nowrap, ellipsis, line-clamp,
+         or overflow clipping) with fluid aspect-preserving media sizing.
    Uses valid vh fallback before var(--app-h, 100dvh) and Safari 15 syntax.
    ========================================================================= */
 
-.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] {
+/* ---- A1 & A2: UNIFIED FULL-BLEED APP SHELL (ALL 4 TABS) ---- */
+.app-shell[data-reader-mode],
+.app-shell[data-reader-mode].reading-mode,
+.app-shell[data-reader-mode]:not(.reading-mode),
+.app-shell[data-reader-mode].lore-editorial-v5 {
+  --saga-shell-w: 100%;
+  --rp-surface: var(--bg-paper, #F7F6F2);
+  --rp-border: rgba(36, 31, 24, 0.1);
+  width: 100%;
+  max-width: 100vw;
   height: 100vh;
   height: var(--app-h, 100dvh);
-  max-width: 100vw;
-  width: 100%;
-  margin: 0 auto;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-left: 0;
+  border-right: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--rp-surface);
   overflow: hidden;
-  --rp-canvas: #efece4;
-  --rp-surface: #faf8f2;
-  --rp-border: rgba(36, 31, 24, 0.11);
-}
-
-.app-shell.reading-mode.lore-editorial-v5[data-reader-mode],
-.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .app-content,
-.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .story-viewport {
-  background: var(--rp-canvas);
-}
-
-.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .story-layer {
-  height: 100%;
   box-sizing: border-box;
 }
 
-/* ---- MODE P: Portrait / Narrow (default) ---- */
+.app-shell[data-reader-mode] > main.app-content,
+.app-shell[data-reader-mode] .story-viewport {
+  width: 100%;
+  max-width: none;
+  background: var(--rp-surface);
+  box-sizing: border-box;
+}
+
+.app-shell[data-reader-mode] .bottom-nav,
+.app-shell[data-reader-mode]:not(.reading-mode) .bottom-nav,
+.app-shell[data-reader-mode].lore-editorial-v5 .bottom-nav {
+  width: 100%;
+  max-width: 100vw;
+  left: 0;
+  right: 0;
+  transform: none;
+  background: var(--rp-surface);
+  border-top: 1px solid var(--rp-border);
+  box-sizing: border-box;
+}
+
+/* Shared inner measure for Words, Review, and Profile — seamless plane, no side rails */
+.app-shell[data-reader-mode]:not(.reading-mode) > main.app-content {
+  height: 100%;
+  padding-inline: max(clamp(16px, 4vw, 40px), env(safe-area-inset-left, 0px));
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+}
+
+.app-shell[data-reader-mode]:not(.reading-mode) .saga-tab-panel {
+  width: 100%;
+  max-width: 760px;
+  min-height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.app-shell[data-reader-mode]:not(.reading-mode) .saga-tab-panel .empty {
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin: 0 auto;
+}
+
+.app-shell[data-reader-mode]:not(.reading-mode) .saga-tab-panel .empty p {
+  max-width: 38ch;
+}
+
+/* ---- READER SEAMLESS BASE (MODE P — PORTRAIT / NARROW DEFAULT) ---- */
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .story-layer {
+  height: 100%;
+  padding: 0;
+  box-sizing: border-box;
+}
+
 .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] {
   width: 100%;
-  max-width: 520px;
+  max-width: 640px;
   height: 100%;
   margin: 0 auto;
-  background: var(--rp-surface);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -68,11 +138,12 @@
   max-width: none;
 }
 
+/* ---- A4: FLUID MEDIA + LOSSLESS WRAPPING CAPTION ---- */
 .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
   flex: 0 0 auto;
   width: 100%;
   max-width: none;
-  height: var(--saga-media-h, calc(var(--saga-photo-h, 184px) + 24px));
+  height: var(--saga-media-h, calc(var(--saga-photo-h, 184px) + 32px));
   min-height: 0;
   max-height: none;
   display: flex;
@@ -80,7 +151,7 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  overflow: hidden;
+  overflow: visible;
   box-sizing: border-box;
 }
 
@@ -117,12 +188,29 @@
   object-fit: contain;
 }
 
-.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media .lore-photo-caption {
-  grid-row: 2;
+/* Lossless caption: full media column width, free wrapping, zero ellipsis/clipping */
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media .lore-photo-caption,
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-caption,
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout="shared"] .article-media .lore-photo-caption {
+  flex: 0 0 auto;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  height: auto;
+  max-height: none;
   white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: initial;
+  overflow-wrap: break-word;
+  word-break: normal;
   text-align: center;
-  line-height: 1.3;
-  margin-top: 0;
+  line-height: 1.32;
+  margin: 0;
+  padding: 0 2px;
+  box-sizing: border-box;
 }
 
 .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card {
@@ -137,8 +225,70 @@
   margin-top: auto;
 }
 
-/* Small portrait phones (320x568): keep media flexible so A/B/C fit above pager
-   with 0px pager drift, while preserving full image aspect ratio and scroll safety. */
+/* ---- A3: NON-ARTICLE & STATE PAGES (END-CARD, TEXT-ONLY, LOADING, EMPTY, ERROR) ---- */
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="end-card"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="end-card"] .story-end {
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="end-card"] .story-end-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="end-card"] .story-end-next {
+  margin-top: 4px;
+  text-align: center;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-text-only"] {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 56ch;
+  margin: 0 auto;
+}
+
+.app-shell[data-reader-mode] .feed-skeleton[data-page-kind="loading"],
+.app-shell[data-reader-mode] .feed-empty[data-page-kind="empty"],
+.app-shell[data-reader-mode] .feed-empty[data-page-kind="error"] {
+  width: 100%;
+  max-width: 560px;
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+/* Small portrait phones (<=359px, e.g. 320x568): keep media flexible so A/B/C fit above pager
+   with 0px pager drift, full lossless caption, and zero text clipping. */
 @media (max-width: 359px) {
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
     flex: 1 1 0;
@@ -154,33 +304,21 @@
   }
 }
 
-/* Tall portrait phones (e.g. 390x844, 430x932): Editorial Stage A — bounded card on quiet outer canvas */
-@media (min-height: 760px) and (max-width: 959px) {
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .story-layer {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 12px 10px;
-  }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] {
-    height: min(100%, 720px);
-    border: 1px solid var(--rp-border);
-    border-radius: 18px;
-    overflow: hidden;
-    padding: 6px 6px 4px;
-  }
-}
-
-/* ---- MODE L: Compact Landscape / Wide-Short (844x390, 932x430) ---- */
+/* ---- MODE L: COMPACT LANDSCAPE / WIDE-SHORT (>=600px & <=520px) — ALL 4 TABS ---- */
 @media (min-width: 600px) and (max-height: 520px) {
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] {
+  .app-shell[data-reader-mode],
+  .app-shell[data-reader-mode].reading-mode,
+  .app-shell[data-reader-mode]:not(.reading-mode) {
     display: flex;
     flex-direction: row-reverse;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .bottom-nav {
+  .app-shell[data-reader-mode] .bottom-nav,
+  .app-shell[data-reader-mode]:not(.reading-mode) .bottom-nav,
+  .app-shell[data-reader-mode].lore-editorial-v5 .bottom-nav {
     position: relative;
     flex: 0 0 60px;
     width: 60px;
+    max-width: 60px;
     height: 100%;
     flex-direction: column;
     justify-content: center;
@@ -191,32 +329,36 @@
     background: var(--rp-surface);
     z-index: 20;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .app-content {
+  .app-shell[data-reader-mode] > main.app-content {
     flex: 1 1 0;
     min-width: 0;
     height: 100%;
+    padding-bottom: 16px;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] > main.app-content {
     padding-bottom: 0;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] {
-    max-width: min(940px, 100%);
+    max-width: min(980px, 100%);
     height: 100%;
-    padding: 4px 16px 6px;
+    padding: 4px 18px 6px;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .lore-reader-topbar {
     min-height: 36px;
     padding: 2px 0;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface {
+  /* A3: 2-column grid ONLY for article-media-text pages */
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] {
     display: grid;
     grid-template-columns: minmax(210px, 43%) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-    column-gap: 18px;
+    column-gap: 20px;
     row-gap: 4px;
     align-items: start;
     padding: 4px 0;
     overflow: hidden;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .article-media:not(.article-media-empty) {
     grid-column: 1;
     grid-row: 1 / 3;
     height: 100%;
@@ -226,19 +368,19 @@
     margin: 0;
     padding: 0;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .post-head {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .post-head {
     grid-column: 2;
     grid-row: 1;
     margin: 0;
     padding: 0;
     text-align: left;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .post-head h1 {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .post-head h1 {
     font-size: clamp(16px, 2.3vw, 20px);
     line-height: 1.2;
     text-align: left;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card {
     grid-column: 2;
     grid-row: 2;
     padding: 0;
@@ -247,16 +389,16 @@
     overflow-y: auto;
     max-height: 100%;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card .article-text {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card .article-text {
     font-size: clamp(14.5px, 2vw, 16.5px);
     line-height: 1.46;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-control {
     padding: 2px 0 0;
-    margin-left: calc(43% + 18px);
-    width: auto;
+    margin-left: 0;
+    width: 100%;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .dictionary-sheet {
+  .app-shell[data-reader-mode] .dictionary-sheet {
     position: fixed;
     top: 0;
     right: 0;
@@ -273,15 +415,15 @@
   }
 }
 
-/* ---- Scroll Fallback for extreme low-height / zoom (<=320px height) ---- */
+/* ---- SCROLL FALLBACK FOR EXTREME LOW-HEIGHT / 200% ZOOM (<=320px height) ---- */
 @media (max-height: 320px) {
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] {
     display: flex;
     flex-direction: column;
     overflow-y: auto;
     padding-bottom: 44px;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .article-media:not(.article-media-empty) {
     height: 140px;
     min-height: 140px;
     max-height: 140px;
@@ -292,94 +434,75 @@
   }
 }
 
-/* ---- MODE D: Laptop / Desktop Editorial Spread (>=960px & >=521px) ---- */
+/* ---- MODE D: FLAT SPACIOUS DESKTOP / LAPTOP (>=960px & >=521px) ---- */
 @media (min-width: 960px) and (min-height: 521px) {
-  /* Keep shell & bottom-nav width identical across Read, Words, and Review tabs on desktop */
-  .app-shell[data-reader-mode],
-  .app-shell:not(.reading-mode),
-  .app-shell.lore-editorial-v5 {
-    --saga-shell-w: 100%;
-    max-width: 100vw;
-    width: 100%;
-  }
-  .app-shell[data-reader-mode] .bottom-nav,
-  .app-shell:not(.reading-mode) .bottom-nav,
-  .app-shell.lore-editorial-v5 .bottom-nav {
-    width: 100%;
-    max-width: 100vw;
-  }
-  .app-shell:not(.reading-mode) > main.app-content {
-    max-width: 560px;
-    width: 100%;
-    margin: 0 auto;
-  }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .story-layer {
     display: flex;
-    align-items: center;
+    align-items: stretch;
     justify-content: center;
-    padding: 20px 32px;
+    padding: 0;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] {
-    max-width: 1040px;
+    max-width: min(1080px, 100%);
     width: 100%;
-    height: min(100%, 540px);
-    border: 1px solid var(--rp-border);
-    border-radius: 20px;
-    padding: 14px 32px 14px;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    padding: 8px clamp(24px, 4vw, 48px) 10px;
     overflow: hidden;
   }
-  /* 2-row bounded editorial grid: H1 + bounded prose column opposite the archival
-     image, keeping right-column prose cleanly above the anchored pager on all stories. */
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface {
+  /* A3: 2-column magazine spread ONLY for article-media-text pages */
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] {
     display: grid;
     grid-template-columns: minmax(340px, 47%) minmax(0, 53%);
-    grid-template-rows: auto minmax(0, 1fr);
-    column-gap: 36px;
-    row-gap: 12px;
+    grid-template-rows: auto auto;
+    column-gap: clamp(28px, 4vw, 48px);
+    row-gap: 14px;
+    align-content: center;
     align-items: start;
-    padding: 16px 0 6px;
+    padding: 12px 0 8px;
     overflow: hidden;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .article-media:not(.article-media-empty) {
     grid-column: 1;
     grid-row: 1 / 3;
-    height: 384px;
-    min-height: 384px;
-    max-height: 384px;
+    height: clamp(320px, 52vh, 430px);
+    min-height: clamp(320px, 52vh, 430px);
+    max-height: clamp(320px, 52vh, 430px);
     width: 100%;
     align-self: center;
     margin: 0;
     padding: 0;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .post-head {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .post-head {
     grid-column: 2;
     grid-row: 1;
-    align-self: start;
+    align-self: end;
     text-align: left;
     margin: 0;
     padding: 0;
     max-width: 44ch;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .post-head h1 {
-    font-size: clamp(23px, 2.1vw, 28px);
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .post-head h1 {
+    font-size: clamp(23px, 2.2vw, 29px);
     line-height: 1.22;
     text-align: left;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface .reading-card,
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface .reading-card.reading-card-with-photo,
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface .reading-card.reading-card-no-photo {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card,
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card.reading-card-with-photo,
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card.reading-card-no-photo {
     grid-column: 2;
     grid-row: 2;
-    align-self: stretch;
+    align-self: start;
     padding: 0;
     margin: 0;
     max-width: 44ch;
     min-height: 0;
     height: auto;
-    max-height: 100%;
+    max-height: calc(var(--app-h, 100dvh) - 290px);
     overflow-y: auto;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card .article-text {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card .article-text {
     font-size: 19.5px;
     line-height: 1.6;
   }
@@ -387,7 +510,7 @@
     padding-top: 8px;
     border-top: 1px solid var(--rp-border);
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .dictionary-sheet {
+  .app-shell[data-reader-mode] .dictionary-sheet {
     position: fixed;
     top: 20px;
     right: 20px;

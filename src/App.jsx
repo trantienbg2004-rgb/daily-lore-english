@@ -345,9 +345,10 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
     const sync = () => fitPhoto(imgRef.current, asset)
     sync()
     const figure = figureRef.current
-    if (!figure || typeof ResizeObserver === 'undefined') return undefined
+    const observeTarget = figure?.closest?.('.article-media') || figure
+    if (!observeTarget || typeof ResizeObserver === 'undefined') return undefined
     const ro = new ResizeObserver(sync)
-    ro.observe(figure)
+    ro.observe(observeTarget)
     return () => ro.disconnect()
   }, [asset?.url, asset?.width, asset?.height])
   useEffect(() => {
@@ -3212,7 +3213,7 @@ function App() {
           {interactive && <button type="button" className={'icon-button saga-toolbar-audio' + (articlePlaying ? ' is-speaking' : '')} onClick={toggleArticleAudio} aria-pressed={articlePlaying} aria-label={articlePlaying ? 'Stop reading aloud' : 'Read aloud'} title={articlePlaying ? 'Stop reading aloud' : 'Read aloud'}><span className="audio-label" aria-hidden="true">{articlePlaying ? 'STOP' : 'LISTEN'}</span><Icon name="volume" size={18}/></button>}
         </div>
       </header>
-      <div key={`${index}:${pageNumber}`} data-level-phase={interactive ? levelPhase : 'idle'} style={itemPage?.microFit ? {
+      <div key={`${index}:${pageNumber}`} data-page-kind={closing ? 'end-card' : (pageHasPhoto ? 'article-media-text' : 'article-text-only')} data-level-phase={interactive ? levelPhase : 'idle'} style={itemPage?.microFit ? {
         ...(itemPage.microFit.bodyPx ? {'--saga-fit-body-size': `${itemPage.microFit.bodyPx}px`} : {}),
         ...(itemPage.microFit.lineHeight ? {'--saga-fit-line-height': String(itemPage.microFit.lineHeight)} : {}),
         ...(itemPage.microFit.photoMaxPx ? {'--saga-fit-photo-max-h': `${itemPage.microFit.photoMaxPx}px`} : {}),
@@ -3270,7 +3271,8 @@ function App() {
   return (
     <div
       className={"app-shell " + (tab === "read" ? "reading-mode lore-editorial-v5" : tab === "review" ? "is-review-tab" : "")}
-      data-reader-mode={tab === 'read' ? readerMode : undefined}
+      data-reader-mode={readerMode}
+      data-active-tab={tab}
     >
       <main className="app-content">
         {tab === 'read' && <div className={'story-viewport' + (sheetDepthActive ? ' is-depth-scaled' : '') + (tabSwitchedToRead ? ' saga-tab-enter' : '')} onWheel={onReaderWheel}>
@@ -3311,7 +3313,7 @@ function App() {
             })
           })()}
           {!story && (feedLoading ? (
-            <div className="feed-skeleton" role="status" aria-live="polite" aria-label="Loading stories">
+            <div className="feed-skeleton" data-page-kind="loading" role="status" aria-live="polite" aria-label="Loading stories">
               <div className="feed-skeleton-bar feed-skeleton-eyebrow" aria-hidden="true" />
               <div className="feed-skeleton-head" aria-hidden="true">
                 <div className="feed-skeleton-bar feed-skeleton-title" />
@@ -3327,7 +3329,7 @@ function App() {
               <p className="feed-skeleton-label">Loading stories...</p>
             </div>
           ) : (
-            <div className="feed-empty">
+            <div className="feed-empty" data-page-kind={feedDone || completedEntries.length > 0 ? 'empty' : 'error'}>
               <h2>{feedDone || completedEntries.length > 0 ? <>All caught up<span className="period">.</span></> : 'Unable to load stories right now.'}</h2>
               <p>{feedDone || completedEntries.length > 0 ? 'New stories arrive automatically every day.' : 'Please check your connection and try again.'}</p>
               {!(feedDone || completedEntries.length > 0) && (
