@@ -486,7 +486,7 @@ export async function importExternalBatch({
         }],
       })
     }
-    dictAccepted = dictPreflight.accepted
+    dictAccepted = [...dictPreflight.accepted]
     accepted.length = 0
     accepted.push(...dictAccepted)
   }
