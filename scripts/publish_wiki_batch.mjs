@@ -19,6 +19,7 @@ import {fetchWikipediaParsePage,WikiApiPause} from './wiki/source.mjs'
 import {EDITORIAL_PROFILE_LORE_CARDS_V2,EDITORIAL_PROFILE_LORE_CARDS_V3,EDITORIAL_PROFILE_LORE_V1,appendWikiStories,makeWikiStory,readWikiCatalog,removeWikiStoryFromIndex,replaceWikiStory,validateWikiStory} from './wiki/catalog.mjs'
 import {assignBatchPhotos,assignFixedCardPhotos,assignIndependentBatchPhotos,collectTwoTierArticlePhotos,collectVerifiedArticlePhotos,filterPhotosWithVision,findMainSubjectFallbackPhoto,formatCompleteCaption} from './wiki/batch-media.mjs'
 import {CEFR_ABSOLUTE_THRESHOLDS,CEFR_THRESHOLDS,evaluateAbsoluteCEFRGate,evaluateArticleCEFR,profileTextCEFR,validateStoryGlossaryTier1} from './wiki/cefrProfiler.mjs'
+import {validateBatchDictionaryPreflight} from './lib/dictionaryPreflightGate.mjs'
 import {copyfitGenerationRules,copyfitLoop,withFocus} from './wiki/copyfit-prompts.mjs'
 import {BANNED_FILLER_CLOSERS,CAPTION_MAX_CHARS,CONTRACT_MAX_PAGES,CONTRACT_MIN_PAGES,CONTRACT_PAGE_CHAR_BOUNDS,CONTRACT_PAGE_WORD_BOUNDS,HEADLINE_MAX_CHARS,isTextbookColonHeadline,isTruncatedCaptionPhrase} from './lib/storyContract.mjs'
 export {CAPTION_MAX_CHARS,HEADLINE_MAX_CHARS}
@@ -4371,6 +4372,10 @@ export async function runPublishWikiBatch({
      return
     }
     if(!dryRun){
+     const dictGate=await validateBatchDictionaryPreflight(writeRoot,[story])
+     if(dictGate.rejected.length>0){
+      throw Error(`Story failed shared dictionary/IPA gate: ${dictGate.rejected[0].reason}`)
+     }
      if(item._regenerate&&targetStoryIds.has(story.id)){
       const stepCatalog=await replaceWikiStory(writeRoot,story)
       replacedInCatalog+=stepCatalog.replaced?1:0

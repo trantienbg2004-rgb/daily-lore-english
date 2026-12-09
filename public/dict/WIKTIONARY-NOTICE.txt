@@ -1,0 +1,45 @@
+SAGA Learner Lexicon — Attribution & License Notice
+===================================================
+
+File: /dict/learner-lexicon.json
+Source: English Wiktionary (https://en.wiktionary.org/)
+License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+License URL: https://creativecommons.org/licenses/by-sa/4.0/
+
+Notice of Adaptation & ShareAlike
+---------------------------------
+The 25 entries in learner-lexicon.json were extracted from the corresponding
+English Wiktionary pages (URLs listed below), with definitions selected/edited
+for concise learner display and paired with Wiktionary IPA transcriptions and
+CEFR tags. Under CC BY-SA 4.0, any redistribution or adaptation of this dataset
+must provide attribution to English Wiktionary contributors, link to the CC BY-SA
+4.0 license, indicate that entries were adapted for SAGA, and distribute any
+adapted lexicon under the same CC BY-SA 4.0 license.
+
+Verified Entry References
+-------------------------
+- salicylic: https://en.wiktionary.org/wiki/salicylic
+- epistolary: https://en.wiktionary.org/wiki/epistolary
+- vampiric: https://en.wiktionary.org/wiki/vampiric
+- pyrophoric: https://en.wiktionary.org/wiki/pyrophoric
+- weaponry: https://en.wiktionary.org/wiki/weaponry
+- ruminant: https://en.wiktionary.org/wiki/ruminant
+- woody: https://en.wiktionary.org/wiki/woody
+- pastoralism: https://en.wiktionary.org/wiki/pastoralism
+- mouflon: https://en.wiktionary.org/wiki/mouflon
+- unhoused: https://en.wiktionary.org/wiki/unhoused
+- enumeration: https://en.wiktionary.org/wiki/enumeration
+- veneer: https://en.wiktionary.org/wiki/veneer
+- volition: https://en.wiktionary.org/wiki/volition
+- determinant: https://en.wiktionary.org/wiki/determinant
+- organelle: https://en.wiktionary.org/wiki/organelle
+- inactivate: https://en.wiktionary.org/wiki/inactivate
+- regularize: https://en.wiktionary.org/wiki/regularize
+- decolonize: https://en.wiktionary.org/wiki/decolonize
+- demarcate: https://en.wiktionary.org/wiki/demarcate
+- morpheme: https://en.wiktionary.org/wiki/morpheme
+- grapheme: https://en.wiktionary.org/wiki/grapheme
+- loanword: https://en.wiktionary.org/wiki/loanword
+- prokaryote: https://en.wiktionary.org/wiki/prokaryote
+- watercourse: https://en.wiktionary.org/wiki/watercourse
+- marginalization: https://en.wiktionary.org/wiki/marginalization
