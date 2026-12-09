@@ -1,380 +1,352 @@
 {
-  "efficiently": {
-    "lemma": "efficiently",
-    "pos": "adv",
-    "ipa": "/ɪˈfɪʃəntli/",
-    "cefr": "B1",
-    "senses": [{ "partOfSpeech": "adv", "definition": "In a well-organized way that achieves results without wasting time, energy, or resources." }]
-  },
-  "reviewer": {
-    "lemma": "reviewer",
-    "pos": "noun",
-    "ipa": "/rɪˈvjuːər/",
-    "cefr": "B1",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A person who evaluates and writes an opinion about a book, film, performance, or academic work." }]
-  },
-  "short-term": {
-    "lemma": "short-term",
-    "pos": "adj",
-    "ipa": "/ˌʃɔːrt ˈtɜːrm/",
-    "cefr": "B2",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Lasting for or relating to only a brief period of time." }]
-  },
-  "supplementary": {
-    "lemma": "supplementary",
-    "pos": "adj",
-    "ipa": "/ˌsʌplɪˈmɛntəri/",
-    "cefr": "C1",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Added to complete or enhance something else." }]
-  },
-  "aesthetically": {
-    "lemma": "aesthetically",
-    "pos": "adv",
-    "ipa": "/ɛsˈθɛtɪkli/",
-    "cefr": "C1",
-    "senses": [{ "partOfSpeech": "adv", "definition": "In a way that relates to beauty or artistic appearance." }]
-  },
-  "biocompatible": {
-    "lemma": "biocompatible",
-    "pos": "adj",
-    "ipa": "/ˌbaɪoʊkəmˈpætəbəl/",
-    "cefr": "C2",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Safe to place inside living tissue without causing toxic injury or rejection." }]
-  },
-  "postseason": {
-    "lemma": "postseason",
-    "pos": "noun",
-    "ipa": "/ˌpoʊstˈsiːzən/",
-    "cefr": "B2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "Playoff games or tournaments held after the regular sports season ends." }]
-  },
-  "non-morphemic": {
-    "lemma": "non-morphemic",
-    "pos": "adj",
-    "ipa": "/ˌnɒn mɔːrˈfiːmɪk/",
-    "cefr": "C2",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Relating to a written symbol or sound unit that does not represent a distinct unit of meaning." }]
-  },
-  "acetylsalicylic": {
-    "lemma": "acetylsalicylic",
-    "pos": "adj",
-    "ipa": "/əˌsiːtəlˌsælɪˈsɪlɪk/",
-    "cefr": "C2",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Describing acetylsalicylic acid, the active chemical compound in aspirin." }]
-  },
   "salicylic": {
     "lemma": "salicylic",
-    "pos": "adj",
-    "ipa": "/ˌsælɪˈsɪlɪk/",
+    "pos": "adjective",
+    "ipa": "/sælɪˈsɪlɪk/",
     "cefr": "C2",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Relating to salicylic acid, a compound originally derived from willow bark and used in medicine." }]
+    "source": "https://en.wiktionary.org/wiki/salicylic",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "adjective",
+        "definition": "Derived from salicin."
+      }
+    ]
   },
   "epistolary": {
     "lemma": "epistolary",
-    "pos": "adj",
-    "ipa": "/ɪˈpɪstəlɛri/",
+    "pos": "adjective",
+    "ipa": "/ɪˈpɪst(ə)ˌl(ə)ɹi/",
     "cefr": "C2",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Written in the form of letters, diary entries, or documents." }]
+    "source": "https://en.wiktionary.org/wiki/epistolary",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "adjective",
+        "definition": "Of or relating to letters, or the writing of letters."
+      }
+    ]
   },
   "vampiric": {
     "lemma": "vampiric",
-    "pos": "adj",
-    "ipa": "/væmˈpɪrɪk/",
+    "pos": "adjective",
+    "ipa": "/væmˈpɪɹɪk/",
     "cefr": "C2",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Resembling or characteristic of a vampire." }]
-  },
-  "folkloric": {
-    "lemma": "folkloric",
-    "pos": "adj",
-    "ipa": "/foʊkˈlɔːrɪk/",
-    "cefr": "C1",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Relating to traditional stories, customs, and beliefs passed down in a culture." }]
-  },
-  "plumbum": {
-    "lemma": "plumbum",
-    "pos": "noun",
-    "ipa": "/ˈplʌmbəm/",
-    "cefr": "C2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "The Latin name for the chemical element lead, from which its symbol Pb derives." }]
-  },
-  "passivate": {
-    "lemma": "passivate",
-    "pos": "verb",
-    "ipa": "/ˈpæsɪveɪt/",
-    "cefr": "C2",
-    "senses": [{ "partOfSpeech": "verb", "definition": "To make a metal surface less reactive to air or corrosion by forming a thin protective film." }]
-  },
-  "transuranic": {
-    "lemma": "transuranic",
-    "pos": "adj",
-    "ipa": "/ˌtrænzjʊˈrænɪk/",
-    "cefr": "C2",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Relating to chemical elements with an atomic number greater than 92 (uranium)." }]
+    "source": "https://en.wiktionary.org/wiki/vampiric",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "adjective",
+        "definition": "Having the traits of a vampire."
+      }
+    ]
   },
   "pyrophoric": {
     "lemma": "pyrophoric",
-    "pos": "adj",
-    "ipa": "/ˌpaɪrəˈfɔːrɪk/",
+    "pos": "adjective",
+    "ipa": "/ˌpaɪ.ɹəʊˈfɔː.ɹɪk/",
     "cefr": "C2",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Capable of igniting spontaneously when exposed to air." }]
-  },
-  "polyatomic": {
-    "lemma": "polyatomic",
-    "pos": "adj",
-    "ipa": "/ˌpɒliəˈtɒmɪk/",
-    "cefr": "C2",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Composed of two or more atoms bonded together." }]
-  },
-  "warhead": {
-    "lemma": "warhead",
-    "pos": "noun",
-    "ipa": "/ˈwɔːrhɛd/",
-    "cefr": "B2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "The explosive or destructive front section of a missile, rocket, or torpedo." }]
+    "source": "https://en.wiktionary.org/wiki/pyrophoric",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "adjective",
+        "definition": "Spontaneously igniting in air, especially when in a finely divided state."
+      }
+    ]
   },
   "weaponry": {
     "lemma": "weaponry",
     "pos": "noun",
-    "ipa": "/ˈwɛpənri/",
+    "ipa": "/ˈwɛp.ən.ɹi/",
     "cefr": "B2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "Weapons considered collectively." }]
-  },
-  "subsystem": {
-    "lemma": "subsystem",
-    "pos": "noun",
-    "ipa": "/ˈsʌbsɪstəm/",
-    "cefr": "C1",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A smaller self-contained system operating within a larger system." }]
-  },
-  "unpowered": {
-    "lemma": "unpowered",
-    "pos": "adj",
-    "ipa": "/ʌnˈpaʊərd/",
-    "cefr": "B2",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Operating without an engine or external power source." }]
+    "source": "https://en.wiktionary.org/wiki/weaponry",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "Weapons collectively"
+      }
+    ]
   },
   "ruminant": {
     "lemma": "ruminant",
-    "pos": "noun",
-    "ipa": "/ˈruːmɪnənt/",
+    "pos": "adjective",
+    "ipa": "/ˈɹuːmɪnənt/",
     "cefr": "C2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A hooved mammal, such as a sheep or cow, that digests plant food in a multi-chambered stomach." }]
+    "source": "https://en.wiktionary.org/wiki/ruminant",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "adjective",
+        "definition": "Chewing cud."
+      }
+    ]
   },
   "woody": {
     "lemma": "woody",
-    "pos": "adj",
+    "pos": "adjective",
     "ipa": "/ˈwʊdi/",
     "cefr": "B2",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Having hard stems or textures like wood, or covered with trees." }]
+    "source": "https://en.wiktionary.org/wiki/woody",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "adjective",
+        "definition": "Covered in woods; wooded."
+      }
+    ]
   },
   "pastoralism": {
     "lemma": "pastoralism",
     "pos": "noun",
-    "ipa": "/ˈpæstərəlɪzəm/",
+    "ipa": "/ˈpæstəɹəlɪzəm/",
     "cefr": "C2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A form of agriculture centered on raising and herding grazing livestock." }]
+    "source": "https://en.wiktionary.org/wiki/pastoralism",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "The state of being pastoral."
+      }
+    ]
   },
   "mouflon": {
     "lemma": "mouflon",
     "pos": "noun",
     "ipa": "/ˈmuːflɒn/",
     "cefr": "C2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A wild sheep native to western Asia and parts of Europe, considered an ancestor of domestic sheep." }]
-  },
-  "watchtower": {
-    "lemma": "watchtower",
-    "pos": "noun",
-    "ipa": "/ˈwɒtʃtaʊər/",
-    "cefr": "B2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A tall tower built to observe surrounding territory and guard against danger." }]
+    "source": "https://en.wiktionary.org/wiki/mouflon",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "A species of wild sheep, Ovis orientalis musimon, syn. Ovis aries musimon, endemic to Sardinia and Corsica. .mw-parser-output .defdate{font-size:smaller}"
+      }
+    ]
   },
   "unhoused": {
     "lemma": "unhoused",
-    "pos": "adj",
+    "pos": "adjective",
     "ipa": "/ʌnˈhaʊzd/",
     "cefr": "B2",
-    "senses": [{ "partOfSpeech": "adj", "definition": "Lacking stable, permanent housing." }]
+    "source": "https://en.wiktionary.org/wiki/unhoused",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "adjective",
+        "definition": "Driven from one's home."
+      }
+    ]
   },
   "enumeration": {
     "lemma": "enumeration",
     "pos": "noun",
-    "ipa": "/ɪˌnjuːməˈreɪʃən/",
+    "ipa": "/ɪˌnjuːməˈɹeɪʃən/",
     "cefr": "C2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "The act of counting or listing items one by one." }]
+    "source": "https://en.wiktionary.org/wiki/enumeration",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "The act of enumerating, making separate mention, or recounting."
+      }
+    ]
   },
   "veneer": {
     "lemma": "veneer",
     "pos": "noun",
-    "ipa": "/vəˈnɪər/",
+    "ipa": "/vəˈnɪə(ɹ)/",
     "cefr": "C1",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A thin decorative layer of wood or an outward appearance that hides true nature." }]
+    "source": "https://en.wiktionary.org/wiki/veneer",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "A thin decorative covering of fine material (usually wood) applied to coarser wood or other material."
+      }
+    ]
   },
   "volition": {
     "lemma": "volition",
     "pos": "noun",
-    "ipa": "/vəˈlɪʃən/",
+    "ipa": "/vəˈlɪʃ(ə)n/",
     "cefr": "C2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "The power of making a conscious choice or decision by one's own will." }]
-  },
-  "masterclass": {
-    "lemma": "masterclass",
-    "pos": "noun",
-    "ipa": "/ˈmɑːstərklɑːs/",
-    "cefr": "C1",
-    "senses": [{ "partOfSpeech": "noun", "definition": "An expert-level lesson or demonstration of outstanding skill." }]
+    "source": "https://en.wiktionary.org/wiki/volition",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "A conscious choice or decision. .mw-parser-output .defdate{font-size:smaller}"
+      }
+    ]
   },
   "determinant": {
     "lemma": "determinant",
     "pos": "noun",
-    "ipa": "/dɪˈtɜːrmɪnənt/",
+    "ipa": "/dɪˈtɜːmɪnənt/",
     "cefr": "C1",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A factor that strongly influences or decides an outcome." }]
+    "source": "https://en.wiktionary.org/wiki/determinant",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "A determining factor; an element that determines the nature of something."
+      }
+    ]
   },
   "organelle": {
     "lemma": "organelle",
     "pos": "noun",
-    "ipa": "/ˌɔːrɡəˈnɛl/",
+    "ipa": "/ˌɔɹ.ɡənˈɛl/",
     "cefr": "C2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A specialized structure inside a living cell that performs a specific function." }]
+    "source": "https://en.wiktionary.org/wiki/organelle",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "A specialized structure found inside cells that carries out a specific life process (e.g. ribosomes, vacuoles)."
+      }
+    ]
   },
   "inactivate": {
     "lemma": "inactivate",
     "pos": "verb",
-    "ipa": "/ɪnˈæktɪveɪt/",
+    "ipa": "/ɪˈnæktɪveɪt/",
     "cefr": "C1",
-    "senses": [{ "partOfSpeech": "verb", "definition": "To render a substance, virus, or process no longer active." }]
+    "source": "https://en.wiktionary.org/wiki/inactivate",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "verb",
+        "definition": "To make inactive."
+      }
+    ]
   },
   "regularize": {
     "lemma": "regularize",
     "pos": "verb",
-    "ipa": "/ˈrɛɡjələraɪz/",
+    "ipa": "/ˈɹɛɡjəlɚaɪz/",
     "cefr": "C1",
-    "senses": [{ "partOfSpeech": "verb", "definition": "To make a system, rule, or form uniform and consistent." }]
+    "source": "https://en.wiktionary.org/wiki/regularize",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "verb",
+        "definition": "To make regular."
+      }
+    ]
   },
   "decolonize": {
     "lemma": "decolonize",
     "pos": "verb",
     "ipa": "/diːˈkɒlənaɪz/",
     "cefr": "C1",
-    "senses": [{ "partOfSpeech": "verb", "definition": "To free a territory or institution from colonial control and influence." }]
+    "source": "https://en.wiktionary.org/wiki/decolonize",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "verb",
+        "definition": "To release from the status of colony; to allow a colony to become independent."
+      }
+    ]
   },
   "demarcate": {
     "lemma": "demarcate",
     "pos": "verb",
-    "ipa": "/ˈdiːmɑːrkeɪt/",
+    "ipa": "/ˈdiːmɑːˌkeɪt/",
     "cefr": "C2",
-    "senses": [{ "partOfSpeech": "verb", "definition": "To set or mark clear boundaries or limits." }]
+    "source": "https://en.wiktionary.org/wiki/demarcate",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "verb",
+        "definition": "To mark the limits or boundaries of something; to delimit."
+      }
+    ]
   },
   "morpheme": {
     "lemma": "morpheme",
     "pos": "noun",
-    "ipa": "/ˈmɔːrfiːm/",
+    "ipa": "/ˈmɔː.fiːm/",
     "cefr": "C2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "The smallest grammatical unit in a language that carries meaning." }]
+    "source": "https://en.wiktionary.org/wiki/morpheme",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "The smallest linguistic unit within a word that can carry a meaning. It may be a letter, a syllable, or otherwise."
+      }
+    ]
   },
   "grapheme": {
     "lemma": "grapheme",
     "pos": "noun",
-    "ipa": "/ˈɡræfiːm/",
+    "ipa": "/ˈɡɹæ.fiːm/",
     "cefr": "C2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "The smallest functional unit in a writing system, such as a letter or character." }]
+    "source": "https://en.wiktionary.org/wiki/grapheme",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "A fundamental unit of a writing system, corresponding to (for example) letters in the English alphabet or jamo in Korean hangul."
+      }
+    ]
   },
   "loanword": {
     "lemma": "loanword",
     "pos": "noun",
-    "ipa": "/ˈloʊnwɜːrd/",
+    "ipa": "/ˈloʊnˌwɝd/",
     "cefr": "C1",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A word adopted from another language with little or no translation." }]
-  },
-  "eukaryote": {
-    "lemma": "eukaryote",
-    "pos": "noun",
-    "ipa": "/juːˈkærioʊt/",
-    "cefr": "C2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "An organism whose cells contain a membrane-bound nucleus." }]
+    "source": "https://en.wiktionary.org/wiki/loanword",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "A word directly taken into one language from another one."
+      }
+    ]
   },
   "prokaryote": {
     "lemma": "prokaryote",
     "pos": "noun",
-    "ipa": "/proʊˈkærioʊt/",
+    "ipa": "/pɹəʊˈkæɹi.əʊt/",
     "cefr": "C2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A single-celled organism lacking a membrane-bound nucleus, such as bacteria or archaea." }]
-  },
-  "townspeople": {
-    "lemma": "townspeople",
-    "pos": "noun",
-    "ipa": "/ˈtaʊnzpiːpəl/",
-    "cefr": "B2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "The people who live in a particular town." }]
-  },
-  "flashpoint": {
-    "lemma": "flashpoint",
-    "pos": "noun",
-    "ipa": "/ˈflæʃpɔɪnt/",
-    "cefr": "C1",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A place or issue where sudden conflict or violence is likely to break out." }]
-  },
-  "waterwheel": {
-    "lemma": "waterwheel",
-    "pos": "noun",
-    "ipa": "/ˈwɔːtərwiːl/",
-    "cefr": "B2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A wheel turned by flowing or falling water to drive machinery." }]
+    "source": "https://en.wiktionary.org/wiki/prokaryote",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "An organism whose cell (or cells) are characterized by the absence of a nucleus or any other membrane-bound organelles."
+      }
+    ]
   },
   "watercourse": {
     "lemma": "watercourse",
     "pos": "noun",
-    "ipa": "/ˈwɔːtərkɔːrs/",
+    "ipa": "/ˈwɔːtə(ɹ)ˌkɔː(ɹ)s/",
     "cefr": "C1",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A natural or artificial channel through which water flows, such as a river or stream." }]
+    "source": "https://en.wiktionary.org/wiki/watercourse",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "Any channel, either natural or artificial, through which water flows."
+      }
+    ]
   },
-  "mollusk": {
-    "lemma": "mollusk",
+  "marginalization": {
+    "lemma": "marginalization",
     "pos": "noun",
-    "ipa": "/ˈmɒləsk/",
+    "ipa": "/ˌmɑː(ɹ)dʒɪnəlaɪˈzeɪʃən/",
     "cefr": "C1",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A soft-bodied invertebrate animal, often protected by a hard shell, such as a snail or clam." }]
-  },
-  "overemphasizing": {
-    "lemma": "overemphasize",
-    "pos": "verb",
-    "ipa": "/ˌoʊvərˈɛmfəsaɪz/",
-    "cefr": "C1",
-    "senses": [{ "partOfSpeech": "verb", "definition": "To give excessive importance or attention to something." }]
-  },
-  "overstretching": {
-    "lemma": "overstretch",
-    "pos": "verb",
-    "ipa": "/ˌoʊvərˈstrɛtʃ/",
-    "cefr": "C1",
-    "senses": [{ "partOfSpeech": "verb", "definition": "To extend or strain resources, abilities, or limits beyond what is sustainable." }]
-  },
-  "plausibility": {
-    "lemma": "plausibility",
-    "pos": "noun",
-    "ipa": "/ˌplɔːzəˈbɪləti/",
-    "cefr": "C1",
-    "senses": [{ "partOfSpeech": "noun", "definition": "The quality of seeming reasonable, believable, or likely to be true." }]
-  },
-  "stagecraft": {
-    "lemma": "stagecraft",
-    "pos": "noun",
-    "ipa": "/ˈsteɪdʒkrɑːft/",
-    "cefr": "C2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "The technical skill and art of staging theatrical plays, including lighting, scenery, and movement." }]
-  },
-  "salicylate": {
-    "lemma": "salicylate",
-    "pos": "noun",
-    "ipa": "/səˈlɪsɪleɪt/",
-    "cefr": "C2",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A salt or ester of salicylic acid, used as a pain-relieving and anti-inflammatory medicine." }]
-  },
-  "formulation": {
-    "lemma": "formulation",
-    "pos": "noun",
-    "ipa": "/ˌfɔːrmjʊˈleɪʃən/",
-    "cefr": "C1",
-    "senses": [{ "partOfSpeech": "noun", "definition": "A particular mixture or prepared version of a chemical product or medicine." }]
+    "source": "https://en.wiktionary.org/wiki/marginalization",
+    "license": "CC BY-SA 4.0",
+    "senses": [
+      {
+        "partOfSpeech": "noun",
+        "definition": "The act of marginalizing."
+      }
+    ]
   }
 }

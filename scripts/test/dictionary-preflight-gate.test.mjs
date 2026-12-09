@@ -113,14 +113,14 @@ test('dictionaryPreflightGate: validates missing word, malformed IPA, inflection
     assert.ok(badIpaRes.missingMalformedIpaWords.includes('bareipa'))
     assert.ok(badIpaRes.missingMalformedIpaWords.includes('noipa'))
 
-    // 3. Inflected, -ization, hyphenated, and mid-sentence proper noun pass
+    // 3. Inflected, hyphenated, and mid-sentence proper noun pass (derivational -ization does not leak lemma IPA)
     const passRes = await validateStoryDictionaryPreflight(
-      makeStory(3, 'Domestic sheep passivated marginalization short-term on Whitby farms.'),
+      makeStory(3, 'Domestic sheep passivated marginalized short-term on Whitby farms.'),
       { dictRoot }
     )
     assert.equal(passRes.missingMalformedIpaWords.length, 0)
     assert.equal(passRes.missingWords.includes('passivated'), false)
-    assert.equal(passRes.missingWords.includes('marginalization'), false)
+    assert.equal(passRes.missingWords.includes('marginalized'), false)
     assert.equal(passRes.missingWords.includes('short-term'), false)
     assert.ok(passRes.missingWords.includes('whitby'))
   } finally {
@@ -175,9 +175,10 @@ test('dictionaryPreflightGate: enforces catalog < 2.2% threshold, mixed PASS/FAI
   }
 })
 
-test('dictionaryService: real learner-lexicon and -ization lookup resolve efficiently, reviewer, short-term, marginalization, passivates', async () => {
+test('dictionaryService: real Wiktionary-verified learner-lexicon resolves marginalization as noun with own IPA (not marginalize)', async () => {
   clearDictionaryCache()
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+  const lex = JSON.parse(fs.readFileSync(path.join(repoRoot, 'public', 'dict', 'learner-lexicon.json'), 'utf8'))
   const localFetch = async url => {
     const clean = String(url || '').replace(/^\/+/, '').split('?')[0]
     const p = path.join(repoRoot, 'public', clean)
@@ -185,16 +186,16 @@ test('dictionaryService: real learner-lexicon and -ization lookup resolve effici
     const text = fs.readFileSync(p, 'utf8')
     return { ok: true, status: 200, text: async () => text, json: async () => JSON.parse(text) }
   }
-  for (const [w, expectedIpa] of [
-    ['efficiently', '/ɪˈfɪʃəntli/'],
-    ['reviewer', '/rɪˈvjuːər/'],
-    ['short-term', '/ˌʃɔːrt ˈtɜːrm/'],
-    ['marginalization', '/ˈmɑɹdʒɪnəlaɪz/'],
-    ['passivates', '/ˈpæsɪveɪt/'],
-  ]) {
+  const marg = await lookupDictionaryTerm('marginalization', { sentence: 'Social marginalization hurts communities.', fetchImpl: localFetch })
+  assert.equal(marg.found, true)
+  assert.equal(marg.lemma, 'marginalization')
+  assert.equal(marg.ipa, lex.marginalization.ipa)
+  assert.notEqual(marg.ipa, '/ˈmɑɹdʒɪnəlaɪz/')
+
+  for (const w of ['salicylic', 'epistolary', 'ruminant', 'vampiric']) {
     const res = await lookupDictionaryTerm(w, { sentence: `Example with ${w}.`, fetchImpl: localFetch })
     assert.equal(res.found, true, `Expected ${w} to be found`)
-    assert.equal(res.ipa, expectedIpa, `Expected ${w} IPA=${expectedIpa}, got ${res.ipa}`)
+    assert.equal(res.ipa, lex[w].ipa, `Expected ${w} IPA=${lex[w].ipa}, got ${res.ipa}`)
   }
 
   // Verify both auto-publish and importer wire the shared preflight gate
