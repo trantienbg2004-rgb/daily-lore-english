@@ -1,25 +1,33 @@
-# SAGA AI Exchange — protocol v1
+# SAGA AI Exchange — protocol v2 (migration freeze)
 
-Purpose: exchange tasks, approved public source references, candidate content and sanitized final handovers between ChatGPT and Antigravity without manual file transfers.
+Status: PUBLIC MAILBOX RETIRED. This file is the final migration notice. No further task, report, source pack or content batch may be committed to this public branch.
 
-## Safety boundary
-- This branch is a mailbox, not a release branch. Never merge it into main or any product PR.
-- Only exchange documents under ai-exchange/. Do not edit product code, catalog, workflows, root context documents or deployment settings here.
-- Repository is PUBLIC, including this branch and Git history. No secrets, credentials, user data, personal paths, private logs, staging reports, or unlicensed/raw scraped source articles. Use public source URLs, revision IDs, factual summaries and license metadata; only redistribute content with appropriate rights and attribution.
-- Antigravity alone executes product code changes, imports candidates through existing gates, and performs releases after explicit owner approval. ChatGPT coordinates, reviews and prepares candidate content.
-- Neither exchange commits nor a task status authorize merge, deploy, catalog publication, or enabling a scheduled workflow. Budget remains 0 VND.
-- Preserve current task in progress; do not interrupt or rerun it because this mailbox exists.
+## Official destination
+- Create/use a fresh PRIVATE repository: trantienbg2004-rgb/saga-ai-exchange, default branch main. Not a fork, not a copy of product history. Verify visibility=private before writing any data. Do not attach Cloudflare, deployment services, GitHub Actions workflows or publishing webhooks. No paid services.
+- Initialize only ai-exchange/PROTOCOL.md (copy these rules with destination status ACTIVE only after verification) and exchange data. Do not copy product source, .git history, node_modules, dist, cache, images or full build artifacts. If the repository already exists, verify ownership/privacy/purpose and do not overwrite unrelated data.
+- This public branch is frozen after this migration notice. Never merge it into product main or a product PR. No new public report, even for the current task. If the private mailbox is inaccessible, keep results local and report only a minimal non-sensitive access blocker to the owner; never fall back to a public upload.
+- A Cloudflare preview build was observed for the original mailbox commit 827b8b7f (GitHub check run 148196464935). GitHub Actions filters alone do not prevent external build integrations. Do not change production Cloudflare settings or spend more product build quota on mailbox commits; this final public migration notice itself may trigger one more preview build.
+- Migration does not authorize any changes to product branches, deployment, catalog, existing PRs or cron. Finish the current review task under its original scope; migration is handoff only.
 
-## Handoff conventions
-- ai-exchange/tasks/<task-id>.md — immutable task version or dated revision, written by ChatGPT.
-- ai-exchange/source-packs/<batch-id>.json — public-source reference/fact pack prepared by Antigravity, with exact source IDs, revision URLs, image rights and schema reference.
-- ai-exchange/content-inbox/<batch-id>.json — ChatGPT candidate content only; never copy directly to production catalog.
-- ai-exchange/review-reports/<task-id>.md — sanitized final status, exact PR/head/base/build references, CI run IDs, measured coverage, unresolved blockers, and public evidence. Link to existing PR diffs and CI, do not duplicate them or publish private staging reports.
-- For each handoff include task/batch ID, author role, source revision, status (READY, RUNNING, NEEDS_REVIEW, BLOCKED, DONE), and exact input references. Use new files for separate batches; do not overwrite another role's work. Fetch latest mailbox ref before writing, stop on unexpected concurrent changes. No force pushes.
-- Large approved public data may be split into uniquely named batch files with an index. No duplicate batch ingestion; record batch IDs and content hashes.
-- A task written here is not a background trigger. The owner starts the receiving agent's session; the agent reads the specified task and acknowledges its exact revision. Do not repeatedly poll while idle.
+## Roles and write boundary
+- Product repository trantienbg2004-rgb/daily-lore-english is READ-ONLY for ChatGPT (all refs, issues, PR mutations, workflows, releases and settings). Sole exception: this one expressly authorized public migration-notice update. No direct product pushes, merges, dispatches, config changes, or deployment. ChatGPT writes only the verified private mailbox main under its designated paths.
+- Antigravity is sole product code executor/importer/release operator, under existing explicit owner approvals and AGENTS.md. Neither a mailbox commit nor READY status grants release authorization. Keep budget 0 VND and locked UI.
+- Private mailbox path ownership: ChatGPT writes ai-exchange/tasks/ and ai-exchange/content-inbox/; Antigravity writes ai-exchange/review-reports/ and ai-exchange/source-packs/. Protocol changes require coordination; Antigravity may bootstrap PROTOCOL.md once. No shared mutable STATUS.md. Use separate task/batch/status files or uniquely versioned handoffs.
+- Repository-wide connector permissions do not enforce these path rules; agents must enforce them before every write. Prefer granting product read-only and mailbox read/write separately if the integration supports it. Owner should protect product main against unapproved direct push, force push and deletion, with PR/required-check policy. First inspect current approved publisher's direct-write workflow; plan a narrowly scoped authorized automation exception or PR-based publishing before enabling protection so legitimate release and publisher are not broken. No protection setting changes in this task.
 
-## First handoff: FINAL CI RECOVERY & INDEPENDENT RELEASE REVIEW
-The current Antigravity task is already running. Complete its existing instructions unchanged. After completion, provide the sanitized final review evidence here at ai-exchange/review-reports/final-ci-recovery.md and identify exact HEADs of PRs #61/#62/#63 and CI run URLs. Reuse existing artifacts; no repeated testing solely for mailbox migration. Keep any private staging reports local. Existing full PR diffs and available Actions evidence can be retrieved directly by ChatGPT. Identify missing non-public evidence explicitly rather than copying sensitive files.
-No merges, no deployment, no catalog publication, no cron resume in this task.
-Owner goal: SAGA V1 target 2026-12-12; keep the approved UI and quality/security gates. 
+## Git isolation and concurrency
+- Antigravity uses a dedicated separate clone/worktree for the new private repo. If ever inspecting the old public exchange branch locally, use a separate isolated git worktree only; never checkout/switch the product/PR worktree to exchange. Preserve all user work and uncommitted files. Verify git remote URL, current ref, status and destination before each write.
+- Antigravity commits only its owned paths, then git fetch and git pull --rebase on the private mailbox branch immediately before each push; start from a clean worktree, inspect conflicts and stop if unexpected, never force push, reset or overwrite another author's changes. Normal push must be fast-forward. If another write races, refetch/rebase safely once, otherwise report conflict. No auto-stash of user files.
+- ChatGPT API writes: read latest mailbox ref and intended path before writing; use new unique immutable filenames and current blob SHA for authorized updates. On conflict, refetch and reconcile without overwriting. No force writes. Never update another role's paths.
+- Use task/batch ID, author role, input refs/source revision, content hash, status and timestamp in handoffs. READY, RUNNING, NEEDS_REVIEW, BLOCKED, DONE refer to task state, not release permission. Record processed batch IDs and hashes to avoid duplicate ingestion. Limit batch sizes; store only necessary licensed text/metadata, not duplicated large artifacts.
+
+## Data hygiene
+- Public product branches, issues, PR comments, logs and preview builds must never contain secrets/API keys/passwords/tokens, credentials, environment dumps, user data, local Windows paths/usernames, private logs/staging reports, unpatched security vulnerabilities, sensitive Auth/Cloud Sync/Firestore findings, exploitable reproduction details or unlicensed scraped source text. No new data is to be uploaded to the retired public mailbox.
+- Private mailbox may hold necessary sanitized security findings and review evidence, but NEVER raw secrets, credentials, environment dumps, actual user data, unnecessary personal paths or unlicensed raw sources. Redact before commit; private is not a secret vault. Use public source URLs/revision IDs, factual summaries and license/attribution metadata. Preserve licenses for redistributed content. Do not include third-party data beyond authorized scope.
+- Do not duplicate whole PR diffs and CI logs already accessible by exact immutable refs/URLs. Provide substantive missing review evidence in private repo, sanitized and split with index if needed. If a required item cannot safely be shared, label UNVERIFIED rather than claiming PASS.
+
+## First handoff — FINAL CI RECOVERY & INDEPENDENT RELEASE REVIEW
+- Current task is already running. Complete it unchanged; retain the local full review package. No reruns solely for migration, no merges/deploys/cron resume.
+- Create or verify private mailbox only after current task; bootstrap protocol then provide ai-exchange/review-reports/final-ci-recovery.md with final PR #61/#62/#63 heads/base refs, exact CI run IDs/URLs/status, blockers, full relevant non-public evidence or indexed sanitized evidence files. Existing public PR patches and available Actions logs can be fetched directly.
+- Verify repo private, push success and exact commit; ensure both agents have access before treating mailbox as operational. If connector needs additional authorization, request only the owner's login/approval. No tokens in chat or files.
+- Future tasks: owner starts receiving agent's session; agent reads exact task revision from mailbox and acknowledges. No always-on trigger or indefinite polling. Keep target SAGA V1 2026-12-12; safety and quality gates remain mandatory.
