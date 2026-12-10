@@ -37,6 +37,9 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
+      - name: Build reader for rendered layout gate
+        run: npm run build
+
       - name: Run content-inbox ingestion gate
         env:
           BATCH_FILE: ${{ github.event.inputs.file || '' }}
