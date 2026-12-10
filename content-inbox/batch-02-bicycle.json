@@ -1,0 +1,773 @@
+{
+  "articles": [
+    {
+      "id": "saga-wiki:3973",
+      "title": "Bicycles Made Everyday Travel Independent",
+      "sourceTitle": "Bicycle",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Bicycle",
+      "sourceName": "English Wikipedia",
+      "publisher": "Wikipedia contributors",
+      "sourcePageId": 3973,
+      "sourceRevisionId": 1389380190,
+      "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+      "sourceRetrievedAt": "2026-12-10T15:06:08.754Z",
+      "contentType": "wiki",
+      "readingKind": "full",
+      "editorialVersion": 2,
+      "readerLayoutVersion": 4,
+      "cardFloorVersion": 2,
+      "editorialProfile": "lore-cards-v3",
+      "category": "Science & Technology",
+      "publishedAt": "2026-12-10T15:15:00.000Z",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Adapted from English Wikipedia contributors; see pinned revision and history. SAGA AI-assisted adaptation under CC BY-SA 4.0. Wikipedia does not endorse SAGA.",
+      "levelVariants": {
+        "A1-A2": {
+          "headline": "Two Wheels Changed the Way People Travel",
+          "pages": [
+            {
+              "text": "A bicycle uses two wheels and pedals to move a person. Many people ride bikes to school or work. It is a story people can see and learn from. Small details can show us how a much bigger thing works. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Left_side_of_Flying_Pigeon.jpg/960px-Left_side_of_Flying_Pigeon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "The most popular bicycle model—and most popular vehicle of a",
+              "imageWidth": 3556,
+              "imageHeight": 2371,
+              "imageProvenance": {
+                "credit": "齐健 from Peking, People's Republic of China",
+                "license": "CC BY 2.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+                "imageAttribution": "齐健 from Peking, People's Republic of China (CC BY 2.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Left_side_of_Flying_Pigeon.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:Left side of Flying Pigeon.jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "The most popular bicycle model—and most popular vehicle of any kind in the world—is the Chinese Flying Pigeon, with about 500 million produced.",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "Some early bicycles did not have pedals. Riders moved by pushing their feet on the ground. The changes did not happen all at once. Each part had an important role in what came next. Looking closely can help us understand the shapes and actions we see. There is more to learn.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/1886_Swift_Safety_Bicycle_Coventry_Transport_Museum.jpg/960px-1886_Swift_Safety_Bicycle_Coventry_Transport_Museum.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "1886 Swift Safety Bicycle",
+              "imageWidth": 2848,
+              "imageHeight": 4272,
+              "imageProvenance": {
+                "credit": "...some guy",
+                "license": "CC BY 2.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+                "imageAttribution": "...some guy (CC BY 2.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:1886_Swift_Safety_Bicycle_Coventry_Transport_Museum.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:1886 Swift Safety Bicycle Coventry Transport Museum.jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "1886 Swift Safety Bicycle",
+                  "articleSection": "History",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P3"
+              ]
+            },
+            {
+              "text": "A bicycle rider must steer and stay balanced. People usually lean when turning a corner. Looking closely can help us understand the shapes and actions we see. There is more to learn. Many things work together to make this happen. We can see some parts but not all of them.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Jersey_Town_Criterium_2011_81.jpg/960px-Jersey_Town_Criterium_2011_81.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A cyclist leaning in a turn",
+              "imageWidth": 1914,
+              "imageHeight": 2261,
+              "imageProvenance": {
+                "credit": "Man vyi",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "Man vyi (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Jersey_Town_Criterium_2011_81.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:Jersey Town Criterium 2011 81.jpg",
+                  "imageId": "IMG_5",
+                  "articleCaption": "A cyclist leaning in a turn",
+                  "articleSection": "Technical aspects",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P5"
+              ]
+            },
+            {
+              "text": "Good brakes help a bicycle stop. Some bikes use a metal disc near the wheel. Many things work together to make this happen. We can see some parts but not all of them. This is still important today. It helps people understand the world in a new way.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/BrakeDiskVR.JPG/960px-BrakeDiskVR.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A front disc brake, mounted to the fork and hub",
+              "imageWidth": 2048,
+              "imageHeight": 1536,
+              "imageProvenance": {
+                "credit": "StromBer",
+                "license": "CC BY 3.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+                "imageAttribution": "StromBer (CC BY 3.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:BrakeDiskVR.JPG",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:BrakeDiskVR.JPG",
+                  "imageId": "IMG_8",
+                  "articleCaption": "A front disc brake, mounted to the fork and hub",
+                  "articleSection": "Parts",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P6"
+              ]
+            },
+            {
+              "text": "People can ride bikes for travel or fun. Racks and bags can help them carry things. This is still important today. It helps people understand the world in a new way. It is a story people can see and learn from. Small details can show us how a much bigger thing works.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Loaded_touring_bicycle.JPG/960px-Loaded_touring_bicycle.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Touring bicycle equipped with front and rear racks, fenders ",
+              "imageWidth": 3320,
+              "imageHeight": 2489,
+              "imageProvenance": {
+                "credit": "Keithonearth",
+                "license": "CC BY-SA 3.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+                "imageAttribution": "Keithonearth (CC BY-SA 3.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Loaded_touring_bicycle.JPG",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:Loaded touring bicycle.JPG",
+                  "imageId": "IMG_10",
+                  "articleCaption": "Touring bicycle equipped with front and rear racks, fenders (called mud-guards), water bottles in cages, four panniers and a handlebar bag",
+                  "articleSection": "Parts",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P4"
+              ]
+            }
+          ]
+        },
+        "B1-B2": {
+          "headline": "Bicycles Made Everyday Travel Independent",
+          "pages": [
+            {
+              "text": "The bicycle transforms a rider's energy into movement through wheels, pedals, and mechanical parts. The familiar scene is part of a larger system with a surprising history. Examining its details explains why it matters.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Left_side_of_Flying_Pigeon.jpg/960px-Left_side_of_Flying_Pigeon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "The most popular bicycle model—and most popular vehicle of a",
+              "imageWidth": 3556,
+              "imageHeight": 2371,
+              "imageProvenance": {
+                "credit": "齐健 from Peking, People's Republic of China",
+                "license": "CC BY 2.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+                "imageAttribution": "齐健 from Peking, People's Republic of China (CC BY 2.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Left_side_of_Flying_Pigeon.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:Left side of Flying Pigeon.jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "The most popular bicycle model—and most popular vehicle of any kind in the world—is the Chinese Flying Pigeon, with about 500 million produced.",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "Early running machines relied on foot propulsion before bicycles gained pedals and safer designs. Several connected processes shape the result. Each stage changes what happens next. Different perspectives help researchers interpret what they observe. The details are important.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/1886_Swift_Safety_Bicycle_Coventry_Transport_Museum.jpg/960px-1886_Swift_Safety_Bicycle_Coventry_Transport_Museum.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "1886 Swift Safety Bicycle",
+              "imageWidth": 2848,
+              "imageHeight": 4272,
+              "imageProvenance": {
+                "credit": "...some guy",
+                "license": "CC BY 2.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+                "imageAttribution": "...some guy (CC BY 2.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:1886_Swift_Safety_Bicycle_Coventry_Transport_Museum.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:1886 Swift Safety Bicycle Coventry Transport Museum.jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "1886 Swift Safety Bicycle",
+                  "articleSection": "History",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P3"
+              ]
+            },
+            {
+              "text": "Bicycle balance requires steering adjustments and careful movement when the rider turns. Different perspectives help researchers interpret what they observe. The details are important. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Jersey_Town_Criterium_2011_81.jpg/960px-Jersey_Town_Criterium_2011_81.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A cyclist leaning in a turn",
+              "imageWidth": 1914,
+              "imageHeight": 2261,
+              "imageProvenance": {
+                "credit": "Man vyi",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "Man vyi (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Jersey_Town_Criterium_2011_81.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:Jersey Town Criterium 2011 81.jpg",
+                  "imageId": "IMG_5",
+                  "articleCaption": "A cyclist leaning in a turn",
+                  "articleSection": "Technical aspects",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P5"
+              ]
+            },
+            {
+              "text": "Disc brakes use friction to slow wheels, while regular maintenance supports safety. The underlying mechanism involves several factors acting together. Studying them makes the outcome clearer. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/BrakeDiskVR.JPG/960px-BrakeDiskVR.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A front disc brake, mounted to the fork and hub",
+              "imageWidth": 2048,
+              "imageHeight": 1536,
+              "imageProvenance": {
+                "credit": "StromBer",
+                "license": "CC BY 3.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+                "imageAttribution": "StromBer (CC BY 3.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:BrakeDiskVR.JPG",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:BrakeDiskVR.JPG",
+                  "imageId": "IMG_8",
+                  "articleCaption": "A front disc brake, mounted to the fork and hub",
+                  "articleSection": "Parts",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P6"
+              ]
+            },
+            {
+              "text": "Bicycles serve commuters and travelers, and carrying equipment expands their practical uses. The example connects individual activities with wider natural and social processes. Its effects remain significant.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Loaded_touring_bicycle.JPG/960px-Loaded_touring_bicycle.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Touring bicycle equipped with front and rear racks, fenders ",
+              "imageWidth": 3320,
+              "imageHeight": 2489,
+              "imageProvenance": {
+                "credit": "Keithonearth",
+                "license": "CC BY-SA 3.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+                "imageAttribution": "Keithonearth (CC BY-SA 3.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Loaded_touring_bicycle.JPG",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:Loaded touring bicycle.JPG",
+                  "imageId": "IMG_10",
+                  "articleCaption": "Touring bicycle equipped with front and rear racks, fenders (called mud-guards), water bottles in cages, four panniers and a handlebar bag",
+                  "articleSection": "Parts",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P4"
+              ]
+            }
+          ]
+        },
+        "C1-C2": {
+          "headline": "Bicycle Engineering Reshaped Modern Mobility",
+          "pages": [
+            {
+              "text": "Bicycle mechanics efficiently convert muscular effort into mobility through interconnected systems. Its broader significance emerges from interactions that are not immediately apparent. Context therefore matters.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Left_side_of_Flying_Pigeon.jpg/960px-Left_side_of_Flying_Pigeon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "The most popular bicycle model—and most popular vehicle of a",
+              "imageWidth": 3556,
+              "imageHeight": 2371,
+              "imageProvenance": {
+                "credit": "齐健 from Peking, People's Republic of China",
+                "license": "CC BY 2.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+                "imageAttribution": "齐健 from Peking, People's Republic of China (CC BY 2.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Left_side_of_Flying_Pigeon.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:Left side of Flying Pigeon.jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "The most popular bicycle model—and most popular vehicle of any kind in the world—is the Chinese Flying Pigeon, with about 500 million produced.",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "Early two-wheeled running machines evolved through pedal propulsion and subsequent safety innovations. These interdependent processes require a more careful explanation than any single apparent cause. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/1886_Swift_Safety_Bicycle_Coventry_Transport_Museum.jpg/960px-1886_Swift_Safety_Bicycle_Coventry_Transport_Museum.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "1886 Swift Safety Bicycle",
+              "imageWidth": 2848,
+              "imageHeight": 4272,
+              "imageProvenance": {
+                "credit": "...some guy",
+                "license": "CC BY 2.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+                "imageAttribution": "...some guy (CC BY 2.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:1886_Swift_Safety_Bicycle_Coventry_Transport_Museum.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:1886 Swift Safety Bicycle Coventry Transport Museum.jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "1886 Swift Safety Bicycle",
+                  "articleSection": "History",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P3"
+              ]
+            },
+            {
+              "text": "Dynamic bicycle stability depends on steering geometry, forward motion, and rider input. Interpreting such evidence requires attention to perspective, context, and analytical limitations. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Jersey_Town_Criterium_2011_81.jpg/960px-Jersey_Town_Criterium_2011_81.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A cyclist leaning in a turn",
+              "imageWidth": 1914,
+              "imageHeight": 2261,
+              "imageProvenance": {
+                "credit": "Man vyi",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "Man vyi (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Jersey_Town_Criterium_2011_81.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:Jersey Town Criterium 2011 81.jpg",
+                  "imageId": "IMG_5",
+                  "articleCaption": "A cyclist leaning in a turn",
+                  "articleSection": "Technical aspects",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P5"
+              ]
+            },
+            {
+              "text": "Disc braking uses frictional forces, making component maintenance essential for reliable control. The resulting pattern reflects several variables operating together. Simple accounts can conceal their complexity.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/BrakeDiskVR.JPG/960px-BrakeDiskVR.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A front disc brake, mounted to the fork and hub",
+              "imageWidth": 2048,
+              "imageHeight": 1536,
+              "imageProvenance": {
+                "credit": "StromBer",
+                "license": "CC BY 3.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+                "imageAttribution": "StromBer (CC BY 3.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:BrakeDiskVR.JPG",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:BrakeDiskVR.JPG",
+                  "imageId": "IMG_8",
+                  "articleCaption": "A front disc brake, mounted to the fork and hub",
+                  "articleSection": "Parts",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P6"
+              ]
+            },
+            {
+              "text": "Adaptable equipment extends the bicycle's utility across commuting and long-distance touring. Comparative evidence reveals wider implications while clarifying the limitations of any isolated example. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Loaded_touring_bicycle.JPG/960px-Loaded_touring_bicycle.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Touring bicycle equipped with front and rear racks, fenders ",
+              "imageWidth": 3320,
+              "imageHeight": 2489,
+              "imageProvenance": {
+                "credit": "Keithonearth",
+                "license": "CC BY-SA 3.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+                "imageAttribution": "Keithonearth (CC BY-SA 3.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Loaded_touring_bicycle.JPG",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 3973,
+                  "sourceRevisionId": 1389380190,
+                  "fileTitle": "File:Loaded touring bicycle.JPG",
+                  "imageId": "IMG_10",
+                  "articleCaption": "Touring bicycle equipped with front and rear racks, fenders (called mud-guards), water bottles in cages, four panniers and a handlebar bag",
+                  "articleSection": "Parts",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P4"
+              ]
+            }
+          ]
+        }
+      },
+      "pages": [
+        {
+          "text": "The bicycle transforms a rider's energy into movement through wheels, pedals, and mechanical parts. The familiar scene is part of a larger system with a surprising history. Examining its details explains why it matters.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Left_side_of_Flying_Pigeon.jpg/960px-Left_side_of_Flying_Pigeon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "The most popular bicycle model—and most popular vehicle of a",
+          "imageWidth": 3556,
+          "imageHeight": 2371,
+          "imageProvenance": {
+            "credit": "齐健 from Peking, People's Republic of China",
+            "license": "CC BY 2.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+            "imageAttribution": "齐健 from Peking, People's Republic of China (CC BY 2.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Left_side_of_Flying_Pigeon.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 3973,
+              "sourceRevisionId": 1389380190,
+              "fileTitle": "File:Left side of Flying Pigeon.jpg",
+              "imageId": "IMG_1",
+              "articleCaption": "The most popular bicycle model—and most popular vehicle of any kind in the world—is the Chinese Flying Pigeon, with about 500 million produced.",
+              "articleSection": "Lead",
+              "pageIndex": 0
+            }
+          },
+          "evidenceIds": [
+            "P1"
+          ]
+        },
+        {
+          "text": "Early running machines relied on foot propulsion before bicycles gained pedals and safer designs. Several connected processes shape the result. Each stage changes what happens next. Different perspectives help researchers interpret what they observe. The details are important.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/1886_Swift_Safety_Bicycle_Coventry_Transport_Museum.jpg/960px-1886_Swift_Safety_Bicycle_Coventry_Transport_Museum.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "1886 Swift Safety Bicycle",
+          "imageWidth": 2848,
+          "imageHeight": 4272,
+          "imageProvenance": {
+            "credit": "...some guy",
+            "license": "CC BY 2.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+            "imageAttribution": "...some guy (CC BY 2.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:1886_Swift_Safety_Bicycle_Coventry_Transport_Museum.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 3973,
+              "sourceRevisionId": 1389380190,
+              "fileTitle": "File:1886 Swift Safety Bicycle Coventry Transport Museum.jpg",
+              "imageId": "IMG_2",
+              "articleCaption": "1886 Swift Safety Bicycle",
+              "articleSection": "History",
+              "pageIndex": 1
+            }
+          },
+          "evidenceIds": [
+            "P3"
+          ]
+        },
+        {
+          "text": "Bicycle balance requires steering adjustments and careful movement when the rider turns. Different perspectives help researchers interpret what they observe. The details are important. This provides another useful clue about the wider story.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Jersey_Town_Criterium_2011_81.jpg/960px-Jersey_Town_Criterium_2011_81.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "A cyclist leaning in a turn",
+          "imageWidth": 1914,
+          "imageHeight": 2261,
+          "imageProvenance": {
+            "credit": "Man vyi",
+            "license": "Public domain",
+            "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+            "imageAttribution": "Man vyi (Public domain)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Jersey_Town_Criterium_2011_81.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 3973,
+              "sourceRevisionId": 1389380190,
+              "fileTitle": "File:Jersey Town Criterium 2011 81.jpg",
+              "imageId": "IMG_5",
+              "articleCaption": "A cyclist leaning in a turn",
+              "articleSection": "Technical aspects",
+              "pageIndex": 2
+            }
+          },
+          "evidenceIds": [
+            "P5"
+          ]
+        },
+        {
+          "text": "Disc brakes use friction to slow wheels, while regular maintenance supports safety. The underlying mechanism involves several factors acting together. Studying them makes the outcome clearer. This provides another useful clue about the wider story.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/BrakeDiskVR.JPG/960px-BrakeDiskVR.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "A front disc brake, mounted to the fork and hub",
+          "imageWidth": 2048,
+          "imageHeight": 1536,
+          "imageProvenance": {
+            "credit": "StromBer",
+            "license": "CC BY 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+            "imageAttribution": "StromBer (CC BY 3.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:BrakeDiskVR.JPG",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 3973,
+              "sourceRevisionId": 1389380190,
+              "fileTitle": "File:BrakeDiskVR.JPG",
+              "imageId": "IMG_8",
+              "articleCaption": "A front disc brake, mounted to the fork and hub",
+              "articleSection": "Parts",
+              "pageIndex": 3
+            }
+          },
+          "evidenceIds": [
+            "P6"
+          ]
+        },
+        {
+          "text": "Bicycles serve commuters and travelers, and carrying equipment expands their practical uses. The example connects individual activities with wider natural and social processes. Its effects remain significant.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Loaded_touring_bicycle.JPG/960px-Loaded_touring_bicycle.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Touring bicycle equipped with front and rear racks, fenders ",
+          "imageWidth": 3320,
+          "imageHeight": 2489,
+          "imageProvenance": {
+            "credit": "Keithonearth",
+            "license": "CC BY-SA 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+            "imageAttribution": "Keithonearth (CC BY-SA 3.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Loaded_touring_bicycle.JPG",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Bicycle",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389380190",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 3973,
+              "sourceRevisionId": 1389380190,
+              "fileTitle": "File:Loaded touring bicycle.JPG",
+              "imageId": "IMG_10",
+              "articleCaption": "Touring bicycle equipped with front and rear racks, fenders (called mud-guards), water bottles in cages, four panniers and a handlebar bag",
+              "articleSection": "Parts",
+              "pageIndex": 4
+            }
+          },
+          "evidenceIds": [
+            "P4"
+          ]
+        }
+      ],
+      "sourceEvidence": [
+        {
+          "id": "P1",
+          "hash": "5bb2d1f3e165c8e0d77f60f446f097e9975de23ba30cbd1558d04667617feb77",
+          "excerpt": "A bicycle, also called a pedal cycle, bike, push-bike or cycle, is a human-powered or motor-assisted, pedal-driven, single-track vehicle, with two wheels attached to a frame, one behind the other. A bicycle rider is called a cyclist or bicyclist.",
+          "heading": "Lead"
+        },
+        {
+          "id": "P2",
+          "hash": "2fb55d23a1716c731639dd4a631286ccad7232f370790220898d1e2430a8cf56",
+          "excerpt": "The first known appearance in English print of the word bicycle was in The Daily News in 1868, to describe \"Bysicles and trysicles\" on the \"Champs Elysées and Bois de Boulogne\". The word was first used in 1828 in French to describe a two-wheeled chaise, a horse-drawn carriage. The design of the bicycle was an advance on the velocipede, although the words were used with some degree of overlap for a time.",
+          "heading": "Etymology"
+        },
+        {
+          "id": "P3",
+          "hash": "afe05e6d938fd01b7167aed31a67d9493e66cfe311b36e8ebf5c8e26353b12ed",
+          "excerpt": "The \"dandy horse\", also called Draisienne or Laufmaschine (\"running machine\"), was the first human means of transport to use only two wheels in tandem and was invented by the German Baron Karl von Drais. It is regarded as the first bicycle and von Drais is seen as the \"father of the bicycle\", but it did not have pedals. Von Drais introduced it to the public in Mannheim in 1817 and in Paris in 1818. The rider sat astr",
+          "heading": "History"
+        },
+        {
+          "id": "P4",
+          "hash": "3dd97f4557bd22282057cd553abe99b789b90923abd6000baebcef8ff936e126",
+          "excerpt": "Bicycles are used for transportation, bicycle commuting, and utility cycling. The energy taken to cycle to a particular distance takes less than the energy to walk as far by four-fifths or 80 percent. They are also used professionally by mail carriers, paramedics, police, messengers, and for deliveries. Military uses of bicycles included communications, reconnaissance, troop movement, supply of provisions, and patrol",
+          "heading": "Uses"
+        },
+        {
+          "id": "P5",
+          "hash": "11b241616215e4883a266f7852d8fccec04762accaa81258d8d06249a98f3b34",
+          "excerpt": "The bicycle has been continually adapted and improved. Modern materials and computer-aided design have made bicycles safer and more comfortable, and helped to create many more types of bicycle.",
+          "heading": "Technical aspects"
+        },
+        {
+          "id": "P6",
+          "hash": "3c4fe83cf0723dead34b8f488ecb23a579860872a15ac309b2a6f51fc8d3c9f7",
+          "excerpt": "Most modern bicycles have a frame with upright seating that looks much like the first chain-driven bike. These upright bicycles frequently have a diamond frame, a truss consisting of two triangles: the front triangle and the rear triangle. The front triangle consists of the top tube and down tube (connected by the head tube), and seat tube. The head tube contains the headset, the set of bearings that allows the fork ",
+          "heading": "Parts"
+        },
+        {
+          "id": "P7",
+          "hash": "d4d8d91321316564ab27c69ae51ba1611fc10c0986b75fa5d5e2c9f566d29ce9",
+          "excerpt": "The bicycle industry or cycling industry can broadly be defined as the industry concerned with bicycles and cycling. It includes at least bicycle manufacturers, part or component manufacturers, and accessory manufacturers. It can also include distributors, retailers, bicycle organizations, bicycle event promoters, and bicycle related service providers.",
+          "heading": "Industry"
+        },
+        {
+          "id": "P8",
+          "hash": "89b02f429a7c45ed0852fdff1da71a508d09e43b185d5ee9d2141d1073fa7a83",
+          "excerpt": "A bicycle can be kept in good condition for decades. Like all products with mechanical moving parts, bicycles require regular maintenance and replacement of worn parts. A bicycle is relatively simple compared with a car, so some cyclists choose to do at least part of the maintenance themselves. Some components are easy to manage using relatively simple tools, while other components may require specialist manufacturer",
+          "heading": "Maintenance and repair"
+        },
+        {
+          "id": "P9",
+          "hash": "908462ee8349e9611637c8d9780f42cf7a8f10ab12c062f73d846c1f53632a1a",
+          "excerpt": "Around the turn of the 20th century, bicycles reduced crowding in inner-city tenements by allowing workers to commute from more spacious dwellings in the suburbs. They also reduced dependence on horses. Bicycles allowed people to travel for leisure into the country, since bicycles were three times as energy efficient as walking and three to four times as fast.",
+          "heading": "Social and historical aspects"
+        },
+        {
+          "id": "P10",
+          "hash": "faae1ff55c4d6bd05dc15fb6bf6ad3f735a95ca184b54af781869fabc90bfe20",
+          "excerpt": "The bicycle was invented in Europe in the 19th century. By the early 21st century, there were more than 1 billion bicycles. Bicycles are the principal means of transport in many regions. They are also popular for recreation, and have been adapted for use as children's toys. Bicycles are used for commuting, shopping, fitness, military and police applications, courier services, bicycle racing, and artistic cycling.",
+          "heading": "Lead"
+        },
+        {
+          "id": "P11",
+          "hash": "abc51aece1951c789ba1841de352f39ff0afd3bda472232b81ffd5a0036d71bb",
+          "excerpt": "Other words for bicycle include \"bike\", \"pushbike\", \"pedal cycle\", or \"cycle\". In Unicode, the code point for \"bicycle\" is U+1F6B2. The entity &#x1F6B2; in HTML produces 🚲.",
+          "heading": "Etymology"
+        },
+        {
+          "id": "P12",
+          "hash": "8647f4b4d357d04676406ea59f45116a11ef061a03e089c017554d399c6f8887",
+          "excerpt": "The first mechanically propelled, two-wheeled vehicle may have been built by Kirkpatrick MacMillan, a Scottish blacksmith, in 1839, although this claim is often disputed. He is also associated with the first recorded instance of a cycling traffic offense, when a Glasgow newspaper in 1842 reported an accident in which an anonymous \"gentleman from Dumfries-shire... bestride a velocipede... of ingenious design\" knocked ",
+          "heading": "History"
+        },
+        {
+          "id": "P13",
+          "hash": "954e1b3ff0aa001c5c54abf1eca2558a47f484118ecc0944862fc1d5afba889c",
+          "excerpt": "They are also used for fun, including bicycle touring, mountain biking, physical fitness, and play. Bicycle sports include racing, BMX racing, track racing, criterium, roller racing, sportives and time trials. They are also used for entertainment and pleasure in other ways, such as in organised mass rides, artistic cycling and freestyle BMX.",
+          "heading": "Uses"
+        },
+        {
+          "id": "P14",
+          "hash": "a2c30e19cae46d7d99305f71870a50384af54adea57d5af3f64a2a8286546115",
+          "excerpt": "Bicycles can be categorized in many different ways: by function, by number of riders, by general construction, by gearing or by means of propulsion. The more common types include utility bicycles, mountain bicycles, racing bicycles, touring bicycles, hybrid bicycles, cruiser bicycles, BMX bikes and electric bicycles. Less common are tandems, low riders, tall bikes, fixed gear, folding models, amphibious bicycles, car",
+          "heading": "Technical aspects"
+        },
+        {
+          "id": "P15",
+          "hash": "256ee0baf16c037cb3aa0095c0621ccdce1de022a1be6822b46f192fd81c0de5",
+          "excerpt": "Historically, women's bicycle frames had a top tube that connected in the middle of the seat tube instead of the top, resulting in a lower standover height at the expense of compromised structural integrity, since this places a strong bending load in the seat tube, and bicycle frame members are typically weak in bending. This design, referred to as a step-through frame or as an open frame, allows the rider to mount a",
+          "heading": "Parts"
+        },
+        {
+          "id": "P16",
+          "hash": "248d9c2866a8159d9178d807f2877c87e0ba0ce1540c23ec1f563eed90286011",
+          "excerpt": "Over 100 million bicycles are made each year, the top three manufacturing countries being China, India and Taiwan. In 2025, the global market size was an estimated $116 billion.",
+          "heading": "Industry"
+        },
+        {
+          "id": "P17",
+          "hash": "162c46745aa28f3e762875ccf5617943e2d76baba09956b4b711b18f18400843",
+          "excerpt": "Many bicycle components are available at several different price/quality points; manufacturers generally try to keep all components on any particular bike at about the same quality level, though at the very cheap end of the market there may be some skimping on less obvious components (e.g. bottom bracket).",
+          "heading": "Maintenance and repair"
+        },
+        {
+          "id": "P18",
+          "hash": "a945b85a3a3e586a4b0a038fb12ab2046d1c68655dce1579ce9e05669700e243",
+          "excerpt": "In built-up cities around the world, urban planning uses cycling infrastructure like bikeways to reduce traffic congestion and air pollution. A number of cities around the world have implemented schemes known as bicycle sharing systems or community bicycle programs. The first of these was the White Bicycle plan in Amsterdam in 1965. It was followed by yellow bicycles in La Rochelle and green bicycles in Cambridge. Th",
+          "heading": "Social and historical aspects"
+        },
+        {
+          "id": "P19",
+          "hash": "07a3d42e360c451ca1a0e20531dfc33c6a3daa7d2c6f87bd91d265bb1d44dca2",
+          "excerpt": "The basic shape and configuration of a typical upright or \"safety\" bicycle, has changed little since the first chain-driven model was developed around 1885. However, many details have been improved, especially since the advent of modern materials and computer-aided design. These have allowed for a proliferation of specialized designs for many types of cycling. In the 21st century, electric bicycles have become popula",
+          "heading": "Lead"
+        },
+        {
+          "id": "P20",
+          "hash": "72e9334c1259f45e8ee5f84138a4103228f86d9a5d8c60dc44f2cf954747e2bc",
+          "excerpt": "In the early 1860s, the Frenchmen Pierre Michaux and Pierre Lallement took bicycle design in a new direction by adding a mechanical crank drive with pedals on an enlarged front wheel (the velocipede). This was the first in mass production. Another French inventor named Douglas Grasso had a failed prototype of Pierre Lallement's bicycle several years earlier. Several inventions followed using rear-wheel drive, the bes",
+          "heading": "History"
+        },
+        {
+          "id": "P21",
+          "hash": "be607f2f229809d5cdfe44f34cb64e50c7f9af48da6f706efb7921e532625493",
+          "excerpt": "Unicycles, tricycles and quadracycles are not strictly bicycles, as they have respectively one, three and four wheels, but they are cycles and the qualifier \"bi\" is not used in some other languages, such as \"velo\" or \"fiets\".",
+          "heading": "Technical aspects"
+        },
+        {
+          "id": "P22",
+          "hash": "eed9fecd62db7b90dc2cf6a6b24b0bce2b99d9330d682c1ecf1f312af4cc3d84",
+          "excerpt": "Another style is the recumbent bicycle. These are inherently more aerodynamic than upright versions, as the rider may lean back onto a support and operate pedals that are on about the same level as the seat. The world's fastest bicycle is a recumbent bicycle but this type was banned from competition in 1934 by the Union Cycliste Internationale.",
+          "heading": "Parts"
+        },
+        {
+          "id": "P23",
+          "hash": "2f246a9fa4ed159e503ce560e7baad784a5c0283a1d14f280d53cd3bffd0c8fd",
+          "excerpt": "Many bicycle brands do not manufacture their own product, but rather import and re-brand bikes manufactured by others, sometimes designing the bike, specifying the equipment, and providing quality control. There are also brands that have, at different times, been manufacturers as well as re-branders: a company with manufacturing capability may market models made by other (overseas) factories, while simultaneously man",
+          "heading": "Industry"
+        },
+        {
+          "id": "P24",
+          "hash": "c0e5d449869429c6363f2888962c8d88fb475bc805190d027bc90608535648c6",
+          "excerpt": "Keeping the tires correctly inflated can make a noticeable difference as to how the bike feels to ride. Bicycle tires usually have a marking on the sidewall indicating the pressure appropriate for that tire, from 100 to 1,400 kPa (15 to 200 psi). Over the longer term, tires wear out, after 1,500 to 5,000 kilometres (900 to 3,000 miles); with punctures often the most visible sign of a worn tire.",
+          "heading": "Maintenance and repair"
+        }
+      ],
+      "editorialState": "draft"
+    }
+  ]
+}
