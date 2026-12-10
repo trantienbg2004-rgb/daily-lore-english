@@ -1,0 +1,773 @@
+{
+  "articles": [
+    {
+      "id": "saga-wiki:58261",
+      "title": "Inside the Busy Lives of Honey Bees",
+      "sourceTitle": "Honey bee",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+      "sourceName": "English Wikipedia",
+      "publisher": "Wikipedia contributors",
+      "sourcePageId": 58261,
+      "sourceRevisionId": 1390074737,
+      "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+      "sourceRetrievedAt": "2026-12-10T15:05:55.589Z",
+      "contentType": "wiki",
+      "readingKind": "full",
+      "editorialVersion": 2,
+      "readerLayoutVersion": 4,
+      "cardFloorVersion": 2,
+      "editorialProfile": "lore-cards-v3",
+      "category": "Environment",
+      "publishedAt": "2026-12-10T15:15:00.000Z",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Adapted from English Wikipedia contributors; see pinned revision and history. SAGA AI-assisted adaptation under CC BY-SA 4.0. Wikipedia does not endorse SAGA.",
+      "levelVariants": {
+        "A1-A2": {
+          "headline": "Small Honey Bees Keep Their Colonies Working",
+          "pages": [
+            {
+              "text": "Many honey bees live in one home called a colony. They share work to find food and care for young bees. It is a story people can see and learn from. Small details can show us how a much bigger thing works.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/The_Lone_Pollinator.jpg/960px-The_Lone_Pollinator.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Honey bee",
+              "imageWidth": 3998,
+              "imageHeight": 2666,
+              "imageProvenance": {
+                "credit": "Tanner Smida",
+                "license": "CC BY 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+                "imageAttribution": "Tanner Smida (CC BY 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:The_Lone_Pollinator.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:The Lone Pollinator.jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "Honey bee",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "The queen lays eggs while workers build wax combs. The comb has small cells for food and young bees. The changes did not happen all at once. Each part had an important role in what came next. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Western_honey_bee_on_a_honeycomb.jpg/960px-Western_honey_bee_on_a_honeycomb.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Western honey bee on a honeycomb",
+              "imageWidth": 6500,
+              "imageHeight": 4948,
+              "imageProvenance": {
+                "credit": "Matthew T Rader",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Matthew T Rader (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Western_honey_bee_on_a_honeycomb.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:Western honey bee on a honeycomb.jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "Western honey bee on a honeycomb",
+                  "articleSection": "Origin, systematics, and distribution",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P4"
+              ]
+            },
+            {
+              "text": "Pollen can stick to a bee while it visits flowers. Moving pollen helps plants make new seeds. Looking closely can help us understand the shapes and actions we see. There is more to learn. Many things work together to make this happen. We can see some parts but not all of them.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Bee_Leg_with_Pollen_Bulb.jpg/960px-Bee_Leg_with_Pollen_Bulb.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Hind leg of a honey bee with pollen pellet stuck on the poll",
+              "imageWidth": 1388,
+              "imageHeight": 1040,
+              "imageProvenance": {
+                "credit": "G Lens Microscopist Hannah Yoder, Myles Cyrus",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "G Lens Microscopist Hannah Yoder, Myles Cyrus (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Bee_Leg_with_Pollen_Bulb.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:Bee Leg with Pollen Bulb.jpg",
+                  "imageId": "IMG_5",
+                  "articleCaption": "Hind leg of a honey bee with pollen pellet stuck on the pollen basket or corbicula. When the worker bee is collecting pollen, their legs make the transfer of pollen from the inner basitarsal combs to the outer pollen basket (shown in the figure).",
+                  "articleSection": "Pollination",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P5"
+              ]
+            },
+            {
+              "text": "Bees bring nectar and pollen home from flowers. This food helps the colony stay strong. Many things work together to make this happen. We can see some parts but not all of them. This is still important today. It helps people understand the world in a new way.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Bee_Collecting_Pollen_2004-08-14.jpg/960px-Bee_Collecting_Pollen_2004-08-14.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A forager collecting pollen",
+              "imageWidth": 1024,
+              "imageHeight": 768,
+              "imageProvenance": {
+                "credit": "Jon Sullivan",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "Jon Sullivan (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Bee_Collecting_Pollen_2004-08-14.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:Bee Collecting Pollen 2004-08-14.jpg",
+                  "imageId": "IMG_6",
+                  "articleCaption": "A forager collecting pollen",
+                  "articleSection": "Nutrition",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P6"
+              ]
+            },
+            {
+              "text": "Beekeepers look after hives and check the bees. They can collect honey when the colony is healthy. This is still important today. It helps people understand the world in a new way. The changes did not happen all at once. Each part had an important role in what came next.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Beekeeper_with_moveable_comb_hive.jpg/960px-Beekeeper_with_moveable_comb_hive.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A beekeeper inspecting a hive frame from a Langstroth hive. ",
+              "imageWidth": 3736,
+              "imageHeight": 4000,
+              "imageProvenance": {
+                "credit": "Ich",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Ich (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Beekeeper_with_moveable_comb_hive.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:Beekeeper with moveable comb hive.jpg",
+                  "imageId": "IMG_7",
+                  "articleCaption": "A beekeeper inspecting a hive frame from a Langstroth hive. The modular design allows for easier management and honey harvesting.",
+                  "articleSection": "Beekeeping",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P7"
+              ]
+            }
+          ]
+        },
+        "B1-B2": {
+          "headline": "Inside the Busy Lives of Honey Bees",
+          "pages": [
+            {
+              "text": "Honey bees organize their colonies through shared work in food gathering, care, and defense. The familiar scene is part of a larger system with a surprising history. Examining its details explains why it matters.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/The_Lone_Pollinator.jpg/960px-The_Lone_Pollinator.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Honey bee",
+              "imageWidth": 3998,
+              "imageHeight": 2666,
+              "imageProvenance": {
+                "credit": "Tanner Smida",
+                "license": "CC BY 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+                "imageAttribution": "Tanner Smida (CC BY 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:The_Lone_Pollinator.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:The Lone Pollinator.jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "Honey bee",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "A queen normally lays eggs while workers maintain wax combs and nurture developing bees. Several connected processes shape the result. Each stage changes what happens next. Different perspectives help researchers interpret what they observe. The details are important.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Western_honey_bee_on_a_honeycomb.jpg/960px-Western_honey_bee_on_a_honeycomb.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Western honey bee on a honeycomb",
+              "imageWidth": 6500,
+              "imageHeight": 4948,
+              "imageProvenance": {
+                "credit": "Matthew T Rader",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Matthew T Rader (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Western_honey_bee_on_a_honeycomb.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:Western honey bee on a honeycomb.jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "Western honey bee on a honeycomb",
+                  "articleSection": "Origin, systematics, and distribution",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P4"
+              ]
+            },
+            {
+              "text": "Honey bees transport pollen between flowers, contributing to plant reproduction and crop production. Different perspectives help researchers interpret what they observe. The details are important. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Bee_Leg_with_Pollen_Bulb.jpg/960px-Bee_Leg_with_Pollen_Bulb.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Hind leg of a honey bee with pollen pellet stuck on the poll",
+              "imageWidth": 1388,
+              "imageHeight": 1040,
+              "imageProvenance": {
+                "credit": "G Lens Microscopist Hannah Yoder, Myles Cyrus",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "G Lens Microscopist Hannah Yoder, Myles Cyrus (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Bee_Leg_with_Pollen_Bulb.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:Bee Leg with Pollen Bulb.jpg",
+                  "imageId": "IMG_5",
+                  "articleCaption": "Hind leg of a honey bee with pollen pellet stuck on the pollen basket or corbicula. When the worker bee is collecting pollen, their legs make the transfer of pollen from the inner basitarsal combs to the outer pollen basket (shown in the figure).",
+                  "articleSection": "Pollination",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P5"
+              ]
+            },
+            {
+              "text": "Nectar supplies energy while pollen provides nutrients essential to colony development. The underlying mechanism involves several factors acting together. Studying them makes the outcome clearer. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Bee_Collecting_Pollen_2004-08-14.jpg/960px-Bee_Collecting_Pollen_2004-08-14.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A forager collecting pollen",
+              "imageWidth": 1024,
+              "imageHeight": 768,
+              "imageProvenance": {
+                "credit": "Jon Sullivan",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "Jon Sullivan (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Bee_Collecting_Pollen_2004-08-14.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:Bee Collecting Pollen 2004-08-14.jpg",
+                  "imageId": "IMG_6",
+                  "articleCaption": "A forager collecting pollen",
+                  "articleSection": "Nutrition",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P6"
+              ]
+            },
+            {
+              "text": "Beekeepers inspect managed hives, monitor food reserves, and support colony health. The example connects individual activities with wider natural and social processes. Its effects remain significant. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Beekeeper_with_moveable_comb_hive.jpg/960px-Beekeeper_with_moveable_comb_hive.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A beekeeper inspecting a hive frame from a Langstroth hive. ",
+              "imageWidth": 3736,
+              "imageHeight": 4000,
+              "imageProvenance": {
+                "credit": "Ich",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Ich (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Beekeeper_with_moveable_comb_hive.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:Beekeeper with moveable comb hive.jpg",
+                  "imageId": "IMG_7",
+                  "articleCaption": "A beekeeper inspecting a hive frame from a Langstroth hive. The modular design allows for easier management and honey harvesting.",
+                  "articleSection": "Beekeeping",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P7"
+              ]
+            }
+          ]
+        },
+        "C1-C2": {
+          "headline": "Honey Bee Colonies Rely on Workers",
+          "pages": [
+            {
+              "text": "Honey bee colonies coordinate specialized individuals through an integrated social system. Its broader significance emerges from interactions that are not immediately apparent. Context therefore matters. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/The_Lone_Pollinator.jpg/960px-The_Lone_Pollinator.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Honey bee",
+              "imageWidth": 3998,
+              "imageHeight": 2666,
+              "imageProvenance": {
+                "credit": "Tanner Smida",
+                "license": "CC BY 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+                "imageAttribution": "Tanner Smida (CC BY 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:The_Lone_Pollinator.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:The Lone Pollinator.jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "Honey bee",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "Reproductive division of labor distinguishes the egg-laying queen from colony-maintaining workers. These interdependent processes require a more careful explanation than any single apparent cause. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Western_honey_bee_on_a_honeycomb.jpg/960px-Western_honey_bee_on_a_honeycomb.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Western honey bee on a honeycomb",
+              "imageWidth": 6500,
+              "imageHeight": 4948,
+              "imageProvenance": {
+                "credit": "Matthew T Rader",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Matthew T Rader (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Western_honey_bee_on_a_honeycomb.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:Western honey bee on a honeycomb.jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "Western honey bee on a honeycomb",
+                  "articleSection": "Origin, systematics, and distribution",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P4"
+              ]
+            },
+            {
+              "text": "Foraging bees facilitate pollination, although diverse other insects also provide this service. Interpreting such evidence requires attention to perspective, context, and analytical limitations. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Bee_Leg_with_Pollen_Bulb.jpg/960px-Bee_Leg_with_Pollen_Bulb.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Hind leg of a honey bee with pollen pellet stuck on the poll",
+              "imageWidth": 1388,
+              "imageHeight": 1040,
+              "imageProvenance": {
+                "credit": "G Lens Microscopist Hannah Yoder, Myles Cyrus",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "G Lens Microscopist Hannah Yoder, Myles Cyrus (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Bee_Leg_with_Pollen_Bulb.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:Bee Leg with Pollen Bulb.jpg",
+                  "imageId": "IMG_5",
+                  "articleCaption": "Hind leg of a honey bee with pollen pellet stuck on the pollen basket or corbicula. When the worker bee is collecting pollen, their legs make the transfer of pollen from the inner basitarsal combs to the outer pollen basket (shown in the figure).",
+                  "articleSection": "Pollination",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P5"
+              ]
+            },
+            {
+              "text": "Colony nutrition depends on carbohydrate-rich nectar and protein-containing pollen. The resulting pattern reflects several variables operating together. Simple accounts can conceal their complexity. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Bee_Collecting_Pollen_2004-08-14.jpg/960px-Bee_Collecting_Pollen_2004-08-14.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A forager collecting pollen",
+              "imageWidth": 1024,
+              "imageHeight": 768,
+              "imageProvenance": {
+                "credit": "Jon Sullivan",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "Jon Sullivan (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Bee_Collecting_Pollen_2004-08-14.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:Bee Collecting Pollen 2004-08-14.jpg",
+                  "imageId": "IMG_6",
+                  "articleCaption": "A forager collecting pollen",
+                  "articleSection": "Nutrition",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P6"
+              ]
+            },
+            {
+              "text": "Apiculture requires monitoring nutrition and health while considering ecological conditions. Comparative evidence reveals wider implications while clarifying the limitations of any isolated example. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Beekeeper_with_moveable_comb_hive.jpg/960px-Beekeeper_with_moveable_comb_hive.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A beekeeper inspecting a hive frame from a Langstroth hive. ",
+              "imageWidth": 3736,
+              "imageHeight": 4000,
+              "imageProvenance": {
+                "credit": "Ich",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Ich (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Beekeeper_with_moveable_comb_hive.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 58261,
+                  "sourceRevisionId": 1390074737,
+                  "fileTitle": "File:Beekeeper with moveable comb hive.jpg",
+                  "imageId": "IMG_7",
+                  "articleCaption": "A beekeeper inspecting a hive frame from a Langstroth hive. The modular design allows for easier management and honey harvesting.",
+                  "articleSection": "Beekeeping",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P7"
+              ]
+            }
+          ]
+        }
+      },
+      "pages": [
+        {
+          "text": "Honey bees organize their colonies through shared work in food gathering, care, and defense. The familiar scene is part of a larger system with a surprising history. Examining its details explains why it matters.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/The_Lone_Pollinator.jpg/960px-The_Lone_Pollinator.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Honey bee",
+          "imageWidth": 3998,
+          "imageHeight": 2666,
+          "imageProvenance": {
+            "credit": "Tanner Smida",
+            "license": "CC BY 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+            "imageAttribution": "Tanner Smida (CC BY 4.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:The_Lone_Pollinator.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 58261,
+              "sourceRevisionId": 1390074737,
+              "fileTitle": "File:The Lone Pollinator.jpg",
+              "imageId": "IMG_1",
+              "articleCaption": "Honey bee",
+              "articleSection": "Lead",
+              "pageIndex": 0
+            }
+          },
+          "evidenceIds": [
+            "P1"
+          ]
+        },
+        {
+          "text": "A queen normally lays eggs while workers maintain wax combs and nurture developing bees. Several connected processes shape the result. Each stage changes what happens next. Different perspectives help researchers interpret what they observe. The details are important.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Western_honey_bee_on_a_honeycomb.jpg/960px-Western_honey_bee_on_a_honeycomb.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Western honey bee on a honeycomb",
+          "imageWidth": 6500,
+          "imageHeight": 4948,
+          "imageProvenance": {
+            "credit": "Matthew T Rader",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+            "imageAttribution": "Matthew T Rader (CC BY-SA 4.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Western_honey_bee_on_a_honeycomb.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 58261,
+              "sourceRevisionId": 1390074737,
+              "fileTitle": "File:Western honey bee on a honeycomb.jpg",
+              "imageId": "IMG_2",
+              "articleCaption": "Western honey bee on a honeycomb",
+              "articleSection": "Origin, systematics, and distribution",
+              "pageIndex": 1
+            }
+          },
+          "evidenceIds": [
+            "P4"
+          ]
+        },
+        {
+          "text": "Honey bees transport pollen between flowers, contributing to plant reproduction and crop production. Different perspectives help researchers interpret what they observe. The details are important. This provides another useful clue about the wider story.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Bee_Leg_with_Pollen_Bulb.jpg/960px-Bee_Leg_with_Pollen_Bulb.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Hind leg of a honey bee with pollen pellet stuck on the poll",
+          "imageWidth": 1388,
+          "imageHeight": 1040,
+          "imageProvenance": {
+            "credit": "G Lens Microscopist Hannah Yoder, Myles Cyrus",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+            "imageAttribution": "G Lens Microscopist Hannah Yoder, Myles Cyrus (CC BY-SA 4.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Bee_Leg_with_Pollen_Bulb.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 58261,
+              "sourceRevisionId": 1390074737,
+              "fileTitle": "File:Bee Leg with Pollen Bulb.jpg",
+              "imageId": "IMG_5",
+              "articleCaption": "Hind leg of a honey bee with pollen pellet stuck on the pollen basket or corbicula. When the worker bee is collecting pollen, their legs make the transfer of pollen from the inner basitarsal combs to the outer pollen basket (shown in the figure).",
+              "articleSection": "Pollination",
+              "pageIndex": 2
+            }
+          },
+          "evidenceIds": [
+            "P5"
+          ]
+        },
+        {
+          "text": "Nectar supplies energy while pollen provides nutrients essential to colony development. The underlying mechanism involves several factors acting together. Studying them makes the outcome clearer. This provides another useful clue about the wider story.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Bee_Collecting_Pollen_2004-08-14.jpg/960px-Bee_Collecting_Pollen_2004-08-14.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "A forager collecting pollen",
+          "imageWidth": 1024,
+          "imageHeight": 768,
+          "imageProvenance": {
+            "credit": "Jon Sullivan",
+            "license": "Public domain",
+            "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+            "imageAttribution": "Jon Sullivan (Public domain)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Bee_Collecting_Pollen_2004-08-14.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 58261,
+              "sourceRevisionId": 1390074737,
+              "fileTitle": "File:Bee Collecting Pollen 2004-08-14.jpg",
+              "imageId": "IMG_6",
+              "articleCaption": "A forager collecting pollen",
+              "articleSection": "Nutrition",
+              "pageIndex": 3
+            }
+          },
+          "evidenceIds": [
+            "P6"
+          ]
+        },
+        {
+          "text": "Beekeepers inspect managed hives, monitor food reserves, and support colony health. The example connects individual activities with wider natural and social processes. Its effects remain significant. This provides another useful clue about the wider story.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Beekeeper_with_moveable_comb_hive.jpg/960px-Beekeeper_with_moveable_comb_hive.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "A beekeeper inspecting a hive frame from a Langstroth hive. ",
+          "imageWidth": 3736,
+          "imageHeight": 4000,
+          "imageProvenance": {
+            "credit": "Ich",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+            "imageAttribution": "Ich (CC BY-SA 4.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Beekeeper_with_moveable_comb_hive.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Honey_bee",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390074737",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 58261,
+              "sourceRevisionId": 1390074737,
+              "fileTitle": "File:Beekeeper with moveable comb hive.jpg",
+              "imageId": "IMG_7",
+              "articleCaption": "A beekeeper inspecting a hive frame from a Langstroth hive. The modular design allows for easier management and honey harvesting.",
+              "articleSection": "Beekeeping",
+              "pageIndex": 4
+            }
+          },
+          "evidenceIds": [
+            "P7"
+          ]
+        }
+      ],
+      "sourceEvidence": [
+        {
+          "id": "P1",
+          "hash": "dc38ae36b89072741996311d806701e1102da56a309cae2d2316b9b025a92487",
+          "excerpt": "A honey bee (also spelled honeybee) is a eusocial flying insect from the genus Apis of the largest bee family, Apidae. Honey bees are known for their creation of perennial nests within cavities (i.e. beehives) containing hexagonal cells made of secreted wax, their large colony sizes, and their routine regurgitation of digested carbohydrates as surplus food storage in the form of honey, the lattermost of which disting",
+          "heading": "Lead"
+        },
+        {
+          "id": "P2",
+          "hash": "bf42f32d845b0198ed92a6b5332b1f8a5a619ee6a4836249187569e283771b5f",
+          "excerpt": "The genus name Apis is Latin for \"bee\". Although modern dictionaries may refer to Apis as either honey bee or honeybee, entomologist Robert Snodgrass asserts that correct usage requires two words, i.e., honey bee, because it is a kind or type of bee. It is incorrect to run the two words together, as in dragonfly or butterfly, which are appropriate because dragonflies and butterflies are not flies. Honey bee, not hone",
+          "heading": "Etymology and name"
+        },
+        {
+          "id": "P3",
+          "hash": "0f74fa745113f92896a30e3a669f3edf30f40c884825b9988dcf61a4a5c90f26",
+          "excerpt": "All honey bees are nectar-feeding pollinators native to mainland Afro-Eurasia, but human migrations and colonizations to the New World since the Age of Discovery have been responsible for the introduction of multiple subspecies of the western honey bee into South America (early 16th century), North America (early 17th century) and Australia (early 19th century), resulting in the current cosmopolitan distribution of h",
+          "heading": "Origin, systematics, and distribution"
+        },
+        {
+          "id": "P4",
+          "hash": "95964447b0dfbab8f6463656c57b980b288d3e237c59168c51317d55ca8c4fcf",
+          "excerpt": "As in a few other types of eusocial bees, a colony generally contains one queen bee, a female; seasonally up to a few thousand drone bees, or males; and tens of thousands of female worker bees. Details vary among the different species of honey bees, but common features include:",
+          "heading": "Life cycle"
+        },
+        {
+          "id": "P5",
+          "hash": "4ff9e53b8afecc0a0ed5df11389364ab30bbbcb9cc82e934f10d555969145845",
+          "excerpt": "Of all the honey bee species, only A. mellifera has been used extensively for commercial pollination of fruit and vegetable crops. The scale of these pollination services is commonly measured in the billions of dollars, credited with adding about 9% to the value of crops across the world. However, despite contributing substantially to crop pollination, there is debate about the potential spillover to natural landscap",
+          "heading": "Pollination"
+        },
+        {
+          "id": "P6",
+          "hash": "f83337883be665157ccd94d8b1c561c2b93da1ff4c5348db7007d827408d680b",
+          "excerpt": "Honey bees obtain all of their nutritional requirements from a diverse combination of pollen and nectar. Pollen is the only natural protein source for honey bees. Adult worker honey bees consume 3.4–4.3 mg of pollen per day to meet a dry matter requirement of 66–74% protein. The rearing of one larva requires 125-187.5 mg pollen or 25–37.5 mg protein for proper development. Dietary proteins are broken down into amino ",
+          "heading": "Nutrition"
+        },
+        {
+          "id": "P7",
+          "hash": "79d07773865ee791349cb37ae73a5576e08e802c5cac82136d269a9d8488f78f",
+          "excerpt": "The only domesticated species of honey bee are A. mellifera and A. cerana, and they are often maintained, fed, and transported by beekeepers. In Japan, where A. mellifera is vulnerable to local hornets and disease, the Japanese honey bee A. cerana japonica is used in its place. Modern hives also enable beekeepers to transport bees, moving from field to field as the crop needs pollinating and allowing the beekeeper to",
+          "heading": "Beekeeping"
+        },
+        {
+          "id": "P8",
+          "hash": "b99b4cdeefe376d59affb9bd81f866226b6f914c072c34804fa5f8cbf13da960",
+          "excerpt": "Honey is a complex substance made when bees ingest nectar, process it, and store the substance in honeycombs. All living species of Apis have had their honey gathered by indigenous peoples for consumption. A. mellifera and A. cerana are the only species that have had their honey harvested for commercial purposes.",
+          "heading": "Bee products"
+        },
+        {
+          "id": "P9",
+          "hash": "dd6dc815dc6e93b1b8dd654e22d411ec8a05e2f669c560d7376eada763026b24",
+          "excerpt": "Drones are typically haploid, having only one set of chromosomes, and primarily exist for reproduction. They are produced by the queen if she chooses not to fertilize an egg or by an unfertilized laying worker. There are rare instances of diploid drone larvae. This phenomenon usually arises when there are more than two generations of brother-sister mating. Sex determination in honey bees is initially due to a single ",
+          "heading": "Sexes and castes"
+        },
+        {
+          "id": "P10",
+          "hash": "481563839ab39f52e31ad67ac997b7d074bc221ea0d8eb508c76d1bab94565b3",
+          "excerpt": "For Apis mellifera, queens are the central reproducers among their colonies. Although reproduction may occur around the calendar, it may stop in the late fall due to falling temperatures. If a colony does not have a queen or she is unable to reproduce, workers can lay unfertilized eggs that may develop into males. The queens, however, do not reach this point immediately. Typically, it takes a queen 16 days to reach a",
+          "heading": "Timeline of reproduction"
+        },
+        {
+          "id": "P11",
+          "hash": "d1ab91844dd6d97e8144dc0828fa8f85b723675472d6a42089cfd9795d817d47",
+          "excerpt": "Once a queen matures and is ready to begin reproducing, she will begin making flights to orient to mating in free flight and finding mates before actually beginning to mate. Queens that are ready to mate take between 1 and 6 flights across multiple consecutive days, called nuptial flights. Throughout their nuptial flights, queens engage with multiple mates and have little control over the number of times they do so.",
+          "heading": "Reproductive strategies"
+        },
+        {
+          "id": "P12",
+          "hash": "d2b57970451fbd708067c068e262322c9fa2ed3e93221f2d552ff46544ca33a6",
+          "excerpt": "All honey bees live in colonies where the workers sting intruders as a form of defense, and alarmed bees release a pheromone that stimulates the attack response in other bees. The different species of honey bees are distinguished from all other bee species by the possession of small barbs on the sting, but these barbs are found only in the worker bees.",
+          "heading": "Defense"
+        },
+        {
+          "id": "P13",
+          "hash": "ba13172e37142f8284154af6f3b07a495e5dcf88c3c91d35180844f05dc29c90",
+          "excerpt": "With an increasing population of honey bees in specific areas due to beekeeping, Western honey bees (as an invasive species) and native wild bees often have to compete for the limited habitat and food sources available, and Western honey bees may become defensive in response to the seasonal arrival of competition from other colonies, particularly Africanized bees which may be on the offence and defence year round due",
+          "heading": "Competition"
+        },
+        {
+          "id": "P14",
+          "hash": "5fc93f0f1c6498b08ff1c47735e19d2beaa41b3dc8a02e9806efbac220279c21",
+          "excerpt": "Honey bees are known to communicate through many different chemicals and odors, as is common in insects. They also rely on a sophisticated dance language that conveys information about the distance and direction to a specific location (typically a nutritional source, e.g., flowers or water). The dance language is also used during the process of colony fission, or swarming, when scouts communicate the location and qua",
+          "heading": "Communication"
+        },
+        {
+          "id": "P15",
+          "hash": "18b7f8d0c4b86e2e78f616d7119a1f7b4a2e9d500981e32c29e44b1a66069dde",
+          "excerpt": "The bee was used as a symbol of government by Emperor Napoleon I of France. Both the Hindu Atharva Veda and the ancient Greeks associated lips anointed with honey with the gift of eloquence and even of prescience. The priestess at Delphi was the \"Delphic Bee\".",
+          "heading": "Symbolism"
+        },
+        {
+          "id": "P16",
+          "hash": "d929bde496a75e31eb3516e2422fbe31fb985c57f10c7679eb1d6462da435823",
+          "excerpt": "Although honey bees represent only a small fraction of the roughly 20,000 known species of bees, they are the bee clade most familiar to humans and are also the most valuable beneficial insects to agriculture and horticulture. The best-known honey bee species is the western honey bee (Apis mellifera), which was domesticated and farmed (i.e. beekeeping) for honey production and crop pollination. The only other domesti",
+          "heading": "Lead"
+        },
+        {
+          "id": "P17",
+          "hash": "1c78422fe83aaa8743c3cae592ee47928179c1bf317187460043a93c50b0416e",
+          "excerpt": "Honey bees appear to have their center of origin in South and Southeast Asia (including the Philippines), as all the extant species except Apis mellifera are native to that region. Notably, living representatives of the earliest lineages to diverge (Apis florea and Apis andreniformis) have their center of origin there.",
+          "heading": "Origin, systematics, and distribution"
+        },
+        {
+          "id": "P18",
+          "hash": "b871c16e83e7b7abd1ab616ef64f4f78c2d09b0175806e73b4cea46a82a9b20c",
+          "excerpt": "In cold climates, honey bees stop flying when the temperature drops below about 10 °C (50 °F) and crowd into the central area of the hive to form a \"winter cluster\". The worker bees huddle around the queen bee at the center of the cluster, shivering to keep the center between 27 °C (81 °F) at the start of winter (during the broodless period) and 34 °C (93 °F) once the queen resumes laying. The worker bees rotate thro",
+          "heading": "Life cycle"
+        },
+        {
+          "id": "P19",
+          "hash": "758327e1f34a04cd8c22cf99f4caa5cb447f981986a2ee053738d594e7d4f1d8",
+          "excerpt": "Species of Apis are generalist floral visitors, and pollinate many species of flowering plants, but because of their \"generalized\" nature, they often do so inefficiently. Without specialized adaptations for specific flowers, their ability to reach pollen and nectar is often limited. This combined with their behavioural flexibility may be why they are the most commonly documented pollen thieves. Indeed, for plant spec",
+          "heading": "Pollination"
+        },
+        {
+          "id": "P20",
+          "hash": "42a6701e33915013257391504b6f0e5cdeb42263f2095d6cac6b56bed739983e",
+          "excerpt": "Pollen is also a lipid source for honey bees ranging from 0.8% to 18.9%. Lipids are metabolized during the brood stage for precursors required for future biosynthesis. Fat-soluble vitamins A, D, E, and K are not considered essential but have been shown to significantly improve the number of brood reared. Honey bees ingest phytosterols from pollen to produce 24-methylene cholesterol and other sterols as they cannot di",
+          "heading": "Nutrition"
+        },
+        {
+          "id": "P21",
+          "hash": "6ef1af5bde2affd159d3b213e3055a2b415966097f832df9856fe2c3f07f9039",
+          "excerpt": "Primarily in places where western honey bees were imported by humans, periodic collapses in western honey bee populations have occurred at least since the late 19th century.",
+          "heading": "Beekeeping"
+        },
+        {
+          "id": "P22",
+          "hash": "135d5265c8ffcdd15101107b6d847dd233bcab18db42fd10fc9416bbf4e0db7a",
+          "excerpt": "Worker bees of a certain age secrete beeswax from a series of exocrine glands on their abdomens. They use the wax to form the walls and caps of the comb. As with honey, beeswax is gathered by humans for various purposes such as candle making, waterproofing, soap and cosmetics manufacturing, pharmaceuticals, art, furniture polish, and more.",
+          "heading": "Bee products"
+        },
+        {
+          "id": "P23",
+          "hash": "92aea0c471d281aaa5d54359c83f7ec59fd51154c9db25ae53843638c63b5afd",
+          "excerpt": "Worker bees have two sets of chromosomes. They are produced from an egg that the queen has selectively fertilized from stored sperm. Workers typically develop in 21 days. A typical colony may contain as many as 60,000 worker bees. Workers exhibit a wider range of behaviors than either queens or drones. Their duties change with age in the following order (beginning with cleaning out their cell after eating through the",
+          "heading": "Sexes and castes"
+        },
+        {
+          "id": "P24",
+          "hash": "1f01b3b8cd01897271981cb8aefa2d26a5d4e6da8fa4d73c4f5a134fc5ee87a7",
+          "excerpt": "The process of queens engaging with their mates is not widely understood because the process takes place in free flight, so it is difficult to observe despite various advances in technology and observation techniques. It begins with drones flying in the same area where they know the queen will soon arrive, waiting for her to join them. When the queen arrives, she is crowded immediately by the drones who are eager to ",
+          "heading": "Reproductive strategies"
+        }
+      ],
+      "editorialState": "draft"
+    }
+  ]
+}
