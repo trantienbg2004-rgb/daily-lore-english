@@ -4,46 +4,65 @@ import {pickGlobalCandidates} from './recommendationEngine.js'
 export const PUBLISHED_POOLS=['wiki-reader']
 const WIKI_POOL='wiki-reader'
 export const REFRESH_INTERVAL_MS=3*60_000
+const getBuildCatalog=()=>typeof __SAGA_BUILD_CATALOG__!=='undefined'?__SAGA_BUILD_CATALOG__:null
+export function isStaleManifestForBuild(manifest,buildCatalog=getBuildCatalog()){
+ if(!buildCatalog?.contentHash||!buildCatalog?.versionedPath||!manifest)return false
+ if(manifest.contentHash===buildCatalog.contentHash)return false
+ const remoteTs=Date.parse(manifest.updatedAt||'')||0
+ const buildTs=Date.parse(buildCatalog.updatedAt||'')||0
+ return buildTs>0&&remoteTs>0&&remoteTs<buildTs
+}
 export function eligibleManifest(m,path){
  if(path===WIKI_POOL)return m?.ready===true&&m?.feedType==='wiki'&&m?.editorialVersion===2&&
   Number.isInteger(m.count)&&m.count>=1&&Number.isInteger(m.total)&&m.total>=1&&
   m.withVerifiedPhoto===m.total&&!!m.indexFile
  return false
 }
-async function getIndex(fetchImpl,baseUrl,path,manifest,now){
+async function getIndex(fetchImpl,baseUrl,assetPath,manifest,now){
  if(!manifest.indexFile)return null
- const url=`${baseUrl}${path}/${manifest.indexFile}?t=${now}`
+ const url=`${baseUrl}${assetPath}/${manifest.indexFile}?t=${now}`
  const res=await fetchWithTimeout(fetchImpl,url,{cache:'no-store'})
  if(!res.ok)throw Error(`Global index HTTP ${res.status}`)
  const data=await res.json()
- if(data.version!==(path===WIKI_POOL?3:2)||data.total!==manifest.total||!Array.isArray(data.entries)||data.entries.length!==manifest.total||
+ const expectedVer=(assetPath===WIKI_POOL||assetPath.startsWith(`${WIKI_POOL}/`))?3:2
+ if(data.version!==expectedVer||data.total!==manifest.total||!Array.isArray(data.entries)||data.entries.length!==manifest.total||
   data.contentHash!==(manifest.contentHash||''))throw Error('Global index mismatch')
  return data.entries
 }
-export async function refreshCatalog({fetchImpl,baseUrl,pools=[],now=Date.now(),fetchManifestImpl=fetchManifest}){
+export async function refreshCatalog({fetchImpl,baseUrl,pools=[],now=Date.now(),fetchManifestImpl=fetchManifest,buildCatalog=getBuildCatalog()}){
  const old=new Map(pools.map(p=>[p.path,p])),next=[],failures=[],newIds=[]
  let wikiReady=false
  let wikiDeclaredReady=false
  try{
-  const m=await fetchManifestImpl(fetchImpl,baseUrl,now,WIKI_POOL)
+  let assetPath=WIKI_POOL
+  let m=await fetchManifestImpl(fetchImpl,baseUrl,now,WIKI_POOL)
+  if(isStaleManifestForBuild(m,buildCatalog)){
+   const vm=await fetchManifestImpl(fetchImpl,baseUrl,now,buildCatalog.versionedPath)
+   if(eligibleManifest(vm,WIKI_POOL)&&vm.contentHash===buildCatalog.contentHash&&vm.total===buildCatalog.total){
+    m=vm
+    assetPath=buildCatalog.versionedPath
+   }else{
+    throw Error(`Stale catalog manifest (${m?.contentHash||'unknown'} < build ${buildCatalog.contentHash}) and versioned fallback unavailable`)
+   }
+  }
   wikiDeclaredReady=m?.ready===true&&m?.feedType==='wiki'
   if(eligibleManifest(m,WIKI_POOL)){
    const p=old.get(WIKI_POOL)
    // A versioned index is immutable: do not download the whole catalog on every poll.
-   if(p?.version===m.version&&Array.isArray(p.index)){
+   if(p?.version===m.version&&p?.assetPath===assetPath&&Array.isArray(p.index)){
     next.push(p)
     return {pools:next,failures,newIds,hasAvailable:true,checkedAt:now}
    }
-   const index=await getIndex(fetchImpl,baseUrl,WIKI_POOL,m,now)
+   const index=await getIndex(fetchImpl,baseUrl,assetPath,m,now)
    const known=new Set(p?.index?.map(entry=>entry.id)||[])
    if(p?.index)for(const entry of index)if(entry.contentType==='wiki'&&!known.has(entry.id))newIds.push(entry.id)
-   next.push(p?.version===m.version?p:{path:WIKI_POOL,manifest:m,version:m.version,index,
+   next.push(p?.version===m.version&&p?.assetPath===assetPath?p:{path:WIKI_POOL,assetPath,manifest:m,version:m.version,index,
     order:newsChunkOrder(m.count),cursor:0,done:false,cache:new Map()})
    wikiReady=true
   }else if(old.has(WIKI_POOL)){next.push(old.get(WIKI_POOL));wikiReady=true;failures.push('wiki-reader: new release not ready; retaining verified prior catalog')}
  }catch(error){
   if(old.has(WIKI_POOL)){next.push(old.get(WIKI_POOL));wikiReady=true;failures.push(`wiki-reader: ${error?.message||error}`)}
-  else if(wikiDeclaredReady)return {pools:[],failures:[`wiki-reader: ${error?.message||error}`],newIds:[],hasAvailable:false,checkedAt:now}
+  else return {pools:[],failures:[`wiki-reader: ${error?.message||error}`],newIds:[],hasAvailable:false,checkedAt:now}
  }
  if(!wikiReady&&!failures.length)failures.push('wiki-reader: no approved Wikipedia stories yet')
  return {pools:next,failures,newIds,hasAvailable:wikiReady,checkedAt:now}
@@ -64,7 +83,7 @@ async function refillGlobal({pool,fetchImpl,baseUrl,seen,loaded,seenAt,profile,r
  const results=await Promise.allSettled([...used].map(async shard=>{
   if(pool.cache?.has(shard))return [shard,pool.cache.get(shard)]
   if(!/^\d{4,}$/.test(shard))throw Error('Unsafe shard name')
-  const url=`${baseUrl}${pool.path}/${shard}.json?v=${encodeURIComponent(pool.manifest.contentHash||pool.manifest.updatedAt||'')}`
+  const url=`${baseUrl}${pool.assetPath||pool.path}/${shard}.json?v=${encodeURIComponent(pool.manifest.contentHash||pool.manifest.updatedAt||'')}`
   const response=await fetchWithTimeout(fetchImpl,url,{cache:'no-cache'})
   if(!response.ok)throw Error(`Shard ${shard} HTTP ${response.status}`)
   const items=await response.json()

@@ -11,10 +11,15 @@ import { computeStagingHashes, prepareIsolatedStaging, verifyCandidateBindingBef
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 function loadSampleV3Candidate() {
-  const shardPath = path.join(ROOT, 'public', 'wiki-reader', '0036.json')
-  const parsed = JSON.parse(fs.readFileSync(shardPath, 'utf8'))
-  const art = Array.isArray(parsed) ? parsed[0] : parsed
-  return structuredClone(art)
+  const wikiDir = path.join(ROOT, 'public', 'wiki-reader')
+  const shards = fs.readdirSync(wikiDir).filter(f => /^\d{4}\.json$/.test(f)).sort()
+  for (const shard of shards) {
+    const parsed = JSON.parse(fs.readFileSync(path.join(wikiDir, shard), 'utf8'))
+    const arr = Array.isArray(parsed) ? parsed : [parsed]
+    const v3 = arr.find(s => s?.editorialProfile === 'lore-cards-v3') || arr[0]
+    if (v3) return structuredClone(v3)
+  }
+  throw new Error('No active V3 story found in public/wiki-reader')
 }
 
 function makeTempRootWithDist() {
@@ -115,14 +120,18 @@ test('stagedLayoutGate: real Chromium settled-state verifies valid V3 candidate 
   assert.ok(passRes.totalChecks > 0)
   assert.ok(Number.isFinite(passRes.durationMs))
 
-  // Now inject severe text overflow on C1-C2 page 1 -> real Chromium MUST reject
+  // Now inject severe text overflow on C1-C2 page 1 -> real Chromium MUST reject on BOTH portrait (390x844) and 2-col landscape (844x390)
   const overflowing = structuredClone(valid)
   overflowing.levelVariants['C1-C2'].pages[0].text = 'Overflowing sentence one. '.repeat(28)
   const failRes = await verifyStagedCandidateLayout({
     root: ROOT,
     candidates: [overflowing],
-    viewports: [{ name: '390x844', width: 390, height: 844 }],
+    viewports: [
+      { name: '390x844', width: 390, height: 844 },
+      { name: '844x390', width: 844, height: 390 },
+    ],
   })
   assert.equal(failRes.ok, false)
-  assert.ok(failRes.failedCount > 0)
+  assert.ok(failRes.failedCount >= 2, `Expected failure on both 390x844 and 844x390, got ${failRes.failedCount}`)
+  assert.ok(failRes.failed.some(f => f.viewport === '844x390'), 'Expected 2-col 844x390 cardScrollOverflowY gate to reject runaway prose')
 })

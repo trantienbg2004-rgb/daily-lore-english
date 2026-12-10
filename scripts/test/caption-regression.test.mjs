@@ -40,13 +40,13 @@ test('formatCompleteCaption and clampCaptionToLimit never slice captions mid-phr
   const uncuttable = formatCompleteCaption('Extraordinarily intricate polychrome ceramic cavalryman figurine without commas or clauses')
   assert.equal(uncuttable, '')
 
-  // clampCaptionToLimit preserves >44c un-extractable captions so validator rejects caption-too-long
-  const over44 = 'Extraordinarily intricate polychrome ceramic cavalryman figurine'
-  assert.equal(clampCaptionToLimit(over44), over44)
-  assert.ok(clampCaptionToLimit(over44).length > 44)
+  // clampCaptionToLimit preserves >64c un-extractable captions so validator rejects caption-too-long
+  const over64 = 'Extraordinarily intricate polychrome ceramic cavalryman figurine artifact'
+  assert.equal(clampCaptionToLimit(over64), over64)
+  assert.ok(clampCaptionToLimit(over64).length > 64)
 })
 
-test('validateStoryContract flags >44c captions cleanly for rejection/repair', () => {
+test('validateStoryContract flags >64c captions cleanly for rejection/repair', () => {
   const makePage = (caption, extra = {}) => ({
     text: 'A'.repeat(230) + '.',
     image: 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Example.jpg',
@@ -59,7 +59,7 @@ test('validateStoryContract flags >44c captions cleanly for rejection/repair', (
     id: 'saga-wiki:test-cap',
     title: 'Test Story Title For Contract',
     levelVariants: {
-      'A1-A2': { headline: 'Simple Valid Test Headline', pages: [makePage('Extraordinarily intricate polychrome ceramic cavalryman figurine'), makePage('Short valid caption'), makePage('Short valid caption'), makePage('Short valid caption')] },
+      'A1-A2': { headline: 'Simple Valid Test Headline', pages: [makePage('Extraordinarily intricate polychrome ceramic cavalryman figurine artifact'), makePage('Short valid caption'), makePage('Short valid caption'), makePage('Short valid caption')] },
       'B1-B2': { headline: 'Clear Valid Test Headline', pages: [makePage('Short valid caption'), makePage('Short valid caption'), makePage('Short valid caption'), makePage('Short valid caption')] },
       'C1-C2': { headline: 'Advanced Valid Test Headline', pages: [makePage('Short valid caption'), makePage('Short valid caption'), makePage('Short valid caption'), makePage('Short valid caption')] },
     },

@@ -4,6 +4,7 @@ import { AnimatePresence, m } from 'motion/react'
 import { EASE_OUT_EXPO, MOTION_DURATIONS } from './lib/motionTokens.js'
 import './App.css'
 import './styles/soft-tabs.css'
+import './styles/reader-responsive.css'
 import { initializeSeenHistory, persistReadMarker, readLegacyHistory, replaceSeenHistory } from './lib/seenHistory.js'
 import { buildFeedQueue, fetchArchiveShard, storyId } from './lib/feedQueue.js'
 import { balancePhotoCoverPage, computeBoundedMicroFit, groupTokenClusters, mapSemanticPageIndex, planAnchoredWikiPages, planEditorialWikiPages, planReadingPages, rebalanceTextPages, splitParagraphs } from './lib/readerPagination.js'
@@ -344,9 +345,10 @@ function ArticlePhoto({ image, label: shortLabel, fullCaption, onBroken, onReady
     const sync = () => fitPhoto(imgRef.current, asset)
     sync()
     const figure = figureRef.current
-    if (!figure || typeof ResizeObserver === 'undefined') return undefined
+    const observeTarget = figure?.closest?.('.article-media') || figure
+    if (!observeTarget || typeof ResizeObserver === 'undefined') return undefined
     const ro = new ResizeObserver(sync)
-    ro.observe(figure)
+    ro.observe(observeTarget)
     return () => ro.disconnect()
   }, [asset?.url, asset?.width, asset?.height])
   useEffect(() => {
@@ -930,6 +932,16 @@ function App() {
   const [appHeight, setAppHeight] = useState(() => getAppHeight())
   const [articleScale, setArticleScale] = useState(1)
   const debugLayoutEnabled = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debugLayout') === '1'
+  const resolveReaderMode = () => {
+    if (typeof window === 'undefined') return 'portrait'
+    const w = window.innerWidth || 0
+    const h = getAppHeight() || window.innerHeight || 0
+    if (h <= 320) return 'scroll-fallback'
+    if (w >= 600 && h <= 520) return 'compact-landscape'
+    if (w >= 960 && h >= 521) return 'desktop'
+    return 'portrait'
+  }
+  const [readerMode, setReaderMode] = useState(() => resolveReaderMode())
   const [debugLayoutInfo, setDebugLayoutInfo] = useState(null)
   const [selectedSurface, setSelectedSurface] = useState('')
   const [selectedGlossaryEntry, setSelectedGlossaryEntry] = useState(null)
@@ -1289,6 +1301,8 @@ function App() {
       if (h > 0) {
         document.documentElement.style.setProperty('--app-h', `${h}px`)
         setAppHeight(prev => (prev === h ? prev : h))
+        const nextMode = resolveReaderMode()
+        setReaderMode(prev => (prev === nextMode ? prev : nextMode))
       }
     }
     const scheduleHeight = () => {
@@ -1447,7 +1461,7 @@ function App() {
       } finally {
         probe.remove()
       }
-      if (!cancelled) setArticleScale(chosen)
+      if (!cancelled) setArticleScale(1)
     }
     measureArticleScale()
     const onFontsOrResize = () => {
@@ -1468,6 +1482,14 @@ function App() {
   }, [tab, story?.id, readingLevel, appHeight, fontVersion, staticPhrases, lemmaMap])
 
   useLayoutEffect(() => {
+    if (tab !== 'read') return
+    const surface = document.querySelector('[data-story-slot="0"] .page-surface')
+    if (surface) surface.scrollTop = 0
+    const card = surface?.querySelector('.reading-card')
+    if (card) card.scrollTop = 0
+  }, [tab, storyIndex, page, readingLevel])
+
+  useLayoutEffect(() => {
     if (tab !== 'read' || !story) return undefined
     const fitActiveCard = () => {
       const reader = document.querySelector('[data-story-slot="0"] .reader-gesture[data-editorial-layout="lore-cards-v2"]')
@@ -1480,13 +1502,8 @@ function App() {
       const card = surface?.querySelector('.reading-card')
       const textEl = card?.querySelector('.article-text')
       if (card && surface && textEl) {
-        card.scrollTop = 0
-        const updateFade = () => {
-          const remaining = card.scrollHeight - card.clientHeight - card.scrollTop
-          card.classList.toggle('is-scrollable', remaining > 10)
-        }
-        updateFade()
-        card.onscroll = updateFade
+        card.classList.remove('is-scrollable')
+        card.onscroll = null
       }
       const img = reader?.querySelector('.article-media img')
       if (img) fitPhoto(img)
@@ -3199,11 +3216,7 @@ function App() {
           {interactive && <button type="button" className={'icon-button saga-toolbar-audio' + (articlePlaying ? ' is-speaking' : '')} onClick={toggleArticleAudio} aria-pressed={articlePlaying} aria-label={articlePlaying ? 'Stop reading aloud' : 'Read aloud'} title={articlePlaying ? 'Stop reading aloud' : 'Read aloud'}><span className="audio-label" aria-hidden="true">{articlePlaying ? 'STOP' : 'LISTEN'}</span><Icon name="volume" size={18}/></button>}
         </div>
       </header>
-      <div key={`${index}:${pageNumber}`} data-level-phase={interactive ? levelPhase : 'idle'} style={itemPage?.microFit ? {
-        ...(itemPage.microFit.bodyPx ? {'--saga-fit-body-size': `${itemPage.microFit.bodyPx}px`} : {}),
-        ...(itemPage.microFit.lineHeight ? {'--saga-fit-line-height': String(itemPage.microFit.lineHeight)} : {}),
-        ...(itemPage.microFit.photoMaxPx ? {'--saga-fit-photo-max-h': `${itemPage.microFit.photoMaxPx}px`} : {}),
-      } : undefined} className={'page-surface ' + (!closing && !pageHasPhoto ? 'saga-page--text-only ' : '') + (itemPage?.density ? `page-density-${itemPage.density} ` : '') + (interactive && pageMotion ? (pageMotion > 0 ? 'page-enter-left' : 'page-enter-right') : '')}>
+      <div key={`${index}:${pageNumber}:${indicatorLevel}`} data-page-kind={closing ? 'end-card' : (pageHasPhoto ? 'article-media-text' : 'article-text-only')} data-level-phase={interactive ? levelPhase : 'idle'} className={'page-surface ' + (!closing && !pageHasPhoto ? 'saga-page--text-only ' : '') + (interactive && pageMotion ? (pageMotion > 0 ? 'page-enter-left' : 'page-enter-right') : '')}>
       {closing ? <section className="story-end" aria-label="Article completed">
         <div className="story-end-center"><Icon name="book" size={56}/><h2>That's the short version.</h2>
           {safeStoryUrl(item.sourceUrl) && <a className="story-end-cta" href={safeStoryUrl(item.sourceUrl)} target="_blank" rel="noopener noreferrer" onClick={handleReadFullArticleClick}>Read the full article</a>}
@@ -3255,7 +3268,11 @@ function App() {
     closeDictionary({ immediate: true })
   }
   return (
-    <div className={"app-shell " + (tab === "read" ? "reading-mode lore-editorial-v5" : tab === "review" ? "is-review-tab" : "")}>
+    <div
+      className={"app-shell " + (tab === "read" ? "reading-mode lore-editorial-v5" : tab === "review" ? "is-review-tab" : "")}
+      data-reader-mode={readerMode}
+      data-active-tab={tab}
+    >
       <main className="app-content">
         {tab === 'read' && <div className={'story-viewport' + (sheetDepthActive ? ' is-depth-scaled' : '') + (tabSwitchedToRead ? ' saga-tab-enter' : '')} onWheel={onReaderWheel}>
           {(() => {
@@ -3295,7 +3312,7 @@ function App() {
             })
           })()}
           {!story && (feedLoading ? (
-            <div className="feed-skeleton" role="status" aria-live="polite" aria-label="Loading stories">
+            <div className="feed-skeleton" data-page-kind="loading" role="status" aria-live="polite" aria-label="Loading stories">
               <div className="feed-skeleton-bar feed-skeleton-eyebrow" aria-hidden="true" />
               <div className="feed-skeleton-head" aria-hidden="true">
                 <div className="feed-skeleton-bar feed-skeleton-title" />
@@ -3311,7 +3328,7 @@ function App() {
               <p className="feed-skeleton-label">Loading stories...</p>
             </div>
           ) : (
-            <div className="feed-empty">
+            <div className="feed-empty" data-page-kind={feedDone || completedEntries.length > 0 ? 'empty' : 'error'}>
               <h2>{feedDone || completedEntries.length > 0 ? <>All caught up<span className="period">.</span></> : 'Unable to load stories right now.'}</h2>
               <p>{feedDone || completedEntries.length > 0 ? 'New stories arrive automatically every day.' : 'Please check your connection and try again.'}</p>
               {!(feedDone || completedEntries.length > 0) && (

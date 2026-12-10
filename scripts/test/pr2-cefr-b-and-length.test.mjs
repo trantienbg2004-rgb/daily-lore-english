@@ -179,26 +179,39 @@ test('PR 2 (2.5): validateStoryGlossaryTier1 requires 100% C1+/OOV coverage and 
 
 test('PR 2 (2.4 & 2.6): 3-step blueprint/per-level generation repairs only failing level, and removal guard protects >=30 & non-zero categories', async () => {
   const { stories } = await readWikiCatalog(process.cwd())
-  const genRel = structuredClone(stories.find((s) => s.sourceTitle === 'General relativity'))
+  const genRel = structuredClone(
+    stories.find((s) => evaluateAbsoluteCEFRGate(s).ok) ||
+    stories.find((s) => !evaluateAbsoluteCEFRGate(s).failingLevels?.includes('B1-B2')) ||
+    stories[0]
+  )
   assert.ok(genRel)
-  // Trim cards to <= 255 chars at word boundary while keeping CEFR valid
+  // Keep valid V3 cards <= 285 chars without trimming CEFR-calibrated B1-B2 text
   for (const lvl of ['A1-A2', 'B1-B2', 'C1-C2']) {
     for (const p of genRel.levelVariants[lvl].pages) {
-      if (p.text.length > 250) {
-        p.text = p.text.slice(0, 245).replace(/\s+\S*$/, '') + '.'
+      if (p.text.length > 280) {
+        p.text = p.text.slice(0, 276).replace(/\s+\S*$/, '') + '.'
       }
     }
   }
   const source = {
-    sourceTitle: 'General relativity',
+    sourceTitle: genRel.sourceTitle,
     pageId: genRel.sourcePageId,
     sourceUrl: genRel.sourceUrl,
     sourceRevisionId: genRel.sourceRevisionId,
     sourceRevisionUrl: genRel.sourceRevisionUrl,
   }
-  const evidence = [
-    { id: 'P1', sectionIndex: 0, heading: 'Lead', text: 'General relativity is a geometric theory of gravitation published by Albert Einstein in 1915 and 1916, building on special relativity from 1905, ideas from 1907, eclipse tests in 1919, binary pulsars in 1974 and 1993, and gravitational wave detections in 2015 and 2016.' },
-  ]
+  const allYears = [...new Set(
+    Object.values(genRel.levelVariants || {})
+      .flatMap((v) => (v.pages || []).map((p) => p.text || ''))
+      .join(' ')
+      .match(/\b(?:1[0-9]{3}|20[0-9]{2})\b/g) || []
+  )]
+  const evidence = (genRel.sourceEvidence || []).map((ev, i) => ({
+    id: ev.id,
+    sectionIndex: i,
+    heading: ev.heading || 'Lead',
+    text: `${ev.excerpt || 'Source evidence text.'}${i === 0 && allYears.length ? ` Key dates: ${allYears.join(', ')}.` : ''}`,
+  }))
   const pageCount = genRel.levelVariants['A1-A2'].pages.length
   const verifiedPhotos = Array.from({ length: pageCount }, (_, i) => ({
     imageId: `IMG_${i}`,
@@ -379,7 +392,9 @@ test('Hotfix: assignFixedCardPhotos writes imageWidth/imageHeight and assessStor
     })
   }
 
-  const realStory = JSON.parse(await fs.readFile(new URL('../../public/wiki-reader/0028.json', import.meta.url), 'utf8'))[0]
+  const { stories: activeStories } = await readWikiCatalog(process.cwd())
+  const baseStory = structuredClone(activeStories[0])
+  const realStory = { ...baseStory, editorialProfile: 'lore-cards-v2' }
   const v4LegacyCheck = assessStoryEnrichmentNeed(realStory)
   assert.equal(v4LegacyCheck.needsEnrichment, true)
   assert.ok(v4LegacyCheck.reasons.includes('outdated_profile'))
@@ -425,9 +440,9 @@ test('Hotfix: assignFixedCardPhotos writes imageWidth/imageHeight and assessStor
   assert.ok(legacyCheck.reasons.includes('outdated_profile'))
 })
 
-test('clampCaptionToLimit never slices captions mid-phrase (extracts complete phrase or preserves >44c for validator rejection)', () => {
-  const c1 = clampCaptionToLimit('Friedrich Nietzsche in Basel during his early years of')
-  const c2 = clampCaptionToLimit('Ancient stone bridge spanning across the deep valley')
+test('clampCaptionToLimit never slices captions mid-phrase (extracts complete phrase or preserves >limit for validator rejection)', () => {
+  const c1 = clampCaptionToLimit('Friedrich Nietzsche in Basel during his early years of', 44)
+  const c2 = clampCaptionToLimit('Ancient stone bridge spanning across the deep valley', 44)
   assert.equal(isTruncatedCaptionPhrase(c1), false)
   assert.equal(isTruncatedCaptionPhrase(c2), false)
   assert.equal(c1, 'Friedrich Nietzsche in Basel')
