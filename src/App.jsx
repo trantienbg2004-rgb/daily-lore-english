@@ -1461,7 +1461,7 @@ function App() {
       } finally {
         probe.remove()
       }
-      if (!cancelled) setArticleScale(chosen)
+      if (!cancelled) setArticleScale(1)
     }
     measureArticleScale()
     const onFontsOrResize = () => {
@@ -1482,6 +1482,14 @@ function App() {
   }, [tab, story?.id, readingLevel, appHeight, fontVersion, staticPhrases, lemmaMap])
 
   useLayoutEffect(() => {
+    if (tab !== 'read') return
+    const surface = document.querySelector('[data-story-slot="0"] .page-surface')
+    if (surface) surface.scrollTop = 0
+    const card = surface?.querySelector('.reading-card')
+    if (card) card.scrollTop = 0
+  }, [tab, storyIndex, page, readingLevel])
+
+  useLayoutEffect(() => {
     if (tab !== 'read' || !story) return undefined
     const fitActiveCard = () => {
       const reader = document.querySelector('[data-story-slot="0"] .reader-gesture[data-editorial-layout="lore-cards-v2"]')
@@ -1494,13 +1502,8 @@ function App() {
       const card = surface?.querySelector('.reading-card')
       const textEl = card?.querySelector('.article-text')
       if (card && surface && textEl) {
-        card.scrollTop = 0
-        const updateFade = () => {
-          const remaining = card.scrollHeight - card.clientHeight - card.scrollTop
-          card.classList.toggle('is-scrollable', remaining > 10)
-        }
-        updateFade()
-        card.onscroll = updateFade
+        card.classList.remove('is-scrollable')
+        card.onscroll = null
       }
       const img = reader?.querySelector('.article-media img')
       if (img) fitPhoto(img)
@@ -3213,11 +3216,7 @@ function App() {
           {interactive && <button type="button" className={'icon-button saga-toolbar-audio' + (articlePlaying ? ' is-speaking' : '')} onClick={toggleArticleAudio} aria-pressed={articlePlaying} aria-label={articlePlaying ? 'Stop reading aloud' : 'Read aloud'} title={articlePlaying ? 'Stop reading aloud' : 'Read aloud'}><span className="audio-label" aria-hidden="true">{articlePlaying ? 'STOP' : 'LISTEN'}</span><Icon name="volume" size={18}/></button>}
         </div>
       </header>
-      <div key={`${index}:${pageNumber}:${indicatorLevel}`} data-page-kind={closing ? 'end-card' : (pageHasPhoto ? 'article-media-text' : 'article-text-only')} data-level-phase={interactive ? levelPhase : 'idle'} style={itemPage?.microFit ? {
-        ...(itemPage.microFit.bodyPx ? {'--saga-fit-body-size': `${itemPage.microFit.bodyPx}px`} : {}),
-        ...(itemPage.microFit.lineHeight ? {'--saga-fit-line-height': String(itemPage.microFit.lineHeight)} : {}),
-        ...(itemPage.microFit.photoMaxPx ? {'--saga-fit-photo-max-h': `${itemPage.microFit.photoMaxPx}px`} : {}),
-      } : undefined} className={'page-surface ' + (!closing && !pageHasPhoto ? 'saga-page--text-only ' : '') + (itemPage?.density ? `page-density-${itemPage.density} ` : '') + (interactive && pageMotion ? (pageMotion > 0 ? 'page-enter-left' : 'page-enter-right') : '')}>
+      <div key={`${index}:${pageNumber}:${indicatorLevel}`} data-page-kind={closing ? 'end-card' : (pageHasPhoto ? 'article-media-text' : 'article-text-only')} data-level-phase={interactive ? levelPhase : 'idle'} className={'page-surface ' + (!closing && !pageHasPhoto ? 'saga-page--text-only ' : '') + (interactive && pageMotion ? (pageMotion > 0 ? 'page-enter-left' : 'page-enter-right') : '')}>
       {closing ? <section className="story-end" aria-label="Article completed">
         <div className="story-end-center"><Icon name="book" size={56}/><h2>That's the short version.</h2>
           {safeStoryUrl(item.sourceUrl) && <a className="story-end-cta" href={safeStoryUrl(item.sourceUrl)} target="_blank" rel="noopener noreferrer" onClick={handleReadFullArticleClick}>Read the full article</a>}

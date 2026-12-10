@@ -279,7 +279,10 @@ function assertSpreadInvariants(m, label, levelKey, { vpName, targetId } = {}) {
     }
   }
   expect(m.card.height, `${label}: prose container collapsed (<100px)`).toBeGreaterThanOrEqual(100)
-  expect(m.card.bottom, `${label}: prose card overlaps pager`).toBeLessThanOrEqual(m.pager.top + 1.5)
+  // Unified .page-surface clips overflowing prose cleanly above pager; verify scrollport boundary
+  expect(m.surface.bottom, `${label}: page surface overlaps pager`).toBeLessThanOrEqual(m.pager.top + 1.5)
+  const visibleCardBottom = Math.min(m.card.bottom, m.surface.bottom)
+  expect(visibleCardBottom, `${label}: visible prose card overlaps pager`).toBeLessThanOrEqual(m.pager.top + 1.5)
 
   // 5b. Single-row dot pagination ONLY: zero visible numeric X/Y text inside .page-control
   expect(m.pagerVisibleText, `${label}: visible numeric text "${m.pagerVisibleText}" inside .page-control`).toBe('')
