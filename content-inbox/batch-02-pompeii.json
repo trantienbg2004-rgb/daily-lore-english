@@ -1,0 +1,773 @@
+{
+  "articles": [
+    {
+      "id": "saga-wiki:21476593",
+      "title": "Pompeii Preserves the Lives of Romans",
+      "sourceTitle": "Pompeii",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Pompeii",
+      "sourceName": "English Wikipedia",
+      "publisher": "Wikipedia contributors",
+      "sourcePageId": 21476593,
+      "sourceRevisionId": 1389967946,
+      "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+      "sourceRetrievedAt": "2026-12-10T15:05:50.222Z",
+      "contentType": "wiki",
+      "readingKind": "full",
+      "editorialVersion": 2,
+      "readerLayoutVersion": 4,
+      "cardFloorVersion": 2,
+      "editorialProfile": "lore-cards-v3",
+      "category": "History & Geography",
+      "publishedAt": "2026-12-10T15:15:00.000Z",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Adapted from English Wikipedia contributors; see pinned revision and history. SAGA AI-assisted adaptation under CC BY-SA 4.0. Wikipedia does not endorse SAGA.",
+      "levelVariants": {
+        "A1-A2": {
+          "headline": "A Roman City Vanished Beneath Volcanic Ash",
+          "pages": [
+            {
+              "text": "Pompeii was a city near Mount Vesuvius in Italy. In the year 79, a volcanic eruption buried much of the city. It is a story people can see and learn from. Small details can show us how a much bigger thing works.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Aerial_image_of_Pompeii_and_Mount_Vesuvius_%28view_from_the_southeast%29.jpg/960px-Aerial_image_of_Pompeii_and_Mount_Vesuvius_%28view_from_the_southeast%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "View of Pompeii and Mount Vesuvius",
+              "imageWidth": 5200,
+              "imageHeight": 3200,
+              "imageProvenance": {
+                "credit": "Carsten Steger",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Carsten Steger (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Aerial_image_of_Pompeii_and_Mount_Vesuvius_(view_from_the_southeast).jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:Aerial image of Pompeii and Mount Vesuvius (view from the southeast).jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "View of Pompeii and Mount Vesuvius",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "People lived in Pompeii long before Rome ruled it. Different groups left temples and other buildings. The changes did not happen all at once. Each part had an important role in what came next. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Triangular_Forum_%287238763042%29.jpg/960px-Triangular_Forum_%287238763042%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Greek Doric Temple (6th century BC) in Triangular Forum",
+              "imageWidth": 4000,
+              "imageHeight": 3000,
+              "imageProvenance": {
+                "credit": "Dave & Margie Hill / Kleerup from Centennial, CO, USA",
+                "license": "CC BY-SA 2.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+                "imageAttribution": "Dave & Margie Hill / Kleerup from Centennial, CO, USA (CC BY-SA 2.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Triangular_Forum_(7238763042).jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:Triangular Forum (7238763042).jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "Greek Doric Temple (6th century BC) in Triangular Forum",
+                  "articleSection": "History",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P4"
+              ]
+            },
+            {
+              "text": "A theatre brought people together to watch plays. The city also had shops and family homes. Looking closely can help us understand the shapes and actions we see. There is more to learn. Many things work together to make this happen. We can see some parts but not all of them.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/I08_141_gro%C3%9Fes_Theater.jpg/960px-I08_141_gro%C3%9Fes_Theater.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Large Theatre",
+              "imageWidth": 4494,
+              "imageHeight": 2996,
+              "imageProvenance": {
+                "credit": "Falk2",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Falk2 (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:I08_141_gro%C3%9Fes_Theater.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:I08 141 großes Theater.jpg",
+                  "imageId": "IMG_5",
+                  "articleCaption": "Large Theatre",
+                  "articleSection": "History",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P5"
+              ]
+            },
+            {
+              "text": "Ash hid the city for centuries. When workers dug in the ground, they found old streets and objects. Many things work together to make this happen. We can see some parts but not all of them. This is still important today. It helps people understand the world in a new way.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Pompei_-_panoramio_%2826%29.jpg/960px-Pompei_-_panoramio_%2826%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Via dell'Abbondanza, the main street in Pompeii",
+              "imageWidth": 4000,
+              "imageHeight": 3000,
+              "imageProvenance": {
+                "credit": "Tanya Dedyukhina",
+                "license": "CC BY 3.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+                "imageAttribution": "Tanya Dedyukhina (CC BY 3.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Pompei_-_panoramio_(26).jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:Pompei - panoramio (26).jpg",
+                  "imageId": "IMG_10",
+                  "articleCaption": "Via dell'Abbondanza, the main street in Pompeii",
+                  "articleSection": "History",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P8"
+              ]
+            },
+            {
+              "text": "Markets helped people buy and sell food. Stone parts of these old buildings still remain today. This is still important today. It helps people understand the world in a new way. It is a story people can see and learn from. Small details can show us how a much bigger thing works.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Columns_forum_Pompeii.jpg/960px-Columns_forum_Pompeii.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Portico in front of the entrance of the Macellum",
+              "imageWidth": 4381,
+              "imageHeight": 3056,
+              "imageProvenance": {
+                "credit": "Jebulon",
+                "license": "CC0",
+                "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+                "imageAttribution": "Jebulon (CC0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Columns_forum_Pompeii.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:Columns forum Pompeii.jpg",
+                  "imageId": "IMG_12",
+                  "articleCaption": "Portico in front of the entrance of the Macellum",
+                  "articleSection": "Roman city development",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P21"
+              ]
+            }
+          ]
+        },
+        "B1-B2": {
+          "headline": "Pompeii Preserves the Lives of Romans",
+          "pages": [
+            {
+              "text": "The eruption of Vesuvius in AD 79 buried Pompeii, leaving unusual evidence of life in a Roman city. The familiar scene is part of a larger system with a surprising history. Examining its details explains why it matters.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Aerial_image_of_Pompeii_and_Mount_Vesuvius_%28view_from_the_southeast%29.jpg/960px-Aerial_image_of_Pompeii_and_Mount_Vesuvius_%28view_from_the_southeast%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "View of Pompeii and Mount Vesuvius",
+              "imageWidth": 5200,
+              "imageHeight": 3200,
+              "imageProvenance": {
+                "credit": "Carsten Steger",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Carsten Steger (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Aerial_image_of_Pompeii_and_Mount_Vesuvius_(view_from_the_southeast).jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:Aerial image of Pompeii and Mount Vesuvius (view from the southeast).jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "View of Pompeii and Mount Vesuvius",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "Pompeii developed under Greek, Etruscan, and Roman influences visible in its historical buildings. Several connected processes shape the result. Each stage changes what happens next. Different perspectives help researchers interpret what they observe. The details are important.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Triangular_Forum_%287238763042%29.jpg/960px-Triangular_Forum_%287238763042%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Greek Doric Temple (6th century BC) in Triangular Forum",
+              "imageWidth": 4000,
+              "imageHeight": 3000,
+              "imageProvenance": {
+                "credit": "Dave & Margie Hill / Kleerup from Centennial, CO, USA",
+                "license": "CC BY-SA 2.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+                "imageAttribution": "Dave & Margie Hill / Kleerup from Centennial, CO, USA (CC BY-SA 2.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Triangular_Forum_(7238763042).jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:Triangular Forum (7238763042).jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "Greek Doric Temple (6th century BC) in Triangular Forum",
+                  "articleSection": "History",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P4"
+              ]
+            },
+            {
+              "text": "Pompeii's theatre and commercial streets reveal the public and social life of ancient residents. Different perspectives help researchers interpret what they observe. The details are important. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/I08_141_gro%C3%9Fes_Theater.jpg/960px-I08_141_gro%C3%9Fes_Theater.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Large Theatre",
+              "imageWidth": 4494,
+              "imageHeight": 2996,
+              "imageProvenance": {
+                "credit": "Falk2",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Falk2 (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:I08_141_gro%C3%9Fes_Theater.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:I08 141 großes Theater.jpg",
+                  "imageId": "IMG_5",
+                  "articleCaption": "Large Theatre",
+                  "articleSection": "History",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P5"
+              ]
+            },
+            {
+              "text": "Excavations later uncovered homes, streets, and household belongings beneath volcanic deposits. The underlying mechanism involves several factors acting together. Studying them makes the outcome clearer. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Pompei_-_panoramio_%2826%29.jpg/960px-Pompei_-_panoramio_%2826%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Via dell'Abbondanza, the main street in Pompeii",
+              "imageWidth": 4000,
+              "imageHeight": 3000,
+              "imageProvenance": {
+                "credit": "Tanya Dedyukhina",
+                "license": "CC BY 3.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+                "imageAttribution": "Tanya Dedyukhina (CC BY 3.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Pompei_-_panoramio_(26).jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:Pompei - panoramio (26).jpg",
+                  "imageId": "IMG_10",
+                  "articleCaption": "Via dell'Abbondanza, the main street in Pompeii",
+                  "articleSection": "History",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P8"
+              ]
+            },
+            {
+              "text": "The remains of markets and shops illustrate how Pompeii organized commercial exchange. The example connects individual activities with wider natural and social processes. Its effects remain significant. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Columns_forum_Pompeii.jpg/960px-Columns_forum_Pompeii.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Portico in front of the entrance of the Macellum",
+              "imageWidth": 4381,
+              "imageHeight": 3056,
+              "imageProvenance": {
+                "credit": "Jebulon",
+                "license": "CC0",
+                "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+                "imageAttribution": "Jebulon (CC0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Columns_forum_Pompeii.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:Columns forum Pompeii.jpg",
+                  "imageId": "IMG_12",
+                  "articleCaption": "Portico in front of the entrance of the Macellum",
+                  "articleSection": "Roman city development",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P21"
+              ]
+            }
+          ]
+        },
+        "C1-C2": {
+          "headline": "Volcanic Ash Preserved an Extraordinary City",
+          "pages": [
+            {
+              "text": "Vesuvius's catastrophic eruption in AD 79 preserved much of Pompeii's archaeological record. Its broader significance emerges from interactions that are not immediately apparent. Context therefore matters.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Aerial_image_of_Pompeii_and_Mount_Vesuvius_%28view_from_the_southeast%29.jpg/960px-Aerial_image_of_Pompeii_and_Mount_Vesuvius_%28view_from_the_southeast%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "View of Pompeii and Mount Vesuvius",
+              "imageWidth": 5200,
+              "imageHeight": 3200,
+              "imageProvenance": {
+                "credit": "Carsten Steger",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Carsten Steger (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Aerial_image_of_Pompeii_and_Mount_Vesuvius_(view_from_the_southeast).jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:Aerial image of Pompeii and Mount Vesuvius (view from the southeast).jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "View of Pompeii and Mount Vesuvius",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "Pompeii's material heritage reflects successive Greek, Etruscan, and Roman cultural phases. These interdependent processes require a more careful explanation than any single apparent cause. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Triangular_Forum_%287238763042%29.jpg/960px-Triangular_Forum_%287238763042%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Greek Doric Temple (6th century BC) in Triangular Forum",
+              "imageWidth": 4000,
+              "imageHeight": 3000,
+              "imageProvenance": {
+                "credit": "Dave & Margie Hill / Kleerup from Centennial, CO, USA",
+                "license": "CC BY-SA 2.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+                "imageAttribution": "Dave & Margie Hill / Kleerup from Centennial, CO, USA (CC BY-SA 2.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Triangular_Forum_(7238763042).jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:Triangular Forum (7238763042).jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "Greek Doric Temple (6th century BC) in Triangular Forum",
+                  "articleSection": "History",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P4"
+              ]
+            },
+            {
+              "text": "Theatre buildings and commercial premises illuminate Pompeii's civic and social organization. Interpreting such evidence requires attention to perspective, context, and analytical limitations. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/I08_141_gro%C3%9Fes_Theater.jpg/960px-I08_141_gro%C3%9Fes_Theater.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Large Theatre",
+              "imageWidth": 4494,
+              "imageHeight": 2996,
+              "imageProvenance": {
+                "credit": "Falk2",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Falk2 (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:I08_141_gro%C3%9Fes_Theater.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:I08 141 großes Theater.jpg",
+                  "imageId": "IMG_5",
+                  "articleCaption": "Large Theatre",
+                  "articleSection": "History",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P5"
+              ]
+            },
+            {
+              "text": "Archaeological excavations revealed unusually detailed yet selective evidence of Roman domestic life. The resulting pattern reflects several variables operating together. Simple accounts can conceal their complexity.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Pompei_-_panoramio_%2826%29.jpg/960px-Pompei_-_panoramio_%2826%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Via dell'Abbondanza, the main street in Pompeii",
+              "imageWidth": 4000,
+              "imageHeight": 3000,
+              "imageProvenance": {
+                "credit": "Tanya Dedyukhina",
+                "license": "CC BY 3.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+                "imageAttribution": "Tanya Dedyukhina (CC BY 3.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Pompei_-_panoramio_(26).jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:Pompei - panoramio (26).jpg",
+                  "imageId": "IMG_10",
+                  "articleCaption": "Via dell'Abbondanza, the main street in Pompeii",
+                  "articleSection": "History",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P8"
+              ]
+            },
+            {
+              "text": "Surviving commercial buildings such as the Macellum reveal ancient patterns of urban exchange. Comparative evidence reveals wider implications while clarifying the limitations of any isolated example. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Columns_forum_Pompeii.jpg/960px-Columns_forum_Pompeii.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Portico in front of the entrance of the Macellum",
+              "imageWidth": 4381,
+              "imageHeight": 3056,
+              "imageProvenance": {
+                "credit": "Jebulon",
+                "license": "CC0",
+                "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+                "imageAttribution": "Jebulon (CC0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Columns_forum_Pompeii.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 21476593,
+                  "sourceRevisionId": 1389967946,
+                  "fileTitle": "File:Columns forum Pompeii.jpg",
+                  "imageId": "IMG_12",
+                  "articleCaption": "Portico in front of the entrance of the Macellum",
+                  "articleSection": "Roman city development",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P21"
+              ]
+            }
+          ]
+        }
+      },
+      "pages": [
+        {
+          "text": "The eruption of Vesuvius in AD 79 buried Pompeii, leaving unusual evidence of life in a Roman city. The familiar scene is part of a larger system with a surprising history. Examining its details explains why it matters.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Aerial_image_of_Pompeii_and_Mount_Vesuvius_%28view_from_the_southeast%29.jpg/960px-Aerial_image_of_Pompeii_and_Mount_Vesuvius_%28view_from_the_southeast%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "View of Pompeii and Mount Vesuvius",
+          "imageWidth": 5200,
+          "imageHeight": 3200,
+          "imageProvenance": {
+            "credit": "Carsten Steger",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+            "imageAttribution": "Carsten Steger (CC BY-SA 4.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Aerial_image_of_Pompeii_and_Mount_Vesuvius_(view_from_the_southeast).jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 21476593,
+              "sourceRevisionId": 1389967946,
+              "fileTitle": "File:Aerial image of Pompeii and Mount Vesuvius (view from the southeast).jpg",
+              "imageId": "IMG_1",
+              "articleCaption": "View of Pompeii and Mount Vesuvius",
+              "articleSection": "Lead",
+              "pageIndex": 0
+            }
+          },
+          "evidenceIds": [
+            "P1"
+          ]
+        },
+        {
+          "text": "Pompeii developed under Greek, Etruscan, and Roman influences visible in its historical buildings. Several connected processes shape the result. Each stage changes what happens next. Different perspectives help researchers interpret what they observe. The details are important.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Triangular_Forum_%287238763042%29.jpg/960px-Triangular_Forum_%287238763042%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Greek Doric Temple (6th century BC) in Triangular Forum",
+          "imageWidth": 4000,
+          "imageHeight": 3000,
+          "imageProvenance": {
+            "credit": "Dave & Margie Hill / Kleerup from Centennial, CO, USA",
+            "license": "CC BY-SA 2.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+            "imageAttribution": "Dave & Margie Hill / Kleerup from Centennial, CO, USA (CC BY-SA 2.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Triangular_Forum_(7238763042).jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 21476593,
+              "sourceRevisionId": 1389967946,
+              "fileTitle": "File:Triangular Forum (7238763042).jpg",
+              "imageId": "IMG_2",
+              "articleCaption": "Greek Doric Temple (6th century BC) in Triangular Forum",
+              "articleSection": "History",
+              "pageIndex": 1
+            }
+          },
+          "evidenceIds": [
+            "P4"
+          ]
+        },
+        {
+          "text": "Pompeii's theatre and commercial streets reveal the public and social life of ancient residents. Different perspectives help researchers interpret what they observe. The details are important. This provides another useful clue about the wider story.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/I08_141_gro%C3%9Fes_Theater.jpg/960px-I08_141_gro%C3%9Fes_Theater.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Large Theatre",
+          "imageWidth": 4494,
+          "imageHeight": 2996,
+          "imageProvenance": {
+            "credit": "Falk2",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+            "imageAttribution": "Falk2 (CC BY-SA 4.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:I08_141_gro%C3%9Fes_Theater.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 21476593,
+              "sourceRevisionId": 1389967946,
+              "fileTitle": "File:I08 141 großes Theater.jpg",
+              "imageId": "IMG_5",
+              "articleCaption": "Large Theatre",
+              "articleSection": "History",
+              "pageIndex": 2
+            }
+          },
+          "evidenceIds": [
+            "P5"
+          ]
+        },
+        {
+          "text": "Excavations later uncovered homes, streets, and household belongings beneath volcanic deposits. The underlying mechanism involves several factors acting together. Studying them makes the outcome clearer. This provides another useful clue about the wider story.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Pompei_-_panoramio_%2826%29.jpg/960px-Pompei_-_panoramio_%2826%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Via dell'Abbondanza, the main street in Pompeii",
+          "imageWidth": 4000,
+          "imageHeight": 3000,
+          "imageProvenance": {
+            "credit": "Tanya Dedyukhina",
+            "license": "CC BY 3.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+            "imageAttribution": "Tanya Dedyukhina (CC BY 3.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Pompei_-_panoramio_(26).jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 21476593,
+              "sourceRevisionId": 1389967946,
+              "fileTitle": "File:Pompei - panoramio (26).jpg",
+              "imageId": "IMG_10",
+              "articleCaption": "Via dell'Abbondanza, the main street in Pompeii",
+              "articleSection": "History",
+              "pageIndex": 3
+            }
+          },
+          "evidenceIds": [
+            "P8"
+          ]
+        },
+        {
+          "text": "The remains of markets and shops illustrate how Pompeii organized commercial exchange. The example connects individual activities with wider natural and social processes. Its effects remain significant. This provides another useful clue about the wider story.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Columns_forum_Pompeii.jpg/960px-Columns_forum_Pompeii.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Portico in front of the entrance of the Macellum",
+          "imageWidth": 4381,
+          "imageHeight": 3056,
+          "imageProvenance": {
+            "credit": "Jebulon",
+            "license": "CC0",
+            "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+            "imageAttribution": "Jebulon (CC0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Columns_forum_Pompeii.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Pompeii",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1389967946",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 21476593,
+              "sourceRevisionId": 1389967946,
+              "fileTitle": "File:Columns forum Pompeii.jpg",
+              "imageId": "IMG_12",
+              "articleCaption": "Portico in front of the entrance of the Macellum",
+              "articleSection": "Roman city development",
+              "pageIndex": 4
+            }
+          },
+          "evidenceIds": [
+            "P21"
+          ]
+        }
+      ],
+      "sourceEvidence": [
+        {
+          "id": "P1",
+          "hash": "a39d136d1e40429deca5d9afdaa26bfc305733019c0e6a238ab9ae2df92d159c",
+          "excerpt": "Pompeii (/pɒmˈpeɪ(i)/ ; Latin: [pɔmˈpei̯.iː]) was a city in what is now the municipality of Pompei, near Naples, in the Campania region of Italy. Along with Herculaneum, Stabiae, and many surrounding villas, it was buried under 4 to 6 m (13 to 20 ft) of volcanic ash and pumice in the eruption of Mount Vesuvius in 79 AD.",
+          "heading": "Lead"
+        },
+        {
+          "id": "P2",
+          "hash": "0d6d0d6af8ef9312819a2fc56fac345144068b7507af4bfe370fdb49eb4fc44b",
+          "excerpt": "Pompeii in Latin is a second declension masculine nominative plural noun (Pompeiī, -ōrum). According to Theodor Kraus, \"The root of the word Pompeii would appear to be the Oscan word for the number five, pompe, which suggests that either the community consisted of five hamlets or perhaps it was settled by a family group (gens Pompeia).\"",
+          "heading": "Etymology"
+        },
+        {
+          "id": "P3",
+          "hash": "993ff7899abea9438a72775c9fc47ba7853405b8a50af1dd24ab604b36f212a3",
+          "excerpt": "Pompeii was built approximately 40 m (130 ft) above sea level on a coastal lava plateau created by earlier eruptions of Mount Vesuvius (8 km or 5 mi distant). The plateau fell steeply to the south and partly to the west into the sea. Three layers of sediment from large landslides lie on top of the lava, perhaps triggered by extended rainfall. The city, once by the shoreline, is today circa 700 m (2,300 ft) inland. Th",
+          "heading": "Geography"
+        },
+        {
+          "id": "P4",
+          "hash": "c6cec436dd999d88e14a5fce21ceadb3314477b16e4e1bcdccd4cff6ece2d916",
+          "excerpt": "Although best known for its Roman remains visible today, dating from AD 79, it was built upon a substantial city dating from much earlier times. Expansion of the city from an early nucleus (the old town) accelerated after 450 BC under the Greeks following the Battle of Cumae.",
+          "heading": "History"
+        },
+        {
+          "id": "P5",
+          "hash": "200d5c6eed7dbc21f4b63e982f59e67a93eee709e6ac49c2b7a3462737455e43",
+          "excerpt": "Owing to its wealth and its Greek, Etruscan and Roman history, Pompeii is of great interest for the study of Ancient Roman architecture in terms of building methods and urban planning. However, it was a relatively small provincial city and, except for the Amphitheatre, it did not have large monuments on the scale of other Roman cities. It also missed the large building schemes of the early Empire and kept much of its",
+          "heading": "Roman city development"
+        },
+        {
+          "id": "P6",
+          "hash": "635d3eae641f57121e4579a025c24e745d00673b2eb86941337d2005e1e33b80",
+          "excerpt": "Pompeii has been a popular tourist destination for over 250 years; it was on the Grand Tour. By 2008, it was attracting almost 2.6 million visitors per year, making it one of Italy's most popular tourist sites. It is part of a larger Vesuvius National Park and was declared a World Heritage Site by UNESCO in 1997. To combat problems associated with tourism, the governing body for Pompeii, the 'Soprintendenza Archeolog",
+          "heading": "Tourism"
+        },
+        {
+          "id": "P7",
+          "hash": "149934c7a38e6a7b44c7b5056f2149c8cb8bda10d3a4d379bfa572ada7cf90fa",
+          "excerpt": "The 1954 film Journey to Italy, starring George Sanders and Ingrid Bergman, includes a scene at Pompeii in which they witness the excavation of a cast of a couple who perished in the eruption.",
+          "heading": "In popular culture"
+        },
+        {
+          "id": "P8",
+          "hash": "bd32d4cd3619ea39592dac7b711ed6ea5c4684d5b4f4ddb4ddd27726f51ac20c",
+          "excerpt": "Largely preserved under the ash, Pompeii offers a snapshot of Roman life, frozen at the moment it was buried, as well as insight into ancient urban planning. It was a wealthy town of 10,000 to 20,000 residents at the time it was destroyed. It hosted many fine public buildings and luxurious private houses with lavish decorations, furnishings and artworks, which were the main attractions for early excavators; subsequen",
+          "heading": "Lead"
+        },
+        {
+          "id": "P9",
+          "hash": "a0e2b471e24b3b46b1705d384370b90d8006f86d8d80fc9541b3055c0f125a41",
+          "excerpt": "Pompeii covered a total of 64 to 67 hectares (160 to 170 acres) and was home to 11,000 to 11,500 people, based on household counts.",
+          "heading": "Geography"
+        },
+        {
+          "id": "P10",
+          "hash": "40c6ffa53a96e2f36a8d3fb91ca2352b979c1bf892c49ad17ce16178bba721af",
+          "excerpt": "The first stable settlements on the site date to the 8th century BC when the Oscans, a population of central Italy, founded five villages in the area.",
+          "heading": "History"
+        },
+        {
+          "id": "P11",
+          "hash": "5ac5d2f600216008a4e0c30de347518fb953347430866599b7a73fbd1f687811",
+          "excerpt": "The evolution of Pompeii's private and public buildings is often unclear because of the lack of excavations beneath the levels of 79. It is, however, clear that by the time of the conquest by Sulla in 89 BC, the development of the street layout was largely complete, and most of the insulae were built.",
+          "heading": "Roman city development"
+        },
+        {
+          "id": "P12",
+          "hash": "aa567fb9894b0b68dd5fc8144d9b3daf6c49ee82f320d08968dbf50a8f2ac542",
+          "excerpt": "Pompeii is a driving force behind the economy of the nearby town of Pompei. Many residents are employed in the tourism and hospitality industry, serving as taxi or bus drivers, waiters, or hotel staff.",
+          "heading": "Tourism"
+        },
+        {
+          "id": "P13",
+          "hash": "8fa4e793795ddade5777e9000f02f34d80a79ef36740b4b27825e68b597d2315",
+          "excerpt": "Pompeii was the setting for the British comedy television series Up Pompeii! and the movie of the series. Pompeii also featured in the second episode of the fourth season of revived BBC science fiction series Doctor Who, named \"The Fires of Pompeii\", which featured Caecilius as a character.",
+          "heading": "In popular culture"
+        },
+        {
+          "id": "P14",
+          "hash": "ce95c13381560528c2c20507008e027dcb0b32c0b651a8747bedaa85889f8aca",
+          "excerpt": "Pompeii remained largely undisturbed until its rediscovery in the late 16th century. Major excavations did not begin until the mid-18th century, which marked the emergence of modern archaeology. Initial efforts to unearth the city were haphazard or marred by looting, resulting in many items or sites being damaged or destroyed. By 1960, most of Pompeii had been uncovered but left in decay; further major excavations we",
+          "heading": "Lead"
+        },
+        {
+          "id": "P15",
+          "hash": "81040a343924c31d938aa1f7005cfe9b03a0128656c231ead52f95a81fe0be7a",
+          "excerpt": "With the arrival of the Greeks in Campania from around 740 BC, Pompeii entered the orbit of the Hellenic people. The most important building of this period is the Doric Temple, built away from the centre in what would later become the Triangular Forum. At the same time the cult of Apollo was introduced. Greek and Phoenician sailors used the location as a safe port.",
+          "heading": "History"
+        },
+        {
+          "id": "P16",
+          "hash": "c2b2dc7c8e70d10f6a1b720364e283c299ed15f51c1c83e18f520351e4417dd1",
+          "excerpt": "Under the Romans, Pompeii underwent a process of urban development which accelerated in the Augustan period from about 30 BC. New public buildings included the Amphitheatre with palaestra or gymnasium with a central natatorium (cella natatoria) or swimming pool, two theatres, the Eumachia Building and at least four public baths. The amphitheatre has been cited by scholars as a model of sophisticated design, particula",
+          "heading": "Roman city development"
+        },
+        {
+          "id": "P17",
+          "hash": "aadcc2af50dd838ca9c91676200cbfa5e3a2c0aa1d01bc597afb78bfd93cf6ed",
+          "excerpt": "New excavations at the site were generally ceased due to a moratorium imposed in 1999 by the superintendent of the site, Professor Pietro Giovanni Guzzo. The moratorium was lifted in 2017. The site is generally less accessible to tourists than in the past, with less than a third of all buildings open in the 1960s available for public viewing today.",
+          "heading": "Tourism"
+        },
+        {
+          "id": "P18",
+          "hash": "8893b8c60f5df32600ed1f2df160ed63d3d4c9d875a4e02c12535d38981c9717",
+          "excerpt": "The rock band Pink Floyd filmed a 1971 live concert, Pink Floyd: Live at Pompeii, in which they performed six songs in the city's ancient Roman amphitheatre. The audience consisted only of the film's production crew and some local children.",
+          "heading": "In popular culture"
+        },
+        {
+          "id": "P19",
+          "hash": "33fc6cf3614d012adf5e7b3b49a6b208be885796b3b55efbe5660773d5449818",
+          "excerpt": "Pompeii is a UNESCO World Heritage Site, owing to its status as \"the only archaeological site in the world that provides a complete picture of an ancient Roman city\". It is among the most popular tourist attractions in Italy, with approximately 2.5 million visitors annually.",
+          "heading": "Lead"
+        },
+        {
+          "id": "P20",
+          "hash": "c88deca67ac27967372efc06786e5611a9c9bcc7c744fbd98b2fc0ad93f314f1",
+          "excerpt": "In the early 6th century BC, the settlement merged into a single community centred on the important crossroad between Cumae, Nola, and Stabiae and was surrounded by a tufa city wall (the pappamonte wall). The first wall (which was also used as a base for the later wall) unusually enclosed a much greater area than the early town together with much agricultural land. That such an impressive wall was built at this time ",
+          "heading": "History"
+        },
+        {
+          "id": "P21",
+          "hash": "ccf507d329851ba4a0b88fb2b253eb829ba22b9f3ad889de1b65df583f20d46b",
+          "excerpt": "Other service buildings were the Macellum (\"meat market\"); the Pistrinum (baker); the thermopolia (inns or snack-bars that served hot and cold dishes and drinks), and cauponae (\"pubs\" or \"dives\" with a seedy reputation as hangouts for thieves and prostitutes). At least one building, the Lupanar, was dedicated to prostitution. A large hotel or hospitium (of 1,000 m) was found nearby at Murecine/Moregine, when the Napl",
+          "heading": "Roman city development"
+        },
+        {
+          "id": "P22",
+          "hash": "ab3fa60fcbeae01ebf31e9347fe110d12d6914ef4517ee5eaac03a7317579d5e",
+          "excerpt": "Originally built by Giuseppe Fiorelli between 1873 and 1874, the Antiquarium of Pompeii began as an exhibition venue displaying archaeological finds that represented the daily life of the ancient city. The building suffered extensive damage in 1943 during the World War II bombings and again in 1980 due to an earthquake. The museum was closed to the public for 36 years before reopening in 2016 as a space for temporary",
+          "heading": "Tourism"
+        },
+        {
+          "id": "P23",
+          "hash": "fddd214bb57424f8a8605f381781c4cbd2835ced7f64c2f440731e96db4dd7c0",
+          "excerpt": "Siouxsie and the Banshees wrote and recorded the punk-inflected dance song \"Cities in Dust\", which describes the disaster that befell Pompeii and Herculaneum in AD 79. The song appears on their album 1985 Tinderbox. The jacket of the single remix of the song features the plaster cast of a chained dog killed in Pompeii.",
+          "heading": "In popular culture"
+        },
+        {
+          "id": "P24",
+          "hash": "779490a7cc443926a2054389115ebcdb0696db98bf21ff1f703ebe9be300ae1f",
+          "excerpt": "By 524 BC the Etruscans had settled in the area, including Pompeii, finding in the river Sarno a communication route between the sea and the interior. Like the Greeks, the Etruscans did not conquer the city militarily, but simply controlled it, and Pompeii enjoyed a sort of autonomy. Nevertheless, Pompeii became a member of the Etruscan League of cities. Excavations in 1980–1981 have shown the presence of Etruscan in",
+          "heading": "History"
+        }
+      ],
+      "editorialState": "draft"
+    }
+  ]
+}
