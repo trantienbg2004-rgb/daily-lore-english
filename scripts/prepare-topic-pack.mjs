@@ -8,12 +8,60 @@
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { readWikiCatalog } from './wiki/catalog.mjs'
 import { fetchWikipediaParsePage } from './wiki/source.mjs'
 import { collectTwoTierArticlePhotos } from './wiki/batch-media.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+
+/**
+ * Capture immutable, verbatim excerpts from the exact Wikipedia revision.
+ * Each excerpt is a contiguous UTF-8 substring of a parsed source paragraph;
+ * never fabricate excerpts or set verified=true without an identity check.
+ */
+export function buildPinnedSourceEvidence(page, { maxExcerpts = 24, maxChars = 420 } = {}) {
+  if (!Number.isSafeInteger(page?.pageId) || !Number.isSafeInteger(page?.sourceRevisionId) ||
+      page.sourceRevisionUrl !== `https://en.wikipedia.org/w/index.php?oldid=${page.sourceRevisionId}`) {
+    throw new Error('Pinned Wikipedia revision identity missing')
+  }
+  const paragraphs = Array.isArray(page.paragraphDetails) ? page.paragraphDetails : []
+  const bySection = new Map()
+  for (let index = 0; index < paragraphs.length; index++) {
+    const p = paragraphs[index]
+    const excerpt = String(p?.text || '').trim().slice(0, maxChars)
+    if (excerpt.length < 80) continue
+    const sectionIndex = Number.isInteger(p.sectionIndex) ? p.sectionIndex : 0
+    if (!bySection.has(sectionIndex)) bySection.set(sectionIndex, [])
+    bySection.get(sectionIndex).push({ excerpt, heading: String(p.heading || 'Lead'), sectionIndex, paragraphIndex: index })
+  }
+  // Round robin across sections: keeps source coverage diverse, not just the introduction.
+  const sections = [...bySection.values()]
+  const chosen = []
+  const seen = new Set()
+  while (chosen.length < maxExcerpts && sections.some(items => items.length)) {
+    for (const items of sections) {
+      const item = items.shift()
+      if (!item || seen.has(item.excerpt)) continue
+      seen.add(item.excerpt)
+      chosen.push(item)
+      if (chosen.length >= maxExcerpts) break
+    }
+  }
+  if (!chosen.length) throw new Error('Pinned revision has no usable verbatim evidence')
+  return {
+    sourceEvidence: chosen.map(({ excerpt, heading }, i) => ({
+      id: `P${i + 1}`,
+      hash: createHash('sha256').update(excerpt, 'utf8').digest('hex'),
+      excerpt,
+      heading,
+    })),
+    sourceEvidenceLocations: chosen.map(({ sectionIndex, paragraphIndex }, i) => ({
+      id: `P${i + 1}`, sectionIndex, paragraphIndex,
+    })),
+  }
+}
 
 export async function prepareTopicPack({ titles = [], rootDir = ROOT } = {}) {
   const catalog = await readWikiCatalog(rootDir)
@@ -29,6 +77,16 @@ export async function prepareTopicPack({ titles = [], rootDir = ROOT } = {}) {
       pack.push({ title, skipped: true, reason: page ? 'already-in-catalog' : 'not-found' })
       continue
     }
+    // Re-fetch the exact pinned revision, fail closed on page/revision mismatch.
+    const pinned = await fetchWikipediaParsePage(page.sourceTitle, {
+      revisionId: page.sourceRevisionId,
+      expectedPageId: page.pageId,
+    })
+    if (pinned.pageId !== page.pageId || pinned.sourceRevisionId !== page.sourceRevisionId ||
+        pinned.sourceRevisionUrl !== page.sourceRevisionUrl) {
+      throw new Error(`Pinned Wikipedia revision mismatch: ${page.sourceTitle}`)
+    }
+    const evidence = buildPinnedSourceEvidence(pinned)
     const photoRes = await collectTwoTierArticlePhotos(page, { minPhotos: 5, maxPhotos: 8 })
     const photos = Array.isArray(photoRes) ? photoRes : (photoRes?.photos || [])
     const verifiedPhotos = []
@@ -62,7 +120,12 @@ export async function prepareTopicPack({ titles = [], rootDir = ROOT } = {}) {
       title: page.sourceTitle,
       pageId: page.pageId,
       revisionId: page.sourceRevisionId,
-      sourceUrl: page.sourceUrl,
+      sourceUrl: pinned.sourceUrl,
+      sourceRevisionUrl: pinned.sourceRevisionUrl,
+      sourceRetrievedAt: pinned.sourceRetrievedAt,
+      sourceEvidence: evidence.sourceEvidence,
+      sourceEvidenceLocations: evidence.sourceEvidenceLocations,
+      sourceEvidenceVerified: true,
       verifiedPhotosCount: verifiedPhotos.length,
       readyForAuthoring: verifiedPhotos.length >= 5,
       photos: verifiedPhotos,
