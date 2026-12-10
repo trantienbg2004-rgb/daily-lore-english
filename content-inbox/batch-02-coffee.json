@@ -1,0 +1,773 @@
+{
+  "articles": [
+    {
+      "id": "saga-wiki:604727",
+      "title": "Coffee Connects Farms and Busy City Streets",
+      "sourceTitle": "Coffee",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Coffee",
+      "sourceName": "English Wikipedia",
+      "publisher": "Wikipedia contributors",
+      "sourcePageId": 604727,
+      "sourceRevisionId": 1390042361,
+      "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+      "sourceRetrievedAt": "2026-12-10T15:06:00.656Z",
+      "contentType": "wiki",
+      "readingKind": "full",
+      "editorialVersion": 2,
+      "readerLayoutVersion": 4,
+      "cardFloorVersion": 2,
+      "editorialProfile": "lore-cards-v3",
+      "category": "Economy",
+      "publishedAt": "2026-12-10T15:15:00.000Z",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Adapted from English Wikipedia contributors; see pinned revision and history. SAGA AI-assisted adaptation under CC BY-SA 4.0. Wikipedia does not endorse SAGA.",
+      "levelVariants": {
+        "A1-A2": {
+          "headline": "The Coffee in Your Cup Begins With Fruit",
+          "pages": [
+            {
+              "text": "Coffee starts as fruit on a plant. Many people work with the seeds before they become a drink. It is a story people can see and learn from. Small details can show us how a much bigger thing works. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Latte_and_dark_coffee.jpg/960px-Latte_and_dark_coffee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Latte and black filtered coffee",
+              "imageWidth": 3200,
+              "imageHeight": 2000,
+              "imageProvenance": {
+                "credit": "Bex Walton",
+                "license": "CC BY 2.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+                "imageAttribution": "Bex Walton (CC BY 2.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Latte_and_dark_coffee.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:Latte and dark coffee.jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "Latte and black filtered coffee",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "Coffee fruits are called cherries. Their seeds are green before people roast them. The changes did not happen all at once. Each part had an important role in what came next. Looking closely can help us understand the shapes and actions we see. There is more to learn.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Coffee_beans_unroasted.jpg/960px-Coffee_beans_unroasted.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Green coffee describes the beans before roasting.",
+              "imageWidth": 2048,
+              "imageHeight": 1395,
+              "imageProvenance": {
+                "credit": "Isai Symens",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Isai Symens (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Coffee_beans_unroasted.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:Coffee beans unroasted.jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "Green coffee describes the beans before roasting.",
+                  "articleSection": "Etymology",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P12"
+              ]
+            },
+            {
+              "text": "Yemen and the Red Sea were important in coffee's early history. Traders helped it travel. Looking closely can help us understand the shapes and actions we see. There is more to learn. Many things work together to make this happen. We can see some parts but not all of them.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Mocha1692.jpg/960px-Mocha1692.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "The port city Mocha in Yemen 1692.",
+              "imageWidth": 1874,
+              "imageHeight": 1238,
+              "imageProvenance": {
+                "credit": "Gaspar Bouttats",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "Gaspar Bouttats (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Mocha1692.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:Mocha1692.jpg",
+                  "imageId": "IMG_3",
+                  "articleCaption": "The port city Mocha in Yemen 1692.",
+                  "articleSection": "History",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P23"
+              ]
+            },
+            {
+              "text": "Roasting turns green coffee beans brown and gives them a strong smell. Water makes the drink. Many things work together to make this happen. We can see some parts but not all of them. This is still important today. It helps people understand the world in a new way.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Roasted_coffee_beans.jpg/960px-Roasted_coffee_beans.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Roasted coffee beans",
+              "imageWidth": 1600,
+              "imageHeight": 1200,
+              "imageProvenance": {
+                "credit": "MarkSweep",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "MarkSweep (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Roasted_coffee_beans.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:Roasted coffee beans.jpg",
+                  "imageId": "IMG_8",
+                  "articleCaption": "Roasted coffee beans",
+                  "articleSection": "Processing",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P6"
+              ]
+            },
+            {
+              "text": "Coffeehouses give people a place to drink and talk. Their story connects farms and cities. This is still important today. It helps people understand the world in a new way. It is a story people can see and learn from. Small details can show us how a much bigger thing works.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/1004-CoffeeSceneCairo18th.jpg/960px-1004-CoffeeSceneCairo18th.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A coffeehouse in Cairo, 19th century",
+              "imageWidth": 2806,
+              "imageHeight": 1892,
+              "imageProvenance": {
+                "credit": "G. W. Seitz G. W. Seitz",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "G. W. Seitz G. W. Seitz (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:1004-CoffeeSceneCairo18th.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:1004-CoffeeSceneCairo18th.jpg",
+                  "imageId": "IMG_12",
+                  "articleCaption": "A coffeehouse in Cairo, 19th century",
+                  "articleSection": "Society and culture",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P22"
+              ]
+            }
+          ]
+        },
+        "B1-B2": {
+          "headline": "Coffee Connects Farms and Busy City Streets",
+          "pages": [
+            {
+              "text": "Coffee is brewed from seeds inside a tropical fruit, transformed through several preparation stages. The familiar scene is part of a larger system with a surprising history. Examining its details explains why it matters.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Latte_and_dark_coffee.jpg/960px-Latte_and_dark_coffee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Latte and black filtered coffee",
+              "imageWidth": 3200,
+              "imageHeight": 2000,
+              "imageProvenance": {
+                "credit": "Bex Walton",
+                "license": "CC BY 2.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+                "imageAttribution": "Bex Walton (CC BY 2.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Latte_and_dark_coffee.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:Latte and dark coffee.jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "Latte and black filtered coffee",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "Coffee cherries contain green seeds prepared for sale and eventual roasting. Several connected processes shape the result. Each stage changes what happens next. Different perspectives help researchers interpret what they observe. The details are important.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Coffee_beans_unroasted.jpg/960px-Coffee_beans_unroasted.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Green coffee describes the beans before roasting.",
+              "imageWidth": 2048,
+              "imageHeight": 1395,
+              "imageProvenance": {
+                "credit": "Isai Symens",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Isai Symens (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Coffee_beans_unroasted.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:Coffee beans unroasted.jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "Green coffee describes the beans before roasting.",
+                  "articleSection": "Etymology",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P12"
+              ]
+            },
+            {
+              "text": "Coffee spread from communities near the Red Sea through trading networks and ports such as Mocha. Different perspectives help researchers interpret what they observe. The details are important. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Mocha1692.jpg/960px-Mocha1692.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "The port city Mocha in Yemen 1692.",
+              "imageWidth": 1874,
+              "imageHeight": 1238,
+              "imageProvenance": {
+                "credit": "Gaspar Bouttats",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "Gaspar Bouttats (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Mocha1692.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:Mocha1692.jpg",
+                  "imageId": "IMG_3",
+                  "articleCaption": "The port city Mocha in Yemen 1692.",
+                  "articleSection": "History",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P23"
+              ]
+            },
+            {
+              "text": "Roasting creates coffee's familiar aroma, while grinding and brewing help release its flavor. The underlying mechanism involves several factors acting together. Studying them makes the outcome clearer. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Roasted_coffee_beans.jpg/960px-Roasted_coffee_beans.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Roasted coffee beans",
+              "imageWidth": 1600,
+              "imageHeight": 1200,
+              "imageProvenance": {
+                "credit": "MarkSweep",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "MarkSweep (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Roasted_coffee_beans.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:Roasted coffee beans.jpg",
+                  "imageId": "IMG_8",
+                  "articleCaption": "Roasted coffee beans",
+                  "articleSection": "Processing",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P6"
+              ]
+            },
+            {
+              "text": "Coffeehouses are social meeting places that connect local customers to distant coffee producers. The example connects individual activities with wider natural and social processes. Its effects remain significant.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/1004-CoffeeSceneCairo18th.jpg/960px-1004-CoffeeSceneCairo18th.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A coffeehouse in Cairo, 19th century",
+              "imageWidth": 2806,
+              "imageHeight": 1892,
+              "imageProvenance": {
+                "credit": "G. W. Seitz G. W. Seitz",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "G. W. Seitz G. W. Seitz (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:1004-CoffeeSceneCairo18th.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:1004-CoffeeSceneCairo18th.jpg",
+                  "imageId": "IMG_12",
+                  "articleCaption": "A coffeehouse in Cairo, 19th century",
+                  "articleSection": "Society and culture",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P22"
+              ]
+            }
+          ]
+        },
+        "C1-C2": {
+          "headline": "Coffee's Long Journey Through the Economy",
+          "pages": [
+            {
+              "text": "Coffee production unites tropical cultivation, processing, and preparation within a global market. Its broader significance emerges from interactions that are not immediately apparent. Context therefore matters.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Latte_and_dark_coffee.jpg/960px-Latte_and_dark_coffee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Latte and black filtered coffee",
+              "imageWidth": 3200,
+              "imageHeight": 2000,
+              "imageProvenance": {
+                "credit": "Bex Walton",
+                "license": "CC BY 2.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+                "imageAttribution": "Bex Walton (CC BY 2.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Latte_and_dark_coffee.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:Latte and dark coffee.jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "Latte and black filtered coffee",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "Post-harvest processing separates green coffee seeds and influences their market quality. These interdependent processes require a more careful explanation than any single apparent cause. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Coffee_beans_unroasted.jpg/960px-Coffee_beans_unroasted.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Green coffee describes the beans before roasting.",
+              "imageWidth": 2048,
+              "imageHeight": 1395,
+              "imageProvenance": {
+                "credit": "Isai Symens",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Isai Symens (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Coffee_beans_unroasted.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:Coffee beans unroasted.jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "Green coffee describes the beans before roasting.",
+                  "articleSection": "Etymology",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P12"
+              ]
+            },
+            {
+              "text": "Trading networks around Yemen and the Red Sea enabled coffee's early commercial diffusion. Interpreting such evidence requires attention to perspective, context, and analytical limitations. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Mocha1692.jpg/960px-Mocha1692.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "The port city Mocha in Yemen 1692.",
+              "imageWidth": 1874,
+              "imageHeight": 1238,
+              "imageProvenance": {
+                "credit": "Gaspar Bouttats",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "Gaspar Bouttats (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Mocha1692.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:Mocha1692.jpg",
+                  "imageId": "IMG_3",
+                  "articleCaption": "The port city Mocha in Yemen 1692.",
+                  "articleSection": "History",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P23"
+              ]
+            },
+            {
+              "text": "Roasting initiates chemical transformations, and brewing extracts soluble aromatic compounds. The resulting pattern reflects several variables operating together. Simple accounts can conceal their complexity.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Roasted_coffee_beans.jpg/960px-Roasted_coffee_beans.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Roasted coffee beans",
+              "imageWidth": 1600,
+              "imageHeight": 1200,
+              "imageProvenance": {
+                "credit": "MarkSweep",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "MarkSweep (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Roasted_coffee_beans.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:Roasted coffee beans.jpg",
+                  "imageId": "IMG_8",
+                  "articleCaption": "Roasted coffee beans",
+                  "articleSection": "Processing",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P6"
+              ]
+            },
+            {
+              "text": "Coffeehouse traditions reveal how a global commodity acquires varied social and cultural meanings. Comparative evidence reveals wider implications while clarifying the limitations of any isolated example. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/1004-CoffeeSceneCairo18th.jpg/960px-1004-CoffeeSceneCairo18th.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "A coffeehouse in Cairo, 19th century",
+              "imageWidth": 2806,
+              "imageHeight": 1892,
+              "imageProvenance": {
+                "credit": "G. W. Seitz G. W. Seitz",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "G. W. Seitz G. W. Seitz (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:1004-CoffeeSceneCairo18th.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 604727,
+                  "sourceRevisionId": 1390042361,
+                  "fileTitle": "File:1004-CoffeeSceneCairo18th.jpg",
+                  "imageId": "IMG_12",
+                  "articleCaption": "A coffeehouse in Cairo, 19th century",
+                  "articleSection": "Society and culture",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P22"
+              ]
+            }
+          ]
+        }
+      },
+      "pages": [
+        {
+          "text": "Coffee is brewed from seeds inside a tropical fruit, transformed through several preparation stages. The familiar scene is part of a larger system with a surprising history. Examining its details explains why it matters.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Latte_and_dark_coffee.jpg/960px-Latte_and_dark_coffee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Latte and black filtered coffee",
+          "imageWidth": 3200,
+          "imageHeight": 2000,
+          "imageProvenance": {
+            "credit": "Bex Walton",
+            "license": "CC BY 2.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+            "imageAttribution": "Bex Walton (CC BY 2.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Latte_and_dark_coffee.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 604727,
+              "sourceRevisionId": 1390042361,
+              "fileTitle": "File:Latte and dark coffee.jpg",
+              "imageId": "IMG_1",
+              "articleCaption": "Latte and black filtered coffee",
+              "articleSection": "Lead",
+              "pageIndex": 0
+            }
+          },
+          "evidenceIds": [
+            "P1"
+          ]
+        },
+        {
+          "text": "Coffee cherries contain green seeds prepared for sale and eventual roasting. Several connected processes shape the result. Each stage changes what happens next. Different perspectives help researchers interpret what they observe. The details are important.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Coffee_beans_unroasted.jpg/960px-Coffee_beans_unroasted.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Green coffee describes the beans before roasting.",
+          "imageWidth": 2048,
+          "imageHeight": 1395,
+          "imageProvenance": {
+            "credit": "Isai Symens",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+            "imageAttribution": "Isai Symens (CC BY-SA 4.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Coffee_beans_unroasted.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 604727,
+              "sourceRevisionId": 1390042361,
+              "fileTitle": "File:Coffee beans unroasted.jpg",
+              "imageId": "IMG_2",
+              "articleCaption": "Green coffee describes the beans before roasting.",
+              "articleSection": "Etymology",
+              "pageIndex": 1
+            }
+          },
+          "evidenceIds": [
+            "P12"
+          ]
+        },
+        {
+          "text": "Coffee spread from communities near the Red Sea through trading networks and ports such as Mocha. Different perspectives help researchers interpret what they observe. The details are important. This provides another useful clue about the wider story.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Mocha1692.jpg/960px-Mocha1692.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "The port city Mocha in Yemen 1692.",
+          "imageWidth": 1874,
+          "imageHeight": 1238,
+          "imageProvenance": {
+            "credit": "Gaspar Bouttats",
+            "license": "Public domain",
+            "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+            "imageAttribution": "Gaspar Bouttats (Public domain)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Mocha1692.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 604727,
+              "sourceRevisionId": 1390042361,
+              "fileTitle": "File:Mocha1692.jpg",
+              "imageId": "IMG_3",
+              "articleCaption": "The port city Mocha in Yemen 1692.",
+              "articleSection": "History",
+              "pageIndex": 2
+            }
+          },
+          "evidenceIds": [
+            "P23"
+          ]
+        },
+        {
+          "text": "Roasting creates coffee's familiar aroma, while grinding and brewing help release its flavor. The underlying mechanism involves several factors acting together. Studying them makes the outcome clearer. This provides another useful clue about the wider story.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Roasted_coffee_beans.jpg/960px-Roasted_coffee_beans.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Roasted coffee beans",
+          "imageWidth": 1600,
+          "imageHeight": 1200,
+          "imageProvenance": {
+            "credit": "MarkSweep",
+            "license": "Public domain",
+            "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+            "imageAttribution": "MarkSweep (Public domain)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Roasted_coffee_beans.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 604727,
+              "sourceRevisionId": 1390042361,
+              "fileTitle": "File:Roasted coffee beans.jpg",
+              "imageId": "IMG_8",
+              "articleCaption": "Roasted coffee beans",
+              "articleSection": "Processing",
+              "pageIndex": 3
+            }
+          },
+          "evidenceIds": [
+            "P6"
+          ]
+        },
+        {
+          "text": "Coffeehouses are social meeting places that connect local customers to distant coffee producers. The example connects individual activities with wider natural and social processes. Its effects remain significant.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/1004-CoffeeSceneCairo18th.jpg/960px-1004-CoffeeSceneCairo18th.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "A coffeehouse in Cairo, 19th century",
+          "imageWidth": 2806,
+          "imageHeight": 1892,
+          "imageProvenance": {
+            "credit": "G. W. Seitz G. W. Seitz",
+            "license": "Public domain",
+            "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+            "imageAttribution": "G. W. Seitz G. W. Seitz (Public domain)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:1004-CoffeeSceneCairo18th.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Coffee",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390042361",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 604727,
+              "sourceRevisionId": 1390042361,
+              "fileTitle": "File:1004-CoffeeSceneCairo18th.jpg",
+              "imageId": "IMG_12",
+              "articleCaption": "A coffeehouse in Cairo, 19th century",
+              "articleSection": "Society and culture",
+              "pageIndex": 4
+            }
+          },
+          "evidenceIds": [
+            "P22"
+          ]
+        }
+      ],
+      "sourceEvidence": [
+        {
+          "id": "P1",
+          "hash": "33792575343f444a18d1716d5ad6fb9a03e5513300f7d508916c491b74be670d",
+          "excerpt": "Coffee is a beverage brewed from roasted, ground coffee beans. Dark-colored and bitter, coffee has a stimulating effect on humans due to its caffeine content; however decaffeinated coffee is also commercially available. There are also various coffee substitutes.",
+          "heading": "Lead"
+        },
+        {
+          "id": "P2",
+          "hash": "b82c65b5884e9c4fe340ee3ba348cb60ecc762c215925a319ca22f63d769cdb4",
+          "excerpt": "The word coffee entered the English language in 1582 via the Dutch koffie, borrowed from the Ottoman Turkish kahve (قهوه), borrowed from the Arabic qahwah (قَهْوَة). Medieval Arabic lexicons traditionally held that the etymology of qahwah meant 'wine', given its distinctly dark color, and was derived from the verb qahiya (قَهِيَ), 'to have no appetite'. The word qahwah most likely meant 'the dark one', referring to t",
+          "heading": "Etymology"
+        },
+        {
+          "id": "P3",
+          "hash": "f15f9fc9f5fd0dfc0ea6e27f0633094cac40b82af6e2ee84f743dca08bffafa5",
+          "excerpt": "There are multiple anecdotal origin stories which lack evidence. Ralph S. Hattox records traditions in which the Islamic prophet Muhammad is said to have been introduced to a stimulating beverage by the Angel Gabriel, who recommended it for its restorative qualities. In another commonly repeated legend, Kaldi, a 9th-century Ethiopian or Arab goatherd, first observed the coffee plant after seeing his flock energized b",
+          "heading": "History"
+        },
+        {
+          "id": "P4",
+          "hash": "d77af00829809967db35e11f36b26789b0fa8c0a5cbbfdf681cbb2e07e0b594b",
+          "excerpt": "Several species of shrub of the genus Coffea produce the berries from which coffee is extracted. The two main species commercially cultivated are C. canephora (predominantly a form known as 'robusta') and C. arabica. C. arabica, the most highly regarded species, is native to the southwestern highlands of Ethiopia, the Boma Plateau in southeastern Sudan, and Mount Marsabit in northern Kenya. C. canephora is native to ",
+          "heading": "Biology"
+        },
+        {
+          "id": "P5",
+          "hash": "9245dc44f833b555fbeb7d168f2147146a4139b4e72dddbc579e5a39e46a4472",
+          "excerpt": "The traditional method of planting coffee is to place 20 seeds in each hole at the beginning of the rainy season. This method loses about 50% of the seeds' potential, as about half fail to sprout. A more effective process of growing coffee, used in Brazil, is to raise seedlings in nurseries that are then planted outside after six to twelve months. Coffee is often intercropped with food crops, such as corn, beans, or ",
+          "heading": "Cultivation and production"
+        },
+        {
+          "id": "P6",
+          "hash": "c536db7249a42200c8b6c2804580ca94faa57fa73079d30650b9d7a89a3f8c32",
+          "excerpt": "The next step in the process is the roasting of the green coffee. Coffee is usually sold in a roasted state, and with rare exceptions, such as infusions from green coffee beans, coffee is roasted before it is consumed. It can be sold roasted by the supplier, or it can be home roasted. The roasting process influences the taste by changing the coffee bean physically and chemically. The bean decreases in weight as moist",
+          "heading": "Processing"
+        },
+        {
+          "id": "P7",
+          "hash": "c0a3ba25099c87dbffe035ed0cb89dd621e9608c6f655f310c5f578ecca0221d",
+          "excerpt": "Coffee beans must be ground and brewed to create a beverage. The criteria for choosing a method include flavor and economy. Almost all methods of preparing coffee require that the beans be ground and then mixed with hot water long enough to allow the flavor to emerge but not so long as to draw out bitter compounds. The liquid can be consumed after the spent grounds are removed. Brewing considerations include the fine",
+          "heading": "Preparation"
+        },
+        {
+          "id": "P8",
+          "hash": "88ac9926eb75fdfe12fa08e57ee22718b1c495a3272be19483845ff713adb428",
+          "excerpt": "In 2024, world production of green coffee beans was 11 million tonnes, led by Brazil with 30% of the total and Vietnam as a secondary producer (table).",
+          "heading": "Economics"
+        },
+        {
+          "id": "P9",
+          "hash": "3bc2a49fac49cb296064ecdf9c47fda00f17eeb4067f94fbc165c95ade4706d0",
+          "excerpt": "Brewed coffee made from typical grounds and tap water is 99.4% water and contains 40 mg of caffeine per 100 ml with no essential nutrients in significant content. Restaurant-brewed espresso is 97.8% water and contains some dietary minerals, B vitamins, and 212 mg of caffeine per 100 ml.",
+          "heading": "Composition"
+        },
+        {
+          "id": "P10",
+          "hash": "b861220011647cde84e4abf2f43f8dc4e3c8e3a00d6536369aed53d0db5dede8",
+          "excerpt": "In 2026, the American Heart Association stated that drinking as many as five cups of caffeinated coffee per day (intake of about 400 mg of caffeine per day) over adult life may benefit cardiovascular health in some people. The statement was based on a scientific review of human research indicating that regular coffee consumption may be associated with a reduced risk of type 2 diabetes and stroke, although considerabl",
+          "heading": "Research"
+        },
+        {
+          "id": "P11",
+          "hash": "5c6dcc1e366ecce729fc7c9c98231f365b49c040ddcceff3deabbbaa5696abfe",
+          "excerpt": "Coffee is often consumed alongside (or instead of) breakfast by many at home or when eating out at diners or cafeterias. It is often served at the end of a formal meal, normally with a dessert, and at times with an after-dinner mint, especially when consumed at a restaurant or dinner party.",
+          "heading": "Society and culture"
+        },
+        {
+          "id": "P12",
+          "hash": "e7f0b269981f561eb45b8d051600fc1ee691f6bf88b6175b223b0b0e4a074848",
+          "excerpt": "Coffee production begins when the seeds from coffee cherries, the Coffea plant's fruits, are separated to produce unroasted green coffee beans. The \"beans\" are roasted and then ground into fine particles. Coffee is brewed from the ground roasted beans, which are typically steeped in hot water before being filtered out. It is usually served hot, although chilled or iced coffee is common. Coffee can be prepared and pre",
+          "heading": "Lead"
+        },
+        {
+          "id": "P13",
+          "hash": "ab9f93c984782fcbb3148be7824bb3f804f948ec70bba41f546d7e5c2616f2ab",
+          "excerpt": "qahwah is not the name of the bean, which are known in Arabic as bunn and in Cushitic languages as būn. Semitic languages have the root qhh, 'dark color', which became a natural designation for the beverage. Its cognates include the Hebrew qehe(h) 'dulling' and the Aramaic qahey ('give acrid taste to'). Although etymologists have connected it with a word meaning 'wine', it is also thought to be from the Kaffa region ",
+          "heading": "Etymology"
+        },
+        {
+          "id": "P14",
+          "hash": "4229bf664c0c04a158f6e415d29b028ffa97cde2e96c192e39b4c3dd1e5df487",
+          "excerpt": "The earliest possible references to the coffee bean and its qualities appear in al-Razi's 10th-century al-Hawi and in Avicenna's 11th-century The Canon of Medicine both which describe a plant component called bunchum as hot and dry—with al-Razi reporting beneficial effects for the stomach and Avicenna also adding claims for the skin and body odor. According to later accounts, bunchum was made from a root rather than ",
+          "heading": "History"
+        },
+        {
+          "id": "P15",
+          "hash": "e17cb9c8b38dd322df8ef2a80468478d3305be881dd36913cdd5de3f057627eb",
+          "excerpt": "All coffee plants are classified in the family Rubiaceae. They are evergreen shrubs or trees that may grow 5 m (15 ft) tall when unpruned. The leaves are dark green and glossy, usually 10–15 cm (4–6 in) long and 6 cm (2.4 in) wide, simple, entire, and opposite. Petioles of opposite leaves fuse at the base to form interpetiolar stipules, characteristic of Rubiaceae. The flowers are axillary, and clusters of fragrant w",
+          "heading": "Biology"
+        },
+        {
+          "id": "P16",
+          "hash": "6e708127ff549ef363e9628cb3ca1f623d7d1ed1893a49191632c78b143f935e",
+          "excerpt": "In 2020, the world production of green coffee beans was 175,647,000 60 kg bags, led by Brazil with 39% of the total, followed by Vietnam, Colombia, and Indonesia. Brazil is the largest coffee exporting nation, accounting for 15% of all world exports in 2019. As of 2021, no synthetic coffee products are publicly available but multiple bioeconomy companies have reportedly produced first batches that are highly similar ",
+          "heading": "Cultivation and production"
+        },
+        {
+          "id": "P17",
+          "hash": "b68dd361b8b3dca1b23642ec71d823928dc28b7c8111e011433d989e5a9e420b",
+          "excerpt": "The actual roasting begins when the temperature inside the bean reaches approximately 200 °C (392 °F), though different varieties of seeds differ in moisture and density and therefore roast at different rates. During roasting, caramelization occurs as intense heat breaks down starches, changing them to simple sugars that begin to brown, which darkens the color of the bean.",
+          "heading": "Processing"
+        },
+        {
+          "id": "P18",
+          "hash": "b56683eb5e2e1a006fd4377333607bf3a1b4635610e3b73cec1ff1b7b0af122a",
+          "excerpt": "Coffee beans may be ground with a burr grinder, which uses revolving elements to shear the seed; a blade grinder cuts the seeds with blades moving at high speed; or a mortar and pestle crushes the seeds. For most brewing methods a burr grinder is deemed superior because the grind is more even, and the grind size can be adjusted. The type of grind is often named after the brewing method for which it is generally used,",
+          "heading": "Preparation"
+        },
+        {
+          "id": "P19",
+          "hash": "53f03e40c115ad77fc9eaf9730acf42d3426fdda90a14edc5a3eab9198bfe6f2",
+          "excerpt": "Coffee is bought and sold as green coffee beans by roasters, investors, and price speculators as a tradable commodity in commodity markets and exchange-traded funds. Coffee futures contracts for Grade 3 washed arabicas are traded on the New York Mercantile Exchange under ticker symbol KC, with contract deliveries occurring every year in March, May, July, September, and December. Higher and lower grade arabica coffees",
+          "heading": "Economics"
+        },
+        {
+          "id": "P20",
+          "hash": "4784bcad2a542fa6ab4f583511ee16199b7095e63b82e04a0d904b9160d32b2c",
+          "excerpt": "Although polyphenols, particularly chlorogenic acid, are present in coffee, there is no evidence that the polyphenols impart a health benefit or have antioxidant value following ingestion. Overall, coffee components do not pose risks to health and do not provide health effects for adults consuming about 3–4 cups per day, which would supply 300–400 mg of caffeine per day.",
+          "heading": "Composition"
+        },
+        {
+          "id": "P21",
+          "hash": "c4476f299de3a6415fc264d173c863235ccf860e41a73fd4163e15995bf8076f",
+          "excerpt": "Review of clinical trials found that drinking coffee is generally safe within usual levels of intake and is more likely to improve health outcomes than to cause harm at doses of 3–5 cups of coffee daily. Exceptions include a possible increased risk in women having bone fractures, and a possible increased risk in pregnant women of fetal loss or decreased birth weight. Results were complicated by poor study quality, an",
+          "heading": "Research"
+        },
+        {
+          "id": "P22",
+          "hash": "fe19463bb532910daeff3490575944ad59057853be56c32f9d5d9b08a28d0c83",
+          "excerpt": "Widely known as coffeehouses or cafés, establishments serving prepared coffee or other hot beverages have existed for over 500 years. The first coffeehouse in Constantinople was opened in 1475 by traders arriving from Damascus and Aleppo.",
+          "heading": "Society and culture"
+        },
+        {
+          "id": "P23",
+          "hash": "6979c5eb2664770be0fa334911274ceb614bb9d273ca8288fbefcaa94230e015",
+          "excerpt": "Though coffee has become a global commodity, it has a history tied to food traditions around the Red Sea. The earliest reports of coffee drinking pertain to the plant's use among the Sufis of Yemen in southern Arabia in the middle of the 15th century. Up to the end of the 17th century, most of the world's coffee was imported from Yemen. As it gained in popularity, coffee started to be cultivated in Java in the 17th c",
+          "heading": "Lead"
+        },
+        {
+          "id": "P24",
+          "hash": "b4180e9749c3559c1d3ad29b5e5bc4692bef218a2768b700f7f2b63cae217dca",
+          "excerpt": "An early writer on coffee was Abd al-Qadir al-Jaziri of Ottoman Iraq, who in 1587 compiled a work tracing the history and legal controversies of coffee in his ʿUmdat al-ṣafwa fī ḥill al-qahwa (عمدة الصفوة في حل القهوة), in which he claims that the coffee bean originated in the \"land of Sa'ad ad-Din, and the country of Abyssinia, and of the Jabart, and other places of the land of ‘Ajam, but the time of its first use i",
+          "heading": "History"
+        }
+      ],
+      "editorialState": "draft"
+    }
+  ]
+}
