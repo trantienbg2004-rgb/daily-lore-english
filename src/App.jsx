@@ -1024,6 +1024,7 @@ function App() {
   const swipeRafRef = useRef(0)
   const swipePendingRef = useRef(null)
   const swipeTargetsRef = useRef({ surface: null, layer: null, nextLayer: null, prevLayer: null })
+  const storyViewportRef = useRef(null)
   const swipeSettleTimerRef = useRef(null)
   const themeMountedRef = useRef(false)
   const themeSwitchTimerRef = useRef(null)
@@ -1307,15 +1308,20 @@ function App() {
     }
     const scheduleHeight = () => {
       clearTimeout(timer)
-      timer = setTimeout(applyHeight, 150)
+      applyHeight()
+      timer = setTimeout(applyHeight, 60)
     }
     applyHeight()
     window.addEventListener('resize', scheduleHeight)
+    window.addEventListener('orientationchange', scheduleHeight)
     window.visualViewport?.addEventListener('resize', scheduleHeight)
+    window.visualViewport?.addEventListener('scroll', scheduleHeight)
     return () => {
       clearTimeout(timer)
       window.removeEventListener('resize', scheduleHeight)
+      window.removeEventListener('orientationchange', scheduleHeight)
       window.visualViewport?.removeEventListener('resize', scheduleHeight)
+      window.visualViewport?.removeEventListener('scroll', scheduleHeight)
     }
   }, [])
 
@@ -2649,10 +2655,25 @@ function App() {
       if (!spring) prevLayer.style.transition = ''
     }
   }
+  const getScrollableSurface = target => {
+    const surface = target?.closest?.('.page-surface')
+    if (!surface || surface.scrollHeight <= surface.clientHeight + 2) return null
+    return surface
+  }
+  const canScrollSurfaceVertically = (surface, dy) => {
+    if (!surface || surface.scrollHeight <= surface.clientHeight + 2) return false
+    if (dy < 0) return surface.scrollTop + surface.clientHeight < surface.scrollHeight - 1
+    if (dy > 0) return surface.scrollTop > 1
+    return false
+  }
   const finishNavigationGesture = (state, endX, endY) => {
+    if (state.yieldToNativeScroll) {
+      releaseSwipeTransform({ spring: false })
+      return
+    }
     const dx = endX - state.x
     const dy = endY - state.y
-    const axis = state.axis || lockGestureAxis(dx, dy, 10)
+    const axis = state.axis || lockGestureAxis(dx, dy, 9)
     const now = Date.now()
     const viewportW = typeof window !== 'undefined' ? window.innerWidth : 390
     const viewportH = typeof window !== 'undefined' ? window.innerHeight : 844
@@ -2660,7 +2681,7 @@ function App() {
       releaseSwipeTransform({ spring: true })
       return
     }
-    if (axis === 'x' && shouldCompleteSwipe(dx, viewportW, state.vx)) {
+    if (axis === 'x' && shouldCompleteSwipe(dx, viewportW, state.vx, 22)) {
       const dir = dx < 0 ? 1 : -1
       const canMove = (dir > 0 && page < (story?.pages?.length ?? 0)) || (dir < 0 && page > 0)
       if (canMove) {
@@ -2690,7 +2711,7 @@ function App() {
         }
         return
       }
-    } else if (axis === 'y' && shouldCompleteSwipe(dy, viewportH, state.vy)) {
+    } else if (axis === 'y' && !canScrollSurfaceVertically(state.surface, dy) && shouldCompleteSwipe(dy, viewportH, state.vy, 22)) {
       const dir = dy < 0 ? 1 : -1
       const canMove = dir > 0 || storyIndex > 0
       if (canMove) {
@@ -2731,19 +2752,22 @@ function App() {
     state.lastX = clientX
     state.lastY = clientY
     state.lastTime = now
-    if (!state.axis) state.axis = lockGestureAxis(dx, dy, 10)
+    if (!state.axis) {
+      state.axis = lockGestureAxis(dx, dy, 9)
+      if (state.axis === 'y' && canScrollSurfaceVertically(state.surface, dy)) {
+        state.yieldToNativeScroll = true
+        releaseSwipeTransform({ spring: false })
+        return { dx, dy }
+      }
+    }
+    if (state.yieldToNativeScroll) return { dx, dy }
     if (state.axis) applySwipeTransform(state.axis, dx, dy)
     return { dx, dy }
   }
   // Pointer events catch edge gestures missed by touchend after late image
   // loads or a mobile browser cancel. The touch fallback is deduplicated.
-  // A rare overflow must scroll natively, not accidentally advance the story.
-  const scrollableReadingSurface = target => {
-    const surface = target?.closest?.('.page-surface')
-    return Boolean(surface && surface.scrollHeight > surface.clientHeight + 2)
-  }
+  // Horizontal swipes (LOCKED_X) are NEVER blocked even if .page-surface overflows vertically.
   const startPointer = event => {
-    if (scrollableReadingSurface(event.target)) return
     if (event.pointerType !== 'touch' || selected || fullArticleOpen || event.target.closest('button, a, summary, select, label')) return
     interruptActiveMotion()
     const now = performance.now()
@@ -2751,6 +2775,8 @@ function App() {
       id: event.pointerId, x: event.clientX, y: event.clientY,
       lastX: event.clientX, lastY: event.clientY, lastTime: now,
       vx: 0, vy: 0, axis: null,
+      surface: getScrollableSurface(event.target),
+      yieldToNativeScroll: false,
     }
   }
   const movePointer = event => {
@@ -2977,12 +3003,19 @@ function App() {
     setRevealed(r => !r)
   }
   // Treat word buttons as part of the reading surface, not as navigation controls.
-  // This makes swiping across the paragraph work on touch screens.
+  // Horizontal swipes (LOCKED_X) always work; vertical swipes (LOCKED_Y) only yield
+  // to native scroll when .page-surface actually overflows and is not at its edge.
   const startGesture = event => {
-    if (scrollableReadingSurface(event.target)) { gesture.current = null; return }
-    if (event.touches.length !== 1 || selected || fullArticleOpen) { gesture.current = null; return }
+    if (event.touches.length !== 1 || selected || fullArticleOpen) {
+      if (gesture.current) cancelGesture()
+      gesture.current = null
+      return
+    }
     const control = event.target.closest('button')
-    if ((control && !control.classList.contains('word-token')) || event.target.closest('a, summary, select, label')) { gesture.current = null; return }
+    if ((control && !control.classList.contains('word-token')) || event.target.closest('a, summary, select, label')) {
+      gesture.current = null
+      return
+    }
     interruptActiveMotion()
     suppressWordClick.current = false
     const t = event.touches[0]
@@ -2990,13 +3023,19 @@ function App() {
     gesture.current = {
       x: t.clientX, y: t.clientY, lastX: t.clientX, lastY: t.clientY,
       lastTime: now, vx: 0, vy: 0, axis: null, moved: false,
+      surface: getScrollableSurface(event.target),
+      yieldToNativeScroll: false,
     }
   }
   const moveGesture = event => {
-    if (!gesture.current || event.touches.length !== 1) return
+    if (!gesture.current) return
+    if (event.touches.length !== 1) {
+      cancelGesture()
+      return
+    }
     const t = event.touches[0]
     const { dx, dy } = trackGestureMove(gesture.current, t.clientX, t.clientY)
-    if (Math.max(Math.abs(dx), Math.abs(dy)) > 12) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 10) {
       gesture.current.moved = true
       suppressWordClick.current = true
     }
@@ -3140,10 +3179,27 @@ function App() {
     return () => window.removeEventListener('keydown', onReviewKey)
   }, [tab, selected, showCredits, finished, activeReviewWord, reviewIndex, effectiveReviewDeck.length])
 
-  // Desktop: wheel navigates stories instead of scrolling the reading screen.
+  useEffect(() => {
+    const el = storyViewportRef.current
+    if (!el || tab !== 'read') return undefined
+    const onNativeTouchMove = event => {
+      const g = gesture.current
+      if (!g || event.touches.length !== 1) return
+      if (g.yieldToNativeScroll) return
+      if (g.axis === 'x' || g.axis === 'y') {
+        if (event.cancelable) event.preventDefault()
+      }
+    }
+    el.addEventListener('touchmove', onNativeTouchMove, { passive: false })
+    return () => el.removeEventListener('touchmove', onNativeTouchMove)
+  }, [tab])
+
+  // Desktop: wheel navigates stories instead of scrolling the reading screen,
+  // unless an overflowing .page-surface still has room to scroll in that direction.
   const onReaderWheel = event => {
-    if (scrollableReadingSurface(event.target)) return
     if (selected || fullArticleOpen || event.ctrlKey) return
+    const surface = getScrollableSurface(event.target)
+    if (surface && canScrollSurfaceVertically(surface, -event.deltaY)) return
     if (event.cancelable) event.preventDefault()
     const now = Date.now()
     if (now < wheelLock.current) return
@@ -3274,7 +3330,7 @@ function App() {
       data-active-tab={tab}
     >
       <main className="app-content">
-        {tab === 'read' && <div className={'story-viewport' + (sheetDepthActive ? ' is-depth-scaled' : '') + (tabSwitchedToRead ? ' saga-tab-enter' : '')} onWheel={onReaderWheel}>
+        {tab === 'read' && <div ref={storyViewportRef} className={'story-viewport' + (sheetDepthActive ? ' is-depth-scaled' : '') + (tabSwitchedToRead ? ' saga-tab-enter' : '')} onWheel={onReaderWheel}>
           {(() => {
             const windowIndices = []
             if (storyIndex > 0 && stories[storyIndex - 1]) windowIndices.push(storyIndex - 1)

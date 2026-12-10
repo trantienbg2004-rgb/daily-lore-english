@@ -34,22 +34,27 @@ export const V3_CAPTION_BOUNDS = Object.freeze({
 
 /**
  * Per-level visible character (grapheme) & companion word budgets.
- * Primary layout driver: visible grapheme length (205..285).
- * Companion word ranges reflect natural lexical length differences across A/B/C.
+ * Primary layout driver: visible grapheme length (205..285 legacy ceiling,
+ * unified 205..235 target across A/B/C so difficulty comes from vocabulary/style, not length).
  */
 export const V3_LEVEL_BUDGETS = Object.freeze({
   'A1-A2': Object.freeze({
-    page1: Object.freeze({ minChars: 205, targetMinChars: 215, targetMaxChars: 255, maxChars: 285, minWords: 30, maxWords: 58 }),
-    continuation: Object.freeze({ minChars: 205, targetMinChars: 220, targetMaxChars: 260, maxChars: 285, minWords: 30, maxWords: 58 }),
+    page1: Object.freeze({ minChars: 205, targetMinChars: 205, targetMaxChars: 235, maxChars: 285, minWords: 30, maxWords: 58 }),
+    continuation: Object.freeze({ minChars: 205, targetMinChars: 205, targetMaxChars: 235, maxChars: 285, minWords: 30, maxWords: 58 }),
   }),
   'B1-B2': Object.freeze({
-    page1: Object.freeze({ minChars: 205, targetMinChars: 220, targetMaxChars: 260, maxChars: 285, minWords: 28, maxWords: 54 }),
-    continuation: Object.freeze({ minChars: 205, targetMinChars: 225, targetMaxChars: 265, maxChars: 285, minWords: 28, maxWords: 54 }),
+    page1: Object.freeze({ minChars: 205, targetMinChars: 205, targetMaxChars: 235, maxChars: 285, minWords: 28, maxWords: 54 }),
+    continuation: Object.freeze({ minChars: 205, targetMinChars: 205, targetMaxChars: 235, maxChars: 285, minWords: 28, maxWords: 54 }),
   }),
   'C1-C2': Object.freeze({
-    page1: Object.freeze({ minChars: 205, targetMinChars: 225, targetMaxChars: 265, maxChars: 285, minWords: 24, maxWords: 50 }),
-    continuation: Object.freeze({ minChars: 205, targetMinChars: 230, targetMaxChars: 270, maxChars: 285, minWords: 24, maxWords: 50 }),
+    page1: Object.freeze({ minChars: 205, targetMinChars: 205, targetMaxChars: 235, maxChars: 285, minWords: 24, maxWords: 50 }),
+    continuation: Object.freeze({ minChars: 205, targetMinChars: 205, targetMaxChars: 235, maxChars: 285, minWords: 24, maxWords: 50 }),
   }),
+})
+
+export const V3_NEW_BATCH_PARITY = Object.freeze({
+  maxChars: 245,
+  maxLevelDiffChars: 20,
 })
 
 /**

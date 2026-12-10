@@ -12,8 +12,40 @@ import { parseExternalBatchJson } from './import_external_batch.mjs'
 import { runSharedPublishGate } from './lib/sharedPublishGate.mjs'
 import { appendWikiStories } from './wiki/catalog.mjs'
 import { pruneStaleWikiIndexes, verifyWikiRelease } from './build-reader-index.mjs'
+import { V3_LEVELS, V3_NEW_BATCH_PARITY, countVisibleGraphemes } from '../src/lib/v3ContentUiContract.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+
+export function validateNewBatchLengthParity(story, {
+  maxChars = V3_NEW_BATCH_PARITY.maxChars,
+  maxLevelDiffChars = V3_NEW_BATCH_PARITY.maxLevelDiffChars,
+} = {}) {
+  const errors = []
+  const variants = story?.levelVariants
+  if (!variants || typeof variants !== 'object') return errors
+  const pageLists = V3_LEVELS.map(lv => Array.isArray(variants[lv]?.pages) ? variants[lv].pages : [])
+  const pageCount = Math.max(...pageLists.map(p => p.length), 0)
+  for (let i = 0; i < pageCount; i++) {
+    const lens = []
+    for (let li = 0; li < V3_LEVELS.length; li++) {
+      const lv = V3_LEVELS[li]
+      const page = pageLists[li][i]
+      if (!page) continue
+      const len = countVisibleGraphemes(page.text || '')
+      lens.push(len)
+      if (len > maxChars) {
+        errors.push(`new_batch_length:${lv}:page-${i + 1}:char_over_${maxChars}(${len})`)
+      }
+    }
+    if (lens.length === V3_LEVELS.length) {
+      const diff = Math.max(...lens) - Math.min(...lens)
+      if (diff > maxLevelDiffChars) {
+        errors.push(`new_batch_parity:page-${i + 1}:level_diff_${diff}_over_${maxLevelDiffChars}(${lens.join('/')})`)
+      }
+    }
+  }
+  return errors
+}
 
 function formatFailureMarkdown(fileName, rejected) {
   const lines = [
@@ -60,12 +92,25 @@ export async function ingestContentInbox({
     const fullPath = path.join(inboxDir, name)
     const raw = await fs.readFile(fullPath, 'utf8')
     const items = parseExternalBatchJson(raw)
-    const gate = await publishGateFn(rootDir, items)
+    const parityRejected = []
+    const parityPassed = []
+    for (const item of items) {
+      const parityErrors = validateNewBatchLengthParity(item)
+      if (parityErrors.length > 0) {
+        parityRejected.push({ story: item, reason: parityErrors.join(' | ') })
+      } else {
+        parityPassed.push(item)
+      }
+    }
+    const gate = parityPassed.length > 0
+      ? await publishGateFn(rootDir, parityPassed)
+      : { accepted: [], rejected: [] }
+    const allRejected = [...parityRejected, ...(gate.rejected || [])]
 
     for (const s of gate.accepted || []) {
       summary.accepted.push({ file: name, id: s.id || s.sourceUrl, title: s.title })
     }
-    for (const r of gate.rejected || []) {
+    for (const r of allRejected) {
       summary.rejected.push({ file: name, id: r.story?.id || r.story?.sourceUrl || 'unknown', title: r.story?.title || '', reason: r.reason })
     }
 
@@ -75,7 +120,7 @@ export async function ingestContentInbox({
       await verifyFn(rootDir)
     }
 
-    if (gate.rejected?.length > 0) {
+    if (allRejected.length > 0) {
       await fs.mkdir(reportsDir, { recursive: true })
       const stem = name.replace(/\.json$/i, '')
       const reportJson = path.join(reportsDir, `${stem}.report.json`)
@@ -83,11 +128,11 @@ export async function ingestContentInbox({
       const payload = {
         file: name,
         acceptedCount: gate.accepted?.length || 0,
-        rejectedCount: gate.rejected.length,
-        rejected: gate.rejected.map(r => ({ id: r.story?.id || r.story?.sourceUrl || 'unknown', title: r.story?.title || '', reason: r.reason })),
+        rejectedCount: allRejected.length,
+        rejected: allRejected.map(r => ({ id: r.story?.id || r.story?.sourceUrl || 'unknown', title: r.story?.title || '', reason: r.reason })),
       }
       await fs.writeFile(reportJson, JSON.stringify(payload, null, 2) + '\n')
-      await fs.writeFile(reportMd, formatFailureMarkdown(name, gate.rejected))
+      await fs.writeFile(reportMd, formatFailureMarkdown(name, allRejected))
       summary.reports.push(reportJson)
     } else if (!dryRun && gate.accepted?.length > 0) {
       await fs.mkdir(processedDir, { recursive: true })

@@ -56,7 +56,7 @@ export default defineConfig({
     },
     {
       name: 'webkit-geometry',
-      testMatch: /reader-responsive-geometry\.spec\.mjs/,
+      testMatch: /(reader-responsive-geometry|reader-touch-gestures)\.spec\.mjs/,
       use: {
         browserName: 'webkit',
       },

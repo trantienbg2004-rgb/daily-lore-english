@@ -127,3 +127,70 @@ test('topic pack extracts verbatim UTF-8 evidence from a pinned revision with re
   assert.throws(() => buildPinnedSourceEvidence({ ...page, sourceRevisionUrl: 'https://en.wikipedia.org/w/index.php?oldid=1' }), /revision identity/)
   assert.throws(() => buildPinnedSourceEvidence({ ...page, paragraphDetails: [] }), /no usable verbatim evidence/)
 })
+
+test('ingestContentInbox enforces <=245 chars/page and <=20 chars A/B/C length parity on new batches', async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-inbox-parity-'))
+  try {
+    const inbox = path.join(tmp, 'content-inbox')
+    await fs.mkdir(inbox, { recursive: true })
+    const makePages = (txt) => Array.from({ length: 5 }, () => ({ text: txt, image: 'https://upload.wikimedia.org/wikipedia/commons/a.jpg', caption: 'Archival scene.' }))
+    const balanced220 = 'A'.repeat(220)
+    const skewed240 = 'B'.repeat(242)
+    const over245 = 'C'.repeat(250)
+
+    await fs.writeFile(
+      path.join(inbox, 'batch-parity.json'),
+      JSON.stringify({
+        articles: [
+          {
+            id: 'saga-wiki:ok',
+            sourceUrl: 'https://en.wikipedia.org/wiki/Ok',
+            title: 'Ok Story',
+            levelVariants: {
+              'A1-A2': { headline: 'Ok', pages: makePages(balanced220) },
+              'B1-B2': { headline: 'Ok', pages: makePages('B'.repeat(228)) },
+              'C1-C2': { headline: 'Ok', pages: makePages('C'.repeat(235)) },
+            },
+          },
+          {
+            id: 'saga-wiki:skew',
+            sourceUrl: 'https://en.wikipedia.org/wiki/Skew',
+            title: 'Skew Story',
+            levelVariants: {
+              'A1-A2': { headline: 'Skew', pages: makePages('A'.repeat(210)) },
+              'B1-B2': { headline: 'Skew', pages: makePages(balanced220) },
+              'C1-C2': { headline: 'Skew', pages: makePages(skewed240) },
+            },
+          },
+          {
+            id: 'saga-wiki:over',
+            sourceUrl: 'https://en.wikipedia.org/wiki/Over',
+            title: 'Over Story',
+            levelVariants: {
+              'A1-A2': { headline: 'Over', pages: makePages(balanced220) },
+              'B1-B2': { headline: 'Over', pages: makePages(balanced220) },
+              'C1-C2': { headline: 'Over', pages: makePages(over245) },
+            },
+          },
+        ],
+      }),
+    )
+
+    const appended = []
+    const res = await ingestContentInbox({
+      rootDir: tmp,
+      publishGateFn: async (_root, items) => ({ ok: true, accepted: items, rejected: [] }),
+      appendFn: async (_root, accepted) => { appended.push(...accepted) },
+      pruneFn: async () => [],
+      verifyFn: async () => ({ total: 1, ready: true }),
+    })
+
+    assert.equal(res.accepted.length, 1)
+    assert.equal(res.accepted[0].id, 'saga-wiki:ok')
+    assert.equal(res.rejected.length, 2)
+    assert.match(res.rejected[0].reason, /new_batch_parity:page-1:level_diff_32_over_20/)
+    assert.match(res.rejected[1].reason, /new_batch_length:C1-C2:page-1:char_over_245/)
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true })
+  }
+})

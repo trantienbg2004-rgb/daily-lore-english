@@ -75,9 +75,9 @@
 .reading-mode .story-layer-adjacent.story-layer-next {transform:translate3d(0, 100%, 0)}
 .reading-mode .reader-gesture {
   height:100%; min-height:0; display:flex; flex-direction:column; overflow:hidden;
-  touch-action:none; -webkit-touch-callout:none;
+  touch-action:pan-y; overscroll-behavior:none; -webkit-touch-callout:none;
 }
-.reading-mode .word-token {touch-action:none}
+.reading-mode .word-token {touch-action:pan-y}
 .reading-mode .topbar {flex:0 0 auto; justify-content:flex-start; padding:clamp(8px,1.5vh,17px) 0 clamp(8px,1.3vh,15px)}
 .reading-mode .brand {font-size:clamp(17px,2.4vh,21px); letter-spacing:-.5px}
 .reading-mode .article-heading {flex:0 0 auto; padding:clamp(8px,1.2vh,14px) 0 clamp(7px,1vh,11px)}
