@@ -17,6 +17,7 @@ on:
       - 'scripts/test/adaptive-reading-comfort.test.mjs'
       - 'scripts/test/saga-recommendation-v2.test.mjs'
       - '.github/workflows/qa-smoke-test.yml'
+      - '.github/workflows/prepare-topic-pack.yml'
   workflow_dispatch:
 
 permissions:
