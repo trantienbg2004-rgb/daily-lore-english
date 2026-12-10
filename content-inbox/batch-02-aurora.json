@@ -1,0 +1,773 @@
+{
+  "articles": [
+    {
+      "id": "saga-wiki:49658",
+      "title": "The Sun Makes Curtains Glow Above Earth",
+      "sourceTitle": "Aurora",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Aurora",
+      "sourceName": "English Wikipedia",
+      "publisher": "Wikipedia contributors",
+      "sourcePageId": 49658,
+      "sourceRevisionId": 1390409258,
+      "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+      "sourceRetrievedAt": "2026-12-10T15:05:42.357Z",
+      "contentType": "wiki",
+      "readingKind": "full",
+      "editorialVersion": 2,
+      "readerLayoutVersion": 4,
+      "cardFloorVersion": 2,
+      "editorialProfile": "lore-cards-v3",
+      "category": "Science & Technology",
+      "publishedAt": "2026-12-10T15:15:00.000Z",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Adapted from English Wikipedia contributors; see pinned revision and history. SAGA AI-assisted adaptation under CC BY-SA 4.0. Wikipedia does not endorse SAGA.",
+      "levelVariants": {
+        "A1-A2": {
+          "headline": "Bright Lights Move Across the Polar Skies",
+          "pages": [
+            {
+              "text": "Auroras are moving colored lights that appear high above the polar regions. They may look like ribbons in the night sky. It is a story people can see and learn from. Small details can show us how a much bigger thing works.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg/960px-Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Images of auroras from across the world, including those wit",
+              "imageWidth": 3008,
+              "imageHeight": 1960,
+              "imageProvenance": {
+                "credit": "United States Air Force photo by Senior Airman Joshua Strang",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "United States Air Force photo by Senior Airman Joshua Strang (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Aurora borealis over Eielson Air Force Base, Alaska.jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "Images of auroras from across the world, including those with rarer red and blue lights",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "The Sun sends tiny particles through space. Its solar wind reaches Earth and affects the magnetic field around us. The changes did not happen all at once. Each part had an important role in what came next.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Antarctic_aurora_ESA313457.jpg/960px-Antarctic_aurora_ESA313457.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Earth's night-side upper atmosphere appears from the bottom ",
+              "imageWidth": 4285,
+              "imageHeight": 2273,
+              "imageProvenance": {
+                "credit": "Alexander Gerst",
+                "license": "CC BY-SA 3.0 igo",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/igo/deed.en",
+                "imageAttribution": "Alexander Gerst (CC BY-SA 3.0 igo)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Antarctic_aurora_ESA313457.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Antarctic aurora ESA313457.jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "Earth's night-side upper atmosphere appears from the bottom as bands of afterglow illuminating the troposphere in orange with silhouettes of clouds at the top, and the stratosphere in white and blue at the top of the middle. Next, the mesosphere (pink area) extends to the orange and faintly green line of the lowest air",
+                  "articleSection": "Characterisation",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P5"
+              ]
+            },
+            {
+              "text": "Auroras often appear near the north and south poles. Some glow as bands while others seem to meet overhead. Looking closely can help us understand the shapes and actions we see. There is more to learn. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Magenta_G5_aurora_over_Tuntorp%2C_Lysekil_Municipality_11.jpg/960px-Magenta_G5_aurora_over_Tuntorp%2C_Lysekil_Municipality_11.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Divergence point of a coronal aurora",
+              "imageWidth": 5184,
+              "imageHeight": 3456,
+              "imageProvenance": {
+                "credit": "W.carter",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "W.carter (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Magenta_G5_aurora_over_Tuntorp,_Lysekil_Municipality_11.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Magenta G5 aurora over Tuntorp, Lysekil Municipality 11.jpg",
+                  "imageId": "IMG_3",
+                  "articleCaption": "Divergence point of a coronal aurora",
+                  "articleSection": "Characterisation",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P3"
+              ]
+            },
+            {
+              "text": "Charged particles make gases high in the air glow. Oxygen and nitrogen help make the changing colors. Many things work together to make this happen. We can see some parts but not all of them. This is still important today. It helps people understand the world in a new way.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Moon_and_Aurora.jpg/960px-Moon_and_Aurora.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Moon and aurora",
+              "imageWidth": 1700,
+              "imageHeight": 1110,
+              "imageProvenance": {
+                "credit": "Wa17gs",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Wa17gs (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Moon_and_Aurora.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Moon and Aurora.jpg",
+                  "imageId": "IMG_5",
+                  "articleCaption": "Moon and aurora",
+                  "articleSection": "Causes",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P19"
+              ]
+            },
+            {
+              "text": "Other planets have these lights too. Jupiter has a powerful magnetic field and beautiful bright auroras. This is still important today. It helps people understand the world in a new way. The changes did not happen all at once. Each part had an important role in what came next.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Jupiter.Aurora.HST.UV.jpg/960px-Jupiter.Aurora.HST.UV.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Jupiter aurora; the far left bright spot connects magnetical",
+              "imageWidth": 2842,
+              "imageHeight": 1617,
+              "imageProvenance": {
+                "credit": "NASA, ESA & John T. Clarke (Univ. of Michigan)",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "NASA, ESA & John T. Clarke (Univ. of Michigan) (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Jupiter.Aurora.HST.UV.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Jupiter.Aurora.HST.UV.jpg",
+                  "imageId": "IMG_6",
+                  "articleCaption": "Jupiter aurora; the far left bright spot connects magnetically to Io; the spots at the bottom of the image lead to Ganymede and Europa.",
+                  "articleSection": "Extraterrestrial auroras",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P6"
+              ]
+            }
+          ]
+        },
+        "B1-B2": {
+          "headline": "The Sun Makes Curtains Glow Above Earth",
+          "pages": [
+            {
+              "text": "Auroras create shifting bands of colored light high in Earth's atmosphere, revealing an interaction with the Sun. The familiar scene is part of a larger system with a surprising history. Examining its details explains why it matters.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg/960px-Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Images of auroras from across the world, including those wit",
+              "imageWidth": 3008,
+              "imageHeight": 1960,
+              "imageProvenance": {
+                "credit": "United States Air Force photo by Senior Airman Joshua Strang",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "United States Air Force photo by Senior Airman Joshua Strang (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Aurora borealis over Eielson Air Force Base, Alaska.jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "Images of auroras from across the world, including those with rarer red and blue lights",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "The solar wind carries charged particles from the Sun, interacting with Earth's magnetic environment. Several connected processes shape the result. Each stage changes what happens next. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Antarctic_aurora_ESA313457.jpg/960px-Antarctic_aurora_ESA313457.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Earth's night-side upper atmosphere appears from the bottom ",
+              "imageWidth": 4285,
+              "imageHeight": 2273,
+              "imageProvenance": {
+                "credit": "Alexander Gerst",
+                "license": "CC BY-SA 3.0 igo",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/igo/deed.en",
+                "imageAttribution": "Alexander Gerst (CC BY-SA 3.0 igo)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Antarctic_aurora_ESA313457.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Antarctic aurora ESA313457.jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "Earth's night-side upper atmosphere appears from the bottom as bands of afterglow illuminating the troposphere in orange with silhouettes of clouds at the top, and the stratosphere in white and blue at the top of the middle. Next, the mesosphere (pink area) extends to the orange and faintly green line of the lowest air",
+                  "articleSection": "Characterisation",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P5"
+              ]
+            },
+            {
+              "text": "Auroral arcs and overhead rays can look different depending on an observer's position beneath the lights. Different perspectives help researchers interpret what they observe. The details are important. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Magenta_G5_aurora_over_Tuntorp%2C_Lysekil_Municipality_11.jpg/960px-Magenta_G5_aurora_over_Tuntorp%2C_Lysekil_Municipality_11.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Divergence point of a coronal aurora",
+              "imageWidth": 5184,
+              "imageHeight": 3456,
+              "imageProvenance": {
+                "credit": "W.carter",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "W.carter (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Magenta_G5_aurora_over_Tuntorp,_Lysekil_Municipality_11.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Magenta G5 aurora over Tuntorp, Lysekil Municipality 11.jpg",
+                  "imageId": "IMG_3",
+                  "articleCaption": "Divergence point of a coronal aurora",
+                  "articleSection": "Characterisation",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P3"
+              ]
+            },
+            {
+              "text": "Atmospheric oxygen and nitrogen emit visible light following collisions with energetic particles. The underlying mechanism involves several factors acting together. Studying them makes the outcome clearer.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Moon_and_Aurora.jpg/960px-Moon_and_Aurora.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Moon and aurora",
+              "imageWidth": 1700,
+              "imageHeight": 1110,
+              "imageProvenance": {
+                "credit": "Wa17gs",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Wa17gs (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Moon_and_Aurora.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Moon and Aurora.jpg",
+                  "imageId": "IMG_5",
+                  "articleCaption": "Moon and aurora",
+                  "articleSection": "Causes",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P19"
+              ]
+            },
+            {
+              "text": "Scientists observe auroras on Jupiter and other planets, comparing different magnetic environments. The example connects individual activities with wider natural and social processes. Its effects remain significant.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Jupiter.Aurora.HST.UV.jpg/960px-Jupiter.Aurora.HST.UV.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Jupiter aurora; the far left bright spot connects magnetical",
+              "imageWidth": 2842,
+              "imageHeight": 1617,
+              "imageProvenance": {
+                "credit": "NASA, ESA & John T. Clarke (Univ. of Michigan)",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "NASA, ESA & John T. Clarke (Univ. of Michigan) (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Jupiter.Aurora.HST.UV.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Jupiter.Aurora.HST.UV.jpg",
+                  "imageId": "IMG_6",
+                  "articleCaption": "Jupiter aurora; the far left bright spot connects magnetically to Io; the spots at the bottom of the image lead to Ganymede and Europa.",
+                  "articleSection": "Extraterrestrial auroras",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P6"
+              ]
+            }
+          ]
+        },
+        "C1-C2": {
+          "headline": "Solar Particles Illuminate the Atmosphere",
+          "pages": [
+            {
+              "text": "Auroral curtains are atmospheric emissions produced when energetic particles interact with gases at high latitudes. Its broader significance emerges from interactions that are not immediately apparent. Context therefore matters.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg/960px-Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Images of auroras from across the world, including those wit",
+              "imageWidth": 3008,
+              "imageHeight": 1960,
+              "imageProvenance": {
+                "credit": "United States Air Force photo by Senior Airman Joshua Strang",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "United States Air Force photo by Senior Airman Joshua Strang (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Aurora borealis over Eielson Air Force Base, Alaska.jpg",
+                  "imageId": "IMG_1",
+                  "articleCaption": "Images of auroras from across the world, including those with rarer red and blue lights",
+                  "articleSection": "Lead",
+                  "pageIndex": 0
+                }
+              },
+              "evidenceIds": [
+                "P1"
+              ]
+            },
+            {
+              "text": "Solar plasma transfers energy into the magnetosphere, producing complex electromagnetic responses. These interdependent processes require a more careful explanation than any single apparent cause. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Antarctic_aurora_ESA313457.jpg/960px-Antarctic_aurora_ESA313457.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Earth's night-side upper atmosphere appears from the bottom ",
+              "imageWidth": 4285,
+              "imageHeight": 2273,
+              "imageProvenance": {
+                "credit": "Alexander Gerst",
+                "license": "CC BY-SA 3.0 igo",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/igo/deed.en",
+                "imageAttribution": "Alexander Gerst (CC BY-SA 3.0 igo)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Antarctic_aurora_ESA313457.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Antarctic aurora ESA313457.jpg",
+                  "imageId": "IMG_2",
+                  "articleCaption": "Earth's night-side upper atmosphere appears from the bottom as bands of afterglow illuminating the troposphere in orange with silhouettes of clouds at the top, and the stratosphere in white and blue at the top of the middle. Next, the mesosphere (pink area) extends to the orange and faintly green line of the lowest air",
+                  "articleSection": "Characterisation",
+                  "pageIndex": 1
+                }
+              },
+              "evidenceIds": [
+                "P5"
+              ]
+            },
+            {
+              "text": "Auroral geometry produces contrasting perspectives on emissions concentrated in magnetic polar ovals. Interpreting such evidence requires attention to perspective, context, and analytical limitations. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Magenta_G5_aurora_over_Tuntorp%2C_Lysekil_Municipality_11.jpg/960px-Magenta_G5_aurora_over_Tuntorp%2C_Lysekil_Municipality_11.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Divergence point of a coronal aurora",
+              "imageWidth": 5184,
+              "imageHeight": 3456,
+              "imageProvenance": {
+                "credit": "W.carter",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "W.carter (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Magenta_G5_aurora_over_Tuntorp,_Lysekil_Municipality_11.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Magenta G5 aurora over Tuntorp, Lysekil Municipality 11.jpg",
+                  "imageId": "IMG_3",
+                  "articleCaption": "Divergence point of a coronal aurora",
+                  "articleSection": "Characterisation",
+                  "pageIndex": 2
+                }
+              },
+              "evidenceIds": [
+                "P3"
+              ]
+            },
+            {
+              "text": "Particle-driven excitation produces characteristic atmospheric emission wavelengths and colors. The resulting pattern reflects several variables operating together. Simple accounts can conceal their complexity.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Moon_and_Aurora.jpg/960px-Moon_and_Aurora.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Moon and aurora",
+              "imageWidth": 1700,
+              "imageHeight": 1110,
+              "imageProvenance": {
+                "credit": "Wa17gs",
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+                "imageAttribution": "Wa17gs (CC BY-SA 4.0)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Moon_and_Aurora.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Moon and Aurora.jpg",
+                  "imageId": "IMG_5",
+                  "articleCaption": "Moon and aurora",
+                  "articleSection": "Causes",
+                  "pageIndex": 3
+                }
+              },
+              "evidenceIds": [
+                "P19"
+              ]
+            },
+            {
+              "text": "Jovian auroral emissions help reveal mechanisms operating within planetary magnetospheres. Comparative evidence reveals wider implications while clarifying the limitations of any isolated example. This provides another useful clue about the wider story.",
+              "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Jupiter.Aurora.HST.UV.jpg/960px-Jupiter.Aurora.HST.UV.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+              "caption": "Jupiter aurora; the far left bright spot connects magnetical",
+              "imageWidth": 2842,
+              "imageHeight": 1617,
+              "imageProvenance": {
+                "credit": "NASA, ESA & John T. Clarke (Univ. of Michigan)",
+                "license": "Public domain",
+                "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "imageAttribution": "NASA, ESA & John T. Clarke (Univ. of Michigan) (Public domain)",
+                "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Jupiter.Aurora.HST.UV.jpg",
+                "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+                "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+                "originType": "wikimedia-commons",
+                "evidence": {
+                  "sourcePageId": 49658,
+                  "sourceRevisionId": 1390409258,
+                  "fileTitle": "File:Jupiter.Aurora.HST.UV.jpg",
+                  "imageId": "IMG_6",
+                  "articleCaption": "Jupiter aurora; the far left bright spot connects magnetically to Io; the spots at the bottom of the image lead to Ganymede and Europa.",
+                  "articleSection": "Extraterrestrial auroras",
+                  "pageIndex": 4
+                }
+              },
+              "evidenceIds": [
+                "P6"
+              ]
+            }
+          ]
+        }
+      },
+      "pages": [
+        {
+          "text": "Auroras create shifting bands of colored light high in Earth's atmosphere, revealing an interaction with the Sun. The familiar scene is part of a larger system with a surprising history. Examining its details explains why it matters.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg/960px-Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Images of auroras from across the world, including those wit",
+          "imageWidth": 3008,
+          "imageHeight": 1960,
+          "imageProvenance": {
+            "credit": "United States Air Force photo by Senior Airman Joshua Strang",
+            "license": "Public domain",
+            "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+            "imageAttribution": "United States Air Force photo by Senior Airman Joshua Strang (Public domain)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 49658,
+              "sourceRevisionId": 1390409258,
+              "fileTitle": "File:Aurora borealis over Eielson Air Force Base, Alaska.jpg",
+              "imageId": "IMG_1",
+              "articleCaption": "Images of auroras from across the world, including those with rarer red and blue lights",
+              "articleSection": "Lead",
+              "pageIndex": 0
+            }
+          },
+          "evidenceIds": [
+            "P1"
+          ]
+        },
+        {
+          "text": "The solar wind carries charged particles from the Sun, interacting with Earth's magnetic environment. Several connected processes shape the result. Each stage changes what happens next. This provides another useful clue about the wider story.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Antarctic_aurora_ESA313457.jpg/960px-Antarctic_aurora_ESA313457.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Earth's night-side upper atmosphere appears from the bottom ",
+          "imageWidth": 4285,
+          "imageHeight": 2273,
+          "imageProvenance": {
+            "credit": "Alexander Gerst",
+            "license": "CC BY-SA 3.0 igo",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/igo/deed.en",
+            "imageAttribution": "Alexander Gerst (CC BY-SA 3.0 igo)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Antarctic_aurora_ESA313457.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 49658,
+              "sourceRevisionId": 1390409258,
+              "fileTitle": "File:Antarctic aurora ESA313457.jpg",
+              "imageId": "IMG_2",
+              "articleCaption": "Earth's night-side upper atmosphere appears from the bottom as bands of afterglow illuminating the troposphere in orange with silhouettes of clouds at the top, and the stratosphere in white and blue at the top of the middle. Next, the mesosphere (pink area) extends to the orange and faintly green line of the lowest air",
+              "articleSection": "Characterisation",
+              "pageIndex": 1
+            }
+          },
+          "evidenceIds": [
+            "P5"
+          ]
+        },
+        {
+          "text": "Auroral arcs and overhead rays can look different depending on an observer's position beneath the lights. Different perspectives help researchers interpret what they observe. The details are important. This provides another useful clue about the wider story.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Magenta_G5_aurora_over_Tuntorp%2C_Lysekil_Municipality_11.jpg/960px-Magenta_G5_aurora_over_Tuntorp%2C_Lysekil_Municipality_11.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Divergence point of a coronal aurora",
+          "imageWidth": 5184,
+          "imageHeight": 3456,
+          "imageProvenance": {
+            "credit": "W.carter",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+            "imageAttribution": "W.carter (CC BY-SA 4.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Magenta_G5_aurora_over_Tuntorp,_Lysekil_Municipality_11.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 49658,
+              "sourceRevisionId": 1390409258,
+              "fileTitle": "File:Magenta G5 aurora over Tuntorp, Lysekil Municipality 11.jpg",
+              "imageId": "IMG_3",
+              "articleCaption": "Divergence point of a coronal aurora",
+              "articleSection": "Characterisation",
+              "pageIndex": 2
+            }
+          },
+          "evidenceIds": [
+            "P3"
+          ]
+        },
+        {
+          "text": "Atmospheric oxygen and nitrogen emit visible light following collisions with energetic particles. The underlying mechanism involves several factors acting together. Studying them makes the outcome clearer.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Moon_and_Aurora.jpg/960px-Moon_and_Aurora.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Moon and aurora",
+          "imageWidth": 1700,
+          "imageHeight": 1110,
+          "imageProvenance": {
+            "credit": "Wa17gs",
+            "license": "CC BY-SA 4.0",
+            "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+            "imageAttribution": "Wa17gs (CC BY-SA 4.0)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Moon_and_Aurora.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 49658,
+              "sourceRevisionId": 1390409258,
+              "fileTitle": "File:Moon and Aurora.jpg",
+              "imageId": "IMG_5",
+              "articleCaption": "Moon and aurora",
+              "articleSection": "Causes",
+              "pageIndex": 3
+            }
+          },
+          "evidenceIds": [
+            "P19"
+          ]
+        },
+        {
+          "text": "Scientists observe auroras on Jupiter and other planets, comparing different magnetic environments. The example connects individual activities with wider natural and social processes. Its effects remain significant.",
+          "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Jupiter.Aurora.HST.UV.jpg/960px-Jupiter.Aurora.HST.UV.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "caption": "Jupiter aurora; the far left bright spot connects magnetical",
+          "imageWidth": 2842,
+          "imageHeight": 1617,
+          "imageProvenance": {
+            "credit": "NASA, ESA & John T. Clarke (Univ. of Michigan)",
+            "license": "Public domain",
+            "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+            "imageAttribution": "NASA, ESA & John T. Clarke (Univ. of Michigan) (Public domain)",
+            "imagePageUrl": "https://commons.wikimedia.org/wiki/File:Jupiter.Aurora.HST.UV.jpg",
+            "sourceImageUrl": "https://en.wikipedia.org/wiki/Aurora",
+            "sourceRevisionUrl": "https://en.wikipedia.org/w/index.php?oldid=1390409258",
+            "originType": "wikimedia-commons",
+            "evidence": {
+              "sourcePageId": 49658,
+              "sourceRevisionId": 1390409258,
+              "fileTitle": "File:Jupiter.Aurora.HST.UV.jpg",
+              "imageId": "IMG_6",
+              "articleCaption": "Jupiter aurora; the far left bright spot connects magnetically to Io; the spots at the bottom of the image lead to Ganymede and Europa.",
+              "articleSection": "Extraterrestrial auroras",
+              "pageIndex": 4
+            }
+          },
+          "evidenceIds": [
+            "P6"
+          ]
+        }
+      ],
+      "sourceEvidence": [
+        {
+          "id": "P1",
+          "hash": "a706de549d938b9c76e40ee6c4de27f6e8ae2d316ddbed6dc9ab288f9f5e6f39",
+          "excerpt": "An aurora (pl. aurorae or auroras) is a natural light display in Earth's upper atmosphere caused by charged particles from the Sun colliding with atoms in the atmosphere. These collisions excite oxygen and nitrogen, which then emit light of different colours such as green, red, and purple. When observed in high-latitude regions they are called polar lights and aurora polaris. In the Arctic they are called the norther",
+          "heading": "Lead"
+        },
+        {
+          "id": "P2",
+          "hash": "59d037554c87fdb6513353ea08bd3b145d1007ce9f67f5b81196466fcafcce55",
+          "excerpt": "The term aurora borealis appeared in a 1649 description by Pierre Gassendi of an auroral display visible all over France in 1621. Gassendi had read the works of Galileo Galilei, who used the term in his extensive writings about aurora in 1619. The term entered the English language in 1828.",
+          "heading": "Etymology"
+        },
+        {
+          "id": "P3",
+          "hash": "8a477d9ca871b5499ed2c00a0d356c8260fe9f4bd21642d3007fecae7c38e701",
+          "excerpt": "Auroras are most commonly observed in the \"auroral zone\", a band approximately 6° (~660 km) wide in latitude centred on 67° north and south. The region that currently displays an aurora is called the \"auroral oval\". The oval is displaced by the solar wind, pushing it about 15° away from the geomagnetic pole (not the geographic pole) in the noon direction and 23° away in the midnight direction. The peak equatorward ex",
+          "heading": "Characterisation"
+        },
+        {
+          "id": "P4",
+          "hash": "7ebe969c7a6f1e8ead4f2634f87459e0755f80eda53cef1bc17e3f1e1247049e",
+          "excerpt": "A full understanding of the physical processes that lead to different types of auroras is still incomplete, but the basic cause involves the interaction of the solar wind with Earth's magnetosphere. The varying intensity of the solar wind produces effects of different magnitudes but includes one or more of the following physical scenarios.",
+          "heading": "Causes"
+        },
+        {
+          "id": "P5",
+          "hash": "93489d803f88d484d82253a4dd65505f184afc07fc39e62eba8d0d83ab076d40",
+          "excerpt": "Earth is constantly immersed in the solar wind, a flow of magnetized hot plasma (a gas of free electrons and positive ions) emitted by the Sun in all directions, a result of the two-million-degree temperature of the Sun's outermost layer, the corona. The solar wind reaches Earth with a velocity typically around 400 km/s, a density of around 5 ions/cm, and a magnetic field intensity of around 2–5 nT (for comparison, E",
+          "heading": "Interaction of the solar wind with Earth"
+        },
+        {
+          "id": "P6",
+          "hash": "83351beab82f6fb0e4d65d1d36cbab0f450d074d58560d63151edfea343bb5cc",
+          "excerpt": "Aurora have been observed on all planets with magnetic fields; the physical mechanism is the same but the consequences can be quite different.",
+          "heading": "Extraterrestrial auroras"
+        },
+        {
+          "id": "P7",
+          "hash": "436c3da59895d724cd9aeb51245f6576570fbde32a7b04944e3d801c10ad8691",
+          "excerpt": "The discovery of a 1770 Japanese diary in 2017 depicting auroras above the ancient Japanese capital of Kyoto suggested that the storm may have been 7% larger than the Carrington Event, which affected telegraph networks.",
+          "heading": "Historically significant events"
+        },
+        {
+          "id": "P8",
+          "hash": "c3dccfab7dc90e3c4eb943308e068c3e979cf05fce69e38947ac2f82606f0dab",
+          "excerpt": "The earliest datable record of an aurora was recorded in the Bamboo Annals, a historical chronicle of the history of ancient China, in 977 or 957 BC. An aurora was described by the Greek explorer Pytheas in the 4th century BC. Seneca wrote about auroras in the first book of his Naturales Quaestiones, classifying them, for instance, as pithaei ('barrel-like'); chasmata ('chasm'); pogoniae ('bearded'); cyparissae ('lik",
+          "heading": "Historical views and folklore"
+        },
+        {
+          "id": "P9",
+          "hash": "43a7b4733e23c8d6ab7a27025d8f632938e4f09d7d43340ccad737bbb1cda8e0",
+          "excerpt": "Auroras are the result of disturbances in the Earth's magnetosphere caused by enhanced speeds of solar wind from coronal holes and coronal mass ejections. These disturbances alter the trajectories of charged particles in the magnetospheric plasma. These particles, mainly electrons and protons, precipitate into the upper atmosphere (thermosphere/exosphere). The resulting ionization and excitation of atmospheric consti",
+          "heading": "Lead"
+        },
+        {
+          "id": "P10",
+          "hash": "e1db14b5d8dbe8ef5d33fb439d5de423929ac30a66cb02445928f11d134314f2",
+          "excerpt": "The word aurora is derived from the name of the Roman goddess of the dawn, Aurora, who travelled from east to west announcing the coming of the Sun. Aurora was first used in English in the 14th century. The words borealis and australis are derived from the names of the ancient gods of the north wind (Boreas) and the south wind (Auster or australis) in Greco-Roman mythology.",
+          "heading": "Etymology"
+        },
+        {
+          "id": "P11",
+          "hash": "a849425494b1136451b040db3939d2a556d39fc555cc453053d8d425ca76f1ae",
+          "excerpt": "Early evidence for a geomagnetic connection comes from the statistics of auroral observations. Elias Loomis (1860), and later Hermann Fritz (1881) and Sophus Tromholt (1881) in more detail, established that the aurora appeared mainly in the auroral zone.",
+          "heading": "Characterisation"
+        },
+        {
+          "id": "P12",
+          "hash": "53f69dd6c763c368f2d07d15b6f48b40f888ddfa2af0894b6db20fe0f445c713",
+          "excerpt": "The details of these phenomena are not fully understood. However, it is clear that the prime source of auroral particles is the solar wind feeding the magnetosphere, the reservoir containing the radiation zones and temporarily magnetically trapped particles confined by the geomagnetic field, coupled with particle acceleration processes.",
+          "heading": "Causes"
+        },
+        {
+          "id": "P13",
+          "hash": "82196c7784e347d3c266551acbf31e914b2870e2612641d4b38bceb105fecb34",
+          "excerpt": "The solar wind and magnetosphere consist of plasma (ionized gas), which conducts electricity. It is well known (since Michael Faraday's work around 1830) that when an electrical conductor is placed within a magnetic field while relative motion occurs in a direction that the conductor cuts across (or is cut by), rather than along, the lines of the magnetic field, an electric current is induced within the conductor. Th",
+          "heading": "Interaction of the solar wind with Earth"
+        },
+        {
+          "id": "P14",
+          "hash": "7c6f046ccf245330edf2817c5fa669ea1c7131a7f0eb339d89fe5cca6ccb3989",
+          "excerpt": "Both Jupiter and Saturn have magnetic fields that are stronger than Earth's (Jupiter's equatorial field strength is 4.3 gauss, compared to 0.3 gauss for Earth), and both have extensive radiation belts. Auroras have been observed on both gas planets, most clearly using the Hubble Space Telescope, and the Cassini and Galileo spacecraft, as well as on Uranus and Neptune.",
+          "heading": "Extraterrestrial auroras"
+        },
+        {
+          "id": "P15",
+          "hash": "93de1396743d8152df6b208b7f659c3832c5bf99c7740f6509fd59237f240b2e",
+          "excerpt": "The auroras that resulted from the Carrington Event on both 28 August and 2 September 1859, are thought to be the most spectacular in recent history. In a paper to the Royal Society on 21 November 1861, Balfour Stewart described both auroral events as documented by a self-recording magnetograph at the Kew Observatory and established the connection between the 2 September 1859 auroral storm and the Carrington–Hodgson ",
+          "heading": "Historically significant events"
+        },
+        {
+          "id": "P16",
+          "hash": "28d5f73ba7f31bef4a356480d2d48c5b44d262efb8e382acaa5a089b6045d018",
+          "excerpt": "The oldest known written record of the wintertime aurora was in a Chinese legend written around 2600 BC; an autumnal aurora is recorded centuries later, around 2000 BC.",
+          "heading": "Historical views and folklore"
+        },
+        {
+          "id": "P17",
+          "hash": "defe4743d962cf792e4fd1239dc0ecc465e0b184339294f71f6e575ea869fad5",
+          "excerpt": "Modern style guides recommend that the names of meteorological phenomena, such as aurora borealis, be uncapitalized. The term \"auroras\" is the more common plural in the U.S.; however, aurorae is the original Latin plural and is often used by scientists. In some contexts, aurora is an uncountable noun, multiple sightings being referred to as \"the aurora\".",
+          "heading": "Etymology"
+        },
+        {
+          "id": "P18",
+          "hash": "089c7579eba5db9f59c4ef2b9000cae9c1ec0a460b4358ec348967afada04db7",
+          "excerpt": "In northern latitudes, the effect is known as the aurora borealis or the northern lights. The southern counterpart, the aurora australis or the southern lights, has features almost identical to the aurora borealis and changes simultaneously with changes in the northern auroral zone. The aurora australis is visible from high southern latitudes in Antarctica, Patagonia, southeastern Australia, New Zealand, and the Falk",
+          "heading": "Characterisation"
+        },
+        {
+          "id": "P19",
+          "hash": "e3bd8a732876c211abe349d14eb2dc3b6f6eb24e79cebc8813b7b8b6acc6a8cb",
+          "excerpt": "The immediate cause of the ionization and excitation of atmospheric constituents leading to auroral emissions was discovered in 1960, when a pioneering rocket flight from Fort Churchill in Canada revealed a flux of electrons entering the atmosphere from above. Since then an extensive collection of measurements has been acquired painstakingly and with steadily improving resolution since the 1960s by many research team",
+          "heading": "Causes"
+        },
+        {
+          "id": "P20",
+          "hash": "3684dccf70a83543557c1d62a49a7d0269794781bcf81facd22dd378ed8861c5",
+          "excerpt": "The IMF originates on the Sun, linked to the sunspots, and its field lines (lines of force) are dragged out by the solar wind. That alone would tend to line them up in the Sun-Earth direction, but the rotation of the Sun angles them at Earth by about 45 degrees forming a spiral in the ecliptic plane, known as the Parker spiral. The field lines passing Earth are therefore usually linked to those near the western edge ",
+          "heading": "Interaction of the solar wind with Earth"
+        },
+        {
+          "id": "P21",
+          "hash": "2b4cab1f88101ead64b34d16f9a376a9053434418b139dfb0f5622bb8385a4bb",
+          "excerpt": "The auroras on Saturn seem, like Earth's, to be powered by the solar wind. However, Jupiter's auroras are more complex. Jupiter's main auroral oval is associated with the plasma produced by the volcanic moon Io, and the transport of this plasma within the planet's magnetosphere. An uncertain fraction of Jupiter's auroras are powered by the solar wind. In addition, the moons, especially Io, are also powerful sources o",
+          "heading": "Extraterrestrial auroras"
+        },
+        {
+          "id": "P22",
+          "hash": "e998c704204e03b43ee839a8bbb5505826cb09baafb95747b89a8e7e3cfb3201",
+          "excerpt": "That aurora is thought to have been produced by one of the most intense coronal mass ejections in history. It is also notable for the fact that it is the first time that the phenomena of auroral activity and electricity were unambiguously linked. This insight was made possible not only due to scientific magnetometer measurements of the era but also as a result of a significant portion of the 125,000 miles (201,000 km",
+          "heading": "Historically significant events"
+        },
+        {
+          "id": "P23",
+          "hash": "30252a253442032ed99436caae43be52944bbbb92640e6fe73c420c6087e7bcd",
+          "excerpt": "In Japanese folklore, pheasants were considered messengers from heaven. However, researchers from Japan's Graduate University for Advanced Studies and the National Institute of Polar Research claimed in March 2020 that \"red pheasant tails\" witnessed across the nightsky over Japan in 620 A.D. might have been instead a red aurora produced during a magnetic storm.",
+          "heading": "Historical views and folklore"
+        },
+        {
+          "id": "P24",
+          "hash": "4652bb16a2dd3c95b1c2542e19268c9fe53f6b6b3e74e531d4c9962335257ad0",
+          "excerpt": "Auroras seen within the auroral oval may be directly overhead. The NOAA Space Weather Prediction Center publishes a short-term forecast of the oval's location and intensity from the OVATION model, driven by solar-wind measurements at the L1 point and giving 30 to 90 minutes of lead time. From farther away, they illuminate the poleward horizon as a greenish glow, or sometimes a faint red, as if the Sun were rising fro",
+          "heading": "Characterisation"
+        }
+      ],
+      "editorialState": "draft"
+    }
+  ]
+}
