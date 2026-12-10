@@ -1,0 +1,40 @@
+name: Prepare Topic Pack
+
+on:
+  workflow_dispatch:
+    inputs:
+      titles:
+        description: Comma-separated English Wikipedia titles (e.g. "Penicillin,Tea,Octopus,Marathon,Printing Press")
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Prepare Verified Wikimedia Topic Pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm ci || npm install --no-audit --no-fund
+
+      - name: Generate verified topic pack
+        env:
+          TOPIC_TITLES: ${{ github.event.inputs.titles }}
+        run: node scripts/prepare-topic-pack.mjs --titles="$TOPIC_TITLES" --out=content-inbox/topic-packs/topic-pack.json
+
+      - name: Upload topic pack artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: saga-topic-pack-${{ github.run_id }}
+          path: content-inbox/topic-packs/topic-pack.json
+          retention-days: 14

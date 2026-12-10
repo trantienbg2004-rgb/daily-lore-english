@@ -47,8 +47,23 @@ export async function buildReaderIndex(root=base){
  await fs.rename(manifestFile+'.tmp',manifestFile)
  return {count:entries.length,shards:manifest.chunks,bytes:Buffer.byteLength(JSON.stringify(index)),checksum}
 }
+export async function pruneStaleWikiIndexes(root=base){
+ const dir=path.join(root,'public','wiki-reader')
+ const manifest=JSON.parse(await fs.readFile(path.join(dir,'manifest.json'),'utf8'))
+ const files=await fs.readdir(dir).catch(()=>[])
+ const removed=[]
+ for(const file of files){
+  if(/^catalog-index-[0-9a-f]{12}\.json$/.test(file)&&file!==manifest.catalogIndex){
+   await fs.unlink(path.join(dir,file))
+   removed.push(file)
+  }
+ }
+ return removed
+}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- verifyWikiRelease().then(v=>console.log(`SAGA WIKI INDEX: ${v.total} stories, ready=${v.ready}`)).catch(e=>{console.error(e);process.exitCode=1})
+ pruneStaleWikiIndexes(base)
+  .then(removed=>verifyWikiRelease().then(v=>console.log(`SAGA WIKI INDEX: ${v.total} stories, ready=${v.ready}${removed.length?`, pruned=${removed.join(',')}`:''}`)))
+  .catch(e=>{console.error(e);process.exitCode=1})
 }
 
 export async function verifyWikiRelease(root=base,{requirePhotoPerPage=false}={}){

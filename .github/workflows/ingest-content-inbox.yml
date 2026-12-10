@@ -1,0 +1,74 @@
+name: Ingest Content Inbox
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: Optional batch filename inside content-inbox/
+        required: false
+        default: ''
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - 'content-inbox/*.json'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  ingest:
+    name: Validate & Stage V3 Batch to Draft PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm ci || npm install --no-audit --no-fund
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run content-inbox ingestion gate
+        env:
+          BATCH_FILE: ${{ github.event.inputs.file || '' }}
+        run: |
+          if [ -n "$BATCH_FILE" ]; then
+            node scripts/ingest-content-inbox.mjs --file="$BATCH_FILE"
+          else
+            node scripts/ingest-content-inbox.mjs
+          fi
+
+      - name: Verify index, lore, lint & build
+        run: |
+          node scripts/build-reader-index.mjs
+          node scripts/lore-verify.mjs
+          npm run lint
+          npm run build
+
+      - name: Open Draft PR if catalog updated
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git status --porcelain public/wiki-reader/ | grep -q .; then
+            BRANCH="chore/inbox-ingest-$(date +%Y%m%d-%H%M%S)"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git checkout -b "$BRANCH"
+            git add public/wiki-reader/ content-inbox/
+            git commit -m "content(v3): ingest validated content-inbox batch"
+            git push -u origin "$BRANCH"
+            gh pr create --draft --base main --head "$BRANCH" \
+              --title "content(v3): automated content-inbox batch ($BRANCH)" \
+              --body "Automated V3 ingestion passed 8/8 shared publish gates. Awaiting QA Smoke Test & Owner merge approval."
+          else
+            echo "No accepted catalog changes to open PR."
+          fi

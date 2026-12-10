@@ -22,14 +22,14 @@ Machine-readable source of truth: [`src/lib/v3ContentUiContract.js`](../src/lib/
 
 ## 3. Per-Level V3 Content Budgets (A / B / C)
 
-| Level | Page Slot | Hard Min Chars | Target Chars | Hard Max Chars | Companion Words | Headline Max | Caption Max | Pages |
+| Level | Page Slot | Hard Min Chars | Recommended Target | Hard Max Chars | Companion Words | Headline Max | Caption Max | Pages |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `A1-A2` | Page 1 (title + photo) | `205` | `215–255` | `285` | `30–58` | `44` | `64` | `4–8` (rec `5–6`) |
-| `A1-A2` | Pages `2..N` | `205` | `220–260` | `285` | `30–58` | `44` | `64` | `4–8` |
-| `B1-B2` | Page 1 (title + photo) | `205` | `220–260` | `285` | `28–54` | `44` | `64` | `4–8` |
-| `B1-B2` | Pages `2..N` | `205` | `225–265` | `285` | `28–54` | `44` | `64` | `4–8` |
-| `C1-C2` | Page 1 (title + photo) | `205` | `225–265` | `285` | `24–50` | `44` | `64` | `4–8` |
-| `C1-C2` | Pages `2..N` | `205` | `230–270` | `285` | `24–50` | `44` | `64` | `4–8` |
+| `A1-A2` | Page 1 (title + photo) | `205` | `240–265` | `285` | `30–58` | `44` | `64` | `4–8` (rec `5–6`) |
+| `A1-A2` | Pages `2..N` | `205` | `240–265` | `285` | `30–58` | `44` | `64` | `4–8` |
+| `B1-B2` | Page 1 (title + photo) | `205` | `240–265` | `285` | `28–54` | `44` | `64` | `4–8` |
+| `B1-B2` | Pages `2..N` | `205` | `240–265` | `285` | `28–54` | `44` | `64` | `4–8` |
+| `C1-C2` | Page 1 (title + photo) | `205` | `240–265` | `285` | `24–50` | `44` | `64` | `4–8` |
+| `C1-C2` | Pages `2..N` | `205` | `240–265` | `285` | `24–50` | `44` | `64` | `4–8` |
 
 ## 4. Layout State & Edge-Case Rules (E1.1)
 

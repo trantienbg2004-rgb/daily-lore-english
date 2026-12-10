@@ -1,0 +1,103 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { pruneStaleWikiIndexes } from '../build-reader-index.mjs'
+import { FIXED_E3_CANARY_IDS, detectGitE3Scope, isContentOnlyChange, selectE3Scope } from '../lib/e3ScopeSelector.mjs'
+import { ingestContentInbox } from '../ingest-content-inbox.mjs'
+
+test('pruneStaleWikiIndexes removes old catalog-index-*.json files and keeps only manifest.catalogIndex', async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-prune-idx-'))
+  try {
+    const wikiDir = path.join(tmp, 'public', 'wiki-reader')
+    await fs.mkdir(wikiDir, { recursive: true })
+    await fs.writeFile(path.join(wikiDir, 'manifest.json'), JSON.stringify({ catalogIndex: 'catalog-index-111111111111.json' }))
+    await fs.writeFile(path.join(wikiDir, 'catalog-index-111111111111.json'), '{}')
+    await fs.writeFile(path.join(wikiDir, 'catalog-index-000000000000.json'), '{}')
+    await fs.writeFile(path.join(wikiDir, 'catalog-index-aaaaaaaaaaaa.json'), '{}')
+
+    const removed = await pruneStaleWikiIndexes(tmp)
+    assert.deepEqual(removed.sort(), ['catalog-index-000000000000.json', 'catalog-index-aaaaaaaaaaaa.json'])
+    const remaining = await fs.readdir(wikiDir)
+    assert.deepEqual(remaining.sort(), ['catalog-index-111111111111.json', 'manifest.json'])
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true })
+  }
+})
+
+test('e3ScopeSelector picks pr-fast (changed + 5 canaries) on content-only diffs and full on code/CSS diffs', () => {
+  const stories = [
+    ...FIXED_E3_CANARY_IDS.map((url, i) => ({ id: `saga-wiki:${i}`, sourceUrl: url })),
+    { id: 'saga-wiki:999', sourceUrl: 'https://en.wikipedia.org/wiki/Compass' },
+    { id: 'saga-wiki:998', sourceUrl: 'https://en.wikipedia.org/wiki/Sheep' },
+  ]
+
+  assert.equal(isContentOnlyChange(['public/wiki-reader/0001.json', 'public/wiki-reader/manifest.json']), true)
+  assert.equal(isContentOnlyChange(['public/wiki-reader/0001.json', 'src/App.css']), false)
+
+  const fast = selectE3Scope({
+    changedFiles: ['public/wiki-reader/0001.json'],
+    changedStoryIds: ['https://en.wikipedia.org/wiki/Compass'],
+    stories,
+  })
+  assert.equal(fast.mode, 'pr-fast')
+  assert.equal(fast.ids.length, 6)
+  assert.ok(fast.ids.includes('https://en.wikipedia.org/wiki/Compass'))
+  assert.ok(!fast.ids.includes('https://en.wikipedia.org/wiki/Sheep'))
+
+  const full = selectE3Scope({
+    changedFiles: ['src/App.jsx', 'public/wiki-reader/0001.json'],
+    changedStoryIds: ['https://en.wikipedia.org/wiki/Compass'],
+    stories,
+  })
+  assert.equal(full.mode, 'full')
+  assert.equal(full.ids.length, stories.length)
+
+  const fallback = detectGitE3Scope({ baseRef: 'refs/heads/non-existent-merge-base-999', headRef: 'HEAD' })
+  assert.equal(fallback.mode, 'full')
+  assert.equal(fallback.reason, 'git-diff-fallback-full')
+  assert.ok(fallback.ids.length >= 14)
+})
+
+test('ingestContentInbox accepts valid stories, blocks failed stories, and writes structured failure reports without polluting catalog', async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-inbox-'))
+  try {
+    const inbox = path.join(tmp, 'content-inbox')
+    await fs.mkdir(inbox, { recursive: true })
+    await fs.writeFile(
+      path.join(inbox, 'batch-pass.json'),
+      JSON.stringify({ articles: [{ id: 'saga-wiki:1', sourceUrl: 'https://en.wikipedia.org/wiki/Compass', title: 'Compass' }] }),
+    )
+    await fs.writeFile(
+      path.join(inbox, 'batch-fail.json'),
+      JSON.stringify({ articles: [{ id: 'saga-wiki:2', sourceUrl: 'https://en.wikipedia.org/wiki/Bad', title: 'Bad Story' }] }),
+    )
+
+    const appended = []
+    const res = await ingestContentInbox({
+      rootDir: tmp,
+      publishGateFn: async (_root, items) => {
+        if (items[0].id === 'saga-wiki:1') return { ok: true, accepted: items, rejected: [] }
+        return { ok: false, accepted: [], rejected: [{ story: items[0], reason: 'A1-A2:page-1:char_under_205' }] }
+      },
+      appendFn: async (_root, accepted) => { appended.push(...accepted) },
+      pruneFn: async () => [],
+      verifyFn: async () => ({ total: 1, ready: true }),
+    })
+
+    assert.equal(res.accepted.length, 1)
+    assert.equal(res.rejected.length, 1)
+    assert.equal(appended.length, 1)
+    assert.equal(appended[0].id, 'saga-wiki:1')
+
+    // Passing file moved to processed/, failing file stayed out of catalog and generated report
+    const processedFiles = await fs.readdir(path.join(inbox, 'processed'))
+    assert.deepEqual(processedFiles, ['batch-pass.json'])
+    const reportJson = JSON.parse(await fs.readFile(path.join(inbox, 'reports', 'batch-fail.report.json'), 'utf8'))
+    assert.equal(reportJson.rejectedCount, 1)
+    assert.match(reportJson.rejected[0].reason, /char_under_205/)
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true })
+  }
+})
