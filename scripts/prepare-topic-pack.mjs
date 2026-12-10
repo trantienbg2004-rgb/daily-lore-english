@@ -29,22 +29,34 @@ export async function prepareTopicPack({ titles = [], rootDir = ROOT } = {}) {
       pack.push({ title, skipped: true, reason: page ? 'already-in-catalog' : 'not-found' })
       continue
     }
-    const photoRes = await collectTwoTierArticlePhotos(page, { minPhotos: 5, maxPhotos: 6 })
+    const photoRes = await collectTwoTierArticlePhotos(page, { minPhotos: 5, maxPhotos: 8 })
     const photos = Array.isArray(photoRes) ? photoRes : (photoRes?.photos || [])
     const verifiedPhotos = []
     for (const ph of photos) {
+      const w = Number(ph.width || 0)
+      const h = Number(ph.height || 0)
+      const aspect = h > 0 ? w / h : 0
+      const credit = ph.provenance?.credit || ph.artist || ''
+      const license = ph.provenance?.license || ph.license || ''
+      if (w < 640 || h < 350 || aspect < 0.65 || aspect > 2.0 || !credit || !license) continue
       const res = await fetch(ph.url, { method: 'HEAD', headers: { 'User-Agent': 'SAGA-TopicPack/1.0' } }).catch(() => null)
       if (res?.status === 200) {
         verifiedPhotos.push({
           url: ph.url,
-          width: ph.width,
-          height: ph.height,
+          width: w,
+          height: h,
+          aspect: Number(aspect.toFixed(2)),
+          fileTitle: ph.fileTitle || '',
+          sectionHeading: ph.sectionHeading || '',
           caption: ph.caption || '',
-          artist: ph.artist || '',
-          license: ph.license || '',
-          sourcePage: ph.sourcePage || '',
+          artist: credit,
+          license,
+          licenseUrl: ph.provenance?.licenseUrl || '',
+          imageAttribution: ph.provenance?.imageAttribution || `${credit} (${license})`,
+          sourcePage: ph.provenance?.imagePageUrl || ph.sourcePage || '',
         })
       }
+      await new Promise(r => setTimeout(r, 150))
     }
     pack.push({
       title: page.sourceTitle,

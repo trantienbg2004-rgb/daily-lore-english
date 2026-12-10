@@ -52,11 +52,21 @@ function readShardStoryMap(ref, shardPath, cwd) {
 }
 
 export function detectGitE3Scope({ baseRef = 'origin/main', headRef = 'HEAD', cwd = process.cwd() } = {}) {
-  const diffOut = execFileSync('git', ['diff', '--name-only', `${baseRef}...${headRef}`], { cwd, encoding: 'utf8' })
-  const changedFiles = diffOut.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
   const wikiDir = path.join(cwd, 'public', 'wiki-reader')
   const shards = fs.readdirSync(wikiDir).filter(f => /^\d{4}\.json$/.test(f)).sort()
   const stories = shards.flatMap(f => JSON.parse(fs.readFileSync(path.join(wikiDir, f), 'utf8')))
+
+  let changedFiles = []
+  try {
+    const diffOut = execFileSync('git', ['diff', '--name-only', `${baseRef}...${headRef}`], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+    changedFiles = diffOut.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+  } catch {
+    return {
+      mode: 'full',
+      ids: stories.map(s => s?.sourceUrl || s?.id).filter(Boolean),
+      reason: 'git-diff-fallback-full',
+    }
+  }
 
   const changedStoryIds = []
   if (isContentOnlyChange(changedFiles)) {
