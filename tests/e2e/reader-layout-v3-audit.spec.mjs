@@ -77,7 +77,10 @@ async function measureCurrentPage(page) {
       imgBottom: imgRect?.bottom ?? 0,
       capTop: capRect?.top ?? 0,
       capBottom: capRect?.bottom ?? 0,
+      capRight: capRect?.right ?? 0,
       textTop: textRect?.top ?? 0,
+      textLeft: textRect?.left ?? 0,
+      readerMode: document.querySelector('.app-shell')?.getAttribute('data-reader-mode') || 'portrait',
       h1Bottom: h1Rect?.bottom ?? 0,
       hasImage: Boolean(imgRect && imgRect.width > 0 && imgRect.height > 0),
       imgLoaded: Boolean(!img || (img.complete && img.naturalWidth > 0)),
@@ -143,7 +146,11 @@ for (const vp of [...MOBILE_VIEWPORTS, DESKTOP_VIEWPORT]) {
             expect(m.aspectDelta, `${vp.name} ${lv.key} p${p} aspect distortion`).toBeLessThanOrEqual(0.08)
             if (m.capTop > 0) {
               expect(m.imgBottom, `${vp.name} ${lv.key} p${p} image overlaps caption`).toBeLessThanOrEqual(m.capTop + 2)
-              expect(m.capBottom, `${vp.name} ${lv.key} p${p} caption overlaps body`).toBeLessThanOrEqual(m.textTop + 2)
+              if (m.readerMode === 'desktop' || m.readerMode === 'compact-landscape') {
+                expect(m.capRight, `${vp.name} ${lv.key} p${p} media column overlaps body column`).toBeLessThanOrEqual(m.textLeft + 2)
+              } else {
+                expect(m.capBottom, `${vp.name} ${lv.key} p${p} caption overlaps body`).toBeLessThanOrEqual(m.textTop + 2)
+              }
             }
           }
 

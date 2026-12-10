@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { validateStoryContract, isTruncatedCaptionPhrase, CAPTION_MAX_CHARS } from './storyContract.mjs'
+import { evaluateV3ContentUiContract } from '../../src/lib/v3ContentUiContract.js'
 import { evaluateAbsoluteCEFRGate } from '../wiki/cefrProfiler.mjs'
 import { validateBatchDictionaryPreflight } from './dictionaryPreflightGate.mjs'
 import { verifyStagedCandidateLayout } from './stagedLayoutGate.mjs'
@@ -93,6 +94,10 @@ export async function runSharedPublishGate(rootDir, candidates, {
       if (isV3) {
         const contract = validateStoryContract(story, { enforceMaxChars, requirePhotoDimensions: true })
         if (!contract.ok) issues.push(...contract.errors)
+        if (enforceMaxChars && story?.editorialProfile === 'lore-cards-v3') {
+          const uiContract = evaluateV3ContentUiContract(story)
+          if (!uiContract.ok) issues.push(...uiContract.errors.map(e => `v3_ui_contract:${e}`))
+        }
       } else {
         for (const [lv, data] of Object.entries(story?.levelVariants || {})) {
           const h = String(data?.headline || '').trim()

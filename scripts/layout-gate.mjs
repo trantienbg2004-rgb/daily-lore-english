@@ -9,12 +9,10 @@ const WIKI_DIR = path.join(ROOT, 'public', 'wiki-reader')
 
 export const LAYOUT_GATE_VIEWPORTS = [
   { name: '320x568', width: 320, height: 568 },
-  { name: '375x560', width: 375, height: 560 },
-  { name: '360x640', width: 360, height: 640 },
-  { name: '390x844', width: 390, height: 844 },
-  { name: '414x736', width: 414, height: 736 },
-  { name: '430x932', width: 430, height: 932 },
-  { name: '1280x800', width: 1280, height: 800 },
+  { name: '360x800', width: 360, height: 800 },
+  { name: '844x390', width: 844, height: 390 },
+  { name: '768x1024', width: 768, height: 1024 },
+  { name: '1440x900', width: 1440, height: 900 },
 ]
 
 export const LAYOUT_GATE_LEVELS = [
@@ -213,22 +211,52 @@ async function measureCurrentPage(page) {
 
     const textRect = rect(textEl)
     const pagerRect = rect(pager)
+    const mediaRect = rect(layer?.querySelector('.article-media'))
     const imgRect = rect(img)
     const capRect = rect(caption)
     const navRect = rect(bottomNav)
+    const readerMode = document.querySelector('.app-shell')?.getAttribute('data-reader-mode') || 'portrait'
+    const navIsSideRail = Boolean(navRect && navRect.width < 120 && navRect.height > 200)
+
+    const frameRect = rect(frame)
+    const frameOvY = frame ? getComputedStyle(frame).overflowY : 'visible'
+    const frameCanScroll = frameOvY === 'auto' || frameOvY === 'scroll'
+    const cardEl = layer?.querySelector('.reading-card')
+    const cardOvY = cardEl ? getComputedStyle(cardEl).overflowY : 'visible'
+    const cardCanScroll = cardOvY === 'auto' || cardOvY === 'scroll'
 
     let lastLineBottom = 0
-    if (textEl) {
-      const walker = document.createTreeWalker(textEl, NodeFilter.SHOW_TEXT)
-      let node
-      const range = document.createRange()
-      while ((node = walker.nextNode())) {
-        if (!node.nodeValue || !node.nodeValue.trim()) continue
-        range.selectNodeContents(node)
-        for (const r of range.getClientRects()) {
-          if (r.height > 0) lastLineBottom = Math.max(lastLineBottom, r.bottom)
+    const measureLastLine = () => {
+      let maxB = 0
+      if (textEl) {
+        const walker = document.createTreeWalker(textEl, NodeFilter.SHOW_TEXT)
+        let node
+        const range = document.createRange()
+        while ((node = walker.nextNode())) {
+          if (!node.nodeValue || !node.nodeValue.trim()) continue
+          range.selectNodeContents(node)
+          for (const r of range.getClientRects()) {
+            if (r.height > 0) maxB = Math.max(maxB, r.bottom)
+          }
         }
       }
+      return maxB
+    }
+    lastLineBottom = measureLastLine()
+
+    // Harmonized natural scroll reachability: if content scrolls inside an intended scroller,
+    // verify the last glyph line is reachable above pagerTop when scrolled to bottom, then reset.
+    let scrolledLastLineBottom = lastLineBottom
+    if (frame && frameCanScroll && frame.scrollHeight - frame.clientHeight > 2) {
+      const prevSt = frame.scrollTop
+      frame.scrollTop = frame.scrollHeight
+      scrolledLastLineBottom = measureLastLine()
+      frame.scrollTop = prevSt
+    } else if (cardEl && cardCanScroll && cardEl.scrollHeight - cardEl.clientHeight > 2) {
+      const prevSt = cardEl.scrollTop
+      cardEl.scrollTop = cardEl.scrollHeight
+      scrolledLastLineBottom = measureLastLine()
+      cardEl.scrollTop = prevSt
     }
 
     const naturalRatio = img && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 0
@@ -239,15 +267,23 @@ async function measureCurrentPage(page) {
       pageTotal: Number(pager?.getAttribute('data-page-total') || 1),
       docOverflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       frameScrollOverflowY: frame ? frame.scrollHeight - frame.clientHeight : 0,
+      frameCanScroll,
+      cardCanScroll,
+      surfaceBottom: frameRect?.bottom ?? 0,
       textWords: (textEl?.innerText || '').trim().split(/\s+/).filter(Boolean).length,
       lastLineBottom,
+      scrolledLastLineBottom,
       pagerTop: pagerRect?.top ?? 0,
       pagerBottom: pagerRect?.bottom ?? 0,
       navTop: navRect?.top ?? 99999,
       imgBottom: imgRect?.bottom ?? 0,
+      mediaRight: mediaRect?.right ?? 0,
       capTop: capRect?.top ?? 0,
       capBottom: capRect?.bottom ?? 0,
       textTop: textRect?.top ?? 0,
+      textLeft: textRect?.left ?? 0,
+      readerMode,
+      navIsSideRail,
       hasImage: Boolean(imgRect && imgRect.width > 0 && imgRect.height > 0),
       imgLoaded: Boolean(!img || (img.complete && img.naturalWidth > 0)),
       aspectDelta: naturalRatio && renderedRatio ? Math.abs(naturalRatio - renderedRatio) : 0,
@@ -348,17 +384,23 @@ export async function runLayoutGate({
                 await waitForSettledReaderState(page, { expectedPage: p, expectedLevelAria: lv.ariaLabel, timeoutMs })
               }
               const m = p === 1 ? cur : await measureCurrentPage(page)
-              const overflowPx = Number((m.lastLineBottom - m.pagerTop).toFixed(1))
+              const overflowPx = Number((m.scrolledLastLineBottom - m.pagerTop).toFixed(1))
               const issues = []
+              const isTwoCol = m.readerMode === 'desktop' || m.readerMode === 'compact-landscape'
+              const hasIntendedScroller = m.frameCanScroll || (isTwoCol && m.cardCanScroll)
+              const maxAllowedScrollY = vp.width <= 359 || vp.height <= 420 ? 180 : 120
               if (m.docOverflowX > 1) issues.push(`docOverflowX=${m.docOverflowX}`)
-              if (m.frameScrollOverflowY > 2) issues.push(`frameScrollY=${m.frameScrollOverflowY}`)
+              if (m.surfaceBottom > m.pagerTop + 2) issues.push(`surfaceOverlapPager=+${(m.surfaceBottom - m.pagerTop).toFixed(1)}px`)
+              if (m.frameScrollOverflowY > 2 && !hasIntendedScroller) issues.push(`unscrollableOverflowY=${m.frameScrollOverflowY}`)
+              if (m.frameScrollOverflowY > maxAllowedScrollY) issues.push(`excessiveScrollOverflowY=${m.frameScrollOverflowY}>${maxAllowedScrollY}`)
               if (m.textWords === 0) issues.push('emptyText')
-              if (overflowPx > 2) issues.push(`textOverlapPager=+${overflowPx}px`)
-              if (m.pagerBottom > m.navTop + 2) issues.push('pagerOverlapNav')
+              if (overflowPx > 2) issues.push(`unreachableTextBelowPager=+${overflowPx}px`)
+              if (!m.navIsSideRail && m.pagerBottom > m.navTop + 2) issues.push('pagerOverlapNav')
               if (m.hasImage && !m.imgLoaded) issues.push('imgNotLoaded')
               if (m.hasImage && m.aspectDelta > 0.08) issues.push(`aspectDelta=${m.aspectDelta.toFixed(3)}`)
               if (m.hasImage && m.capTop > 0 && m.imgBottom > m.capTop + 2) issues.push('imgOverlapCaption')
-              if (m.hasImage && m.capBottom > 0 && m.capBottom > m.textTop + 2) issues.push('captionOverlapText')
+              if (m.hasImage && !isTwoCol && m.capBottom > 0 && m.capBottom > m.textTop + 2) issues.push('captionOverlapText')
+              if (m.hasImage && isTwoCol && m.mediaRight > 0 && m.textLeft > 0 && m.mediaRight > m.textLeft + 2) issues.push('mediaOverlapTextCol')
               results.push({
                 id: target.id,
                 title: target.sourceTitle || target.title,

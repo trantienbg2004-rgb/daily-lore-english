@@ -11,10 +11,15 @@ import { computeStagingHashes, prepareIsolatedStaging, verifyCandidateBindingBef
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 function loadSampleV3Candidate() {
-  const shardPath = path.join(ROOT, 'public', 'wiki-reader', '0036.json')
-  const parsed = JSON.parse(fs.readFileSync(shardPath, 'utf8'))
-  const art = Array.isArray(parsed) ? parsed[0] : parsed
-  return structuredClone(art)
+  const wikiDir = path.join(ROOT, 'public', 'wiki-reader')
+  const shards = fs.readdirSync(wikiDir).filter(f => /^\d{4}\.json$/.test(f)).sort()
+  for (const shard of shards) {
+    const parsed = JSON.parse(fs.readFileSync(path.join(wikiDir, shard), 'utf8'))
+    const arr = Array.isArray(parsed) ? parsed : [parsed]
+    const v3 = arr.find(s => s?.editorialProfile === 'lore-cards-v3') || arr[0]
+    if (v3) return structuredClone(v3)
+  }
+  throw new Error('No active V3 story found in public/wiki-reader')
 }
 
 function makeTempRootWithDist() {

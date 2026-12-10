@@ -89,9 +89,13 @@ async function assertNoViewportOverflow(page, contextLabel) {
     const surface = document.querySelector('.story-layer:not(.outgoing) .page-surface')
 
     const readerRect = reader?.getBoundingClientRect()
+    const surfaceRect = surface?.getBoundingClientRect()
     const cardRect = card?.getBoundingClientRect()
     const textRect = text?.getBoundingClientRect()
     const pagerRect = pager?.getBoundingClientRect()
+    const isScrollableSurface = Boolean(
+      surface && surface.scrollHeight > surface.clientHeight + 2 && getComputedStyle(surface).overflowY === 'auto'
+    )
     const isDenseFallback = Boolean(
       surface?.classList.contains('saga-page--dense') ||
       surface?.classList.contains('page-density-dense') ||
@@ -104,6 +108,8 @@ async function assertNoViewportOverflow(page, contextLabel) {
       docClientWidth: doc.clientWidth,
       shellScrollWidth: shell ? shell.scrollWidth : 0,
       shellClientWidth: shell ? shell.clientWidth : 0,
+      surfaceBottom: surfaceRect ? surfaceRect.bottom : 0,
+      isScrollableSurface,
       cardScrollHeight: card ? card.scrollHeight : 0,
       cardClientHeight: card ? card.clientHeight : 0,
       cardBottom: cardRect ? cardRect.bottom : 0,
@@ -131,25 +137,50 @@ async function assertNoViewportOverflow(page, contextLabel) {
     `[${contextLabel}] Pagination bar clipped below reader container (${metrics.pagerBottom} > ${metrics.readerBottom + 2})`
   ).toBeLessThanOrEqual(metrics.readerBottom + 2)
 
-  if (metrics.cardBottom > 0 && metrics.pagerTop > 0) {
+  if (metrics.surfaceBottom > 0 && metrics.pagerTop > 0) {
     expect(
-      metrics.cardBottom,
-      `[${contextLabel}] Reading card overlaps pagination bar (${metrics.cardBottom} > ${metrics.pagerTop + 1})`
+      metrics.surfaceBottom,
+      `[${contextLabel}] Content scroll surface overlaps pagination bar (${metrics.surfaceBottom} > ${metrics.pagerTop + 1})`
     ).toBeLessThanOrEqual(metrics.pagerTop + 1)
   }
 
-  if (!metrics.isDenseFallback && !metrics.isScrollableCard) {
-    if (metrics.textBottom > 0 && metrics.pagerTop > 0) {
+  if (metrics.isScrollableSurface) {
+    // Unified Title+Photo+Caption+Body scroll container: must not nest a second scrollable reading-card
+    expect(metrics.isScrollableCard, `[${contextLabel}] Nested scrollable reading-card inside scrollable page-surface`).toBe(false)
+    const reach = await page.evaluate(() => {
+      const surf = document.querySelector('.story-layer:not(.outgoing) .page-surface')
+      const pager = document.querySelector('.story-layer:not(.outgoing) .page-control')
+      if (!surf || !pager) return { ok: true }
+      const prev = surf.scrollTop
+      surf.scrollTop = surf.scrollHeight
+      const toks = surf.querySelectorAll('.article-text .word-token')
+      const last = toks[toks.length - 1]
+      const ok = !last || (last.getBoundingClientRect().bottom <= surf.getBoundingClientRect().bottom + 2 && last.getBoundingClientRect().bottom <= pager.getBoundingClientRect().top + 2)
+      surf.scrollTop = prev
+      return { ok }
+    })
+    expect(reach.ok, `[${contextLabel}] Last word must be reachable via unified page-surface scroll above pager`).toBe(true)
+  } else {
+    if (metrics.cardBottom > 0 && metrics.pagerTop > 0) {
       expect(
-        metrics.textBottom,
-        `[${contextLabel}] Article text overlaps pagination bar (${metrics.textBottom} > ${metrics.pagerTop + 1})`
+        metrics.cardBottom,
+        `[${contextLabel}] Reading card overlaps pagination bar (${metrics.cardBottom} > ${metrics.pagerTop + 1})`
       ).toBeLessThanOrEqual(metrics.pagerTop + 1)
     }
-    if (metrics.cardClientHeight > 0) {
-      expect(
-        metrics.cardScrollHeight,
-        `[${contextLabel}] Vertical card overflow (${metrics.cardScrollHeight} > ${metrics.cardClientHeight + 2})`
-      ).toBeLessThanOrEqual(metrics.cardClientHeight + 2)
+
+    if (!metrics.isDenseFallback && !metrics.isScrollableCard) {
+      if (metrics.textBottom > 0 && metrics.pagerTop > 0) {
+        expect(
+          metrics.textBottom,
+          `[${contextLabel}] Article text overlaps pagination bar (${metrics.textBottom} > ${metrics.pagerTop + 1})`
+        ).toBeLessThanOrEqual(metrics.pagerTop + 1)
+      }
+      if (metrics.cardClientHeight > 0) {
+        expect(
+          metrics.cardScrollHeight,
+          `[${contextLabel}] Vertical card overflow (${metrics.cardScrollHeight} > ${metrics.cardClientHeight + 2})`
+        ).toBeLessThanOrEqual(metrics.cardClientHeight + 2)
+      }
     }
   }
 }

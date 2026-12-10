@@ -1,0 +1,240 @@
+import { test, expect } from '@playwright/test'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const WIKI_DIR = path.resolve(process.cwd(), 'public', 'wiki-reader')
+
+const MANDATORY_VIEWPORTS = [
+  { name: '320x568', width: 320, height: 568 },
+  { name: '360x800', width: 360, height: 800 },
+  { name: '844x390', width: 844, height: 390 },
+  { name: '768x1024', width: 768, height: 1024 },
+  { name: '1440x900', width: 1440, height: 900 },
+]
+
+const LEVELS = [
+  { key: 'A1-A2', label: 'A', aria: 'Level A (A1-A2 Beginner)' },
+  { key: 'B1-B2', label: 'B', aria: 'Level B (B1-B2 Intermediate)' },
+  { key: 'C1-C2', label: 'C', aria: 'Level C (C1-C2 Advanced)' },
+]
+
+function loadActiveCatalogManifest() {
+  const manifest = JSON.parse(fs.readFileSync(path.join(WIKI_DIR, 'manifest.json'), 'utf8'))
+  const idx = JSON.parse(fs.readFileSync(path.join(WIKI_DIR, manifest.catalogIndex), 'utf8'))
+  const shards = fs.readdirSync(WIKI_DIR).filter((f) => /^\d{4}\.json$/.test(f)).sort()
+  const stories = []
+  for (const shard of shards) {
+    const parsed = JSON.parse(fs.readFileSync(path.join(WIKI_DIR, shard), 'utf8'))
+    for (const s of Array.isArray(parsed) ? parsed : [parsed]) {
+      stories.push(s)
+    }
+  }
+  return { manifest, idx, shards, stories }
+}
+
+test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 Viewports QA', () => {
+  test('E3.1 Active catalog contains 100% V3 stories, zero V2 legacy stories, and zero orphan files', async () => {
+    const { manifest, idx, shards, stories } = loadActiveCatalogManifest()
+    expect(manifest.ready).toBe(true)
+    expect(stories.length).toBe(manifest.total)
+    expect(idx.entries.length).toBe(manifest.total)
+    expect(stories.length).toBeGreaterThanOrEqual(11)
+
+    const nonV3 = stories.filter((s) => s.editorialProfile !== 'lore-cards-v3')
+    expect(nonV3, `Found non-V3 stories in active catalog: ${nonV3.map((s) => s.id).join(', ')}`).toHaveLength(0)
+
+    const allFiles = fs.readdirSync(WIKI_DIR)
+    const indexFiles = allFiles.filter((f) => f.startsWith('catalog-index-') && f.endsWith('.json'))
+    expect(indexFiles).toEqual([manifest.catalogIndex])
+    expect(allFiles.includes('archive')).toBe(false)
+    expect(shards.length).toBe(manifest.chunks)
+  })
+
+  for (const vp of MANDATORY_VIEWPORTS) {
+    test(`E3.2 [${vp.name}] Full dynamic matrix: 100% active V3 stories × A/B/C × every content page`, async ({ browser }) => {
+      test.setTimeout(180_000)
+      const { manifest, stories } = loadActiveCatalogManifest()
+
+      // Build headline -> story lookup by ID (all 3 level headlines mapped to canonical story.id)
+      const headlineToStory = new Map()
+      let expectedCells = 0
+      for (const s of stories) {
+        for (const lv of LEVELS) {
+          const v = s.levelVariants?.[lv.key]
+          if (v?.headline) headlineToStory.set(v.headline.replace(/\s+/g, ' ').trim().toLowerCase(), s)
+          expectedCells += Array.isArray(v?.pages) ? v.pages.length : 0
+        }
+        if (s.title) headlineToStory.set(s.title.replace(/\s+/g, ' ').trim().toLowerCase(), s)
+      }
+
+      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } })
+      await ctx.route('**/*', (route) => {
+        const u = route.request().url()
+        if (u.includes('firebase') || u.includes('identitytoolkit') || u.includes('securetoken') || u.includes('accounts.google.com')) {
+          return route.abort()
+        }
+        return route.continue()
+      })
+      const page = await ctx.newPage()
+      const pageErrors = []
+      page.on('pageerror', (err) => pageErrors.push(String(err)))
+
+      await page.goto('/', { waitUntil: 'domcontentloaded' })
+      await page.waitForSelector('.story-layer:not(.outgoing) .article-text .word-token', { timeout: 20_000 })
+
+      const auditedIds = new Set()
+      let completedCells = 0
+      let passedCells = 0
+      const failures = []
+
+      const maxSteps = Math.max(manifest.total + 6, 18)
+      for (let step = 0; step < maxSteps && auditedIds.size < manifest.total; step++) {
+        const rawH = (await page.locator('.story-layer:not(.outgoing) .post-head h1').first().textContent() || '').replace(/\s+/g, ' ').trim()
+        const story = headlineToStory.get(rawH.toLowerCase())
+
+        if (story && !auditedIds.has(story.id)) {
+          auditedIds.add(story.id)
+          for (const lv of LEVELS) {
+            await page.locator(`.story-layer:not(.outgoing) button[role="radio"][aria-label="${lv.aria}"]`).click()
+            await page.waitForTimeout(80)
+            // Ensure we start at page 1
+            for (let back = 0; back < 10; back++) {
+              const curNum = Number(await page.locator('.story-layer:not(.outgoing) .page-control').getAttribute('data-page-num') || '1')
+              if (curNum <= 1) break
+              await page.locator('.story-layer:not(.outgoing) .page-arrow-prev').click()
+              await page.waitForTimeout(60)
+            }
+
+            const expectedPages = story.levelVariants[lv.key].pages.length
+            const domTotal = Number(await page.locator('.story-layer:not(.outgoing) .page-control').getAttribute('data-page-total') || '0')
+            if (domTotal !== expectedPages) {
+              failures.push(`${vp.name}|${story.id}|${lv.key}: pageTotal mismatch (${domTotal}!=${expectedPages})`)
+            }
+
+            for (let p = 1; p <= expectedPages; p++) {
+              if (p > 1) {
+                await page.locator('.story-layer:not(.outgoing) .page-arrow-next').click()
+                await page.waitForFunction(
+                  (targetP) => Number(document.querySelector('.story-layer:not(.outgoing) .page-control')?.getAttribute('data-page-num') || '0') === targetP,
+                  p,
+                  { timeout: 5000 }
+                )
+                await page.waitForTimeout(60)
+              }
+
+              const m = await page.evaluate(() => {
+                const layer = document.querySelector('.story-layer:not(.outgoing)')
+                const surface = layer?.querySelector('.page-surface')
+                const h1 = layer?.querySelector('.post-head h1')
+                const card = layer?.querySelector('.reading-card')
+                const text = layer?.querySelector('.reading-card .article-text')
+                const cap = layer?.querySelector('.article-media .lore-photo-caption')
+                const pager = layer?.querySelector('.page-control')
+                const h1Cs = h1 ? getComputedStyle(h1) : null
+                const cardCs = card ? getComputedStyle(card) : null
+                const surfCs = surface ? getComputedStyle(surface) : null
+                const surfR = surface?.getBoundingClientRect()
+                const pagerR = pager?.getBoundingClientRect()
+
+                const measureLastWordBottom = () => {
+                  const words = layer?.querySelectorAll('.reading-card .word-token')
+                  const last = words && words.length ? words[words.length - 1] : null
+                  return last ? last.getBoundingClientRect().bottom : 0
+                }
+                let reachableBottom = measureLastWordBottom()
+                const surfScrollable = surfCs && (surfCs.overflowY === 'auto' || surfCs.overflowY === 'scroll')
+                const cardScrollable = cardCs && (cardCs.overflowY === 'auto' || cardCs.overflowY === 'scroll')
+                if (surface && surfScrollable && surface.scrollHeight - surface.clientHeight > 2) {
+                  const prev = surface.scrollTop
+                  surface.scrollTop = surface.scrollHeight
+                  reachableBottom = measureLastWordBottom()
+                  surface.scrollTop = prev
+                } else if (card && cardScrollable && card.scrollHeight - card.clientHeight > 2) {
+                  const prev = card.scrollTop
+                  card.scrollTop = card.scrollHeight
+                  reachableBottom = measureLastWordBottom()
+                  card.scrollTop = prev
+                }
+
+                return {
+                  hasText: Boolean(text && text.textContent.trim().length > 40),
+                  horizOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                  surfBottom: surfR?.bottom || 0,
+                  pagerTop: pagerR?.top || 0,
+                  reachableBottom,
+                  maskImage: cardCs?.webkitMaskImage || cardCs?.maskImage || 'none',
+                  h1Truncated: h1 ? h1Cs.webkitLineClamp !== 'none' || h1Cs.textOverflow === 'ellipsis' : false,
+                  capTruncated: cap ? getComputedStyle(cap).textOverflow === 'ellipsis' || cap.scrollHeight > cap.clientHeight + 2 : false,
+                }
+              })
+
+              completedCells++
+              const cellIssues = []
+              if (!m.hasText) cellIssues.push('emptyText')
+              if (m.horizOverflow > 1) cellIssues.push(`horizOverflow=${m.horizOverflow}`)
+              if (m.surfBottom > m.pagerTop + 2) cellIssues.push(`surfOverlapPager=${(m.surfBottom - m.pagerTop).toFixed(1)}`)
+              if (m.reachableBottom > m.pagerTop + 3) cellIssues.push(`lastWordUnreachable=${(m.reachableBottom - m.pagerTop).toFixed(1)}`)
+              if (m.maskImage !== 'none') cellIssues.push('fadeMaskActive')
+              if (m.h1Truncated) cellIssues.push('h1Truncated')
+              if (m.capTruncated) cellIssues.push('capTruncated')
+
+              if (cellIssues.length) {
+                failures.push(`${vp.name}|${story.id}|${lv.key}|p${p}: ${cellIssues.join(', ')}`)
+              } else {
+                passedCells++
+              }
+            }
+          }
+        }
+
+        if (auditedIds.size >= manifest.total) break
+        await page.evaluate(() => document.activeElement?.blur?.())
+        await page.keyboard.press('ArrowDown')
+        await page.waitForFunction(
+          (prev) => {
+            const el = document.querySelector('.story-layer:not(.outgoing) .post-head h1')
+            return el && el.textContent.replace(/\s+/g, ' ').trim() !== prev
+          },
+          rawH,
+          { timeout: 5000 }
+        ).catch(() => {})
+        await page.waitForTimeout(100)
+      }
+
+      const ledger = {
+        viewport: vp.name,
+        activeTotal: manifest.total,
+        auditedStories: auditedIds.size,
+        expectedCells,
+        completedCells,
+        passedCells,
+        failedCells: failures.length,
+        skippedCells: expectedCells - completedCells,
+        coveragePct: expectedCells > 0 ? Math.round((completedCells / expectedCells) * 100) : 0,
+      }
+      console.log(`E3_MATRIX_LEDGER[${vp.name}]:`, JSON.stringify(ledger))
+
+      await ctx.close()
+
+      expect(pageErrors, `${vp.name} uncaught page errors`).toEqual([])
+      expect(auditedIds.size, `${vp.name} must cover 100% of ${manifest.total} active V3 stories`).toBe(manifest.total)
+      expect(completedCells, `${vp.name} must complete 100% of expected cells`).toBe(expectedCells)
+      expect(failures, `${vp.name} layout/content failures`).toEqual([])
+    })
+  }
+
+  test('E3.3 Removed V2 story ID in local progress/saved words falls back safely without crash or data loss', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => {
+      localStorage.setItem('sagaLastStoryId', 'https://en.wikipedia.org/wiki/Hyderabad')
+      localStorage.setItem('saga_seen_ids_v1', JSON.stringify(['https://en.wikipedia.org/wiki/Hyderabad']))
+    })
+    const errors = []
+    page.on('pageerror', (err) => errors.push(String(err)))
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('.story-layer:not(.outgoing) .article-text .word-token', { timeout: 20_000 })
+    const headline = (await page.locator('.story-layer:not(.outgoing) .post-head h1').first().textContent() || '').trim()
+    expect(headline.length).toBeGreaterThan(5)
+    expect(errors).toEqual([])
+  })
+})
