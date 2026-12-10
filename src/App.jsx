@@ -3213,7 +3213,7 @@ function App() {
           {interactive && <button type="button" className={'icon-button saga-toolbar-audio' + (articlePlaying ? ' is-speaking' : '')} onClick={toggleArticleAudio} aria-pressed={articlePlaying} aria-label={articlePlaying ? 'Stop reading aloud' : 'Read aloud'} title={articlePlaying ? 'Stop reading aloud' : 'Read aloud'}><span className="audio-label" aria-hidden="true">{articlePlaying ? 'STOP' : 'LISTEN'}</span><Icon name="volume" size={18}/></button>}
         </div>
       </header>
-      <div key={`${index}:${pageNumber}`} data-page-kind={closing ? 'end-card' : (pageHasPhoto ? 'article-media-text' : 'article-text-only')} data-level-phase={interactive ? levelPhase : 'idle'} style={itemPage?.microFit ? {
+      <div key={`${index}:${pageNumber}:${indicatorLevel}`} data-page-kind={closing ? 'end-card' : (pageHasPhoto ? 'article-media-text' : 'article-text-only')} data-level-phase={interactive ? levelPhase : 'idle'} style={itemPage?.microFit ? {
         ...(itemPage.microFit.bodyPx ? {'--saga-fit-body-size': `${itemPage.microFit.bodyPx}px`} : {}),
         ...(itemPage.microFit.lineHeight ? {'--saga-fit-line-height': String(itemPage.microFit.lineHeight)} : {}),
         ...(itemPage.microFit.photoMaxPx ? {'--saga-fit-photo-max-h': `${itemPage.microFit.photoMaxPx}px`} : {}),

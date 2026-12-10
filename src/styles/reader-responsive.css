@@ -125,7 +125,10 @@
   justify-content: flex-start;
   overflow-x: hidden;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   scrollbar-width: none;
+  padding-bottom: 10px;
   box-sizing: border-box;
 }
 
@@ -133,12 +136,20 @@
   display: none;
 }
 
+/* Group 2: Deliberate editorial spacing below topbar hairline & above media */
 .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .post-head {
   flex: 0 0 auto;
   max-width: none;
+  padding-top: clamp(8px, 1.3vh, 16px);
+  margin-bottom: clamp(6px, 1.1vh, 14px);
 }
 
-/* ---- A4: FLUID MEDIA + LOSSLESS WRAPPING CAPTION ---- */
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .post-head h1 {
+  font-size: clamp(20px, 5.1vw, 27px);
+  line-height: 1.24;
+}
+
+/* ---- A4 & Group 4: FLUID MEDIA + SUBTLE TONAL BAND + LOSSLESS CAPTION ---- */
 .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
   flex: 0 0 auto;
   width: 100%;
@@ -150,9 +161,25 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
+  margin-bottom: clamp(6px, 1.1vh, 14px);
+  background: linear-gradient(
+    to bottom,
+    rgba(36, 31, 24, 0.032) 0%,
+    rgba(36, 31, 24, 0.032) calc(100% - 26px),
+    transparent calc(100% - 26px)
+  );
   overflow: visible;
   box-sizing: border-box;
+}
+
+html[data-theme="night"] .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(255, 255, 255, 0.04) calc(100% - 26px),
+    transparent calc(100% - 26px)
+  );
 }
 
 .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media .photo-figure.lore-photo-figure,
@@ -186,6 +213,31 @@
   width: auto;
   height: auto;
   object-fit: contain;
+}
+
+/* Proportionate lightbox trigger: restrained 22px visual icon with 44px touch hitbox */
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media .lore-photo-zoom-trigger,
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout="lore-cards-v2"] .article-media .lore-photo-zoom-trigger {
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(28, 26, 23, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: none;
+  overflow: visible;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media .lore-photo-zoom-trigger::after {
+  content: '';
+  position: absolute;
+  inset: -11px;
+}
+
+.app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media .lore-photo-zoom-trigger svg {
+  width: 11px;
+  height: 11px;
 }
 
 /* Lossless caption: full media column width, free wrapping, zero ellipsis/clipping */
@@ -287,28 +339,27 @@
   box-sizing: border-box;
 }
 
-/* Small portrait phones (<=359px, e.g. 320x568): preserve meaningful portrait media height
-   (never crush below ~115px) and bound .reading-card as the single scroll container above
-   .page-control (no nested .page-surface scroll, 0px pager drift, lossless caption). */
+/* Small portrait phones (<=359px, e.g. 320x568): remove 156px thumbnail cap and use ONE
+   unified .page-surface scroll container (Title -> Photo -> Caption -> Body) strictly
+   above the anchored pager (0px drift, zero nested scroll, no text cut under caption). */
 @media (max-width: 359px) {
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
     flex: 0 0 auto;
-    height: 156px;
-    min-height: 156px;
-    max-height: 156px;
+    height: clamp(208px, 40vh, 240px);
+    min-height: 208px;
+    max-height: 240px;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface {
-    overflow-y: hidden;
-    padding-bottom: 6px;
+    overflow-y: auto;
+    padding-bottom: 12px;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface .reading-card,
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface .reading-card.reading-card-with-photo,
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface .reading-card.reading-card-no-photo {
-    flex: 1 1 0;
+    flex: 0 0 auto;
     min-height: 0;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
+    height: auto;
+    overflow: visible;
   }
 }
 

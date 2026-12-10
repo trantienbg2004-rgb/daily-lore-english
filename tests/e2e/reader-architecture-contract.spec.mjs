@@ -207,30 +207,39 @@ test.describe('SAGA Unified App Shell & State-Aware Reader Contract (A1–A5)', 
   })
 
   test('A4 & A5 — Lossless Renaissance caption ("Botticelli") at 360x800 + negative clipping fixture', async ({ page }) => {
-    // Serve a clean test-only Renaissance story fixture with the exact PO caption
-    const renaissanceText = 'The Renaissance was an exciting time of art, science, and new ideas in Europe. It began in Italy during the 1300s and spread north over three hundred years.'
     const renaissanceCaption = 'Portrait of a Young Woman by Sandro Botticelli'
-    const svgData = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="580"><rect width="400" height="580" fill="#23302b"/></svg>')
 
     await page.setViewportSize({ width: 360, height: 800 })
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     await waitForReaderReady(page)
 
-    // Inject the exact Botticelli caption into the active page DOM to test real CSS + layout without mutating catalog files
-    await page.evaluate(({ cap, svg, txt }) => {
+    // Inject the exact Botticelli caption and measure synchronously before background preload re-renders
+    const good = await page.evaluate(cap => {
       const layer = document.querySelector('.story-layer:not(.outgoing)')
-      const img = layer.querySelector('img.hero-photo')
       const capEl = layer.querySelector('.lore-photo-caption')
-      const h1 = layer.querySelector('.post-head h1')
-      const text = layer.querySelector('.article-text')
-      if (h1) h1.textContent = 'The Renaissance: A New Dawn of Art and Learning'
-      if (img) img.src = svg
-      if (capEl) capEl.textContent = cap
-      if (text) text.textContent = txt
-    }, { cap: renaissanceCaption, svg: svgData, txt: renaissanceText })
-    await page.waitForTimeout(200)
-
-    const good = await measureCaptionLossless(page, 'Botticelli')
+      if (!capEl) return { present: false }
+      capEl.textContent = cap
+      void capEl.offsetHeight
+      const cs = getComputedStyle(capEl)
+      const r = capEl.getBoundingClientRect()
+      const idx = cap.indexOf('Botticelli')
+      let subVisible = false
+      if (idx !== -1 && capEl.firstChild?.nodeType === Node.TEXT_NODE) {
+        const range = document.createRange()
+        range.setStart(capEl.firstChild, idx)
+        range.setEnd(capEl.firstChild, idx + 'Botticelli'.length)
+        const sr = range.getBoundingClientRect()
+        subVisible = sr.width > 0 && sr.height > 0 && sr.right <= window.innerWidth + 1 && sr.right <= r.right + 2
+      }
+      return {
+        present: true,
+        text: capEl.textContent.trim(),
+        whiteSpace: cs.whiteSpace,
+        textOverflow: cs.textOverflow,
+        subVisible,
+        isClipped: cs.whiteSpace === 'nowrap' || cs.textOverflow === 'ellipsis' || capEl.scrollWidth > capEl.clientWidth + 2 || capEl.scrollHeight > capEl.clientHeight + 2 || !subVisible,
+      }
+    }, renaissanceCaption)
     expect(good.present).toBe(true)
     expect(good.text).toBe(renaissanceCaption)
     expect(good.whiteSpace).not.toBe('nowrap')
@@ -239,13 +248,14 @@ test.describe('SAGA Unified App Shell & State-Aware Reader Contract (A1–A5)', 
     expect(good.isClipped, 'Caption must not be clipped').toBe(false)
 
     // Negative fixture: force nowrap + ellipsis clipping and prove our validator catches it
-    await page.evaluate(() => {
+    await page.evaluate(cap => {
       const capEl = document.querySelector('.story-layer:not(.outgoing) .lore-photo-caption')
+      capEl.textContent = cap
       capEl.style.whiteSpace = 'nowrap'
       capEl.style.overflow = 'hidden'
       capEl.style.textOverflow = 'ellipsis'
       capEl.style.maxWidth = '140px'
-    })
+    }, renaissanceCaption)
     const bad = await measureCaptionLossless(page, 'Botticelli')
     expect(bad.isClipped, 'Negative fixture MUST detect clipped caption').toBe(true)
   })
@@ -266,7 +276,9 @@ test.describe('SAGA Unified App Shell & State-Aware Reader Contract (A1–A5)', 
       [575, 560, 'portrait'],
       [599, 450, 'portrait'],
       [600, 450, 'compact-landscape'],
+      [667, 375, 'compact-landscape'],
       [768, 1024, 'portrait'],
+      [820, 1180, 'portrait'],
       [844, 390, 'compact-landscape'],
       [932, 430, 'compact-landscape'],
       [959, 700, 'portrait'],
@@ -297,7 +309,7 @@ test.describe('SAGA Unified App Shell & State-Aware Reader Contract (A1–A5)', 
     expect(errors).toEqual([])
   })
 
-  test('A5 — 320x568 dense C preserves meaningful portrait photo (>=115px tall) and <=2px pager drift across p1<->p2', async ({ page }) => {
+  test('A5 — 320x568 dense C uses unified .page-surface scroll, >=150px media height, proportionate zoom icon, title spacing & <=2px pager drift', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     await waitForReaderReady(page)
@@ -306,18 +318,39 @@ test.describe('SAGA Unified App Shell & State-Aware Reader Contract (A1–A5)', 
 
     const measure = () => page.evaluate(() => {
       const layer = document.querySelector('.story-layer:not(.outgoing)')
+      const topbar = layer?.querySelector('.lore-reader-topbar')
+      const h1 = layer?.querySelector('.post-head h1')
+      const surf = layer?.querySelector('.page-surface')
+      const card = layer?.querySelector('.reading-card')
       const img = layer?.querySelector('img.hero-photo')
+      const zoom = layer?.querySelector('.lore-photo-zoom-trigger')
       const pager = layer?.querySelector('.page-control')
       return {
+        titleGap: topbar && h1 ? +(h1.getBoundingClientRect().top - topbar.getBoundingClientRect().bottom).toFixed(1) : 0,
         imgH: img ? Math.round(img.getBoundingClientRect().height) : 0,
+        zoomW: zoom ? Math.round(zoom.getBoundingClientRect().width) : 0,
+        surfOverflowY: surf ? getComputedStyle(surf).overflowY : '',
+        surfBottom: surf ? Math.round(surf.getBoundingClientRect().bottom) : 0,
+        cardNestedScroll: Boolean(card && card.scrollHeight > card.clientHeight + 2 && getComputedStyle(card).overflowY === 'auto'),
         pagerTop: pager ? Math.round(pager.getBoundingClientRect().top) : 0,
         overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
       }
     })
 
     const p1 = await measure()
-    expect(p1.imgH, '320x568 dense C photo must not be crushed below 115px').toBeGreaterThanOrEqual(115)
+    expect(p1.titleGap, 'Title must breathe below topbar hairline (>=6px)').toBeGreaterThanOrEqual(6)
+    expect(p1.imgH, '320x568 dense C photo must not be crushed to thumbnail (>=150px)').toBeGreaterThanOrEqual(150)
+    expect(p1.zoomW, 'Zoom badge must be restrained (<=24px visual width)').toBeLessThanOrEqual(24)
+    expect(p1.surfOverflowY, 'Unified .page-surface must own vertical scroll').toBe('auto')
+    expect(p1.surfBottom, 'Scroll surface must sit above pager').toBeLessThanOrEqual(p1.pagerTop + 1)
+    expect(p1.cardNestedScroll, 'No nested reading-card scroll').toBe(false)
     expect(p1.overflowX).toBe(false)
+
+    // Verify lightbox trigger still works cleanly on click
+    await page.locator('.story-layer:not(.outgoing) .lore-photo-zoom-trigger').click()
+    await expect(page.locator('.lore-lightbox[role="dialog"]')).toBeVisible({ timeout: 5000 })
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(250)
 
     await page.locator('.story-layer:not(.outgoing) .page-arrow-next').click()
     await waitForReaderReady(page)
