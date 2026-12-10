@@ -244,19 +244,38 @@ async function measureCurrentPage(page) {
     }
     lastLineBottom = measureLastLine()
 
-    // Harmonized natural scroll reachability: if content scrolls inside an intended scroller,
-    // verify the last glyph line is reachable above pagerTop when scrolled to bottom, then reset.
+    // Harmonized natural scroll reachability + elementFromPoint tap verification:
+    // if content scrolls inside an intended scroller, scroll to bottom, verify last glyph line
+    // is reachable above pagerTop AND the last word token is not intercepted by pager/overlay, then reset.
+    const cardScrollOverflowY = cardEl ? Math.max(0, cardEl.scrollHeight - cardEl.clientHeight) : 0
     let scrolledLastLineBottom = lastLineBottom
+    let lastWordTapBlocked = false
+    const checkLastWordHit = () => {
+      const words = layer?.querySelectorAll('.reading-card .word-token')
+      const lastW = words && words.length ? words[words.length - 1] : null
+      if (!lastW) return false
+      const wr = lastW.getBoundingClientRect()
+      if (wr.width <= 0 || wr.height <= 0) return true
+      const cx = Math.min(window.innerWidth - 2, Math.max(2, wr.left + wr.width / 2))
+      const cy = Math.min(window.innerHeight - 2, Math.max(2, wr.top + wr.height / 2))
+      const hit = document.elementFromPoint(cx, cy)
+      return !hit || !(hit === lastW || lastW.contains(hit) || Boolean(hit.closest('.reading-card')))
+    }
+
     if (frame && frameCanScroll && frame.scrollHeight - frame.clientHeight > 2) {
       const prevSt = frame.scrollTop
       frame.scrollTop = frame.scrollHeight
       scrolledLastLineBottom = measureLastLine()
+      lastWordTapBlocked = checkLastWordHit()
       frame.scrollTop = prevSt
-    } else if (cardEl && cardCanScroll && cardEl.scrollHeight - cardEl.clientHeight > 2) {
+    } else if (cardEl && cardCanScroll && cardScrollOverflowY > 2) {
       const prevSt = cardEl.scrollTop
       cardEl.scrollTop = cardEl.scrollHeight
       scrolledLastLineBottom = measureLastLine()
+      lastWordTapBlocked = checkLastWordHit()
       cardEl.scrollTop = prevSt
+    } else {
+      lastWordTapBlocked = checkLastWordHit()
     }
 
     const naturalRatio = img && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 0
@@ -267,12 +286,14 @@ async function measureCurrentPage(page) {
       pageTotal: Number(pager?.getAttribute('data-page-total') || 1),
       docOverflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       frameScrollOverflowY: frame ? frame.scrollHeight - frame.clientHeight : 0,
+      cardScrollOverflowY,
       frameCanScroll,
       cardCanScroll,
       surfaceBottom: frameRect?.bottom ?? 0,
       textWords: (textEl?.innerText || '').trim().split(/\s+/).filter(Boolean).length,
       lastLineBottom,
       scrolledLastLineBottom,
+      lastWordTapBlocked,
       pagerTop: pagerRect?.top ?? 0,
       pagerBottom: pagerRect?.bottom ?? 0,
       navTop: navRect?.top ?? 99999,
@@ -389,12 +410,14 @@ export async function runLayoutGate({
               const isTwoCol = m.readerMode === 'desktop' || m.readerMode === 'compact-landscape'
               const hasIntendedScroller = m.frameCanScroll || (isTwoCol && m.cardCanScroll)
               const maxAllowedScrollY = vp.width <= 359 || vp.height <= 420 ? 180 : 120
+              const effectiveScrollOverflowY = Math.max(m.frameScrollOverflowY, m.cardScrollOverflowY || 0)
               if (m.docOverflowX > 1) issues.push(`docOverflowX=${m.docOverflowX}`)
               if (m.surfaceBottom > m.pagerTop + 2) issues.push(`surfaceOverlapPager=+${(m.surfaceBottom - m.pagerTop).toFixed(1)}px`)
               if (m.frameScrollOverflowY > 2 && !hasIntendedScroller) issues.push(`unscrollableOverflowY=${m.frameScrollOverflowY}`)
-              if (m.frameScrollOverflowY > maxAllowedScrollY) issues.push(`excessiveScrollOverflowY=${m.frameScrollOverflowY}>${maxAllowedScrollY}`)
+              if (effectiveScrollOverflowY > maxAllowedScrollY) issues.push(`excessiveScrollOverflowY=${effectiveScrollOverflowY}>${maxAllowedScrollY}`)
               if (m.textWords === 0) issues.push('emptyText')
               if (overflowPx > 2) issues.push(`unreachableTextBelowPager=+${overflowPx}px`)
+              if (m.lastWordTapBlocked) issues.push('lastWordTapBlocked')
               if (!m.navIsSideRail && m.pagerBottom > m.navTop + 2) issues.push('pagerOverlapNav')
               if (m.hasImage && !m.imgLoaded) issues.push('imgNotLoaded')
               if (m.hasImage && m.aspectDelta > 0.08) issues.push(`aspectDelta=${m.aspectDelta.toFixed(3)}`)

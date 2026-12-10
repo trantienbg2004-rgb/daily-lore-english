@@ -60,7 +60,7 @@ const WORST_CASE_V3_STORY = {
         {
           text: 'The Renaissance—literally meaning rebirth—brought fresh art, bright books, and bold science to busy cities across Europe. Painters and builders studied old stone ruins and made new works for everyone to see in open squares. Students still visit these famous halls today.',
           image: IMG_PORTRAIT,
-          caption: 'Portrait of a Young Woman by Sandro Botticelli',
+          caption: 'Portrait of a Young Woman by Sandro Botticelli, Florence c. 1480',
           imageWidth: 800,
           imageHeight: 1200,
         },
@@ -91,7 +91,7 @@ const WORST_CASE_V3_STORY = {
         {
           text: 'The Renaissance—literally a cultural rebirth—reshaped European architecture, empirical science, and civic scholarship across competing city-states. Patrons funded libraries, workshops, and observatories that connected classical manuscripts with practical modern invention.',
           image: IMG_PORTRAIT,
-          caption: 'Portrait of a Young Woman by Sandro Botticelli',
+          caption: 'Portrait of a Young Woman by Sandro Botticelli, Florence c. 1480',
           imageWidth: 800,
           imageHeight: 1200,
         },
@@ -122,7 +122,7 @@ const WORST_CASE_V3_STORY = {
         {
           text: 'The Renaissance—literally an intellectual resuscitation—reconfigured European historiography, optical geometry, and civic philanthropy across rival municipalities. Polymaths synthesized philological manuscripts with experimental cartography, inaugurating enduring epistemic institutions.',
           image: IMG_PORTRAIT,
-          caption: 'Portrait of a Young Woman by Sandro Botticelli',
+          caption: 'Portrait of a Young Woman by Sandro Botticelli, Florence c. 1480',
           imageWidth: 800,
           imageHeight: 1200,
         },

@@ -440,9 +440,9 @@ test('Hotfix: assignFixedCardPhotos writes imageWidth/imageHeight and assessStor
   assert.ok(legacyCheck.reasons.includes('outdated_profile'))
 })
 
-test('clampCaptionToLimit never slices captions mid-phrase (extracts complete phrase or preserves >44c for validator rejection)', () => {
-  const c1 = clampCaptionToLimit('Friedrich Nietzsche in Basel during his early years of')
-  const c2 = clampCaptionToLimit('Ancient stone bridge spanning across the deep valley')
+test('clampCaptionToLimit never slices captions mid-phrase (extracts complete phrase or preserves >limit for validator rejection)', () => {
+  const c1 = clampCaptionToLimit('Friedrich Nietzsche in Basel during his early years of', 44)
+  const c2 = clampCaptionToLimit('Ancient stone bridge spanning across the deep valley', 44)
   assert.equal(isTruncatedCaptionPhrase(c1), false)
   assert.equal(isTruncatedCaptionPhrase(c2), false)
   assert.equal(c1, 'Friedrich Nietzsche in Basel')

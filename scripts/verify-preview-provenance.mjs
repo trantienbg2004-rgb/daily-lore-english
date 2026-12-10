@@ -116,13 +116,36 @@ if (verIndex.headers.status !== 200 || JSON.stringify(remoteIds) !== JSON.string
 
 // 4. Verify every expected shard under versionedBase contains ONLY V3 stories
 report.http.shards = {}
+let sampleV3ImageUrl = null
 for (const shard of expectedShards) {
   const sRes = await fetchJson(`${previewUrl}${versionedBase}/${shard}?t=${Date.now()}`)
   const arr = Array.isArray(sRes.json) ? sRes.json : []
   const nonV3 = arr.filter((s) => s?.editorialProfile !== 'lore-cards-v3').map((s) => s?.id)
+  if (!sampleV3ImageUrl) {
+    sampleV3ImageUrl = arr[0]?.pages?.[0]?.image || null
+  }
   report.http.shards[shard] = { ...sRes.headers, count: arr.length, nonV3 }
   if (sRes.headers.status !== 200 || nonV3.length > 0) {
     failures.push(`Shard ${shard} invalid: status=${sRes.headers.status} nonV3=${JSON.stringify(nonV3)}`)
+  }
+}
+
+// 4b. Verify /dict/learner-lexicon.json is real (>= 12,471 bytes, not 3-byte "{}\n")
+const lexRes = await fetch(`${previewUrl}/dict/learner-lexicon.json?t=${Date.now()}`, { cache: 'no-store' })
+const lexText = await lexRes.text()
+const lexBytes = Buffer.byteLength(lexText)
+report.http.learnerLexicon = { status: lexRes.status, bytes: lexBytes, cfCacheStatus: lexRes.headers.get('cf-cache-status') }
+if (lexRes.status !== 200 || lexBytes < 12000) {
+  failures.push(`learner-lexicon.json stale/corrupt: status=${lexRes.status} bytes=${lexBytes}`)
+}
+
+// 4c. Verify at least 1 V3 story image returns HTTP 200
+if (sampleV3ImageUrl) {
+  const imgRes = await fetch(sampleV3ImageUrl, { method: 'HEAD' }).catch(() => null)
+  const imgStatus = imgRes?.status || 0
+  report.http.sampleV3Image = { url: sampleV3ImageUrl, status: imgStatus }
+  if (imgStatus < 200 || imgStatus >= 400) {
+    failures.push(`Sample V3 image failed HTTP check: status=${imgStatus} url=${sampleV3ImageUrl}`)
   }
 }
 

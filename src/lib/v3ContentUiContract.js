@@ -29,7 +29,7 @@ export const V3_HEADLINE_BOUNDS = Object.freeze({
 
 export const V3_CAPTION_BOUNDS = Object.freeze({
   minChars: 6,
-  maxChars: 44,
+  maxChars: 64,
 })
 
 /**

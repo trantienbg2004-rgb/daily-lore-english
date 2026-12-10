@@ -162,12 +162,28 @@ async function measureSpread(page) {
       ? +(pagerRect.top - lastVisibleLineBottom).toFixed(1)
       : 0
 
+    const surfCs = surface ? getComputedStyle(surface) : null
+    const surfaceOverflowY = surfCs?.overflowY || 'visible'
+    const surfaceScrollOverflowY = surface ? Math.max(0, surface.scrollHeight - surface.clientHeight) : 0
+    let scrolledLastLineBottom = lastTextLineBottom
+    if (surface && surfaceScrollOverflowY > 2 && (surfaceOverflowY === 'auto' || surfaceOverflowY === 'scroll')) {
+      const prevSt = surface.scrollTop
+      surface.scrollTop = surface.scrollHeight
+      const words = layer?.querySelectorAll('.reading-card .word-token')
+      const lastW = words && words.length ? words[words.length - 1] : null
+      if (lastW) scrolledLastLineBottom = lastW.getBoundingClientRect().bottom
+      surface.scrollTop = prevSt
+    }
+
     return {
       title: h1?.textContent?.trim() || '',
       hasH1: Boolean(h1 && h1.getBoundingClientRect().height > 0),
       pageNum: pageNum || 1,
       pageTotal: pageTotal || 1,
       surface: surfRect,
+      surfaceOverflowY,
+      surfaceScrollOverflowY,
+      scrolledLastLineBottom,
       media: mediaRect,
       figure: figRect,
       photoStageH,
@@ -279,10 +295,14 @@ function assertSpreadInvariants(m, label, levelKey, { vpName, targetId } = {}) {
     }
   }
   expect(m.card.height, `${label}: prose container collapsed (<100px)`).toBeGreaterThanOrEqual(100)
-  // Unified .page-surface clips overflowing prose cleanly above pager; verify scrollport boundary
+  // Verify scrollport boundary AND true reachability when overflowing (never allow overflow-y: hidden/clip)
   expect(m.surface.bottom, `${label}: page surface overlaps pager`).toBeLessThanOrEqual(m.pager.top + 1.5)
-  const visibleCardBottom = Math.min(m.card.bottom, m.surface.bottom)
-  expect(visibleCardBottom, `${label}: visible prose card overlaps pager`).toBeLessThanOrEqual(m.pager.top + 1.5)
+  if (m.surfaceScrollOverflowY > 2) {
+    expect(['auto', 'scroll'].includes(m.surfaceOverflowY), `${label}: overflowing .page-surface must be scrollable (got overflow-y=${m.surfaceOverflowY})`).toBe(true)
+    expect(m.scrolledLastLineBottom, `${label}: last line unreachable above pager after scrolling`).toBeLessThanOrEqual(m.pager.top + 2)
+  } else {
+    expect(m.lastTextLineBottom, `${label}: non-scrolling prose overlaps pager`).toBeLessThanOrEqual(m.pager.top + 2)
+  }
 
   // 5b. Single-row dot pagination ONLY: zero visible numeric X/Y text inside .page-control
   expect(m.pagerVisibleText, `${label}: visible numeric text "${m.pagerVisibleText}" inside .page-control`).toBe('')
