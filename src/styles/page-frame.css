@@ -293,7 +293,20 @@
 }
 
 /* ---- Short frames (landscape phones, Safari with toolbars) ----
-   Keep the body; let the media slot give up lines first. */
+   Keep the body; let the media slot give up lines first.
+   Includes @media fallback for Safari iOS 15.8 (no @container support). */
+@media (max-height: 520px) {
+  .saga-frame__grid { --pc-media-min: 3; }
+  .saga-frame--cover .saga-frame__grid { --pc-media-min: 2; }
+  .saga-card__item:nth-child(n + 3) { display: none; }
+}
+
+@media (max-height: 400px) {
+  .saga-frame__grid {
+    overflow-y: auto;
+  }
+}
+
 @container saga-frame (max-height: 420px) {
   .saga-frame__grid { --pc-media-min: 3; }               /* tight.mediaMin.inner */
   .saga-frame--cover .saga-frame__grid { --pc-media-min: 2; } /* tight.mediaMin.cover */

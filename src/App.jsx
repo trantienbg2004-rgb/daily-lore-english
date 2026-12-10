@@ -3246,7 +3246,7 @@ function App() {
               const activeDot = closing ? dotTotal - 1 : pageNumber
               const first = Math.max(0, Math.min(activeDot - Math.floor(visible / 2), dotTotal - visible))
               return Array.from({ length: visible }, (_, i) => first + i).map(i =>
-                <span key={i} className={!closing && pageNumber === i ? 'active' : ''}/>)
+                <span key={i} className={activeDot === i ? 'active' : ''}/>)
             })()}</div>
             <button type="button" className="page-arrow page-arrow-next" aria-label="Next page" title="Next page (→)" disabled={!interactive || closing} onClick={() => changePage(1)}><Icon name="right" size={17}/></button>
           </div>
