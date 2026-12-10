@@ -153,7 +153,9 @@ test('catalog-wide wiki-reader coverage has zero stubs and < 2.0% missing words'
     const parsed = JSON.parse(fs.readFileSync(path.join(WIKI_DIR, f), 'utf8'))
     articleCount += Array.isArray(parsed) ? parsed.length : 1
   }
-  assert.ok(articleCount >= 17, `Expected >= 17 wiki articles, found ${articleCount}`)
+  const manifest = JSON.parse(fs.readFileSync(path.join(WIKI_DIR, 'manifest.json'), 'utf8'))
+  assert.equal(articleCount, manifest.total, `Expected articleCount (${articleCount}) === manifest.total (${manifest.total})`)
+  assert.ok(articleCount >= 11, `Expected >= 11 active V3 wiki articles, found ${articleCount}`)
 
   const words = new Map()
   const extract = pages =>

@@ -15,10 +15,32 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
-function cloneStoryWithProfile(template, profile) {
+function cloneStoryWithProfile(template, profile, uniqueIdx = 0) {
   const s = structuredClone(template)
   s.editorialProfile = profile
   s.readerLayoutVersion = profile === EDITORIAL_PROFILE_LORE_CARDS_V3 ? 4 : 3
+  if (uniqueIdx > 0) {
+    const pid = 900000 + uniqueIdx
+    s.sourcePageId = pid
+    s.id = `saga-wiki:${pid}`
+    s.sourceUrl = `https://en.wikipedia.org/wiki/Prune_Fixture_${pid}`
+    s.title = `${s.title} #${uniqueIdx}`
+    const retagImg = (p, pIdx) => ({
+      ...p,
+      image: p.image ? p.image.replace(/(\.[a-z0-9]+)(?=$|\?)/i, `_f${pid}_${pIdx}$1`) : p.image,
+      ...(p.imageProvenance ? {
+        imageProvenance: {
+          ...p.imageProvenance,
+          sourceImageUrl: s.sourceUrl,
+          ...(p.imageProvenance.evidence ? { evidence: { ...p.imageProvenance.evidence, sourcePageId: pid } } : {}),
+        },
+      } : {}),
+    })
+    s.pages = (s.pages || []).map(retagImg)
+    for (const lv of Object.values(s.levelVariants || {})) {
+      lv.pages = (lv.pages || []).map(retagImg)
+    }
+  }
   return s
 }
 
@@ -26,8 +48,10 @@ test('pruneLegacyArticles disables auto-prune by default even when v3 >= 25, and
   const { stories: realStories } = await readWikiCatalog(ROOT)
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'saga-prune-test-'))
   try {
-    const legacy = realStories.slice(0, 4).map(s => cloneStoryWithProfile(s, EDITORIAL_PROFILE_LORE_CARDS_V2))
-    const v3Under = realStories.slice(4, 28).map(s => cloneStoryWithProfile(s, EDITORIAL_PROFILE_LORE_CARDS_V3))
+    const makeBatch = (count, profile, offset) =>
+      Array.from({ length: count }, (_, i) => cloneStoryWithProfile(realStories[i % realStories.length], profile, offset + i + 1))
+    const legacy = makeBatch(4, EDITORIAL_PROFILE_LORE_CARDS_V2, 0)
+    const v3Under = makeBatch(24, EDITORIAL_PROFILE_LORE_CARDS_V3, 100)
     await rewriteWikiCatalog(tmpDir, [...legacy, ...v3Under])
 
     const keepRes = await pruneLegacyArticles({ root: tmpDir, minV3: 25 })
@@ -37,7 +61,7 @@ test('pruneLegacyArticles disables auto-prune by default even when v3 >= 25, and
     assert.equal((await readWikiCatalog(tmpDir)).stories.length, 28)
 
     // Crossing 25 V3 articles must NOT auto-delete legacy V2 articles by default
-    const extraV3 = realStories.slice(28, 30).map(s => cloneStoryWithProfile(s, EDITORIAL_PROFILE_LORE_CARDS_V3))
+    const extraV3 = makeBatch(2, EDITORIAL_PROFILE_LORE_CARDS_V3, 200)
     await rewriteWikiCatalog(tmpDir, [...legacy, ...v3Under, ...extraV3])
 
     const defaultOverThreshold = await pruneLegacyArticles({ root: tmpDir, minV3: 25 })

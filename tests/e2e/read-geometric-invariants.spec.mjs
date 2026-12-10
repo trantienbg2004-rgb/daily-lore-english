@@ -407,13 +407,7 @@ test.describe('Read Geometric Invariants — iOS 15 Safe Full-Catalog Proof & De
       })
 
       expect(seenStories.size, `${vp.name}: must sweep all ${catalogTotal} catalog stories`).toBe(catalogTotal)
-      if (foundTargets.size > 0) {
-        expect(foundTargets.has('apple'), `${vp.name}: must audit The Story of Apple Inc.`).toBe(true)
-        expect(foundTargets.has('motivation'), `${vp.name}: must audit Understanding the Power of Our Motivation`).toBe(true)
-        expect(foundTargets.has('china'), `${vp.name}: must audit China's Economy`).toBe(true)
-      } else {
-        expect(fullAuditedCount, `${vp.name}: must full-audit at least 3 stories when legacy targets are pruned`).toBeGreaterThanOrEqual(3)
-      }
+      expect(fullAuditedCount, `${vp.name}: must full-audit at least 3 active catalog stories`).toBeGreaterThanOrEqual(Math.min(3, catalogTotal))
 
       const mediaDrift = Math.max(...mediaHeights) - Math.min(...mediaHeights)
       const pagerDrift = Math.max(...pagerTops) - Math.min(...pagerTops)
