@@ -1,0 +1,12 @@
+{
+  "file": "batch-01-v3-release.json",
+  "acceptedCount": 1,
+  "rejectedCount": 1,
+  "rejected": [
+    {
+      "id": "saga-wiki:23295",
+      "title": "When Books Escaped the Hands of Scribes",
+      "reason": "B1-B2 Difficulty 3.45 outside [3.48, 4.85] | C1-C2 b2PlusTypesPct 32.4% < min 35%"
+    }
+  ]
+}
