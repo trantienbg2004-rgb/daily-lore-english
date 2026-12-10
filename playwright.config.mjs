@@ -54,6 +54,13 @@ export default defineConfig({
         launchOptions: resolveChromiumLaunchOptions(),
       },
     },
+    {
+      name: 'webkit-geometry',
+      testMatch: /reader-responsive-geometry\.spec\.mjs/,
+      use: {
+        browserName: 'webkit',
+      },
+    },
   ],
   webServer: {
     command: 'npm run preview -- --host 127.0.0.1 --port '+port+' --strictPort',
