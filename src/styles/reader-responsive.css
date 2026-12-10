@@ -287,13 +287,14 @@
   box-sizing: border-box;
 }
 
-/* Small portrait phones (<=359px, e.g. 320x568): keep media flexible so A/B/C fit above pager
-   with 0px pager drift, full lossless caption, and zero text clipping. */
+/* Small portrait phones (<=359px, e.g. 320x568): preserve meaningful portrait media height
+   (never crush below ~120px) and scroll .page-surface cleanly on dense C pages while
+   keeping .page-control anchored at 0px drift and caption lossless. */
 @media (max-width: 359px) {
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
-    flex: 1 1 0;
-    height: auto;
-    min-height: 0;
+    flex: 0 0 auto;
+    height: 156px;
+    min-height: 156px;
     max-height: 156px;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card {
@@ -451,10 +452,10 @@
     padding: 8px clamp(24px, 4vw, 48px) 10px;
     overflow: hidden;
   }
-  /* A3: 2-column magazine spread ONLY for article-media-text pages */
+  /* A3: 2-column magazine spread ONLY for article-media-text pages (fr tracks subtract column-gap cleanly) */
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] {
     display: grid;
-    grid-template-columns: minmax(340px, 47%) minmax(0, 53%);
+    grid-template-columns: minmax(320px, 47fr) minmax(0, 53fr);
     grid-template-rows: auto auto;
     column-gap: clamp(28px, 4vw, 48px);
     row-gap: 14px;

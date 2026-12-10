@@ -282,13 +282,51 @@ test.describe('SAGA Unified App Shell & State-Aware Reader Contract (A1–A5)', 
     for (const [w, h, expectMode] of cases) {
       await page.setViewportSize({ width: w, height: h })
       await expect(page.locator('.app-shell'), `${w}x${h}: mode`).toHaveAttribute('data-reader-mode', expectMode, { timeout: 3000 })
-      const m = await page.evaluate(() => ({
-        overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
-        hasPager: Boolean(document.querySelector('.story-layer:not(.outgoing) .page-control')),
-      }))
+      const m = await page.evaluate(() => {
+        const surf = document.querySelector('.story-layer:not(.outgoing) .page-surface')
+        return {
+          overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+          surfOverflowX: surf ? surf.scrollWidth > surf.clientWidth + 1 : false,
+          hasPager: Boolean(document.querySelector('.story-layer:not(.outgoing) .page-control')),
+        }
+      })
       expect(m.overflowX, `${w}x${h}: overflowX`).toBe(false)
+      expect(m.surfOverflowX, `${w}x${h}: page-surface horizontal overflow`).toBe(false)
       expect(m.hasPager, `${w}x${h}: pager visible`).toBe(true)
     }
     expect(errors).toEqual([])
+  })
+
+  test('A5 — 320x568 dense C preserves meaningful portrait photo (>=115px tall) and <=2px pager drift across p1<->p2', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await waitForReaderReady(page)
+    await page.locator('.story-layer:not(.outgoing) button[role="radio"][aria-label="Level C (C1-C2 Advanced)"]').click()
+    await waitForReaderReady(page)
+
+    const measure = () => page.evaluate(() => {
+      const layer = document.querySelector('.story-layer:not(.outgoing)')
+      const img = layer?.querySelector('img.hero-photo')
+      const pager = layer?.querySelector('.page-control')
+      return {
+        imgH: img ? Math.round(img.getBoundingClientRect().height) : 0,
+        pagerTop: pager ? Math.round(pager.getBoundingClientRect().top) : 0,
+        overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+      }
+    })
+
+    const p1 = await measure()
+    expect(p1.imgH, '320x568 dense C photo must not be crushed below 115px').toBeGreaterThanOrEqual(115)
+    expect(p1.overflowX).toBe(false)
+
+    await page.locator('.story-layer:not(.outgoing) .page-arrow-next').click()
+    await waitForReaderReady(page)
+    const p2 = await measure()
+    expect(Math.abs(p2.pagerTop - p1.pagerTop), '320x568 p1->p2 pager drift <= 2px').toBeLessThanOrEqual(2)
+
+    await page.locator('.story-layer:not(.outgoing) .page-arrow-prev').click()
+    await waitForReaderReady(page)
+    const p1Back = await measure()
+    expect(Math.abs(p1Back.pagerTop - p2.pagerTop), '320x568 p2->p1 pager drift <= 2px').toBeLessThanOrEqual(2)
   })
 })
