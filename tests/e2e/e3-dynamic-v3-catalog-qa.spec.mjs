@@ -11,6 +11,12 @@ const MANDATORY_VIEWPORTS = [
   { name: '768x1024', width: 768, height: 1024 },
   { name: '1440x900', width: 1440, height: 900 },
 ]
+const SELECTED_VIEWPORTS = process.env.SAGA_E3_VIEWPORTS
+  ? MANDATORY_VIEWPORTS.filter((vp) => process.env.SAGA_E3_VIEWPORTS.split(',').map((s) => s.trim()).includes(vp.name))
+  : MANDATORY_VIEWPORTS
+const TARGET_ID_FILTER = process.env.SAGA_E3_TARGET_IDS
+  ? new Set(process.env.SAGA_E3_TARGET_IDS.split(',').map((s) => s.trim()).filter(Boolean))
+  : null
 
 const LEVELS = [
   { key: 'A1-A2', label: 'A', aria: 'Level A (A1-A2 Beginner)' },
@@ -50,15 +56,19 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
     expect(shards.length).toBe(manifest.chunks)
   })
 
-  for (const vp of MANDATORY_VIEWPORTS) {
+  for (const vp of SELECTED_VIEWPORTS) {
     test(`E3.2 [${vp.name}] Full dynamic matrix: 100% active V3 stories × A/B/C × every content page`, async ({ browser }) => {
       test.setTimeout(180_000)
       const { manifest, stories } = loadActiveCatalogManifest()
+      const targetStories = TARGET_ID_FILTER
+        ? stories.filter((s) => TARGET_ID_FILTER.has(s.sourceUrl) || TARGET_ID_FILTER.has(s.id))
+        : stories
+      const targetCount = targetStories.length
 
       // Build headline -> story lookup by ID (all 3 level headlines mapped to canonical story.id)
       const headlineToStory = new Map()
       let expectedCells = 0
-      for (const s of stories) {
+      for (const s of targetStories) {
         for (const lv of LEVELS) {
           const v = s.levelVariants?.[lv.key]
           if (v?.headline) headlineToStory.set(v.headline.replace(/\s+/g, ' ').trim().toLowerCase(), s)
@@ -88,7 +98,7 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
       const failures = []
 
       const maxSteps = Math.max(manifest.total + 6, 18)
-      for (let step = 0; step < maxSteps && auditedIds.size < manifest.total; step++) {
+      for (let step = 0; step < maxSteps && auditedIds.size < targetCount; step++) {
         const rawH = (await page.locator('.story-layer:not(.outgoing) .post-head h1').first().textContent() || '').replace(/\s+/g, ' ').trim()
         const story = headlineToStory.get(rawH.toLowerCase())
 
@@ -187,7 +197,7 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
           }
         }
 
-        if (auditedIds.size >= manifest.total) break
+        if (auditedIds.size >= targetCount) break
         await page.evaluate(() => document.activeElement?.blur?.())
         await page.keyboard.press('ArrowDown')
         await page.waitForFunction(
@@ -203,7 +213,9 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
 
       const ledger = {
         viewport: vp.name,
+        mode: TARGET_ID_FILTER ? 'pr-fast' : 'full',
         activeTotal: manifest.total,
+        targetTotal: targetCount,
         auditedStories: auditedIds.size,
         expectedCells,
         completedCells,
@@ -217,7 +229,7 @@ test.describe('E3 — Dynamic 100% Active V3 Catalog × A/B/C × All Pages × 5 
       await ctx.close()
 
       expect(pageErrors, `${vp.name} uncaught page errors`).toEqual([])
-      expect(auditedIds.size, `${vp.name} must cover 100% of ${manifest.total} active V3 stories`).toBe(manifest.total)
+      expect(auditedIds.size, `${vp.name} must cover 100% of ${targetCount} target V3 stories`).toBe(targetCount)
       expect(completedCells, `${vp.name} must complete 100% of expected cells`).toBe(expectedCells)
       expect(failures, `${vp.name} layout/content failures`).toEqual([])
     })

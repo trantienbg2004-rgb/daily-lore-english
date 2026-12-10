@@ -11,6 +11,7 @@ on:
       - 'scripts/lib/**'
       - 'public/wiki-reader/**'
       - 'public/dict/**'
+      - 'content-inbox/**'
       - 'tests/e2e/**'
       - 'scripts/reader-visual-production.mjs'
       - 'scripts/test/adaptive-reading-comfort.test.mjs'
@@ -59,8 +60,22 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-      - name: Run Playwright E2E QA suite
+      - name: Detect PR E3 scope (changed + 5 canaries for content-only PRs)
+        id: e3scope
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin "${{ github.base_ref }}" --depth=1
+          node scripts/lib/e3ScopeSelector.mjs --base="origin/${{ github.base_ref }}" --head=HEAD --github-output
+
+      - name: Run Playwright E2E QA suite (PR scope-aware)
+        if: github.event_name == 'pull_request'
+        env:
+          SAGA_E3_TARGET_IDS: ${{ steps.e3scope.outputs.target_ids }}
         run: npm run test:e2e
+
+      - name: Run Playwright core & invariance E2E (main / dispatch)
+        if: github.event_name != 'pull_request'
+        run: npx playwright test --grep-invert "E3\\.2"
 
       - name: Read-only production visual comparison
         if: always() && github.event_name == 'pull_request'
@@ -78,3 +93,37 @@ jobs:
             test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  e3-matrix:
+    name: E3 Full Catalog Matrix (${{ matrix.viewport }})
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        viewport: ['320x568', '360x800', '844x390', '768x1024', '1440x900']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci || npm install --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E3 Full Catalog for ${{ matrix.viewport }}
+        env:
+          SAGA_E3_VIEWPORTS: ${{ matrix.viewport }}
+        run: npx playwright test tests/e2e/e3-dynamic-v3-catalog-qa.spec.mjs -g "E3\\.2" --reporter=list
