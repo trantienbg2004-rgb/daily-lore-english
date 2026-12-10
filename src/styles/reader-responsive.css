@@ -288,8 +288,8 @@
 }
 
 /* Small portrait phones (<=359px, e.g. 320x568): preserve meaningful portrait media height
-   (never crush below ~120px) and scroll .page-surface cleanly on dense C pages while
-   keeping .page-control anchored at 0px drift and caption lossless. */
+   (never crush below ~115px) and bound .reading-card as the single scroll container above
+   .page-control (no nested .page-surface scroll, 0px pager drift, lossless caption). */
 @media (max-width: 359px) {
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .article-media:not(.article-media-empty) {
     flex: 0 0 auto;
@@ -297,11 +297,18 @@
     min-height: 156px;
     max-height: 156px;
   }
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .reading-card {
-    flex: 0 0 auto;
-  }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface {
+    overflow-y: hidden;
     padding-bottom: 6px;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface .reading-card,
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface .reading-card.reading-card-with-photo,
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode] .reader-gesture[data-editorial-layout] .page-surface .reading-card.reading-card-no-photo {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
   }
 }
 
