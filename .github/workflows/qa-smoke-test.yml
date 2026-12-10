@@ -10,6 +10,7 @@ on:
       - 'src/**'
       - 'scripts/lib/**'
       - 'public/wiki-reader/**'
+      - 'public/dict/**'
       - 'tests/e2e/**'
       - 'scripts/reader-visual-production.mjs'
       - 'scripts/test/adaptive-reading-comfort.test.mjs'
