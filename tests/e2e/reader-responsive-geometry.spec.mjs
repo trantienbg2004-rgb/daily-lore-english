@@ -97,7 +97,7 @@ async function measureActivePage(page, twoCol) {
       stageSymDelta,
       surfaceDisplay: surfStyle?.display || '',
       surfaceHeight: sr?.height ?? 0,
-      gridRowCount: (surfStyle?.gridTemplateRows || '').split(/\\s+/).filter(Boolean).length,
+      gridRowCount: (surfStyle?.gridTemplateRows || '').split(/\s+/).filter(Boolean).length,
       parentDisplay: parentStyle?.display || '',
       parentHeight: parentRect?.height ?? 0,
       centeredVerticallyDelta: sr && topbarRect && pr
