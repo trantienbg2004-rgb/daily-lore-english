@@ -816,6 +816,16 @@
   }
 }
 
+/* A readable ~45ch prose measure on portrait tablets; centered within row 4. */
+@media (orientation: portrait) and (min-width: 600px) and (max-width: 959px) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card {
+    width: min(100%, 45ch);
+    max-width: min(100%, 45ch);
+    justify-self: center;
+    margin-inline: auto;
+  }
+}
+
 /* ---- MODE L: COMPACT LANDSCAPE / WIDE-SHORT (>=600px & <=520px, e.g. 844x390) — UI-3 ---- */
 @media (min-width: 600px) and (max-height: 520px) {
   .app-shell[data-reader-mode],
