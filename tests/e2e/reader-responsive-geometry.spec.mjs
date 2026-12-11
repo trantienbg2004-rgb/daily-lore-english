@@ -53,7 +53,20 @@ async function waitForStoryAndImage(page) {
   await page.waitForTimeout(120)
 }
 
+// Measure the actual settled editorial grid, not the transient 4px level
+// transitions or the sliding story-layer. Animations remain enabled for users.
+async function waitForSettledReaderGeometry(page) {
+  await page.waitForFunction(() => {
+    const layer = document.querySelector('.story-layer:not(.outgoing)')
+    const surf = layer?.querySelector('.page-surface')
+    if (!layer || !surf || surf.getAttribute('data-level-phase') === 'out') return false
+    const nodes = [layer, surf, surf.querySelector('.post-head'), surf.querySelector('.article-media'), surf.querySelector('.reading-card'), surf.querySelector('.article-text')]
+    return nodes.every(node => !node || Array.from(node.getAnimations?.() || []).every(animation => animation.playState !== 'running' && animation.playState !== 'pending'))
+  }, null, { timeout: 10_000 })
+}
+
 async function measureActivePage(page, twoCol) {
+  await waitForSettledReaderGeometry(page)
   return page.evaluate((isTwoCol) => {
     const vw = window.innerWidth
     const layer = document.querySelector('.story-layer:not(.outgoing)')
@@ -272,6 +285,7 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
                 )
                 await page.waitForTimeout(50)
               }
+              await waitForSettledReaderGeometry(page)
               const m = await page.evaluate(() => {
                 const layer = document.querySelector('.story-layer:not(.outgoing)')
                 const surf = layer?.querySelector('.page-surface')
