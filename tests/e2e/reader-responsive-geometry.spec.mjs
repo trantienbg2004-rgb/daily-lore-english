@@ -70,6 +70,11 @@ async function measureActivePage(page, twoCol) {
     const lastWord = words && words.length ? words[words.length - 1] : null
 
     const sr = surf?.getBoundingClientRect()
+    const parent = surf?.parentElement
+    const parentRect = parent?.getBoundingClientRect()
+    const topbarRect = layer?.querySelector('.lore-reader-topbar')?.getBoundingClientRect()
+    const surfStyle = surf ? getComputedStyle(surf) : null
+    const parentStyle = parent ? getComputedStyle(parent) : null
     const mr = media?.getBoundingClientRect()
     const ir = img?.getBoundingClientRect()
     const pr = pager?.getBoundingClientRect()
@@ -90,6 +95,14 @@ async function measureActivePage(page, twoCol) {
       surfaceScrollOverflow: surf ? surf.scrollHeight - surf.clientHeight : 0,
       bottomClearance: lastWordBottom && pagerTop ? pagerTop - lastWordBottom : 99,
       stageSymDelta,
+      surfaceDisplay: surfStyle?.display || '',
+      surfaceHeight: sr?.height ?? 0,
+      gridRowCount: (surfStyle?.gridTemplateRows || '').split(/\\s+/).filter(Boolean).length,
+      parentDisplay: parentStyle?.display || '',
+      parentHeight: parentRect?.height ?? 0,
+      centeredVerticallyDelta: sr && topbarRect && pr
+        ? Math.abs((sr.top - topbarRect.bottom) - (pr.top - sr.bottom))
+        : 999,
       imgReady,
       imgIsPortrait: imgReady ? img.naturalHeight > img.naturalWidth : false,
       imgCenterDelta,
@@ -138,6 +151,11 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
         expect(m.activeDotCount, `${vp.name} ${lv.key}: exactly 1 active dot`).toBe(1)
         expect(m.surfBottom, `${vp.name} ${lv.key}: surface does not overlap pager`).toBeLessThanOrEqual(m.pagerTop + 2)
         if (!vp.twoCol) {
+          expect(m.parentDisplay, `${vp.name}: page-surface parent must be flex`).toBe('flex')
+          expect(m.parentHeight, `${vp.name}: parent has definite height`).toBeGreaterThan(100)
+          expect(m.surfaceDisplay, `${vp.name}: 4-track portrait stage must compute to grid, not legacy flex`).toBe('grid')
+          expect(m.gridRowCount, `${vp.name}: exactly 4 resolved grid rows`).toBe(4)
+          expect(m.centeredVerticallyDelta, `${vp.name}: equal breathing room above and below stage`).toBeLessThanOrEqual(2)
           expect(m.surfaceScrollOverflow, `${vp.name} ${lv.key}: zero-scroll fit`).toBeLessThanOrEqual(2)
           expect(m.bottomClearance, `${vp.name} ${lv.key}: bottom clearance >= 8px`).toBeGreaterThanOrEqual(8)
           expect(m.pagerBottom, `${vp.name} ${lv.key}: pager does not overlap bottom nav`).toBeLessThanOrEqual(m.navTop + 2)
