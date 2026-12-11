@@ -606,7 +606,7 @@
    Landscape and desktop magazine layouts below are deliberately untouched. */
 @media (orientation: portrait) and (max-width: 959px) {
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] {
-    --saga-portrait-topbar-h: 44px;
+    --saga-portrait-topbar-h: calc(44px + var(--saga-safe-top, 0px));
     --saga-portrait-pager-h: 44px;
     --saga-portrait-outer-h: 4px;
     /* The app-shell already reserves the nav/safe-area strip via padding. */
@@ -627,7 +627,7 @@
     flex: 0 0 var(--saga-portrait-topbar-h);
     height: var(--saga-portrait-topbar-h);
     min-height: var(--saga-portrait-topbar-h);
-    padding-block: 0 !important;
+    padding: var(--saga-safe-top, 0px) 0 0 !important;
     box-sizing: border-box;
   }
   .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-control {
