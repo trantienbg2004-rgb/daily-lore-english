@@ -598,6 +598,266 @@
   }
 }
 
+/* ---- PORTRAIT: ASPECT-CAPPED PROPORTIONAL FOUR-ROW EDITORIAL STAGE ----
+   The two middle tracks are owned by .article-media because ArticlePhoto
+   renders its tightly framed figure and lossless caption as siblings inside
+   that element. The media spans rows 2/3; its internal grid mirrors 34:5.
+   No DOM change, no gesture change, no per-story typography adjustment.
+   Landscape and desktop magazine layouts below are deliberately untouched. */
+@media (orientation: portrait) and (max-width: 959px) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] {
+    --saga-portrait-topbar-h: calc(44px + var(--saga-safe-top, 0px));
+    --saga-portrait-pager-h: 44px;
+    --saga-portrait-outer-h: 4px;
+    /* The app-shell already reserves the nav/safe-area strip via padding. */
+    --saga-stage-h: max(0px, calc(var(--app-h, 100vh) - var(--saga-nav-h, 70px) - var(--saga-safe-bottom, 0px) - var(--saga-portrait-topbar-h) - var(--saga-portrait-pager-h) - var(--saga-portrait-outer-h)));
+    --saga-card-h: min(var(--saga-stage-h), 152vw, 760px);
+    --saga-grid-gap: clamp(4px, 0.9vh, 8px);
+    --saga-media-slot-h: calc((var(--saga-card-h) - 24px) * 0.34);
+    --saga-vp-body-size: clamp(13.5px, min(4.85vw, calc(var(--saga-card-h) * 0.0375)), 21.5px);
+    --saga-vp-title-size: clamp(15.5px, min(5.9vw, calc(var(--saga-card-h) * 0.044)), 26px);
+    --saga-vp-caption-size: clamp(10px, 2.65vw, 13px);
+    --saga-vp-caption-lh: 1.2;
+    --saga-vp-title-lh: 1.18;
+    --saga-vp-body-lh: 1.54;
+  }
+
+  /* Explicit header/pager geometry makes the stage subtraction deterministic. */
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .topbar.lore-reader-topbar {
+    flex: 0 0 var(--saga-portrait-topbar-h);
+    height: var(--saga-portrait-topbar-h);
+    min-height: var(--saga-portrait-topbar-h);
+    padding: var(--saga-safe-top, 0px) 0 0 !important;
+    box-sizing: border-box;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-control {
+    flex: 0 0 var(--saga-portrait-pager-h);
+    height: var(--saga-portrait-pager-h);
+    min-height: var(--saga-portrait-pager-h);
+    max-height: var(--saga-portrait-pager-h);
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  /* Match the legacy lore-cards-v2 :not() selectors at higher specificity;
+     otherwise the old flex display/height:auto wins and the 34/5 grid
+     child plus 47fr prose each consume a full flex-row's height (~1359px
+     overflow at 390x844 in staged-layout-gate). */
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"],
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout="lore-cards-v2"]:not(.layout-measure-fixture) .page-surface[data-page-kind="article-media-text"]:not(.saga-no-scroll) {
+    flex: 0 0 var(--saga-card-h);
+    height: var(--saga-card-h);
+    min-height: 0;
+    max-height: 100%;
+    width: 100%;
+    margin-block: auto;
+    margin-inline: 0;
+    padding: 0 4px;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 14fr) minmax(0, 34fr) minmax(0, 5fr) minmax(0, 47fr);
+    row-gap: var(--saga-grid-gap);
+    align-items: stretch;
+    justify-items: stretch;
+    overflow-x: hidden;
+    /* Fail visibly (rather than clipping) if a future page exceeds its budget. */
+    overflow-y: auto;
+  }
+
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .post-head,
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .post-head.article-heading-continued {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    min-width: 0;
+    width: 100%;
+    max-width: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    align-self: stretch;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .post-head h1 {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    line-height: var(--saga-vp-title-lh);
+    text-align: center;
+    overflow: visible;
+  }
+
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .article-media:not(.article-media-empty) {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    min-width: 0;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 100%;
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 34fr) minmax(0, 5fr);
+    row-gap: var(--saga-grid-gap);
+    align-items: center;
+    justify-items: center;
+    overflow: visible;
+  }
+
+  /* Keep the photo-figure and tight wrap hugging the actual image. */
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .article-media .photo-figure.lore-photo-figure,
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .article-media .photo-figure.lore-photo-figure.hero-media {
+    grid-column: 1;
+    grid-row: 1;
+    width: fit-content;
+    height: fit-content;
+    min-height: 0;
+    max-width: 100%;
+    max-height: var(--saga-media-slot-h);
+    align-self: center;
+    justify-self: center;
+    margin: 0 auto;
+    overflow: visible;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .article-media .lore-photo-tight-wrap {
+    width: fit-content;
+    height: auto;
+    min-height: 0;
+    max-width: 100%;
+    max-height: var(--saga-media-slot-h);
+    margin: 0 auto;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .article-media img.hero-photo {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: var(--saga-media-slot-h);
+    object-fit: contain;
+    object-position: center center;
+    margin: 0 auto;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .article-media .lore-photo-caption {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+    justify-self: stretch;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    max-width: 100%;
+    max-height: none;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+    font-size: var(--saga-vp-caption-size);
+    line-height: var(--saga-vp-caption-lh);
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: break-word;
+  }
+
+  /* The prose starts at the fourth grid track independent of photo aspect,
+     paragraph length, story page index, or CEFR level. */
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card,
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card.reading-card-with-photo,
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card.reading-card-no-photo {
+    grid-column: 1;
+    grid-row: 4;
+    align-self: start;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: 0;
+    display: block;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card .article-text {
+    margin: 0;
+    padding: 0;
+    font-size: var(--saga-vp-body-size);
+    line-height: var(--saga-vp-body-lh);
+  }
+}
+
+@media (orientation: portrait) and (max-width: 959px) and (max-height: 480px) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] {
+    --saga-nav-h: 44px;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] {
+    --saga-vp-body-lh: 1.36;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .bottom-nav {
+    height: calc(44px + var(--saga-safe-bottom, 0px));
+    min-height: 44px;
+  }
+}
+@media (orientation: portrait) and (max-width: 959px) and (min-height: 481px) and (max-height: 660px) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] {
+    --saga-vp-body-lh: 1.44;
+  }
+}
+@media (orientation: portrait) and (max-width: 959px) and (min-height: 661px) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] {
+    --saga-vp-body-lh: 1.54;
+  }
+}
+
+/* In portrait, the editorial grid owns vertical placement. A legacy CEFR
+   transition translated the heading/media/card down by 4px, and the text
+   settle animation translated glyphs by 4px. Those animation transforms
+   produced apparent 2.3-4px Y drift between pages while the grid itself
+   was stationary. Retain the opacity feedback but never move the grid
+   children or their glyphs on the Y axis (including during transitions). */
+@keyframes saga-portrait-text-opacity {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (orientation: portrait) and (max-width: 959px) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"][data-level-phase] > .post-head,
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"][data-level-phase] > .article-media,
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"][data-level-phase] > .reading-card {
+    transform: none;
+  }
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card .article-text.saga-level-settle {
+    animation: saga-portrait-text-opacity 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card .article-text.saga-level-settle {
+    animation: none;
+  }
+}
+
+/* A readable ~45ch prose measure on portrait tablets; centered within row 4. */
+@media (orientation: portrait) and (min-width: 600px) and (max-width: 959px) {
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] .reading-card {
+    width: min(100%, 45ch);
+    max-width: min(100%, 45ch);
+    justify-self: center;
+    margin-inline: auto;
+  }
+}
+
 /* ---- MODE L: COMPACT LANDSCAPE / WIDE-SHORT (>=600px & <=520px, e.g. 844x390) — UI-3 ---- */
 @media (min-width: 600px) and (max-height: 520px) {
   .app-shell[data-reader-mode],

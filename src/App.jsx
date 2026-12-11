@@ -217,7 +217,11 @@ function fitPhoto(img) {
     const maxW = media.clientWidth
     const caption = media.querySelector('.lore-photo-caption')
     const captionSpace = caption ? caption.offsetHeight + 6 : 24
-    const maxH = Math.max(0, media.clientHeight - captionSpace)
+    // Respect the CSS grid photo-slot ceiling before sizing both axes together;
+    // independently clipping the height would distort extra-wide photographs.
+    const computedMaxH = parseFloat(getComputedStyle(frame).maxHeight)
+    const frameCeiling = Number.isFinite(computedMaxH) && computedMaxH > 0 ? computedMaxH : Infinity
+    const maxH = Math.max(0, Math.min(media.clientHeight - captionSpace, frameCeiling))
     if (maxW > 40 && maxH > 40) {
       const scale = Math.min(maxW / natW, maxH / natH)
       img.style.width = `${Math.round(natW * scale)}px`

@@ -53,7 +53,20 @@ async function waitForStoryAndImage(page) {
   await page.waitForTimeout(120)
 }
 
+// Measure the actual settled editorial grid, not the transient 4px level
+// transitions or the sliding story-layer. Animations remain enabled for users.
+async function waitForSettledReaderGeometry(page) {
+  await page.waitForFunction(() => {
+    const layer = document.querySelector('.story-layer:not(.outgoing)')
+    const surf = layer?.querySelector('.page-surface')
+    if (!layer || !surf || surf.getAttribute('data-level-phase') === 'out') return false
+    const nodes = [layer, surf, surf.querySelector('.post-head'), surf.querySelector('.article-media'), surf.querySelector('.reading-card'), surf.querySelector('.article-text')]
+    return nodes.every(node => !node || Array.from(node.getAnimations?.() || []).every(animation => animation.playState !== 'running' && animation.playState !== 'pending'))
+  }, null, { timeout: 10_000 })
+}
+
 async function measureActivePage(page, twoCol) {
+  await waitForSettledReaderGeometry(page)
   return page.evaluate((isTwoCol) => {
     const vw = window.innerWidth
     const layer = document.querySelector('.story-layer:not(.outgoing)')
@@ -70,6 +83,11 @@ async function measureActivePage(page, twoCol) {
     const lastWord = words && words.length ? words[words.length - 1] : null
 
     const sr = surf?.getBoundingClientRect()
+    const parent = surf?.parentElement
+    const parentRect = parent?.getBoundingClientRect()
+    const topbarRect = layer?.querySelector('.lore-reader-topbar')?.getBoundingClientRect()
+    const surfStyle = surf ? getComputedStyle(surf) : null
+    const parentStyle = parent ? getComputedStyle(parent) : null
     const mr = media?.getBoundingClientRect()
     const ir = img?.getBoundingClientRect()
     const pr = pager?.getBoundingClientRect()
@@ -90,6 +108,14 @@ async function measureActivePage(page, twoCol) {
       surfaceScrollOverflow: surf ? surf.scrollHeight - surf.clientHeight : 0,
       bottomClearance: lastWordBottom && pagerTop ? pagerTop - lastWordBottom : 99,
       stageSymDelta,
+      surfaceDisplay: surfStyle?.display || '',
+      surfaceHeight: sr?.height ?? 0,
+      gridRowCount: (surfStyle?.gridTemplateRows || '').split(/\s+/).filter(Boolean).length,
+      parentDisplay: parentStyle?.display || '',
+      parentHeight: parentRect?.height ?? 0,
+      centeredVerticallyDelta: sr && topbarRect && pr
+        ? Math.abs((sr.top - topbarRect.bottom) - (pr.top - sr.bottom))
+        : 999,
       imgReady,
       imgIsPortrait: imgReady ? img.naturalHeight > img.naturalWidth : false,
       imgCenterDelta,
@@ -138,6 +164,11 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
         expect(m.activeDotCount, `${vp.name} ${lv.key}: exactly 1 active dot`).toBe(1)
         expect(m.surfBottom, `${vp.name} ${lv.key}: surface does not overlap pager`).toBeLessThanOrEqual(m.pagerTop + 2)
         if (!vp.twoCol) {
+          expect(m.parentDisplay, `${vp.name}: page-surface parent must be flex`).toBe('flex')
+          expect(m.parentHeight, `${vp.name}: parent has definite height`).toBeGreaterThan(100)
+          expect(m.surfaceDisplay, `${vp.name}: 4-track portrait stage must compute to grid, not legacy flex`).toBe('grid')
+          expect(m.gridRowCount, `${vp.name}: exactly 4 resolved grid rows`).toBe(4)
+          expect(m.centeredVerticallyDelta, `${vp.name}: equal breathing room above and below stage`).toBeLessThanOrEqual(2)
           expect(m.surfaceScrollOverflow, `${vp.name} ${lv.key}: zero-scroll fit`).toBeLessThanOrEqual(2)
           expect(m.bottomClearance, `${vp.name} ${lv.key}: bottom clearance >= 8px`).toBeGreaterThanOrEqual(8)
           expect(m.pagerBottom, `${vp.name} ${lv.key}: pager does not overlap bottom nav`).toBeLessThanOrEqual(m.navTop + 2)
@@ -226,6 +257,7 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
       await waitForStoryAndImage(page)
 
       const seenTitles = new Set()
+      const photoAnchors = { portrait: null, landscape: null }
       let checkedPages = 0
       const failures = []
 
@@ -253,6 +285,7 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
                 )
                 await page.waitForTimeout(50)
               }
+              await waitForSettledReaderGeometry(page)
               const m = await page.evaluate(() => {
                 const layer = document.querySelector('.story-layer:not(.outgoing)')
                 const surf = layer?.querySelector('.page-surface')
@@ -261,12 +294,40 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
                 const lastWord = words && words.length ? words[words.length - 1] : null
                 const pr = pager?.getBoundingClientRect()
                 const lastWordBottom = lastWord ? lastWord.getBoundingClientRect().bottom : 0
+                const card = layer?.querySelector('.reading-card')
+                const firstWord = words?.[0] || null
+                const img = layer?.querySelector('.article-media img.hero-photo')
+                const imgRect = img?.getBoundingClientRect()
+                const decoded = Boolean(img && img.complete && img.naturalWidth && img.naturalHeight && imgRect?.height)
+                const renderedRatio = decoded ? imgRect.width / imgRect.height : 0
+                const naturalRatio = decoded ? img.naturalWidth / img.naturalHeight : 0
                 return {
                   scrollOverflow: surf ? surf.scrollHeight - surf.clientHeight : 999,
                   clearance: lastWordBottom && pr ? pr.top - lastWordBottom : -99,
+                  cardTop: card?.getBoundingClientRect().top ?? null,
+                  firstWordTop: firstWord?.getBoundingClientRect().top ?? null,
+                  imgDecoded: decoded,
+                  portraitPhoto: decoded ? img.naturalHeight > img.naturalWidth : false,
+                  ratioDiff: decoded ? Math.abs(renderedRatio - naturalRatio) : null,
                 }
               })
               checkedPages++
+              if (m.imgDecoded) {
+                expect(m.ratioDiff, `${vp.name}|${title}|${lv.key}|p${p}: image natural aspect ratio preserved`).toBeLessThanOrEqual(0.03)
+                const key = m.portraitPhoto ? 'portrait' : 'landscape'
+                if (photoAnchors[key] === null && m.cardTop !== null && m.firstWordTop !== null) {
+                  photoAnchors[key] = { cardTop: m.cardTop, firstWordTop: m.firstWordTop, label: `${title}|${lv.key}|p${p}` }
+                }
+                const anchor = photoAnchors[key]
+                if (anchor && m.cardTop !== null && m.firstWordTop !== null) {
+                  expect(Math.abs(m.cardTop - anchor.cardTop), `${vp.name} ${key} image: fixed 4th-row Y across pages`).toBeLessThanOrEqual(1.5)
+                  expect(Math.abs(m.firstWordTop - anchor.firstWordTop), `${vp.name} ${key} image: first text-line Y invariant`).toBeLessThanOrEqual(1.5)
+                }
+                if (photoAnchors.portrait && photoAnchors.landscape) {
+                  expect(Math.abs(photoAnchors.portrait.cardTop - photoAnchors.landscape.cardTop), `${vp.name}: portrait vs landscape photo must not move 4th row`).toBeLessThanOrEqual(1.5)
+                  expect(Math.abs(photoAnchors.portrait.firstWordTop - photoAnchors.landscape.firstWordTop), `${vp.name}: portrait vs landscape photo must not move first line`).toBeLessThanOrEqual(1.5)
+                }
+              }
               if (m.scrollOverflow > 2) {
                 failures.push(`${vp.name}|${title}|${lv.key}|p${p}: scrollOverflow=${m.scrollOverflow}`)
               }
@@ -291,6 +352,8 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
       await ctx.close()
       expect(seenTitles.size, `${vp.name}: audited all ${totalStories} stories`).toBe(totalStories)
       expect(checkedPages, `${vp.name}: checked all 231 pages`).toBeGreaterThanOrEqual(231)
+      expect(photoAnchors.portrait, `${vp.name}: audited at least one decoded portrait photo`).not.toBeNull()
+      expect(photoAnchors.landscape, `${vp.name}: audited at least one decoded landscape photo`).not.toBeNull()
       expect(failures, `${vp.name} zero-scroll/clearance failures`).toEqual([])
     })
   }

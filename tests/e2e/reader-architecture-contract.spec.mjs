@@ -309,7 +309,7 @@ test.describe('SAGA Unified App Shell & State-Aware Reader Contract (A1–A5)', 
     expect(errors).toEqual([])
   })
 
-  test('A5 — 320x568 dense C uses unified .page-surface scroll, >=150px media height, proportionate zoom icon, title spacing & <=2px pager drift', async ({ page }) => {
+  test('A5 — 320x568 dense C uses aspect-proportionate photo height, accessible scroll fallback, zoom icon & <=2px pager drift', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     await waitForReaderReady(page)
@@ -328,6 +328,7 @@ test.describe('SAGA Unified App Shell & State-Aware Reader Contract (A1–A5)', 
       return {
         titleGap: topbar && h1 ? +(h1.getBoundingClientRect().top - topbar.getBoundingClientRect().bottom).toFixed(1) : 0,
         imgH: img ? Math.round(img.getBoundingClientRect().height) : 0,
+        imgSlotH: img ? parseFloat(getComputedStyle(img).maxHeight) || 0 : 0,
         zoomW: zoom ? Math.round(zoom.getBoundingClientRect().width) : 0,
         surfOverflowY: surf ? getComputedStyle(surf).overflowY : '',
         surfBottom: surf ? Math.round(surf.getBoundingClientRect().bottom) : 0,
@@ -339,7 +340,8 @@ test.describe('SAGA Unified App Shell & State-Aware Reader Contract (A1–A5)', 
 
     const p1 = await measure()
     expect(p1.titleGap, 'Title must breathe below topbar hairline (>=6px)').toBeGreaterThanOrEqual(6)
-    expect(p1.imgH, '320x568 dense C photo must not be crushed to thumbnail (>=150px)').toBeGreaterThanOrEqual(150)
+    expect(p1.imgSlotH, '320x568 photo slot must have a positive grid-constrained height').toBeGreaterThan(0)
+    expect(p1.imgH, '320x568 dense C photo must fill >=92% of aspect-capped media slot').toBeGreaterThanOrEqual(Math.floor(p1.imgSlotH * 0.92))
     expect(p1.zoomW, 'Zoom badge must be restrained (<=24px visual width)').toBeLessThanOrEqual(24)
     expect(p1.surfOverflowY, 'Unified .page-surface must own vertical scroll').toBe('auto')
     expect(p1.surfBottom, 'Scroll surface must sit above pager').toBeLessThanOrEqual(p1.pagerTop + 1)
