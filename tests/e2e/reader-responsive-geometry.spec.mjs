@@ -226,6 +226,7 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
       await waitForStoryAndImage(page)
 
       const seenTitles = new Set()
+      const photoAnchors = { portrait: null, landscape: null }
       let checkedPages = 0
       const failures = []
 
@@ -261,12 +262,40 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
                 const lastWord = words && words.length ? words[words.length - 1] : null
                 const pr = pager?.getBoundingClientRect()
                 const lastWordBottom = lastWord ? lastWord.getBoundingClientRect().bottom : 0
+                const card = layer?.querySelector('.reading-card')
+                const firstWord = words?.[0] || null
+                const img = layer?.querySelector('.article-media img.hero-photo')
+                const imgRect = img?.getBoundingClientRect()
+                const decoded = Boolean(img && img.complete && img.naturalWidth && img.naturalHeight && imgRect?.height)
+                const renderedRatio = decoded ? imgRect.width / imgRect.height : 0
+                const naturalRatio = decoded ? img.naturalWidth / img.naturalHeight : 0
                 return {
                   scrollOverflow: surf ? surf.scrollHeight - surf.clientHeight : 999,
                   clearance: lastWordBottom && pr ? pr.top - lastWordBottom : -99,
+                  cardTop: card?.getBoundingClientRect().top ?? null,
+                  firstWordTop: firstWord?.getBoundingClientRect().top ?? null,
+                  imgDecoded: decoded,
+                  portraitPhoto: decoded ? img.naturalHeight > img.naturalWidth : false,
+                  ratioDiff: decoded ? Math.abs(renderedRatio - naturalRatio) : null,
                 }
               })
               checkedPages++
+              if (m.imgDecoded) {
+                expect(m.ratioDiff, `${vp.name}|${title}|${lv.key}|p${p}: image natural aspect ratio preserved`).toBeLessThanOrEqual(0.03)
+                const key = m.portraitPhoto ? 'portrait' : 'landscape'
+                if (photoAnchors[key] === null && m.cardTop !== null && m.firstWordTop !== null) {
+                  photoAnchors[key] = { cardTop: m.cardTop, firstWordTop: m.firstWordTop, label: `${title}|${lv.key}|p${p}` }
+                }
+                const anchor = photoAnchors[key]
+                if (anchor && m.cardTop !== null && m.firstWordTop !== null) {
+                  expect(Math.abs(m.cardTop - anchor.cardTop), `${vp.name} ${key} image: fixed 4th-row Y across pages`).toBeLessThanOrEqual(1.5)
+                  expect(Math.abs(m.firstWordTop - anchor.firstWordTop), `${vp.name} ${key} image: first text-line Y invariant`).toBeLessThanOrEqual(1.5)
+                }
+                if (photoAnchors.portrait && photoAnchors.landscape) {
+                  expect(Math.abs(photoAnchors.portrait.cardTop - photoAnchors.landscape.cardTop), `${vp.name}: portrait vs landscape photo must not move 4th row`).toBeLessThanOrEqual(1.5)
+                  expect(Math.abs(photoAnchors.portrait.firstWordTop - photoAnchors.landscape.firstWordTop), `${vp.name}: portrait vs landscape photo must not move first line`).toBeLessThanOrEqual(1.5)
+                }
+              }
               if (m.scrollOverflow > 2) {
                 failures.push(`${vp.name}|${title}|${lv.key}|p${p}: scrollOverflow=${m.scrollOverflow}`)
               }
@@ -291,6 +320,8 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
       await ctx.close()
       expect(seenTitles.size, `${vp.name}: audited all ${totalStories} stories`).toBe(totalStories)
       expect(checkedPages, `${vp.name}: checked all 231 pages`).toBeGreaterThanOrEqual(231)
+      expect(photoAnchors.portrait, `${vp.name}: audited at least one decoded portrait photo`).not.toBeNull()
+      expect(photoAnchors.landscape, `${vp.name}: audited at least one decoded landscape photo`).not.toBeNull()
       expect(failures, `${vp.name} zero-scroll/clearance failures`).toEqual([])
     })
   }
