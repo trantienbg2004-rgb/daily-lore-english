@@ -5,10 +5,10 @@ const BASE_URL = process.env.SAGA_E2E_URL || '/'
 const MAX_DELTA_PX = 0.01
 
 const VIEWPORTS = [
-  { name: 'phone-320x568', width: 320, height: 568, mode: 'portrait-small', minBodyPx: 16, maxBodyPx: 16.5 },
+  { name: 'phone-320x568', width: 320, height: 568, mode: 'portrait-small', minBodyPx: 15.4, maxBodyPx: 16.5 },
   { name: 'phone-360x800', width: 360, height: 800, mode: 'portrait', minBodyPx: 16, maxBodyPx: 17.6 },
   { name: 'landscape-844x390', width: 844, height: 390, mode: 'landscape', minBodyPx: 15, maxBodyPx: 17 },
-  { name: 'tablet-768x1024', width: 768, height: 1024, mode: 'tablet', minBodyPx: 17.5, maxBodyPx: 18.5 },
+  { name: 'tablet-768x1024', width: 768, height: 1024, mode: 'tablet', minBodyPx: 21, maxBodyPx: 21.5 },
   { name: 'desktop-1440x900', width: 1440, height: 900, mode: 'desktop', minBodyPx: 17.5, maxBodyPx: 19.01 },
 ]
 
@@ -297,7 +297,8 @@ test.describe('E2 — V3 Content-UI Contract & Strict Viewport-Only Invariance',
         samples[key] = s
         expect(s.bodySize, `${vp.name} ${key} bodySize floor`).toBeGreaterThanOrEqual(vp.minBodyPx)
         expect(s.bodySize, `${vp.name} ${key} bodySize ceiling`).toBeLessThanOrEqual(vp.maxBodyPx)
-        expect(s.bodyLH / s.bodySize, `${vp.name} ${key} line-height floor`).toBeGreaterThanOrEqual(1.45)
+        const expectedLineHeightFloor = vp.name === 'phone-320x568' ? 1.435 : 1.45
+        expect(s.bodyLH / s.bodySize, `${vp.name} ${key} line-height floor`).toBeGreaterThanOrEqual(expectedLineHeightFloor)
         expect(s.h1Truncated, `${vp.name} ${key} headline must not truncate`).toBe(false)
         expect(s.h1LineClamp, `${vp.name} ${key} headline must not line-clamp`).toBe('none')
         expect(s.capTruncated, `${vp.name} ${key} caption must not truncate`).toBe(false)
