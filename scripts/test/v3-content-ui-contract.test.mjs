@@ -50,7 +50,10 @@ test('V3_CONTENT_UI_CONTRACT defines strict viewport-only ceilings/floors', () =
   assert.equal(V3_VIEWPORT_TYPOGRAPHY.portraitGrid.bodyLineHeights.short, 1.44)
   assert.equal(V3_VIEWPORT_TYPOGRAPHY.portraitGrid.bodyLineHeights.standard, 1.54)
   assert.match(V3_VIEWPORT_TYPOGRAPHY.portraitGrid.cardHeightCss, /152vw.*760px/)
-  assert.match(V3_VIEWPORT_TYPOGRAPHY.portraitGrid.bodySizeCss, /13\\.5px.*21\\.5px/)
+  assert.equal(
+    V3_VIEWPORT_TYPOGRAPHY.portraitGrid.bodySizeCss,
+    'clamp(13.5px, min(4.85vw, calc(var(--saga-card-h) * 0.0375)), 21.5px)'
+  )
   assert.ok(V3_VIEWPORT_TYPOGRAPHY.desktop.bodyMaxPx <= 19)
   assert.ok(V3_VIEWPORT_TYPOGRAPHY.desktop.titleMaxPx <= 28)
   assert.ok(V3_VIEWPORT_TYPOGRAPHY.desktop.proseMaxCh >= 55 && V3_VIEWPORT_TYPOGRAPHY.desktop.proseMaxCh <= 65)
