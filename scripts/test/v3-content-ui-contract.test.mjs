@@ -43,8 +43,14 @@ function makeLegalStory({
 
 test('V3_CONTENT_UI_CONTRACT defines strict viewport-only ceilings/floors', () => {
   assert.equal(V3_CONTENT_UI_CONTRACT_VERSION, '3.1.0')
-  assert.ok(V3_VIEWPORT_TYPOGRAPHY.phoneSmall.bodyMinPx >= 16)
-  assert.ok(V3_VIEWPORT_TYPOGRAPHY.phoneSmall.bodyLineHeight >= 1.45)
+  assert.equal(V3_VIEWPORT_TYPOGRAPHY.phoneSmall.bodyMinPx, 13.5)
+  assert.equal(V3_VIEWPORT_TYPOGRAPHY.phoneStandard.bodyMaxPx, 21.5)
+  assert.deepEqual(V3_VIEWPORT_TYPOGRAPHY.portraitGrid.rows, [14, 34, 5, 47])
+  assert.equal(V3_VIEWPORT_TYPOGRAPHY.portraitGrid.bodyLineHeights.ultraShort, 1.36)
+  assert.equal(V3_VIEWPORT_TYPOGRAPHY.portraitGrid.bodyLineHeights.short, 1.44)
+  assert.equal(V3_VIEWPORT_TYPOGRAPHY.portraitGrid.bodyLineHeights.standard, 1.54)
+  assert.match(V3_VIEWPORT_TYPOGRAPHY.portraitGrid.cardHeightCss, /152vw.*760px/)
+  assert.match(V3_VIEWPORT_TYPOGRAPHY.portraitGrid.bodySizeCss, /13\\.5px.*21\\.5px/)
   assert.ok(V3_VIEWPORT_TYPOGRAPHY.desktop.bodyMaxPx <= 19)
   assert.ok(V3_VIEWPORT_TYPOGRAPHY.desktop.titleMaxPx <= 28)
   assert.ok(V3_VIEWPORT_TYPOGRAPHY.desktop.proseMaxCh >= 55 && V3_VIEWPORT_TYPOGRAPHY.desktop.proseMaxCh <= 65)
