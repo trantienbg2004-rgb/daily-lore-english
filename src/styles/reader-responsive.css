@@ -640,7 +640,12 @@
     box-sizing: border-box;
   }
 
-  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"] {
+  /* Match the legacy lore-cards-v2 :not() selectors at higher specificity;
+     otherwise the old flex display/height:auto wins and the 34/5 grid
+     child plus 47fr prose each consume a full flex-row's height (~1359px
+     overflow at 390x844 in staged-layout-gate). */
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout] .page-surface[data-page-kind="article-media-text"],
+  .app-shell.reading-mode.lore-editorial-v5[data-reader-mode="portrait"] .reader-gesture[data-editorial-layout="lore-cards-v2"]:not(.layout-measure-fixture) .page-surface[data-page-kind="article-media-text"]:not(.saga-no-scroll) {
     flex: 0 1 var(--saga-card-h);
     height: var(--saga-card-h);
     min-height: 0;
