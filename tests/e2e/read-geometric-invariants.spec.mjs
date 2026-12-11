@@ -133,7 +133,18 @@ async function measureSpread(page) {
     const textRect = r(textEl)
     const pagerRect = r(pager)
     const captionSpace = capRect ? capRect.height + 6 : 24
-    const photoStageH = mediaRect ? Math.max(1, mediaRect.height - captionSpace) : 0
+    // Four-row portrait grid reserves a separate 5fr caption track. Measuring
+    // photoStageH as media height minus only caption glyphs wrongly counts
+    // the intentionally empty caption-track breathing room as image space.
+    // Use the REAL computed photo track (row 1) when media is a grid. The
+    // original strict >=92% image-fill / no-crop / aspect checks stay intact.
+    const mediaCs = media ? getComputedStyle(media) : null
+    const photoTrackH = mediaCs?.display === 'grid'
+      ? parseFloat(mediaCs.gridTemplateRows?.split(/\s+/)[0] || '')
+      : NaN
+    const photoStageH = Number.isFinite(photoTrackH) && photoTrackH > 0
+      ? photoTrackH
+      : (mediaRect ? Math.max(1, mediaRect.height - captionSpace) : 0)
     const stageW = mediaRect ? mediaRect.width : 0
     const naturalRatio = img && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0
     const renderedRatio = imgRect && imgRect.height ? imgRect.width / imgRect.height : 0
