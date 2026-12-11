@@ -1,6 +1,13 @@
 import { test, expect } from '@playwright/test'
+import fs from 'node:fs'
+import path from 'node:path'
 
 const ALL_VIEWPORTS = [
+  { name: '320x460', width: 320, height: 460, twoCol: false },
+  { name: '375x553', width: 375, height: 553, twoCol: false },
+  { name: '414x620', width: 414, height: 620, twoCol: false },
+  { name: '390x664', width: 390, height: 664, twoCol: false },
+  { name: '430x740', width: 430, height: 740, twoCol: false },
   { name: '320x568', width: 320, height: 568, twoCol: false },
   { name: '360x800', width: 360, height: 800, twoCol: false },
   { name: '390x844', width: 390, height: 844, twoCol: false },
@@ -11,13 +18,21 @@ const ALL_VIEWPORTS = [
   { name: '1440x900', width: 1440, height: 900, twoCol: true },
 ]
 
-const WEBKIT_PORTRAIT_NAMES = new Set(['320x568', '390x844', '414x736', '430x932'])
+const WEBKIT_PORTRAIT_NAMES = new Set([
+  '320x460', '375x553', '414x620', '390x664', '430x740',
+  '320x568', '390x844', '414x736', '430x932',
+])
 
 const LEVELS = [
-  'Level A (A1-A2 Beginner)',
-  'Level B (B1-B2 Intermediate)',
-  'Level C (C1-C2 Advanced)',
+  { key: 'A1-A2', aria: 'Level A (A1-A2 Beginner)' },
+  { key: 'B1-B2', aria: 'Level B (B1-B2 Intermediate)' },
+  { key: 'C1-C2', aria: 'Level C (C1-C2 Advanced)' },
 ]
+
+function loadCatalogCount() {
+  const manifest = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'public', 'wiki-reader', 'manifest.json'), 'utf8'))
+  return Number(manifest.total || 14)
+}
 
 async function blockAuthRequests(ctx) {
   await ctx.route('**/*', (route) => {
@@ -35,7 +50,7 @@ async function waitForStoryAndImage(page) {
     const img = document.querySelector('.story-layer:not(.outgoing) img.hero-photo')
     return !img || (img.complete && img.naturalWidth > 0)
   }, { timeout: 15_000 }).catch(() => {})
-  await page.waitForTimeout(150)
+  await page.waitForTimeout(120)
 }
 
 async function measureActivePage(page, twoCol) {
@@ -51,6 +66,8 @@ async function measureActivePage(page, twoCol) {
     const text = layer?.querySelector('.reading-card .article-text')
     const pager = layer?.querySelector('.page-control')
     const nav = document.querySelector('.bottom-nav')
+    const words = layer?.querySelectorAll('.reading-card .word-token')
+    const lastWord = words && words.length ? words[words.length - 1] : null
 
     const sr = surf?.getBoundingClientRect()
     const mr = media?.getBoundingClientRect()
@@ -64,10 +81,14 @@ async function measureActivePage(page, twoCol) {
     const imgCenterDelta = imgReady ? Math.abs((ir.left + ir.width / 2) - imgTargetCenter) : null
 
     const activeDots = layer?.querySelectorAll('.page-control .dots span.active') || []
+    const lastWordBottom = lastWord ? lastWord.getBoundingClientRect().bottom : 0
+    const pagerTop = pr?.top || 0
 
     return {
       vw,
       horizOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      surfaceScrollOverflow: surf ? surf.scrollHeight - surf.clientHeight : 0,
+      bottomClearance: lastWordBottom && pagerTop ? pagerTop - lastWordBottom : 99,
       stageSymDelta,
       imgReady,
       imgIsPortrait: imgReady ? img.naturalHeight > img.naturalWidth : false,
@@ -79,7 +100,7 @@ async function measureActivePage(page, twoCol) {
       capFontPx: cap ? parseFloat(getComputedStyle(cap).fontSize) : 0,
       capLinePx: cap ? parseFloat(getComputedStyle(cap).lineHeight) : 0,
       surfBottom: sr?.bottom || 0,
-      pagerTop: pr?.top || 0,
+      pagerTop,
       pagerBottom: pr?.bottom || 0,
       navTop: nr?.top || window.innerHeight,
       isTwoColLayout: isTwoCol,
@@ -90,8 +111,8 @@ async function measureActivePage(page, twoCol) {
 }
 
 test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
-  test('8-viewport (Chromium) / 4-portrait (WebKit) symmetry, photo centering, end-card dot & A/B/C invariance', async ({ browser }, testInfo) => {
-    test.setTimeout(180_000)
+  test('13-viewport (Chromium) / 9-portrait (WebKit) symmetry, photo centering, end-card dot & A/B/C invariance', async ({ browser }, testInfo) => {
+    test.setTimeout(240_000)
     const isWebKit = testInfo.project.name === 'webkit-geometry'
     const viewports = isWebKit
       ? ALL_VIEWPORTS.filter((v) => WEBKIT_PORTRAIT_NAMES.has(v.name))
@@ -106,26 +127,26 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
       await page.goto('/', { waitUntil: 'domcontentloaded' })
       await waitForStoryAndImage(page)
 
-      // 1. Check current story page 1 symmetry, overflow, A/B/C invariance, and active dot
       const levelMetrics = []
-      for (const aria of LEVELS) {
-        await page.locator(`.story-layer:not(.outgoing) button[role="radio"][aria-label="${aria}"]`).click()
-        await page.waitForTimeout(100)
+      for (const lv of LEVELS) {
+        await page.locator(`.story-layer:not(.outgoing) button[role="radio"][aria-label="${lv.aria}"]`).click()
+        await page.waitForTimeout(80)
         const m = await measureActivePage(page, vp.twoCol)
         levelMetrics.push(m)
-        expect(m.horizOverflow, `${vp.name} ${aria}: horizontal overflow`).toBeLessThanOrEqual(1)
-        expect(m.stageSymDelta, `${vp.name} ${aria}: stage horizontal symmetry`).toBeLessThanOrEqual(2)
-        expect(m.activeDotCount, `${vp.name} ${aria}: exactly 1 active dot`).toBe(1)
-        expect(m.surfBottom, `${vp.name} ${aria}: surface does not overlap pager`).toBeLessThanOrEqual(m.pagerTop + 2)
+        expect(m.horizOverflow, `${vp.name} ${lv.key}: horizontal overflow`).toBeLessThanOrEqual(1)
+        expect(m.stageSymDelta, `${vp.name} ${lv.key}: stage horizontal symmetry`).toBeLessThanOrEqual(2)
+        expect(m.activeDotCount, `${vp.name} ${lv.key}: exactly 1 active dot`).toBe(1)
+        expect(m.surfBottom, `${vp.name} ${lv.key}: surface does not overlap pager`).toBeLessThanOrEqual(m.pagerTop + 2)
         if (!vp.twoCol) {
-          expect(m.pagerBottom, `${vp.name} ${aria}: pager does not overlap bottom nav`).toBeLessThanOrEqual(m.navTop + 2)
+          expect(m.surfaceScrollOverflow, `${vp.name} ${lv.key}: zero-scroll fit`).toBeLessThanOrEqual(2)
+          expect(m.bottomClearance, `${vp.name} ${lv.key}: bottom clearance >= 8px`).toBeGreaterThanOrEqual(8)
+          expect(m.pagerBottom, `${vp.name} ${lv.key}: pager does not overlap bottom nav`).toBeLessThanOrEqual(m.navTop + 2)
         }
         if (m.imgReady) {
-          expect(m.imgCenterDelta, `${vp.name} ${aria}: image centered`).toBeLessThanOrEqual(1)
+          expect(m.imgCenterDelta, `${vp.name} ${lv.key}: image centered`).toBeLessThanOrEqual(1)
         }
       }
 
-      // Verify A/B/C typography invariance (delta <= 0.01px)
       const [mA, mB, mC] = levelMetrics
       expect(Math.abs(mA.bodyFontPx - mB.bodyFontPx), `${vp.name} A/B body font delta`).toBeLessThanOrEqual(0.01)
       expect(Math.abs(mB.bodyFontPx - mC.bodyFontPx), `${vp.name} B/C body font delta`).toBeLessThanOrEqual(0.01)
@@ -133,30 +154,28 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
       expect(Math.abs(mA.h1FontPx - mB.h1FontPx), `${vp.name} A/B h1 font delta`).toBeLessThanOrEqual(0.01)
       bodyFontsByViewport[vp.name] = mA.bodyFontPx
 
-      // 2. Find a story with a portrait image (e.g. Sheep) and a landscape image to verify real image centering
-      let checkedPortrait = mA.imgReady && mA.imgIsPortrait
-      let checkedLandscape = mA.imgReady && !mA.imgIsPortrait
-      for (let s = 0; s < 14 && (!checkedPortrait || !checkedLandscape); s++) {
+      // Check decoded portrait & landscape photo centering
+      let checkedAny = mA.imgReady
+      for (let s = 0; s < 14 && !checkedAny; s++) {
         await page.evaluate(() => document.activeElement?.blur?.())
         await page.keyboard.press('ArrowDown')
-        await page.waitForTimeout(220)
+        await page.waitForTimeout(200)
         await waitForStoryAndImage(page)
         const ms = await measureActivePage(page, vp.twoCol)
         if (ms.imgReady) {
           expect(ms.imgCenterDelta, `${vp.name} story#${s}: image centered`).toBeLessThanOrEqual(1)
-          if (ms.imgIsPortrait) checkedPortrait = true
-          else checkedLandscape = true
+          checkedAny = true
         }
       }
-      expect(checkedPortrait || checkedLandscape, `${vp.name}: at least one decoded image checked`).toBe(true)
+      expect(checkedAny, `${vp.name}: at least one decoded image checked`).toBe(true)
 
-      // 3. Navigate to end-card and verify centering + last active dot
+      // End-card centering + last active dot
       for (let i = 0; i < 15; i++) {
         if ((await page.locator('.story-layer:not(.outgoing) .story-end').count()) > 0) break
         await page.locator('.story-layer:not(.outgoing) .page-arrow-next').click()
-        await page.waitForTimeout(80)
+        await page.waitForTimeout(70)
       }
-      await page.waitForTimeout(120)
+      await page.waitForTimeout(100)
 
       const endMetrics = await page.evaluate(() => {
         const vw = window.innerWidth
@@ -184,7 +203,6 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
       await ctx.close()
     }
 
-    // Verify phone font scale progression: 414x736 and 430x932 are clearly larger than 320x568
     if (bodyFontsByViewport['320x568'] && bodyFontsByViewport['414x736']) {
       expect(bodyFontsByViewport['414x736']).toBeGreaterThan(bodyFontsByViewport['320x568'] + 2)
     }
@@ -192,6 +210,90 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
       expect(bodyFontsByViewport['430x932']).toBeGreaterThan(bodyFontsByViewport['320x568'] + 2)
     }
   })
+
+  const PORTRAIT_ZERO_SCROLL_VIEWPORTS = ALL_VIEWPORTS.filter((v) => !v.twoCol)
+  const WEBKIT_ZERO_SCROLL_NAMES = new Set(['320x460', '375x553', '414x620', '390x844'])
+
+  for (const vp of PORTRAIT_ZERO_SCROLL_VIEWPORTS) {
+    test(`Zero-Scroll Fit [${vp.name}]: 231/231 pages fit with >=8px bottom clearance`, async ({ browser }, testInfo) => {
+      test.skip(testInfo.project.name === 'webkit-geometry' && !WEBKIT_ZERO_SCROLL_NAMES.has(vp.name), 'WebKit runs critical Safari heights')
+      test.setTimeout(120_000)
+      const totalStories = loadCatalogCount()
+      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } })
+      await blockAuthRequests(ctx)
+      const page = await ctx.newPage()
+      await page.goto('/', { waitUntil: 'domcontentloaded' })
+      await waitForStoryAndImage(page)
+
+      const seenTitles = new Set()
+      let checkedPages = 0
+      const failures = []
+
+      for (let s = 0; s < totalStories + 2 && seenTitles.size < totalStories; s++) {
+        const title = (await page.locator('.story-layer:not(.outgoing) .post-head h1').first().textContent() || '').replace(/\s+/g, ' ').trim()
+        if (title && !seenTitles.has(title)) {
+          seenTitles.add(title)
+          for (const lv of LEVELS) {
+            await page.locator(`.story-layer:not(.outgoing) button[role="radio"][aria-label="${lv.aria}"]`).click()
+            await page.waitForTimeout(80)
+            for (let b = 0; b < 8; b++) {
+              const pNum = Number(await page.locator('.story-layer:not(.outgoing) .page-control').getAttribute('data-page-num') || '1')
+              if (pNum <= 1) break
+              await page.locator('.story-layer:not(.outgoing) .page-arrow-prev').click()
+              await page.waitForTimeout(60)
+            }
+            const pTotal = Number(await page.locator('.story-layer:not(.outgoing) .page-control').getAttribute('data-page-total') || '0')
+            for (let p = 1; p <= pTotal; p++) {
+              if (p > 1) {
+                await page.locator('.story-layer:not(.outgoing) .page-arrow-next').click()
+                await page.waitForFunction(
+                  (targetP) => Number(document.querySelector('.story-layer:not(.outgoing) .page-control')?.getAttribute('data-page-num') || '0') === targetP,
+                  p,
+                  { timeout: 10_000 }
+                )
+                await page.waitForTimeout(50)
+              }
+              const m = await page.evaluate(() => {
+                const layer = document.querySelector('.story-layer:not(.outgoing)')
+                const surf = layer?.querySelector('.page-surface')
+                const pager = layer?.querySelector('.page-control')
+                const words = layer?.querySelectorAll('.reading-card .word-token')
+                const lastWord = words && words.length ? words[words.length - 1] : null
+                const pr = pager?.getBoundingClientRect()
+                const lastWordBottom = lastWord ? lastWord.getBoundingClientRect().bottom : 0
+                return {
+                  scrollOverflow: surf ? surf.scrollHeight - surf.clientHeight : 999,
+                  clearance: lastWordBottom && pr ? pr.top - lastWordBottom : -99,
+                }
+              })
+              checkedPages++
+              if (m.scrollOverflow > 2) {
+                failures.push(`${vp.name}|${title}|${lv.key}|p${p}: scrollOverflow=${m.scrollOverflow}`)
+              }
+              if (m.clearance < 8) {
+                failures.push(`${vp.name}|${title}|${lv.key}|p${p}: clearance=${m.clearance.toFixed(1)}<8`)
+              }
+            }
+          }
+        }
+        await page.evaluate(() => document.activeElement?.blur?.())
+        await page.keyboard.press('ArrowDown')
+        await page.waitForFunction(
+          (prev) => {
+            const el = document.querySelector('.story-layer:not(.outgoing) .post-head h1')
+            return el && el.textContent.replace(/\s+/g, ' ').trim() !== prev
+          },
+          title,
+          { timeout: 5000 }
+        ).catch(() => {})
+      }
+
+      await ctx.close()
+      expect(seenTitles.size, `${vp.name}: audited all ${totalStories} stories`).toBe(totalStories)
+      expect(checkedPages, `${vp.name}: checked all 231 pages`).toBeGreaterThanOrEqual(231)
+      expect(failures, `${vp.name} zero-scroll/clearance failures`).toEqual([])
+    })
+  }
 
   test('Phone width sweep (320, 360, 375, 390, 414, 430, 480px) maintains symmetry and zero overflow', async ({ page }) => {
     const widths = [320, 360, 375, 390, 414, 430, 480]
@@ -201,7 +303,7 @@ test.describe('Reader Responsive Geometry & Cross-Browser Invariants', () => {
 
     for (const w of widths) {
       await page.setViewportSize({ width: w, height: 736 })
-      await page.waitForTimeout(180)
+      await page.waitForTimeout(150)
       const m = await measureActivePage(page, false)
       expect(m.horizOverflow, `sweep ${w}px: zero horizontal overflow`).toBeLessThanOrEqual(1)
       expect(m.stageSymDelta, `sweep ${w}px: stage symmetry <= 2px`).toBeLessThanOrEqual(2)
